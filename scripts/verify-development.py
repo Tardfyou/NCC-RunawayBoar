@@ -200,7 +200,7 @@ def main():
             'Evidence/sequence/archive quotas bound retained serialized bytes/counts and SQLite files, not exact process heap or total temporary Git/parser/browser disk use; persisted evidence still has no external tail anchor',
             'No G0-G5 gate is declared passed by this development record',
             'Protocol fixtures generate scripted completions; these requests do not constitute autonomous live model experiments or human approval evidence',
-            'Continuous encrypted session archival and partial trace recovery after SIGKILL are tested; executing a recovered dsh session/resuming an unfinished task is still unsupported',
+            'Explicit root resume reconstructs authenticated child Agent ownership and authority, verifies fork prefixes, ignores empty unpublished headers, and requeues receipt-backed messages missing from the durable inbox with the original message ID; interrupted tool calls close as unknown and are never replayed. Root tasks are not automatically resubmitted, and spill/attachment recovery remains unsupported',
         ],
     }
     path = ROOT / 'reports' / ('verification-development-' + now.strftime('%Y%m%dT%H%M%SZ') + '.json')

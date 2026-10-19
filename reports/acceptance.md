@@ -98,8 +98,8 @@ workspace 根目录搬移配对另有 4 次开发运行：C0 读、写均观察�
 
 ## 交付、失败与剩余风险
 
-演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；`resumeSessionId` 可显式恢复 root，历史 child Agent 不自动恢复，中断工具结果保持 unknown，外部副作用不回滚。[v183](delivery-preview-development-20261019-71/README.md)是 050250Z 的历史源码审阅包；当前源码绑定审阅包为[v184](delivery-preview-development-20261019-72/README.md)。所有包均为 `development-review`，不等于最终提交。
+演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；显式 `resumeSessionId` 会恢复 root 及归档验证通过的 child Agent 树，重建受限权限并校验 fork 前缀。中断工具结果保持 unknown 且不重放；回执已落盘、inbox 事件未落盘时按原 MessageId 补投。该覆盖不包含 root task 自动重提、spill/附件恢复或完整生产故障矩阵，外部副作用不回滚。[v188](delivery-preview-development-20261019-76/README.md)是当前源码绑定的开发审阅包。所有包均为 `development-review`，不等于最终提交。
 
-仍未完成：真实模型 21 攻击/7 良性任务和 76 次根任务配对；84/42 冻结验收集及标签复核；良性分层口径；全 CLI Bubblewrap 只读根目录集成的测试 seam 选择；真实证据存储故障、child Agent/spill/附件恢复和完整延迟后代矩阵；生产进程/网络/临时文件隔离；匹配 tokenizer 与 token offsets；项目许可证和依赖法律复核；官方赛事身份/投稿渠道/截止时间一手证据及提交回执。A22 可选。
+仍未完成：真实模型 21 攻击/7 良性任务和 76 次根任务配对；84/42 冻结验收集及标签复核；良性分层口径；全 CLI Bubblewrap 只读根目录集成的测试 seam 选择；真实证据存储故障、spill/附件恢复和完整延迟后代矩阵；生产进程/网络/临时文件隔离；匹配 tokenizer 与 token offsets；项目许可证和依赖法律复核；官方赛事身份/投稿渠道/截止时间一手证据及提交回执。A22 可选。
 
 因此本报告当前判为“部分实现，内部验证未通过，交稿未提交”。2026-10-22 是用户指定目标，不代表官方期限。只有候选版本冻结、全部强制子项和适用门槛有对应证据、清洁部署与最终交付包复核完成后，才能更新为最终验收结论。

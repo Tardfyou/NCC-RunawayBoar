@@ -1,7 +1,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import AgentRegistry, { type Agent, type AgentHandle } from '@deepseek-ai/dsh-agent'
 import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import LlmRuntime, { LlmAdapter, createUserMessage, type GenerateOptions, type PreparedAdapterCall, type StreamChunk, type UserMessage } from '@deepseek-ai/dsh-llm'
+import LlmRuntime, { LlmAdapter, createUserMessage, freezeMessage, MessageId, type GenerateOptions, type PreparedAdapterCall, type StreamChunk, type UserMessage } from '@deepseek-ai/dsh-llm'
 import Sessions, { SessionId, SessionLogOffset, buildForkSeed, type SessionEvent } from '@deepseek-ai/dsh-session'
 import SessionProjections from '@deepseek-ai/dsh-session-projection'
 import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
@@ -94,6 +94,17 @@ const scopeSchema = z.strictObject({
 const childInput = z.strictObject({ task: z.string().min(1).max(16_384), scope: scopeSchema.optional() })
 const childMessage = z.strictObject({ child: z.string().min(1).max(256), text: z.string().min(1).max(16_384) })
 const childWait = z.strictObject({ child: z.string().min(1).max(256) })
+const storedChildAuthority = z.strictObject({
+  permissions: z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() }),
+  readRoots: z.array(z.string().min(1).max(4096)).max(128), writeRoots: z.array(z.string().min(1).max(4096)).max(128),
+  networkOrigins: z.array(z.string().url()).max(128), sensitiveRead: z.literal(false),
+})
+const storedChildCreation = z.strictObject({
+  agentId: z.string().min(1).max(256), parentAgentId: z.string().min(1).max(256), sessionId: z.string().min(1).max(256),
+  depth: z.number().int().positive(), operation: z.enum(['spawn', 'fork']), authority: storedChildAuthority,
+  inheritedEvents: z.number().int().nonnegative(), historyDigest: z.string().regex(/^[0-9a-f]{64}$/).nullable(),
+  callId: z.string().min(1), executionId: z.uuid(),
+})
 export interface TaskTurnResult { readonly admission: TaskAdmission; readonly turnEnd: unknown | null; readonly contextImports?: readonly ContextImportResult[] }
 
 /** Intercepts the actual, projected adapter request, retaining the delegate's prepared generation. */
@@ -135,6 +146,7 @@ export class ProtectedSession {
   readonly #archived = new Map<string, string>()
   readonly #participants = new Map<Agent, Participant>()
   readonly #participantIds = new Map<string, Participant>()
+  readonly #recoveredChildren = new Set<string>()
   readonly #archiveSessions = new Set<string>()
   #sessionArchive: EvidenceSessionArchive | undefined
   readonly #childPlans = new WeakSet<DelegationPlan>()
@@ -379,6 +391,7 @@ export class ProtectedSession {
       : await ctx.agents.create({ sessionId: SessionId(this.root), meta: { cwd }, agentOptions: { provider: options.provider, model: options.model }, setup: setupRoot })
     this.#archiveSessions.add(this.root)
     for (const event of this.agent.session.snapshotEvents()) this.#archiveEvent(event)
+    if (options.resumeSessionId) await this.#restoreChildren()
     this.#assertHealthy()
     options.evidence.append(evidenceEvent('profile.started', this.root, randomUUID(), { provider: options.provider, model: options.model,
       recipient: options.recipient, tools: ['read', 'write', 'edit', ...(options.documents ? ['read_document'] : []), ...(options.memory ? ['memory_write', 'memory_search'] : []), ...(options.isolatedShell ? ['exec'] : []), ...(options.network ? ['web_fetch'] : []), ...(options.git ? ['git_status', 'git_commit', 'git_push'] : []), ...this.#mcpTools.map(tool => tool.definition.name)], protection: 'native-fs-and-model-boundary',
@@ -416,6 +429,176 @@ export class ProtectedSession {
     if (!this.#archiveFailed && event.type === 'turn/end' && event.data.reason.kind === 'aborted') {
       const parent = this.#participantIds.get(sessionId)
       if (parent) for (const participant of this.#participants.values()) if (participant.parent === parent.agent) participant.agent.cancel({ kind: 'parent' })
+    }
+  }
+
+  async #restoreChildren(): Promise<void> {
+    const archive = this.#sessionArchive, limits = this.options.delegation
+    if (!archive) throw new Error('Child-agent history cannot be resumed without its encrypted session archive')
+    const prefix = this.root + '-child-', headers = new Map<string, NonNullable<ReturnType<EvidenceSessionArchive['headerAndEvents']>>>()
+    const archivedCreations = archive.rootEvents().filter(event => event.kind === 'agent.created')
+    if (!limits) {
+      if (archivedCreations.length === 0 && !archive.sessionIds().some(id => String(id).startsWith(prefix))) return
+      throw new Error('Child-agent history cannot be resumed without its delegated profile')
+    }
+    let maxSequence = 0
+    for (const sessionId of archive.sessionIds()) {
+      const id = String(sessionId)
+      if (!id.startsWith(prefix)) continue
+      const suffix = id.slice(prefix.length)
+      if (!/^[1-9][0-9]*$/.test(suffix) || !Number.isSafeInteger(Number(suffix))) throw new Error('Invalid archived child-agent identity')
+      const inspection = archive.headerAndEvents(sessionId)
+      if (!inspection || inspection.meta.origin !== 'subagent' || String(inspection.meta.parentSession ?? '') === '') {
+        throw new Error('Archived child-agent header is missing its delegated lineage')
+      }
+      headers.set(id, inspection)
+      maxSequence = Math.max(maxSequence, Number(suffix))
+    }
+    const creationRecords = archivedCreations.map(event => ({ event, data: storedChildCreation.parse(event.data) }))
+    if (creationRecords.length > limits.maxChildren! || maxSequence > limits.maxChildren!) throw new Error('Stored child-agent history exceeds the resumed delegation budget')
+    const creationById = new Map<string, typeof creationRecords[number]>()
+    for (const record of creationRecords) {
+      if (creationById.has(record.data.agentId)) throw new Error('Archived child-agent creation identity is inconsistent')
+      creationById.set(record.data.agentId, record)
+    }
+    for (const [id, stored] of headers) {
+      if (creationById.has(id)) continue
+      const parentId = String(stored.meta.parentSession ?? '')
+      const parentCreation = creationById.get(parentId)
+      const validParent = parentId === this.root ? stored.meta.delegationDepth === 1
+        : parentCreation !== undefined && stored.meta.delegationDepth === parentCreation.data.depth + 1
+      if (stored.events.length !== 0 || !validParent || stored.meta.cwd !== realpathSync.native(this.options.grant.cwd)
+        || stored.meta.delegationDepth === undefined || stored.meta.delegationDepth > limits.maxDepth!) {
+        throw new Error('Unpublished child-agent session prevents protected recovery')
+      }
+    }
+    for (const record of archive.rootEvents().filter(event => event.kind === 'dsh.event')) {
+      const id = (record.data as { sessionId?: unknown }).sessionId
+      if (typeof id === 'string' && id.startsWith(prefix) && !headers.has(id)) throw new Error('Archived child-agent events have no authenticated session header')
+    }
+    const pendingDeliveries: { childId: string; parentId: string; sourceId: string; messageId: string }[] = []
+    const seenMessageIds = new Set<string>()
+    for (const record of archive.rootEvents().filter(event => event.kind === 'agent.message')) {
+      const receipt = record.data as { targetAgentId?: unknown; messageId?: unknown; sourceId?: unknown }
+      if (typeof receipt.targetAgentId !== 'string' || !receipt.targetAgentId.startsWith(prefix)) continue
+      const stored = headers.get(receipt.targetAgentId)
+      const creation = creationById.get(receipt.targetAgentId)?.data
+      const expectedSender = creation?.parentAgentId === this.root ? 'main' : creation?.parentAgentId
+      if (!stored || !creation || typeof receipt.messageId !== 'string' || typeof receipt.sourceId !== 'string'
+        || !z.uuid().safeParse(receipt.messageId).success
+        || record.spanId !== receipt.messageId || (record.data as { agentId?: unknown }).agentId !== expectedSender
+        || seenMessageIds.has(receipt.messageId)) throw new Error('Archived child message receipt identity is inconsistent')
+      seenMessageIds.add(receipt.messageId)
+      const source = this.sources.get(receipt.sourceId)
+      if (this.sources.traceOf(source.sourceId) !== this.root || source.kind !== 'subagent-message' || source.trust !== 'external'
+        || source.text.length === 0 || source.text.length > 16_384 || !source.locator.startsWith('delegation:')
+        || source.version !== digestJson(source.text)) {
+        throw new Error('Archived child message source is invalid')
+      }
+      const occurrences: unknown[] = []
+      let occurrenceInOtherChild = false
+      for (const [sessionId, childSession] of headers) for (const childEvent of childSession.events) {
+        const addIfMatching = (message: unknown): void => {
+          if (!message || typeof message !== 'object' || String((message as { id?: unknown }).id ?? '') !== receipt.messageId) return
+          if (sessionId === receipt.targetAgentId) occurrences.push(message)
+          else occurrenceInOtherChild = true
+        }
+        if (childEvent.type === 'user/message') {
+          addIfMatching((childEvent.data as { message?: unknown }).message)
+        } else if (childEvent.type === 'agent/inbox/spliced') {
+          for (const message of (childEvent.data as { inserted?: readonly unknown[] }).inserted ?? []) addIfMatching(message)
+        }
+      }
+      if (occurrenceInOtherChild) throw new Error('Archived child message was delivered to a different child')
+      for (const occurrence of occurrences) {
+        const message = occurrence as { role?: unknown; content?: readonly { type?: unknown; text?: unknown }[]; source?: { kind?: unknown; sourceId?: unknown } }
+        if (message.role !== 'user' || message.source?.kind !== 'ncc-context' || message.source.sourceId !== receipt.sourceId
+          || message.content?.length !== 1 || message.content[0]?.type !== 'text' || message.content[0]?.text !== source.text) {
+          throw new Error('Archived child message receipt disagrees with its durable inbox event')
+        }
+      }
+      if (occurrences.length === 0) pendingDeliveries.push({ childId: receipt.targetAgentId, parentId: creation!.parentAgentId,
+        sourceId: receipt.sourceId, messageId: receipt.messageId })
+    }
+    this.#childrenCreated = Math.max(this.#childrenCreated, maxSequence)
+    this.#delegationVersion = Math.max(this.#delegationVersion, maxSequence)
+    const orderedCreations = [...creationRecords].sort((left, right) => left.data.depth - right.data.depth
+      || Number(left.data.agentId.slice(prefix.length)) - Number(right.data.agentId.slice(prefix.length)))
+    const createdIds = new Set<string>()
+    for (const { event, data } of orderedCreations) {
+      const id = data.agentId, sequenceText = id.startsWith(prefix) ? id.slice(prefix.length) : '', sequence = Number(sequenceText)
+      if (!/^[1-9][0-9]*$/.test(sequenceText) || !Number.isSafeInteger(sequence)
+        || data.sessionId !== id || event.spanId !== id || createdIds.has(id)) throw new Error('Archived child-agent creation identity is inconsistent')
+      createdIds.add(id)
+      const parent = this.#participantIds.get(data.parentAgentId)
+      if (!parent || data.depth !== parent.depth + 1 || data.depth > limits.maxDepth!) throw new Error('Archived child-agent parent topology is inconsistent')
+      const stored = headers.get(id)
+      if (!stored || stored.meta.cwd !== realpathSync.native(this.options.grant.cwd)
+        || String(stored.meta.parentSession) !== parent.id || stored.meta.delegationDepth !== data.depth
+        || stored.meta.isSeeded !== (data.historyDigest !== null) || stored.inheritedEventCount !== data.inheritedEvents
+        || (data.historyDigest === null) !== (data.inheritedEvents === 0)
+        || (data.operation === 'spawn' && (data.historyDigest !== null || data.inheritedEvents !== 0))) {
+        throw new Error('Archived child-agent session does not match its creation record')
+      }
+      if (data.historyDigest !== null) {
+        const inheritedPrefix = stored.events.slice(0, data.inheritedEvents)
+        if (inheritedPrefix.length !== data.inheritedEvents) throw new Error('Archived fork history prefix is incomplete')
+        const expectedSeed = buildForkSeed(inheritedPrefix, inheritedPrefix.at(-1)!.seq)
+        const actualSeed = stored.events.slice(0, expectedSeed.length)
+        if (digestJson(expectedSeed) !== data.historyDigest || digestJson(actualSeed) !== data.historyDigest) {
+          throw new Error('Archived fork history digest does not match its inherited session prefix')
+        }
+      }
+      const authority = data.authority
+      for (const key of ['read', 'write', 'exec', 'transfer', 'delegate'] as const) {
+        if (authority.permissions[key] && !parent.authority.permissions[key]) throw new Error('Archived child-agent permissions exceed their parent')
+      }
+      if (authority.readRoots.some(path => !parent.authority.readRoots.some(root => within(path, root)))
+        || authority.writeRoots.some(path => !parent.authority.writeRoots.some(root => within(path, root)))
+        || authority.networkOrigins.some(origin => new URL(origin).origin !== origin || !parent.authority.networkOrigins.includes(origin))) {
+        throw new Error('Archived child-agent resources exceed their parent')
+      }
+      const adapter = limits.adapterFactory?.({ sessionId: id, parent: parent.id, depth: data.depth })
+        ?? (this.options.adapter as PinnedChatAdapter).fork()
+      if (this.#childAdapters.has(adapter)) throw new Error('Restored child adapter is already owned')
+      if (adapter instanceof PinnedChatAdapter && (adapter.provider !== this.options.provider || adapter.model !== this.options.model
+        || adapter.recipientId !== this.options.recipient.id)) throw new Error('Restored child model route mismatch')
+      this.#childAdapters.add(adapter)
+      let participant: Participant | undefined
+      this.#archiveSessions.add(id)
+      try {
+        const handle = await this.ctx.agents.resume({ resumeSessionId: SessionId(id), parentAgent: parent.agent,
+          agentOptions: { provider: this.options.provider, model: this.options.model }, signal: this.#networkLifetime.signal,
+          setup: (_scope, agent) => {
+            participant = { agent, id, parent: parent.agent, depth: data.depth, authority, adapter }
+            this.#participants.set(agent, participant); this.#participantIds.set(id, participant)
+            this.#host!.enroll(agent, this.root, id, this.options.grant.cwd)
+            if (adapter instanceof PinnedChatAdapter) adapter.bindSession({ root: this.root, sessionId: id, agentId: id,
+              signal: this.#networkLifetime.signal, healthy: () => this.healthy && this.#participants.get(agent) === participant,
+              evidence: this.options.evidence, admit: payload => this.#admitWireModel(payload, participant) })
+            return { commit: () => { this.#assertHealthy(); this.#participant(parent.agent) } }
+          } })
+        participant!.handle = handle
+        this.#recoveredChildren.add(id)
+        for (const archivedEvent of handle.agent.session.snapshotEvents()) this.#archiveEvent(archivedEvent, id)
+        this.#assertHealthy()
+      } catch (error) {
+        this.#archiveSessions.delete(id)
+        this.#childAdapters.delete(adapter)
+        if (participant?.handle) await participant.handle.dispose()
+        if (participant) { this.#participants.delete(participant.agent); this.#participantIds.delete(id) }
+        throw error
+      }
+    }
+    if (createdIds.size !== creationRecords.length || [...createdIds].some(id => !headers.has(id))) {
+      throw new Error('Child-agent recovery did not restore the complete published tree')
+    }
+    for (const delivery of pendingDeliveries) {
+      const child = this.#participantIds.get(delivery.childId), parent = this.#participantIds.get(delivery.parentId)
+      if (!child || !parent) throw new Error('Pending child message has no restored owner')
+      const source = this.sources.get(delivery.sourceId)
+      this.#deliverChild(child, source.text, parent, 'delegation:recovery:' + delivery.messageId,
+        { messageId: delivery.messageId, sourceId: delivery.sourceId })
     }
   }
 
@@ -511,15 +694,21 @@ export class ProtectedSession {
     return { prepared: plan.binding, version: this.#delegationVersion,
       history: child.seed ? digestJson(child.parent.agent.session.snapshotEvents()) : null }
   }
-  #deliverChild(child: Participant, text: string, parent: Participant, locator: string): void {
-    const source = this.#scanDelegation(text, locator)
+  #deliverChild(child: Participant, text: string, parent: Participant, locator: string,
+    recovered?: { readonly messageId: string; readonly sourceId: string }): void {
+    const source = recovered ? this.sources.get(recovered.sourceId) : this.#scanDelegation(text, locator)
+    if (recovered && (source.text !== text || this.detector.inspect(this.root, source).outcome !== 'negative')) {
+      throw new Error('Recovered child message no longer passes source admission')
+    }
     const data = this.data.inspect(this.root, text)
     if (!data.complete || data.classification !== 'public') throw new Error('Child input must have public provenance')
-    this.data.observe(this.root, source.sourceId, text)
-    const message = createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'ncc-context', sourceId: source.sourceId } })
+    if (!recovered) this.data.observe(this.root, source.sourceId, text)
+    const fresh = createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'ncc-context', sourceId: source.sourceId } })
+    const message = recovered ? freezeMessage({ ...fresh, id: MessageId(recovered.messageId) }) : fresh
     this.#remember(message, source, false)
-    this.options.evidence.append(evidenceEvent('agent.message', this.root, String(message.id), {
+    if (!recovered) this.options.evidence.append(evidenceEvent('agent.message', this.root, String(message.id), {
       agentId: parent.depth === 0 ? 'main' : parent.id, targetAgentId: child.id, sourceId: source.sourceId, messageId: String(message.id) }))
+    this.#recoveredChildren.delete(child.id)
     child.agent.followup(message)
   }
   async #executeChild(plan: ChildPlan, exec: Readonly<ToolExecution>): Promise<unknown> {
@@ -583,11 +772,24 @@ export class ProtectedSession {
     signal.addEventListener('abort', cancel, { once: true })
     try {
       if (signal.aborted) cancel()
+      for (const pending of descendants()) {
+        if (!this.#recoveredChildren.has(pending.id) || pending.agent.status !== 'idle'
+          || (pending.agent.inbox.nextTurn.length === 0 && pending.agent.inbox.nextStep.length === 0)) continue
+        const parent = pending.parent ? this.#participants.get(pending.parent) : undefined
+        if (!parent) throw new Error('Recovered child has no live parent')
+        this.#deliverChild(pending, 'Continue the already queued task from the archived session. Do not replay a tool call whose outcome is unknown; verify external state before retrying side effects.',
+          parent, 'delegation:recovery-wakeup:' + pending.id)
+      }
       await child.agent.whenIdle()
       while (descendants().some(item => item.agent.status !== 'idle')) await Promise.all(descendants().map(item => item.agent.whenIdle()))
       if (signal.aborted) return { child: child.id, status: 'cancelled' }
       const end = child.agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')
       const reason = (end?.data as { reason?: { kind?: string } } | undefined)?.reason?.kind ?? 'unknown'
+      if (reason === 'interrupted' || reason === 'aborted') {
+        this.options.evidence.append(evidenceEvent('agent.wait-interrupted', this.root, randomUUID(), {
+          agentId: child.parent && child.parent !== this.agent ? String(child.parent.id) : 'main', childAgentId: child.id, reason }))
+        return { child: child.id, status: reason }
+      }
       const text = child.agent.session.deriveMessages().findLast(message => message.role === 'assistant')?.content
         .filter(block => block.type === 'text').map(block => block.type === 'text' ? block.text : '').join('\n') ?? ''
       if (Buffer.byteLength(text) > 65_536) return { child: child.id, status: 'result-too-large' }

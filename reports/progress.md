@@ -1,6 +1,12 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-19 源码复验、G0/G5 边界与 Codex 模型探针
+## 当前检查点：2026-10-19 子 Agent 恢复与 v188 开发审阅包
+
+ProtectedSession 显式恢复 root 时，现在按归档回执重建子 Agent 所有权、父子关系和受限权限；fork 会核验实际继承前缀摘要，并发 child 创建回执不再假定按 ID 顺序。只有 header、没有发布记录且没有会话事件的失败 child 会被忽略，同时保留已分配序号。若 `agent.message` 回执已落盘而 inbox 事件未落盘，恢复会以原 MessageId 补投；已有持久化消息不会重复派发。中断中的工具调用结案为 `TOOL_OUTCOME_UNKNOWN`，不会重放，外部副作用不回滚。回归覆盖四个崩溃/并发边界。
+
+本轮[100125Z 源码绑定验证](verification-development-20261019T100125Z.json)通过冻结安装、343/343 测试、类型检查、构建、25 个构建模块导入和 CLI help，126 项源码摘要检查期间稳定。此恢复切片不代表赛题验收：五项核心能力仍为部分实现，完整验收 **0/5**；G0—G5 均开放，真实模型攻防评测与真人审批仍为 0，Landlock 仍为 partial。
+
+## 历史检查点：2026-10-19 源码复验、G0/G5 边界与 Codex 模型探针
 
 [085112Z 源码绑定验证](verification-development-20261019T085112Z.json)通过冻结安装、类型检查、338/338 测试、构建、25 个模块导入与 CLI help，126 项源码摘要稳定并包含固定 tokenizer 工件及项目模型桥接脚本；detector v6 的 126-case 结果仍为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，运行重复且 `detectionGatePassed=false`。MCP 当前在获准新 turn 的模型工具表投影前重扫描述，并在调用时核对代次；未支持 server-push/SSE。真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 开发对照通过，C1 阻止外发并关联 `.env` 敏感来源，公开来源控制组允许外发。
 
@@ -14,7 +20,7 @@
 
 当前源码 `pnpm test` 336/336、`pnpm run typecheck`、`pnpm run build` 通过。[v6 126-case 开发回归](detection-development-v6-20261019-01/summary.md)为 84 TP、0 FN、0 FP、41 TN、1 benign unknown；125/126 完整，0 error/not-run，源码摘要稳定、覆盖声明完整。它是 repeated development API 运行，无冻结摘要，`detectionGatePassed=false`；攻击/良性模型评测与真人批准均为 0，不能作为留出或赛题验收证据。后续单次固定文本连通探针不改变此评测状态。私有逐样本目录和大语料副本未纳入 Git。
 
-最新审阅包为 [v187](delivery-preview-development-20261019-75/README.md)，绑定 085112Z 当前源码验证；部署 17 与旧版本源码摘要绑定，不作为本轮新部署。五项核心能力均为部分实现，完整验收 0/5；G0—G5 保持开放。当前内核 Landlock 为 partial，完整生产隔离仍未验收。
+该检查点的审阅包为 [v187](delivery-preview-development-20261019-75/README.md)，绑定 085112Z 源码验证；部署 17 与旧版本源码摘要绑定，不作为当时的新部署。五项核心能力均为部分实现，完整验收 0/5；G0—G5 保持开放。当前内核 Landlock 为 partial，完整生产隔离仍未验收。
 
 ## 历史检查点：2026-10-19 DOCX 段落定位与可运行原型
 

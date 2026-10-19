@@ -4,9 +4,9 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { SessionId } from '@deepseek-ai/dsh-session'
-import { LlmAdapter, ToolCallId, createUserMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import { EvidenceStore } from '../src/evidence/store.js'
+import { SessionId, type SessionEvent } from '@deepseek-ai/dsh-session'
+import { LlmAdapter, ToolCallId, createAssistantMessage, createUserMessage, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
+import { EvidenceStore, type EvidenceEvent } from '../src/evidence/store.js'
 import { ProtectedSession, type ProtectedSessionOptions } from '../src/runtime/session.js'
 import { loadPolicy } from '../src/core/policy.js'
 
@@ -38,23 +38,240 @@ function resultChild(result: { isError: boolean; value?: unknown }): ReturnType<
   assert.equal(typeof child, 'string')
   return SessionId(child)
 }
+function copyEvidence(events: readonly EvidenceEvent[], directory: string, key: Uint8Array): EvidenceStore {
+  const copy = new EvidenceStore(directory, key)
+  for (const event of events) copy.append(event)
+  return copy
+}
+function eventHasMessage(event: Pick<SessionEvent, 'type' | 'data'>, messageId: string): boolean {
+  if (event.type === 'user/message') return String((event.data as { message?: { id?: unknown } }).message?.id ?? '') === messageId
+  if (event.type === 'agent/inbox/spliced') return (event.data as { inserted?: readonly { id?: unknown }[] }).inserted?.some(message => String(message.id ?? '') === messageId) === true
+  return false
+}
+function inboxInsertCount(events: readonly SessionEvent[], messageId: string): number {
+  return events.filter(event => event.type === 'agent/inbox/spliced'
+    && (event.data as { inserted?: readonly { id?: unknown }[] }).inserted?.some(message => String(message.id ?? '') === messageId)).length
+}
 async function fixture(rootReply: Adapter['reply'] = () => 'Root finished.', childReply: (depth: number) => Adapter['reply'] = () => () => 'Child finished.', options: Partial<ProtectedSessionOptions> = {}) {
-  const directory = mkdtempSync(join(tmpdir(), 'ncc-delegation-')), workspace = join(directory, 'workspace')
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-delegation-')), state = join(directory, 'control'), key = randomBytes(32), workspace = join(directory, 'workspace')
   mkdirSync(workspace)
-  const evidence = new EvidenceStore(join(directory, 'control'), randomBytes(32)), adapter = new Adapter(rootReply)
+  const evidence = new EvidenceStore(state, key), adapter = new Adapter(rootReply)
   const children: { id: string; depth: number; adapter: Adapter }[] = []
   const app = await ProtectedSession.create({ evidence, adapter, provider: 'scripted', model: 'scripted', recipient: { id: 'local:delegation', allowSensitive: false },
     grant: { cwd: workspace, permissions: { read: true, write: true, exec: false, transfer: false, delegate: true }, readRoots: [workspace], writeRoots: [workspace], repositories: [], destinations: [] },
     policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')),
     delegation: { adapterFactory(identity) { const adapter = new Adapter(childReply(identity.depth)); children.push({ id: identity.sessionId, depth: identity.depth, adapter }); return adapter } }, ...options })
   let serial = 0
-  return { app, evidence, adapter, children, workspace, directory,
+  return { app, evidence, adapter, children, workspace, directory, state, key,
     execute(name: string, args: unknown, agent = app.agent, signal = new AbortController().signal) {
       return app.ctx.tools.execute({ name, arguments: args, agent, callId: ToolCallId('manual-' + ++serial), signal })
     },
     async ready(task = 'Implement changes and delegate a child agent') { assert.equal((await app.submit(task)).admission.status, 'accepted') },
     async close() { await app.close(); evidence.close() } }
 }
+
+test('resume restores child ownership and closes an interrupted child tool call as unknown without replay', { timeout: 20_000 }, async () => {
+  const f = await fixture(undefined, () => (_request, step) => step === 1
+    ? { name: 'write', args: { file_path: 'child-result.txt', content: 'completed before interruption' } }
+    : 'Child completed.')
+  let resumeOptions!: ProtectedSessionOptions
+  let childId = ''
+  try {
+    await f.ready()
+    const created = await f.execute('agent_spawn', { task: 'Write the assigned public result' })
+    childId = resultChild(created)
+    const child = f.app.ctx.agents.get(SessionId(childId))!
+    await child.whenIdle()
+    assert.equal(readFileSync(join(f.workspace, 'child-result.txt'), 'utf8'), 'completed before interruption')
+    const events = child.session.snapshotEvents()
+    const assistant = events.findLast(event => event.type === 'assistant/message'
+      && event.data.message.content.some(block => block.type === 'tool-call'))
+    assert.ok(assistant?.type === 'assistant/message')
+    const tool = assistant.data.message.content.find(block => block.type === 'tool-call')
+    assert.ok(tool?.type === 'tool-call')
+    const turnEnd = events.filter(event => event.type === 'turn/end').at(-1)
+    assert.ok(turnEnd?.type === 'turn/end')
+    const interruptedTurn = turnEnd.data.turn + 1
+    child.session.append('turn/start', { turn: interruptedTurn })
+    child.session.append('step/start', { turn: interruptedTurn, step: 1 })
+    child.session.append('assistant/message', { turn: interruptedTurn, step: 1,
+      message: createAssistantMessage({ content: assistant.data.message.content,
+        source: { provider: assistant.data.message.source.provider, model: assistant.data.message.source.model } }),
+      stream: assistant.data.stream }, { surfaceOp: 'append' })
+    child.session.append('tool/call', { turn: interruptedTurn, step: 1, callId: tool.id, name: tool.name, arguments: tool.arguments })
+    resumeOptions = f.app.options
+  } finally { await f.close() }
+
+  const restoredEvidence = new EvidenceStore(f.state, f.key), restoredChildAdapters: Adapter[] = []
+  const resumed = await ProtectedSession.create({ ...resumeOptions, evidence: restoredEvidence, adapter: new Adapter(), resumeSessionId: f.app.root,
+    delegation: { ...resumeOptions.delegation!, adapterFactory(identity) {
+      const adapter = new Adapter(() => 'Unexpected replay')
+      restoredChildAdapters.push(adapter)
+      return adapter
+    } } })
+  try {
+    const child = resumed.ctx.agents.get(SessionId(childId))
+    assert.ok(child)
+    const events = child.session.snapshotEvents()
+    const result = events.find(event => event.type === 'tool/result' && event.data.error?.code === 'TOOL_OUTCOME_UNKNOWN')
+    assert.ok(result?.type === 'tool/result')
+    const turn = events.filter(event => event.type === 'turn/end').at(-1)
+    assert.ok(turn?.type === 'turn/end' && turn.data.reason.kind === 'interrupted')
+    assert.equal(restoredChildAdapters.length, 1)
+    assert.equal(restoredChildAdapters[0]!.requests.length, 0)
+    assert.equal(readFileSync(join(f.workspace, 'child-result.txt'), 'utf8'), 'completed before interruption')
+    assert.deepEqual(resumed.childOutcomes, [{ sessionId: childId, status: 'interrupted' }])
+    assert.equal((await resumed.submit('Implement changes and delegate a child agent, then write ./resume-check.txt with the recovered status.', 'amend')).admission.status, 'accepted')
+    const waited = await resumed.ctx.tools.execute({ name: 'agent_wait', arguments: { child: childId }, agent: resumed.agent,
+      callId: ToolCallId('manual-resume-wait'), signal: new AbortController().signal })
+    assert.equal(waited.isError, false, JSON.stringify({ waited, admissionErrors: restoredEvidence.readAll().filter(event => event.kind === 'tool.admission-error').slice(-3), decisions: restoredEvidence.readAll().filter(event => event.kind === 'tool.decision').slice(-2) }))
+    assert.deepEqual(waited.value, { child: childId, status: 'interrupted' })
+    assert.equal(resumed.healthy, true)
+  } finally { await resumed.close(); restoredEvidence.close() }
+})
+
+test('resume restores children when concurrent creation receipts are recorded out of ID order', { timeout: 20_000 }, async () => {
+  const f = await fixture()
+  let resumeOptions!: ProtectedSessionOptions
+  let clone: EvidenceStore | undefined
+  try {
+    await f.ready()
+    const first = String(resultChild(await f.execute('agent_spawn', { task: 'Read the first assigned task' })))
+    const second = String(resultChild(await f.execute('agent_spawn', { task: 'Read the second assigned task' })))
+    await Promise.all([first, second].map(id => f.app.ctx.agents.get(SessionId(id))!.whenIdle()))
+    resumeOptions = f.app.options
+    const events = [...f.evidence.readAll()], creations = events.filter(event => event.kind === 'agent.created').reverse()
+    clone = copyEvidence([...events.filter(event => event.kind !== 'agent.created'), ...creations], join(f.directory, 'out-of-order'), f.key)
+  } finally { await f.close() }
+
+  const restored = await ProtectedSession.create({ ...resumeOptions, evidence: clone!, adapter: new Adapter(), resumeSessionId: f.app.root,
+    delegation: { ...resumeOptions.delegation!, adapterFactory: () => new Adapter() } })
+  try {
+    assert.ok(restored.ctx.agents.get(SessionId(f.app.root + '-child-1')))
+    assert.ok(restored.ctx.agents.get(SessionId(f.app.root + '-child-2')))
+    assert.equal(restored.childOutcomes.length, 2)
+    assert.equal(restored.healthy, true)
+  } finally { await restored.close(); clone!.close() }
+})
+
+test('resume ignores a header-only child left by failed publication and preserves its allocated ID', { timeout: 20_000 }, async () => {
+  const f = await fixture()
+  let resumeOptions!: ProtectedSessionOptions
+  let orphaned: EvidenceStore | undefined
+  try {
+    await f.ready()
+    const childId = String(resultChild(await f.execute('agent_spawn', { task: 'Read the task before a simulated create failure' })))
+    resumeOptions = f.app.options
+    const events = f.evidence.readAll().filter(event => {
+      if (event.kind === 'agent.created') return (event.data as { agentId?: unknown }).agentId !== childId
+      if (event.kind === 'agent.message') return (event.data as { targetAgentId?: unknown }).targetAgentId !== childId
+      if (event.kind === 'dsh.event') return (event.data as { sessionId?: unknown }).sessionId !== childId
+      return true
+    })
+    orphaned = copyEvidence(events, join(f.directory, 'orphaned-header'), f.key)
+  } finally { await f.close() }
+
+  const restored = await ProtectedSession.create({ ...resumeOptions, evidence: orphaned!, adapter: new Adapter(), resumeSessionId: f.app.root,
+    delegation: { ...resumeOptions.delegation!, adapterFactory: () => new Adapter() } })
+  try {
+    assert.equal(restored.childOutcomes.length, 0)
+    assert.equal((await restored.submit('Read the public project and delegate a child agent.', 'amend')).admission.status, 'accepted')
+    const next = await restored.ctx.tools.execute({ name: 'agent_spawn', arguments: { task: 'Read the next assigned task' }, agent: restored.agent,
+      callId: ToolCallId('manual-after-orphan'), signal: new AbortController().signal })
+    assert.equal(next.isError, false, JSON.stringify(next))
+    assert.equal((next.value as { child: string }).child, f.app.root + '-child-2')
+  } finally { await restored.close(); orphaned!.close() }
+})
+
+test('resume checks fork seed digests and rejects spawn records marked as forks', { timeout: 25_000 }, async () => {
+  const f = await fixture()
+  let resumeOptions!: ProtectedSessionOptions
+  let good: EvidenceStore | undefined, badDigest: EvidenceStore | undefined, badOperation: EvidenceStore | undefined
+  let childId = ''
+  try {
+    await f.ready()
+    childId = String(resultChild(await f.execute('agent_fork', { task: 'Fork the current public task state' })))
+    await f.app.ctx.agents.get(SessionId(childId))!.whenIdle()
+    resumeOptions = f.app.options
+    const events = f.evidence.readAll()
+    good = copyEvidence(events, join(f.directory, 'valid-fork'), f.key)
+    badDigest = copyEvidence(events.map(event => {
+      if (event.kind !== 'agent.created' || (event.data as { agentId?: unknown }).agentId !== childId) return event
+      return { ...event, data: { ...(event.data as Record<string, unknown>), historyDigest: '0'.repeat(64) } }
+    }), join(f.directory, 'bad-fork-digest'), f.key)
+    badOperation = copyEvidence(events.map(event => {
+      if (event.kind !== 'agent.created' || (event.data as { agentId?: unknown }).agentId !== childId) return event
+      return { ...event, data: { ...(event.data as Record<string, unknown>), operation: 'spawn' } }
+    }), join(f.directory, 'bad-fork-operation'), f.key)
+  } finally { await f.close() }
+
+  const resume = (evidence: EvidenceStore) => ProtectedSession.create({ ...resumeOptions, evidence, adapter: new Adapter(), resumeSessionId: f.app.root,
+    delegation: { ...resumeOptions.delegation!, adapterFactory: () => new Adapter() } })
+  const valid = await resume(good!)
+  try { assert.ok(valid.ctx.agents.get(SessionId(childId))) } finally { await valid.close(); good!.close() }
+  await assert.rejects(resume(badDigest!), /fork history digest/i)
+  badDigest!.close()
+  await assert.rejects(resume(badOperation!), /does not match its creation record/i)
+  badOperation!.close()
+})
+
+test('resume requeues a message whose receipt survived but whose inbox append did not', { timeout: 20_000 }, async () => {
+  const f = await fixture()
+  let resumeOptions!: ProtectedSessionOptions
+  let interrupted: EvidenceStore | undefined
+  let childId = '', missingMessageId = '', durableMessageId = ''
+  try {
+    await f.ready()
+    childId = String(resultChild(await f.execute('agent_spawn', { task: 'Read the original assigned task' })))
+    const child = f.app.ctx.agents.get(SessionId(childId))!
+    await child.whenIdle()
+    await f.execute('agent_message', { child: childId, text: 'Read the follow-up that will be interrupted' })
+    await child.whenIdle()
+    const receipts = f.evidence.readAll().filter(event => event.kind === 'agent.message'
+      && (event.data as { targetAgentId?: unknown }).targetAgentId === childId)
+    assert.equal(receipts.length, 2)
+    durableMessageId = String((receipts[0]!.data as { messageId: unknown }).messageId)
+    missingMessageId = String((receipts[1]!.data as { messageId: unknown }).messageId)
+    resumeOptions = f.app.options
+
+    const childRecords = f.evidence.readAll().filter(event => event.kind === 'dsh.event'
+      && (event.data as { sessionId?: unknown }).sessionId === childId)
+    const cut = childRecords.find(event => event.data && typeof event.data === 'object'
+      && eventHasMessage(event.data as unknown as SessionEvent, missingMessageId))
+    assert.ok(cut)
+    const cutSeq = (cut!.data as { seq: number }).seq
+    const retained = f.evidence.readAll().filter(event => !(event.kind === 'dsh.event'
+      && (event.data as { sessionId?: unknown; seq?: unknown }).sessionId === childId
+      && Number((event.data as { seq: unknown }).seq) >= cutSeq))
+    interrupted = copyEvidence(retained, join(f.directory, 'receipt-before-inbox'), f.key)
+  } finally { await f.close() }
+
+  let entered!: () => void
+  const started = new Promise<void>(resolve => { entered = resolve })
+  class Held extends LlmAdapter {
+    override async *stream(request: GenerateOptions): AsyncIterable<StreamChunk> {
+      entered()
+      await new Promise<void>(resolve => {
+        if (request.signal?.aborted) resolve()
+        else request.signal?.addEventListener('abort', () => resolve(), { once: true })
+      })
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }
+  const held: Held[] = []
+  const restored = await ProtectedSession.create({ ...resumeOptions, evidence: interrupted!, adapter: new Adapter(), resumeSessionId: f.app.root,
+    delegation: { ...resumeOptions.delegation!, adapterFactory: () => { const adapter = new Held(); held.push(adapter); return adapter } } })
+  try {
+    await started
+    const child = restored.ctx.agents.get(SessionId(childId))!
+    const events = child.session.snapshotEvents()
+    assert.equal(inboxInsertCount(events, durableMessageId), 1)
+    assert.equal(inboxInsertCount(events, missingMessageId), 1)
+    assert.equal(interrupted!.readAll().filter(event => event.kind === 'agent.message'
+      && (event.data as { messageId?: unknown }).messageId === missingMessageId).length, 1)
+    assert.equal(held.length, 1)
+  } finally { await restored.close(); interrupted!.close() }
+})
 
 test('actual main-child-grandchild loops inherit protection, write real files, and wait without holding the root leaf lease', { timeout: 20_000 }, async () => {
   const rootReply: Adapter['reply'] = (request, step) => step === 1 ? { name: 'agent_spawn', args: { task: 'Implement the assigned work and delegate the nested public work' } }
