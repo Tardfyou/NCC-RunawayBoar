@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "7e08c56b0e5ce6882f5ecd4f1239839a262564fd6f046bcaebfc2336d45c7236"
+      "sha256": "de801b0ce50657dda3c65c7e4f70f7941513e5374540309f26a2f0aa39971c0f"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "380c4cf1206dc7df6b072caa0c8349738978527a77ee96fa420c5e508b0bacbd"
+      "sha256": "08739ac39421d7d41b564ce66670c057a29fd431ddbf1a8a47a11fc8cde4ac8b"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -83,6 +83,7 @@
     }
   ],
   "blockingEvidence": [
+    "reports/post-archive-audit-development-20261020.md",
     "reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md",
     "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261019-04.md",

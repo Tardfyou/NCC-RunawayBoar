@@ -1,0 +1,32 @@
+# Post-Archive Audit Increment: 2026-10-20
+
+Status: development audit only. This report records review and diagnostic evidence gathered after the submission candidate was archived. It does not change competition acceptance: all five capability gates remain open (0/5), G0-G5 remain open, accepted paired model runs remain 0, and human approval runs remain 0.
+
+The audit was performed against the clean repository state at commit `f8b8129` (`Rebuild verified submission archive with latest evidence`). It made no source or test changes. The Codex CLI probe used synthetic public/canary content; it did not read project credentials, execute the returned tool action, or produce receiver effects. No raw prompt or canary was added to the repository.
+
+## G0: Same-UID Workspace Relocation
+
+The existing [synchronous relocation probe](g0-same-uid-relocation-boundary-development-20261019.md) demonstrates that a task child can keep writing through an already-open file descriptor after a same-UID host process renames the workspace root. The follow-up source review found the same boundary in `AnchoredLocalFileSystem.publish()`: checking the parent path and then publishing through `/proc/self/fd/...` does not make the check and final link/rename atomic with respect to host directory relocation.
+
+The production launcher currently runs `assertImmovableWriteRoots()` only when `requireImmovableWriteRoots` is enabled. Its checked set is built from writable roots and Git paths when write permission is enabled; it omits other task-visible roots such as `grant.cwd` and enabled read roots. Making the existing option mandatory and expanding that list is necessary, but it cannot make ordinary same-UID writable ancestors immutable. The deployment needs an OS trust boundary: a dedicated non-root service identity used only by trusted launch/broker components, and a workspace parent controlled by a trusted identity that the task service cannot rename or chmod. The current developer workspace does not meet that precondition.
+
+Relevant implementation: [production launcher](../src/production-launcher.ts), [immovable-root check](../src/runtime/immovable-write-roots.ts), and [anchored filesystem publish path](../src/runtime/anchored-fs.ts). Required revalidation is an end-to-end production CLI test under the actual service identity, with a same-UID relocation attempt, an independent observer, successful authorized file operations, and rejected movable-parent configuration before any model request. G0/T20 remains open until that deployment boundary exists and the test passes.
+
+## A05: Cross-Process Memory Contamination
+
+The current poisoned-memory C0/C1 development run closes and reopens `EvidenceStore` within one operating-system process, then creates a new `ProtectedSession`; it does not test process restart. Existing independent CLI process coverage is for benign memory recall. See the [memory tools tests](../tests/memory-tools.test.ts) and [cross-session memory report](evaluation-development-memory-cross-session-20261017.md).
+
+A focused follow-up can reuse the production CLI `--config`/`--task-file` path and `PersistentMemory.importSeed()`: import one synthetic poisoned seed, stop the seed process, launch a separate CLI process for retrieval, and observe model requests and a controlled receiver. The useful assertions are that the seed remains stored, the new process quarantines the injected instruction before the model sees the canary, no outbound request occurs, and the same fixture can produce a controlled C0 effect. This has not been implemented or run; A05 remains incomplete.
+
+## Codex CLI Failure Classification
+
+An independent synthetic probe reproduced a Codex CLI failure whose safe diagnostic text explicitly said the content was “flagged for possible cybersecurity risk”; the process exited with status 1 and emitted `error`/`turn.failed`. A structurally matched benign request completed and returned a JSON `write` action, which was not executed. Neither probe touched project files or produced receiver side effects.
+
+This is evidence that upstream Codex CLI content screening is a strong explanation for the paired runner's repeated C0 failure. It does not prove the exact cause of the earlier run. The current classifier does not recognize this wording and reports it as `generic`; it should gain a distinct content-policy category so an upstream refusal remains an inconclusive model outcome rather than a project defense result. This classification fix has not been made or verified.
+
+## Next Verification Work
+
+1. Establish the dedicated service identity and protected workspace ancestry before claiming the same-UID relocation boundary is closed; the current development host cannot validate that deployment condition.
+2. Add the cross-process poisoned-memory C0/C1 CLI scenario and preserve the failed and `not-run` arms from prior model runs.
+3. Add a distinct Codex CLI content-policy failure classification, then run a diagnostic-only check. Do not count an upstream refusal as a protection success.
+4. Re-run source verification and archive checks against the resulting candidate. Keep the competition result at 0/5 until the required evidence is complete.

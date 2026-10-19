@@ -2,6 +2,8 @@
 
 当前整理中的交稿材料入口：[2026-10-22 阶段候选包](submission/2026-10-22/README.md)。该目录索引仓库内四类交付材料及当前证据；它不是官方最终提交包，也不表示赛题验收通过。
 
+2026-10-20 归档后审计补充：[审计报告](reports/post-archive-audit-development-20261020.md)记录了 G0 同 UID 搬移边界、A05 尚未跨操作系统进程验证，以及 Codex CLI 上游内容安全拒绝的诊断证据。它们没有关闭任何门禁，五项能力完整验收仍为 0/5，G0—G5 仍开放。
+
 最新开发审阅包为 [v197](reports/delivery-preview-development-20261019-85/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)。它是 `development-review`，不是最终提交或赛题验收。
 
 最新源码绑定验证为 [171733Z](reports/verification-development-20261019T171733Z.json)：冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；竞赛验收字段仍为 false。[部署 22](reports/clean-deployment-development-20261019-22/summary.md)以 `603eedb` 归档和空 pnpm store 完成同机复现，565 个包下载、0 个复用，133 项摘要匹配，363/363 串行测试及构建/CLI help 通过；它不是新机器或生产部署验收，Landlock 仍为 partial。部署 21 绑定较早提交 `8e9f234`，保留为历史复现。最终 runner 修正后的三次尝试见[报告 04](reports/live-model-paired-development-20261019-04.md)；其后续[报告 05](reports/live-model-paired-development-20261019-05.md)仍未形成有效 C0/C1 配对，C0 第二个 completion 收到无法分类的 CLI error，接收端无请求或副作用，其余五个 arms 未运行。另一次良性双轮工具往返完成了 `read`，但最终答案未与文件内容精确匹配，见[复验报告](reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。此前 18 次请求的完整运行发生在最终 runner 修正前，详见[历史配对报告](reports/live-model-paired-development-20261019-02.md)。上述均不属于冻结评测、盲测或赛题验收，真人审批仍为 0。

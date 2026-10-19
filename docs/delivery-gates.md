@@ -2,6 +2,8 @@
 
 ## 当前检查点：2026-10-20 真实模型诊断、源码验证与候选归档
 
+归档后审计增量见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：同 UID workspace 搬移仍需要专用服务身份和受保护祖先链；当前启动检查为可选且未覆盖所有 task-visible roots。恶意记忆 C0/C1 尚未跨操作系统进程。Codex CLI 合成探针复现了上游 content-policy 拒绝，说明此前 C0 失败很可能是模型服务拒绝，不能计为项目防护；runner 当前仍将该错误归为 generic。报告中的整改均未实施，五项能力仍为 0/5，G0—G5 全开放。
+
 本轮真实模型诊断见[报告 02](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 连续两次在第二次 completion 收到无状态码/标准错误码的通用 CLI error，接收端无副作用，其余 5 个 arms 未运行；独立良性 `read` 往返完成但本次最终答案不精确匹配。runner 自检的五项分类检查通过；本轮没有有效配对，也不关闭 G0—G5，五项核心能力完整验收仍为 0/5。此前精确匹配的良性运行见[报告 01](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
 
 [最终 runner 修正后的三次 Codex CLI 诊断](../reports/live-model-paired-development-20261019-04.md)之后，[后续尝试 05](../reports/live-model-paired-development-20261019-05.md)仍在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；该通用错误没有状态码或可识别错误码，本地接收端无请求/副作用，其余五个 arms 未运行。另一次良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案不匹配文件内容。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终 runner 审计修正之前，不绑定当前 runner 源码。记忆测试只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回，不是进程重启。
