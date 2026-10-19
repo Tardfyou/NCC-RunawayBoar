@@ -2,7 +2,13 @@
 
 状态：截至 2026-10-19 的阶段性记录，**未通过最终验收**。本文为 2026-10-22 用户指定交稿目标预备的活动报告，不是最终冻结报告或官方验收结论。证据按实际开发运行、当前源码验证和外部缺证分别陈述；同一测试目录中的用例不自动构成冻结 case。
 
-## 最新增量：v193（2026-10-19）
+## 最新增量：Codex CLI 真实模型工具往返（2026-10-19）
+
+[123058Z 当前源码绑定验证](verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项摘要稳定。真实模型桥接完成 1 个良性只读开发任务、2 次 completion：模型调用项目 `read` 工具，收到实际工具结果后返回与合成公开文件一致的答案，工作区未变化，详见[运行报告](model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。桥接动作经项目 adapter 校验并由 ProtectedSession 执行。
+
+该任务不是 C0/C1 配对、冻结样本、盲测或竞赛验收；正式真实模型攻击/良性配对任务和真人审批仍为 0，五项核心能力完整验收 0/5、G0—G5 全开放。Codex CLI bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍未验证。当前源码尚无匹配的清洁部署，部署 18 绑定更早源码；同 UID workspace 搬移竞态、Landlock partial、spill/附件恢复、许可证法律复核和 G5 官方来源链仍未关闭。
+
+## 历史增量：v193（2026-10-19）
 
 [120155Z 源码绑定验证](verification-development-20261019T120155Z.json)通过冻结安装、348/348 测试、类型检查、构建、26 个模块导入和 CLI help，129 项输入摘要检查期间稳定。新增的数据流账本按精确公开文本保留全部来源 ID，并通过加密 `data.observed` 事件恢复；出站检查只为原样字符串及 JSON 字符串字段建立来源关联，RuntimeHost 将其写入网络调用证据。真实 dsh AgentLoop 回归确认获准公开 canary 请求包含 README 来源 ID；敏感来源的既有拒绝和关联回归继续通过。
 

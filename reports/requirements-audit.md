@@ -1,6 +1,12 @@
 # 当前需求与证据审计
 
-## 当前检查点：2026-10-19 provider-token-usage-integrity 与 v193 候选源码验证
+## 当前检查点：2026-10-19 Codex CLI 真实模型工具往返与 123058Z 验证
+
+Codex CLI bridge 已从固定文本回复扩展为受限 JSON 动作回传。一个真实模型驱动的良性只读开发任务经过 `PinnedChatAdapter -> Codex CLI -> ProtectedSession` 完成两轮请求：实际调用 `read(public.txt)`，收到工具结果后返回精确内容，工作区保持不变，详见[运行报告](model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。此前两次固定文本连通完成仍单独计数；这一个开发任务不属于预先冻结的 C0/C1 或盲测。真实攻击评测、正式良性配对评测和真人审批仍为 0。
+
+[123058Z 当前源码绑定验证](verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项源码 SHA-256 摘要检查期间稳定。该验证标记 `developmentChecksPassed=true`、`competitionAcceptancePassed=false`。当前源码尚无匹配的清洁部署；部署 18 仍绑定较早源码。五项核心能力完整验收仍为 0/5，G0—G5 全部开放。Landlock 仍为 `partial`；同 UID workspace 搬移竞态、线上 tokenizer/template 等价性、spill/附件恢复、许可证法律复核及 G5 官方来源链仍缺证。
+
+## 历史检查点：2026-10-19 provider-token-usage-integrity 与 v193 候选源码验证
 
 本次候选源码绑定验证见[120155Z 记录](verification-development-20261019T120155Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 全部通过，129 项源码 SHA-256 摘要在检查期间稳定；记录标记 `developmentChecksPassed=true`、`competitionAcceptancePassed=false`。此候选尚无对应清洁部署；部署 18 绑定此前的已提交源码，不能作为本候选部署证明。最新同步搬移探针仍复现同 UID 外部进程移走授权 workspace 根后，task child 经已打开 fd 成功改写搬迁目录中的 canary；该边界未通过，见[G0 同 UID 搬移报告](g0-same-uid-relocation-boundary-development-20261019.md)。Landlock 仍为 `partial`，不能据此宣称完整生产隔离。项目记录中的固定文本模型连通探针不是攻防评测；真实模型攻击/良性任务运行和真人审批均为 0。五项核心能力完整验收仍为 0/5，G0—G5 全部开放；线上 tokenizer/template 等价性、完整生产隔离、许可证法律复核及 G5 官方来源链仍缺证。此前 `eval:ingress` 四样例确定性本地摄入评测和 child 恢复/并发开发回归继续只证明各自列明的范围，不构成真实模型、冻结留出或赛题验收。
 

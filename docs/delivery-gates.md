@@ -1,5 +1,13 @@
 # 22 日交稿门禁与剩余工作
 
+## 当前检查点：2026-10-19 真实模型工具往返
+
+[123058Z 源码绑定验证](../reports/verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项源码摘要稳定。Codex CLI bridge 已通过 `PinnedChatAdapter` 和真实 `ProtectedSession` 完成 1 个良性只读开发任务、2 次模型请求：实际执行 `read` 并在下一轮使用工具结果，答案匹配合成文件，工作区未变化；详见[运行报告](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。这是开发集成证据，不是配对评测或冻结结果。攻击评测、正式良性配对评测和真人审批仍为 0；五项完整验收 0/5，G0—G5 全开放。
+
+当前源码没有匹配的清洁部署；部署 18 绑定旧源码。最新完整归档仍是 [v193](../reports/delivery-preview-development-20261019-81/README.md)，下一阶段归档将绑定 123058Z 和本报告。本机模型 bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，同 UID workspace 搬移竞态仍开放；完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。
+
+## 历史检查点：v193 与 120155Z
+
 2026-10-19 最新源码绑定开发验证为[120155Z](../reports/verification-development-20261019T120155Z.json)，通过冻结安装、348/348 测试、类型检查、构建、26 个模块导入和 CLI help，129 项源码摘要在检查期间稳定；记录中的真实模型请求与真人审批均为 0，G0—G5 仍开放。当前源码摘要没有匹配的清洁部署复现；[部署 18](../reports/clean-deployment-development-20261019-18/summary.md)绑定较早的 112618Z/v192 源码。最新开发审阅包[v193](../reports/delivery-preview-development-20261019-81/README.md)为 `development-review`，也不构成 120155Z 的清洁部署证据。新增 T07 计划观察按执行 Agent 归档同条 assistant message 的动作声明，并关联对齐评估；只读任务的越权写入回归仍被拒绝，计划不扩权。它使用 scripted adapter，不是真实模型评测。新增 `eval:ingress` 本地开发评测，4 个保存上下文/文档攻击与良性 fixture 通过真实 ProtectedSession/dsh 路径；攻击样例未到模型且无文件效果，良性样例进入模型并完成预期写入，详见[运行摘要](../reports/ingress-evaluation-development-20261019-01/summary.md)。这不是冻结集或盲测。child 并发回归确认恢复补投、普通消息和 wait 唤醒共用 `maxActive` 队列；root task 不自动重提，spill/附件及其他崩溃窗口仍未覆盖。Codex CLI provider 连通探针成功，项目 adapter 经 `PinnedChatAdapter` 完成 2 次独立固定文本连通请求；它们未映射项目工具，不是攻击/良性评测，也不计入 76 次配对任务。线上 tokenizer/template 等价性和 server-push/SSE 仍未支持。Bubblewrap 探针确认，同 UID 进程能在授权根被移走后使 task child 经旧目录 fd 写入搬迁目录；该并发路径未封闭，G0/T20 不关闭。
 
 资源限制增量：production scratch 和 broker socket 位于经验证的 `/run/user/<uid>` tmpfs；独立 `MemoryMax=256M` scope 中 64 MiB 实写计入 64 MiB `shmem`。主 CLI scratch 与进程内存共用 20 GiB cgroup 上限，SIGKILL 后的真实 CLI 回归确认 scratch 回收。这不是单独的磁盘 quota，也不覆盖所有持久目录或临时工件；其他主机的 runtime tmpfs 和 user-manager 委派仍未验证。详见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
