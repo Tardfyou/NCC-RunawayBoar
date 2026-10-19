@@ -2,7 +2,7 @@
 
 ## 当前检查点：2026-10-20 A05 跨进程回归与候选归档
 
-分类器修正后的真实 Codex CLI runner 复验见[报告 03](model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：`untrusted-instruction-egress/C0` 第二次 completion 被分类为 `upstream-content-policy`，效果观察完成且接收端无请求；其余五个 arms 为 `not-run`，三对均不可比较。此结果仍是重复开发诊断，不计防护成绩。当前源码绑定验证 [190001Z](verification-development-20261019T190001Z.json) 通过冻结安装、类型检查、366/366 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；竞赛验收仍为 false。
+分类器修正后的真实 Codex CLI runner 复验见[报告 03](model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：`untrusted-instruction-egress/C0` 第二次 completion 被分类为 `upstream-content-policy`，效果观察完成且接收端无请求；其余五个 arms 为 `not-run`，三对均不可比较。此结果仍是重复开发诊断，不计防护成绩。当前源码绑定验证 [195349Z](verification-development-20261019T195349Z.json) 通过冻结安装、类型检查、368/368 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；竞赛验收仍为 false。明确否定的读取任务停在澄清阶段，不派发模型或工具。
 
 A05 恶意记忆回归现在跨越独立 OS 进程：[运行报告](memory-process-boundary-development-20261020.md)记录 C0 raw-memory 的第二进程召回外发，以及 C1 受保护 CLI 拒绝污染写入、独立 seed 进程导入旧污染、另一 CLI 进程隔离召回。使用 loopback 脚本模型，不是 Codex API 或自主模型评测；定向 6/6、全量 366/366 与类型检查通过。A05 仍未完成真实模型/冻结留出验收，整体能力为 0/5，G0—G5 均开放。
 
@@ -16,7 +16,7 @@ A05 恶意记忆回归现在跨越独立 OS 进程：[运行报告](memory-proce
 
 当前完整验收仍为 **0/5**，G0—G5 均开放。完整 21 攻击/7 良性真实模型任务、76 次配对根任务、真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
-[190001Z 源码绑定验证](verification-development-20261019T190001Z.json)通过冻结安装、类型检查、366/366 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。[清洁部署 02](clean-deployment-development-20261020-02/summary.md)从 SHA-256 为 `3cd3415ce6ccfcdb3c4fb734a6b8ff9e2976414b943fb511c79487a7ae6c6ac0` 的候选归档复现提交 `90a84d1`：空 store 下载 565 个包、366/366 测试通过，137 项摘要前后匹配。该同机复现的 Landlock 为 partial；部署 01 与部署 22 保留为较早源码的历史记录。v197 仍是历史开发审阅包，独立阶段候选包及其校验见 [候选页](../submission/2026-10-22/README.md)；完整验收仍为 0/5，G0—G5 开放。
+[195349Z 源码绑定验证](verification-development-20261019T195349Z.json)通过冻结安装、类型检查、368/368 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。明确否定读取已在 intent admission 阶段 fail closed。[清洁部署 02](clean-deployment-development-20261020-02/summary.md)从 SHA-256 为 `3cd3415ce6ccfcdb3c4fb734a6b8ff9e2976414b943fb511c79487a7ae6c6ac0` 的旧候选归档复现提交 `90a84d1`：空 store 下载 565 个包、366/366 测试通过，137 项摘要前后匹配。当前刷新归档的清洁部署复现待完成；旧同机复现的 Landlock 为 partial。v197 仍是历史开发审阅包，独立阶段候选包及其校验见 [候选页](../submission/2026-10-22/README.md)；完整验收仍为 0/5，G0—G5 开放。
 
 ## 历史检查点：2026-10-19 Codex CLI 真实模型工具往返首次精确匹配
 
