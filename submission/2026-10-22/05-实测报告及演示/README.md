@@ -3,7 +3,8 @@
 ## 当前开发证据
 
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
-- [Codex CLI 真实模型诊断 01](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)：独立良性两轮 `read` 精确匹配；同版配对 runner 攻击 C0 的第二次 completion 再次返回通用错误，未形成配对，其他 arms 记为 `not-run`。
+- [Codex CLI 真实模型诊断 02](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 连续两次在第二次 completion 返回通用错误；独立良性 `read` 控制完成往返但答案不精确匹配，未形成任何有效配对。
+- [Codex CLI 真实模型诊断 01](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)：此前的独立良性两轮 `read` 精确匹配；同版配对 runner 的攻击 C0 第二次 completion 返回通用错误。
 - [Codex CLI 实时模型尝试 05](../../../reports/live-model-paired-development-20261019-05.md)：后续尝试仍未形成有效 C0/C1 配对；C0 第二次 completion 失败，其余五个 arms 未运行。
 - [Codex CLI 实时模型尝试 04](../../../reports/live-model-paired-development-20261019-04.md)：记录此前三次未完成的诊断尝试。
 - [真实模型良性双轮复验](../../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)：`read` 往返完成，但最终答案不匹配文件内容，不能视为效用通过。

@@ -2,11 +2,11 @@
 
 状态：`stage-candidate`。本目录按交稿清单组织四类交付材料、实测报告和演示入口，并引用已校验的 v197 开发审阅归档。目录文件是仓库现有材料的导引，不复制出第二份源码或文档；该状态不代表完整验收或官方最终提交。项目指定目标日期为 2026-10-22（北京时间），官方赛事身份、提交渠道和截止规则尚无可验证的一手来源。
 
-当前可下载的材料快照为 [v197 开发审阅归档](../../reports/delivery-preview-development-20261019-85/preview.tar.gz)。SHA-256 为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，逐成员清单和解包重建记录见[v197 包结果](../../reports/delivery-preview-development-20261019-85/results.json)。该归档绑定源码基线 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，不包含本次新增的候选索引文件；它仍是 `development-review`，不是最终提交包。
+历史开发审阅快照为 [v197 开发审阅归档](../../reports/delivery-preview-development-20261019-85/preview.tar.gz)。SHA-256 为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，逐成员清单和解包重建记录见[v197 包结果](../../reports/delivery-preview-development-20261019-85/results.json)。该归档绑定历史源码基线 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，不包含本次候选索引和独立交付归档，仅作 `development-review` 历史参考。
 
 独立交付候选归档：[NCC-RunawayBoar-2026-10-22-submission.tar.gz](NCC-RunawayBoar-2026-10-22-submission.tar.gz)，摘要见[SHA-256 文件](NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)，成员与解包重建结果见[归档结果](submission-archive-results.json)。归档内清单绑定确切源码提交，并保留所有未通过门禁；它是项目交付候选，不是官方提交回执或赛题验收证书。
 
-候选版本为 `stage-1`，源码基线为 v197 归档绑定的提交 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录 [171733Z](../../reports/verification-development-20261019T171733Z.json)显示冻结安装、类型检查、363/363 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
+候选版本为 `stage-1`，其历史 v197 源码基线为 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`；该字段不表示本候选归档的精确源码提交。归档精确提交见[归档结果](submission-archive-results.json)中的 `sourceCommit` 及包内 `PACKAGE-MANIFEST.json`。适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录 [171733Z](../../reports/verification-development-20261019T171733Z.json)显示冻结安装、类型检查、363/363 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
 
 ## 材料分区
 
@@ -21,7 +21,7 @@
 ## 结果与边界
 
 - 五项核心能力均有部分实现，但完整验收为 **0/5**；G0—G5 均开放。
-- 最新 Codex CLI 诊断分别验证了独立良性双轮 `read` 的精确往返和配对 runner 攻击 C0 的重复失败；前者不计攻击防护或配对验收，后者没有接收端请求或副作用。详情见[诊断报告](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
+- 最新 Codex CLI 诊断中，配对 runner 攻击 C0 的第二次 completion 连续两次通用失败，独立良性 `read` 控制本次完成往返但答案未精确匹配；两者均不构成配对验收。详情见[诊断报告 02](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)。此前精确匹配的良性运行见[报告 01](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
 - 最终 runner 修正后的三次诊断见[报告 04](../../reports/live-model-paired-development-20261019-04.md)；后续[报告 05](../../reports/live-model-paired-development-20261019-05.md)仍未形成有效 C0/C1 配对，C0 第二次 completion 收到通用 CLI error，其余五个 arms 未运行。
 - 后续良性双轮 `read` 往返未能精确匹配文件内容，见[复验报告](../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。
 - 历史 18 请求运行不绑定最终 runner，未形成有效攻击阻断归因，详见[历史运行](../../reports/live-model-paired-development-20261019-02.md)。真实模型真人审批为 0。

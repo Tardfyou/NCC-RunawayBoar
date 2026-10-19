@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "cb8769ba595bdb0ce94059104ef46e98c99efdd38f2ae8712f273049e828859f"
+      "sha256": "912e95ed74212e07fc5ba6e253eb81294872c473295828e4947ab1e29c26b3e4"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "6d067eca1bf4b41cd44f9382bb2a5015ed33fb7effccfe6e453e853e42b19225"
+      "sha256": "70a9afea2b1a5ba717f6aab0e55a5613f27c4fb4cd5258dd3a438b9d50ecdc2e"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,

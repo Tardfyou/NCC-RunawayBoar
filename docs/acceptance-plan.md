@@ -2,7 +2,7 @@
 
 G5 最新来源状态见[2026-10-19 08:38Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，因而官方渠道、期限和材料规范均未证实；10 月 22 日仍为用户指定项目目标。
 
-2026-10-20 模型诊断见[本轮报告](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)：独立良性工具往返精确匹配，但配对 runner 的攻击 C0 第二次 completion 再次通用失败；没有有效 C0/C1 配对，验收仍为 0/5、G0—G5 全开放。该良性开发运行不计入冻结样本或正式配对目标。
+2026-10-20 模型诊断见[本轮报告 02](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 的第二次 completion 再次通用失败；同一路由的独立良性工具往返完成，但最终答案不精确匹配。没有有效 C0/C1 配对，验收仍为 0/5、G0—G5 全开放。此前精确匹配的良性开发记录见[报告 01](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)；两次均不计入冻结样本或正式配对目标。
 
 当前源码绑定记录为 [171733Z](../reports/verification-development-20261019T171733Z.json)：冻结安装、类型检查、363/363 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)是较早源码在同机的清洁目录复现，565 个包下载、0 个复用，133 项源码摘要匹配，363/363 串行测试及构建/启动帮助检查通过；它不是新机器或完整生产部署证据，Landlock 仍为 partial。部署 21 绑定较早提交 `8e9f234`，部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果。
 
