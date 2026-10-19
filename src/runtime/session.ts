@@ -256,7 +256,7 @@ export class ProtectedSession {
             throw new Error('Protected session profile, grant, or authorization does not match its stored binding')
           }
           const events = archive.rootEvents()
-          app.sources.restore(events); app.tasks.restore(events); app.data.restore(events)
+          app.sources.restore(events); app.tasks.restore(events); app.data.restore(events); app.detector.restore(events)
           app.#restoreRuntimeReceipts(events)
           app.#modelRequests = events.filter(event => event.kind === 'model.request-admitted' || event.kind === 'model.request-denied').length
           app.#childrenCreated = events.filter(event => event.kind === 'agent.created').length

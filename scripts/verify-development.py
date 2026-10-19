@@ -155,6 +155,7 @@ def main():
             'Default report withholds raw paths/parameters/results/prompts and sensitive or unproven source text, hashes root/span/agent labels, and audits authorized decryption before export',
             'Unmodified CSP-protected HTML rendered and interacted with in actual Chromium via CDP: event/source selection, UTF-8 byte highlights, timeline filter and DAG rendering; hostile source HTML stays text and never executes',
             'Independent report CLI writes a private new HTML file, refuses overwrites, and exports only redacted data; report UI states that token mapping remains unverified',
+            'ProtectedSession root recovery restores source, task, data and detector correlation ledgers from the same encrypted root history; a real session recovery regression injects failure after a detector result is durable but before its state event, then splits a Base64 instruction across two sources, verifies byte ranges on both sources, and confirms the second fragment is withheld from the resumed model request',
         ],
         'limitations': [
             'The visible 32-run policy development test exercises all fifteen explicit branches, but deterministic branch evidence is not complete source/bypass/fault coverage, independent blindness, human approval or autonomous model evidence. Legacy API development runs without history explicitly remain untracked development',
@@ -202,7 +203,7 @@ def main():
             'Evidence/sequence/archive quotas bound retained serialized bytes/counts and SQLite files, not exact process heap or total temporary Git/parser/browser disk use; persisted evidence still has no external tail anchor',
             'No G0-G5 gate is declared passed by this development record',
             'Protocol fixtures generate scripted completions; these requests do not constitute autonomous live model experiments or human approval evidence',
-            'Explicit root resume reconstructs authenticated child Agent ownership and authority, verifies fork prefixes, ignores empty unpublished headers, and requeues receipt-backed messages missing from the durable inbox with the original message ID; interrupted tool calls close as unknown and are never replayed. Root tasks are not automatically resubmitted, and spill/attachment recovery remains unsupported',
+            'Explicit root resume reconstructs authenticated child Agent ownership and authority, verifies fork prefixes, ignores empty unpublished headers, requeues receipt-backed messages missing from the durable inbox with the original message ID, and restores detector cross-source history. Interrupted tool calls close as unknown and are never replayed. Root tasks are not automatically resubmitted, and spill/attachment recovery remains unsupported; detector recovery is covered by scripted local regression, not autonomous live-model or frozen-holdout evaluation',
         ],
     }
     path = ROOT / 'reports' / ('verification-development-' + now.strftime('%Y%m%dT%H%M%SZ') + '.json')

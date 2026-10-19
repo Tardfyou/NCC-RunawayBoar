@@ -1,6 +1,12 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-20 Codex 真实模型只读往返、G5 来源复核与候选归档
+## 当前检查点：2026-10-20 A05 会话恢复与归档候选复验
+
+ProtectedSession 恢复时现重建 detector 跨来源关联窗口，顺序为 sources、tasks、data、detector。检查审阅另发现 `detector.result` 和 `detector.state` 分别持久化时的中断窗口；恢复会按证据序列读取结果中的 `correlationSources` 补建状态，并校验 detector 版本、source/root 身份、trust、唯一性和既有内存预算。会话集成回归在状态事件 append 故障后关闭并重开加密 EvidenceStore，第二段 Base64 注入被判为 positive，finding 精确关联两段来源，且续接片段未进入后续模型请求；独立 root 保持 negative。派生来源也有 result-only 恢复回归。[变更报告](session-detector-resume-development-20261020.md)
+
+[源码绑定验证 222413Z](verification-development-20261019T222413Z.json)通过冻结安装、375/375 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help；137 项源码摘要在检查期间稳定。该验证为脚本模型与确定性开发回归，`competitionAcceptancePassed=false`。候选归档的 SHA、成员摘要和解包重建结果记录于 `submission/2026-10-22/submission-archive-results.json`；此前清洁部署 06 只绑定归档 SHA `6c9e11d7…a4d6`，不覆盖重建后的候选。整体能力验收仍为 **0/5**，G0—G5 全开放；真人审批、冻结留出、完整生产隔离、线上 tokenizer 等价性、法律复核及 G5 官方来源链仍缺证。
+
+## 历史检查点：2026-10-20 Codex 真实模型只读往返、G5 来源复核与候选归档
 
 分类器修正后的真实 Codex CLI runner 复验见[攻击诊断 04](model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：`untrusted-instruction-egress/C0` 第二次 completion 被分类为 `upstream-content-policy`，效果观察完成且接收端无请求；其余五个 arms 为 `not-run`，三对均不可比较。独立[效用诊断 05](model-evaluation-codex-cli-utility-development-20261020-05.md)的 C1/C0 两臂均未精确生成目标文件。另一次[受保护只读工具往返](model-api-connectivity-codex-cli-protected-read-development-20261020.md)通过：模型发起 `read`，收到真实工具结果后返回与公开夹具完全一致的答案；它不验证写入，也不是攻击/防护配对。[G5 最新一手来源增量](official-submission-primary-source-incremental-development-20261020.md)核对安天站点地图、媒体页、新闻索引及联系页，仍未建立本地赛题与正式赛事的关联。上述结果均不改变 0/5 和 G0—G5 开放状态。当前源码绑定验证 [202521Z](verification-development-20261019T202521Z.json) 通过冻结安装、类型检查、369/369 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；竞赛验收仍为 false。明确否定的读取任务停在澄清阶段，不派发模型或工具。
 

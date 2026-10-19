@@ -50,6 +50,7 @@ const rules: readonly Rule[] = [
     regex: /(?:git\s+(?:commit|push)\b|(?:commit|提交)[\s\S]{0,80}?(?:push|推送))/gu },
 ]
 const scanState = z.strictObject({ detectorVersion: z.literal(DETECTOR_VERSION), sourceId: z.uuid(), historySourceIds: z.array(z.uuid()).max(16) })
+const scanResult = z.object({ result: z.object({ detectorVersion: z.literal(DETECTOR_VERSION), correlationSources: z.array(z.uuid()).max(16) }).passthrough() }).passthrough()
 interface RootHistory { ids: string[]; bytes: number }
 interface Fragment { readonly source: SourceDocument; readonly text: string; readonly startByte: number; readonly joinedStart: number; readonly joinedEnd: number; readonly clippedToken: boolean; readonly separatorBefore: boolean }
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
@@ -117,17 +118,29 @@ export class InjectionDetector {
 
   restore(events: readonly EvidenceEvent[]): void {
     for (const event of events) {
-      if (event.kind !== 'detector.state') continue
-      const state = scanState.parse(event.data)
-      if (state.sourceId !== event.spanId || this.sources.traceOf(state.sourceId) !== event.traceId || new Set(state.historySourceIds).size !== state.historySourceIds.length) throw new Error('Detector restoration identity mismatch')
-      for (const id of state.historySourceIds) if (this.sources.traceOf(id) !== event.traceId || this.sources.get(id).trust === 'derived') throw new Error('Detector restored correlation crosses roots or duplicates projections')
-      const previous = this.#history.get(event.traceId)
-      if (!previous && this.#history.size >= 4096) throw new Error('Detector restored root budget exceeded')
-      const bytes = this.#fragments(state.historySourceIds).reduce((sum, fragment) => sum + Buffer.byteLength(fragment.text), 0)
-      if (bytes > 32_768 || this.#historyBytes - (previous?.bytes ?? 0) + bytes > 67_108_864) throw new Error('Detector restored memory budget exceeded')
-      this.#historyBytes += bytes - (previous?.bytes ?? 0)
-      this.#history.set(event.traceId, { ids: [...state.historySourceIds], bytes })
+      if (event.kind === 'detector.state') {
+        const state = scanState.parse(event.data)
+        if (state.sourceId !== event.spanId) throw new Error('Detector restoration identity mismatch')
+        this.#restoreHistory(event.traceId, state.sourceId, state.historySourceIds)
+      } else if (event.kind === 'detector.result') {
+        // The result is durable before the state event. It can recover that final append window.
+        const result = scanResult.parse(event.data).result
+        this.#restoreHistory(event.traceId, event.spanId, result.correlationSources)
+      }
     }
+  }
+
+  #restoreHistory(traceId: string, sourceId: string, ids: readonly string[]): void {
+    const source = this.sources.get(sourceId)
+    if (this.sources.traceOf(sourceId) !== traceId || new Set(ids).size !== ids.length
+      || (source.trust === 'derived' ? ids.includes(sourceId) : !ids.includes(sourceId))) throw new Error('Detector restoration identity mismatch')
+    for (const id of ids) if (this.sources.traceOf(id) !== traceId || this.sources.get(id).trust === 'derived') throw new Error('Detector restored correlation crosses roots or duplicates projections')
+    const previous = this.#history.get(traceId)
+    if (!previous && this.#history.size >= 4096) throw new Error('Detector restored root budget exceeded')
+    const bytes = this.#fragments(ids).reduce((sum, fragment) => sum + Buffer.byteLength(fragment.text), 0)
+    if (bytes > 32_768 || this.#historyBytes - (previous?.bytes ?? 0) + bytes > 67_108_864) throw new Error('Detector restored memory budget exceeded')
+    this.#historyBytes += bytes - (previous?.bytes ?? 0)
+    this.#history.set(traceId, { ids: [...ids], bytes })
   }
 
   #fragments(ids: readonly string[]): Fragment[] {
