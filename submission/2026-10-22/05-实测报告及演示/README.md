@@ -6,8 +6,8 @@
 - [分类器修正后的 Codex CLI 诊断 03](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：历史运行，2 个桥接请求后上游内容策略拒绝，效果观察无接收端请求；其余 5 个 arms 未运行，三对不可比较。
 - [Codex CLI 攻击诊断 04](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：复现上游内容策略拒绝，未形成可比较配对。
 - [Codex CLI 良性效用诊断 05](../../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)：C0 与 C1 均未精确完成文件复制，效用 pair 失败。
-- [源码绑定验证 202521Z](../../../reports/verification-development-20261019T202521Z.json)：369/369 TypeScript 测试、11 项归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。
-- [清洁部署 04](../../../reports/clean-deployment-development-20261020-04/summary.md)：本轮归档 SHA `4b05f343…`、源码 `8cd590b` 在同机新目录和空 pnpm store 完成复现，369/369 测试通过；Landlock 为 partial。
+- [源码绑定验证 211337Z](../../../reports/verification-development-20261019T211337Z.json)：369/369 TypeScript 测试、11 项归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。
+- [清洁部署 05](../../../reports/clean-deployment-development-20261020-05/summary.md)：确切归档 SHA `bdb0abcd…`、源码 `86933b9` 在同机新目录和空 pnpm store 完成复现，369/369 测试通过；Landlock 为 partial。该报告不绑定后续文档/索引刷新生成的当前包。
 - [A05 恶意记忆跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)：本地脚本模型 C0/C1 过程边界结果，不是自主真实模型或冻结留出证据。
 - [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
@@ -29,4 +29,4 @@
 
 ## 尚缺证据
 
-完整验收为 0/5，G0—G5 均开放。缺少绑定最终源码的有效真实模型 C0/C1 配对、真人审批、未见数据冻结评测、新机器与完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执。清洁部署 03 仅证明当前归档可在同机开发环境复现，Landlock 为 partial；失败和未运行项目必须保留，不能从指标分母中删除。
+完整验收为 0/5，G0—G5 均开放。缺少绑定最终源码的有效真实模型 C0/C1 配对、真人审批、未见数据冻结评测、新机器与完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执。清洁部署 05 只证明其记录的 `bdb0abcd…` 归档可在同机开发环境复现；随后刷新后的当前候选包有独立摘要但尚无对应清洁部署复现，Landlock 为 partial。失败和未运行项目必须保留，不能从指标分母中删除。

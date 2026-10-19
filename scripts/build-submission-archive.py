@@ -440,6 +440,7 @@ def build() -> dict[str, object]:
         'cleanDeployment': deployment_path,
         'cleanDeploymentPassed': candidate['cleanDeploymentPassed'],
         'cleanDeploymentSourceCommit': candidate.get('cleanDeploymentSourceCommit'),
+        'cleanDeploymentArchiveSha256': candidate.get('cleanDeploymentArchiveSha256'),
         'liveModelDiagnostic': 'reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md',
     }
     manifest = {
@@ -447,7 +448,6 @@ def build() -> dict[str, object]:
         'package': 'NCC-RunawayBoar-2026-10-22-submission-candidate',
         'status': 'stage-candidate',
         'sourceCommit': source,
-        'artifactStorageCommit': 'pending archive storage commit',
         'workingTreeChangesIncluded': False,
         'evidence': evidence,
         'coreCapabilitiesFullyAccepted': candidate['coreCapabilitiesFullyAccepted'],

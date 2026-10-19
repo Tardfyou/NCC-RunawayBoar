@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "cleanDirectoryDevelopmentRehearsalPassed": true,
+  "competitionAcceptancePassed": false,
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "86933b94c5e237e6c109d369f72d9f872f879491",
+    "archiveSha256": "bdb0abcd3206144321b40b798c01da024db53c1d5f5f3bbf736a6f1d095173ae",
+    "verificationRecord": "reports/verification-development-20261019T202521Z.json"
+  },
+  "sourceVerificationInputs": 137,
+  "sourceDigestMatchesAfter": true,
+  "freshPnpmStore": true,
+  "resolvedPackages": 565,
+  "reusedPackages": 0,
+  "downloadedPackages": 565,
+  "checks": [
+    {
+      "name": "frozen-install",
+      "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-clean-deployment-development-20261020-05.BpgC5N/pnpm-store",
+      "exitCode": 0,
+      "downloadedPackages": 565,
+      "reusedPackages": 0,
+      "elapsedSeconds": 6
+    },
+    {
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "native-helper-build",
+      "command": "pnpm run pretest",
+      "exitCode": 0
+    },
+    {
+      "name": "parallel-full-test",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "tests": 369,
+      "passed": 369,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 175859.337054
+    },
+    {
+      "name": "submission-archive-tests",
+      "command": "python3 -B -m unittest discover -s tests -p test_submission_archive.py",
+      "exitCode": 0,
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "name": "build",
+      "command": "pnpm run build",
+      "exitCode": 0
+    },
+    {
+      "name": "compiled-module-imports",
+      "exitCode": 0,
+      "count": 26
+    },
+    {
+      "name": "cli-help",
+      "command": "pnpm start --help",
+      "exitCode": 0,
+      "landlockPartialWarningObserved": true
+    }
+  ],
+  "scope": [
+    "The exact standalone candidate archive SHA-256 recorded above was extracted into a fresh same-host directory and installed with a dedicated empty pnpm store; no checkout node_modules or dist directory was used",
+    "All 137 SHA-256 entries in the source verification record matched the extracted source after installation, tests and build",
+    "CLI help reported partial Landlock enforcement on this host; this rehearsal does not establish production isolation or a successful production profile",
+    "No live model endpoint, real model evaluation, human approval or competition acceptance was exercised"
+  ]
+}
