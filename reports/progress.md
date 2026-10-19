@@ -14,7 +14,7 @@
 
 当前完整验收仍为 **0/5**，G0—G5 均开放。完整 21 攻击/7 良性真实模型任务、76 次配对根任务、真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
-[164054Z 源码绑定验证](verification-development-20261019T164054Z.json)通过冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help，136 项源码摘要稳定；该验证不含赛题验收。[部署 22](clean-deployment-development-20261019-22/summary.md)以 `603eedb` 为基线在同机新目录和空 pnpm store 复现 133 项摘要，565 个包下载且 0 个复用；它是较早源码的开发部署证据。部署 21 绑定较早提交 `8e9f234`，均保留为历史记录。当前开发审阅包为 v197，详见 [v197 校验](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)；完整验收仍为 0/5，G0—G5 开放。
+[165228Z 源码绑定验证](verification-development-20261019T165228Z.json)通过冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help，136 项源码摘要稳定；该验证不含赛题验收。[部署 22](clean-deployment-development-20261019-22/summary.md)以 `603eedb` 为基线在同机新目录和空 pnpm store 复现 133 项摘要，565 个包下载且 0 个复用；它是较早源码的开发部署证据。部署 21 绑定较早提交 `8e9f234`，均保留为历史记录。当前开发审阅包为 v197，详见 [v197 校验](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)；完整验收仍为 0/5，G0—G5 开放。
 
 ## 历史检查点：2026-10-19 Codex CLI 真实模型工具往返首次精确匹配
 

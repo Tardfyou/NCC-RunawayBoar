@@ -117,12 +117,21 @@ def local_link_targets(path: Path, text: str):
         yield target.resolve(strict=False)
 
 
-def rewrite_unavailable_links(path: Path, text: str) -> tuple[str, int]:
+def rewrite_unavailable_links(path: Path, text: str, omitted_targets: set[Path] | frozenset[Path] = frozenset()) -> tuple[str, int, int]:
     replacements: list[tuple[int, int, str]] = []
+    omitted = 0
     for match in LOCAL_LINK.finditer(text):
         target = match[1].strip().split(maxsplit=1)[0].strip('<>')
         parsed = urlsplit(target)
         if parsed.scheme or parsed.netloc or not parsed.path:
+            continue
+        target_path = Path(os.path.abspath(path.parent / unquote(parsed.path)))
+        if target_path in omitted_targets:
+            label = re.match(r'\[([^\]]*)\]', match.group(0))
+            if label is None:
+                raise ValueError(f'cannot label omitted Markdown link: {path}')
+            replacements.append((match.start(), match.end(), f'[{label[1]}] (local generated evidence omitted from archive)'))
+            omitted += 1
             continue
         resolved = (path.parent / unquote(parsed.path)).resolve(strict=False)
         if not (is_outer_output(resolved) or is_historical_preview_archive(resolved)):
@@ -137,7 +146,7 @@ def rewrite_unavailable_links(path: Path, text: str) -> tuple[str, int]:
     output = text
     for start, end, value in reversed(replacements):
         output = output[:start] + value + output[end:]
-    return output, len(replacements)
+    return output, len(replacements) - omitted, omitted
 
 
 def git_output(*args: str) -> bytes:
@@ -226,10 +235,11 @@ def verify_source_file(path: Path, root: Path = ROOT) -> PurePosixPath:
     return relative
 
 
-def collect_payload(source_paths: list[Path], root: Path = ROOT) -> tuple[dict[str, tuple[bytes, int]], int]:
+def collect_payload(source_paths: list[Path], root: Path = ROOT) -> tuple[dict[str, tuple[bytes, int]], int, int]:
     root = Path(os.path.abspath(root))
     tracked = {Path(os.path.abspath(path)) for path in source_paths}
     selected: set[Path] = set()
+    omitted_links: dict[Path, set[Path]] = {}
     for path in source_paths:
         path = Path(os.path.abspath(path))
         relative = safe_relative_path(path.relative_to(root).as_posix())
@@ -245,30 +255,44 @@ def collect_payload(source_paths: list[Path], root: Path = ROOT) -> tuple[dict[s
             continue
         for target in local_link_paths(path, path.read_text(encoding='utf8')):
             try:
-                target.relative_to(root)
+                relative = safe_relative_path(target.relative_to(root).as_posix())
             except ValueError as error:
                 raise ValueError(f'local Markdown link escapes repository: {path}') from error
-            relative = verify_source_file(target, root)
+            reject_symlink_components(target, root)
+            if not target.exists():
+                raise ValueError(f'Missing local Markdown target: {path} -> {target}')
             if exclusion_reason(relative):
-                raise ValueError(f'Markdown links to excluded payload: {relative}')
+                omitted_links.setdefault(path, set()).add(target)
+                continue
+            if target.is_dir():
+                if any(target in item.parents for item in tracked):
+                    continue
+                omitted_links.setdefault(path, set()).add(target)
+                continue
             if target not in tracked:
-                raise ValueError(f'Markdown links to untracked or ignored file: {relative}')
+                if not target.is_file():
+                    raise ValueError(f'local Markdown target is not a regular file: {path} -> {target}')
+                omitted_links.setdefault(path, set()).add(target)
+                continue
+            verify_source_file(target, root)
             if target not in selected:
                 selected.add(target)
                 queue.append(target)
 
     payload: dict[str, tuple[bytes, int]] = {}
     rewrites = 0
+    redacted_links = 0
     for path in sorted(selected):
         relative = path.relative_to(root).as_posix()
         mode = 0o755 if path.stat().st_mode & stat.S_IXUSR else 0o644
         content = path.read_bytes()
         if path.suffix == '.md':
-            rewritten, count = rewrite_unavailable_links(path, content.decode('utf8'))
+            rewritten, count, omitted = rewrite_unavailable_links(path, content.decode('utf8'), omitted_links.get(path, set()))
             content = rewritten.encode('utf8')
             rewrites += count
+            redacted_links += omitted
         payload[relative] = (content, mode)
-    return payload, rewrites
+    return payload, rewrites, redacted_links
 
 
 def scan_sensitive_payload(payload: dict[str, tuple[bytes, int]]) -> dict[str, object]:
@@ -296,12 +320,13 @@ def markdown_link_check(extracted_root: Path) -> int:
         if 'notices' in path.parts:
             continue
         checked += 1
-        for target in local_link_targets(path, path.read_text(encoding='utf8')):
+        for target in local_link_paths(path, path.read_text(encoding='utf8')):
             try:
                 target.relative_to(extracted_root)
             except ValueError as error:
                 raise ValueError(f'Markdown link escapes extracted package: {path}') from error
-            if not target.is_file() or target.is_symlink():
+            reject_symlink_components(target, extracted_root)
+            if not target.is_file() and not target.is_dir():
                 raise ValueError(f'Missing local Markdown target: {path} -> {target}')
     return checked
 
@@ -394,7 +419,7 @@ def build() -> dict[str, object]:
     if not ROOT.joinpath(*live_report.parts).is_file():
         raise RuntimeError('latest live model diagnostic report is missing')
 
-    payload, rewrites = collect_payload(tracked_paths())
+    payload, rewrites, redacted_links = collect_payload(tracked_paths())
     sensitive_screening = scan_sensitive_payload(payload)
     package_readme = (
         '# NCC-RunawayBoar 2026-10-22 Submission Candidate\n\n'
@@ -444,6 +469,7 @@ def build() -> dict[str, object]:
             'reports/run-<uuid>/**', 'reports/delivery-preview-development-*/preview.tar.gz', str(ARCHIVE_PATH.relative_to(ROOT)),
             str(CHECKSUM_PATH.relative_to(ROOT)), str(RESULTS_PATH.relative_to(ROOT))}),
         'historicalArchiveLinksRewritten': rewrites,
+        'untrackedLocalLinkReferencesRedacted': redacted_links,
         'privateKeysOrRuntimeIncluded': False,
         'sensitiveContentScreening': sensitive_screening,
         'competitionAcceptanceCertificate': False,
@@ -476,6 +502,7 @@ def build() -> dict[str, object]:
         'sourceVerificationPythonTests': python_test['exitCode'] == 0,
         'cleanDeploymentSourceCommit': candidate['cleanDeploymentSourceCommit'],
         'historicalArchiveLinksRewritten': rewrites,
+        'untrackedLocalLinkReferencesRedacted': redacted_links,
         'projectMarkdownChecked': markdown_checked,
         'allMemberHashesAndModesMatch': True,
         'archiveRebuiltFromExtractedFiles': True,

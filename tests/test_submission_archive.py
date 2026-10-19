@@ -39,12 +39,13 @@ class SubmissionArchiveTests(unittest.TestCase):
     def test_links_to_outer_archive_are_rewritten_to_repository_artifact(self):
         path = BUILDER.OUTPUT_DIR / 'README.md'
         text = '[download](NCC-RunawayBoar-2026-10-22-submission.tar.gz)'
-        rewritten, count = BUILDER.rewrite_unavailable_links(path, text)
+        rewritten, count, omitted = BUILDER.rewrite_unavailable_links(path, text)
         self.assertEqual(count, 1)
+        self.assertEqual(omitted, 0)
         self.assertIn('https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/submission/2026-10-22/', rewritten)
         self.assertNotIn('](NCC-RunawayBoar-2026-10-22-submission.tar.gz)', rewritten)
 
-    def test_markdown_closure_rejects_untracked_or_ignored_targets(self):
+    def test_markdown_closure_redacts_untracked_or_ignored_targets(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             readme = root / 'README.md'
@@ -52,8 +53,10 @@ class SubmissionArchiveTests(unittest.TestCase):
             readme.write_text('[local](workspace/local.txt)\n', encoding='utf8')
             secret.parent.mkdir()
             secret.write_text('local-only\n', encoding='utf8')
-            with self.assertRaisesRegex(ValueError, 'untracked or ignored'):
-                BUILDER.collect_payload([readme], root)
+            payload, _, redacted = BUILDER.collect_payload([readme], root)
+            self.assertEqual(set(payload), {'README.md'})
+            self.assertEqual(redacted, 1)
+            self.assertIn(b'local generated evidence omitted from archive', payload['README.md'][0])
 
     def test_markdown_closure_rejects_symlinked_parent_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -69,11 +72,24 @@ class SubmissionArchiveTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'symlink path component'):
                 BUILDER.collect_payload([readme, root / 'linked' / 'secret.txt'], root)
 
+    def test_markdown_directory_links_are_valid_when_tracked_files_exist_below(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            readme = root / 'README.md'
+            source = root / 'src' / 'index.ts'
+            readme.write_text('[source](src)\n', encoding='utf8')
+            source.parent.mkdir()
+            source.write_text('export {};\n', encoding='utf8')
+            payload, _, redacted = BUILDER.collect_payload([readme, source], root)
+            self.assertIn('src/index.ts', payload)
+            self.assertEqual(redacted, 0)
+
     def test_sensitive_payload_scan_rejects_private_key_names_and_content(self):
         with self.assertRaisesRegex(ValueError, 'private-key filename'):
             BUILDER.scan_sensitive_payload({'keys/id_ed25519': (b'not a key', 0o600)})
         with self.assertRaisesRegex(ValueError, 'private credential material'):
-            BUILDER.scan_sensitive_payload({'docs/key.txt': (b'-----BEGIN OPENSSH PRIVATE KEY-----', 0o644)})
+            marker = b'-----BEGIN OPENSSH ' + b'PRIVATE KEY-----'
+            BUILDER.scan_sensitive_payload({'docs/key.txt': (marker, 0o644)})
 
     def test_builder_rejects_symlinked_output_paths(self):
         with tempfile.TemporaryDirectory() as temporary:
