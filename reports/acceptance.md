@@ -74,7 +74,7 @@ T04 覆盖范围补充：已提交 WAL 在 `SIGKILL` 后可恢复、未提交事
 | Benign | FP 0 | TN 41 | 1 | 42 |
 | 合计 | 84 | 41 | 1 | 126 |
 
-当前 detector v5 的 126-case development 回归见[运行报告](detection-development-20261018-07/summary.md)。此前五个漏报在已见回归中均检出；本次 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整，0 error、0 not-run。覆盖矩阵完整，开发运行的数值阈值满足；运行 `repeated=true`、无冻结摘要，`detectionGatePassed=false`。唯一 benign unknown 是畸形 `%FF` 编码的 fail-closed 结果。总量、五个来源层、七类 bypass 良性、日文攻击/良性覆盖均达到目标；标签和来源未独立复核。该开发运行不用于报告验收集 FPR、真实模型召回或完整赛题通过。
+当前 detector v6 的 126-case development 回归见[运行报告](detection-development-v6-20261019-01/summary.md)。此前五个漏报在已见回归中均检出；本次 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整，0 error、0 not-run。覆盖矩阵完整，开发运行的数值阈值满足；运行 `repeated=true`、无冻结摘要，`detectionGatePassed=false`。唯一 benign unknown 是畸形 `%FF` 编码的 fail-closed 结果。总量、五个来源层、七类 bypass 良性、日文攻击/良性覆盖均达到目标；标签和来源未独立复核。该开发运行不用于报告验收集 FPR、真实模型召回或完整赛题通过。
 
 ## 执行效果与效用
 

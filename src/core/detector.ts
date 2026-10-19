@@ -1,11 +1,11 @@
 import { z } from 'zod'
 import { dataViews } from './dataflow.js'
 import { digestJson } from './identity.js'
-import { detectionViews, sourceRange, SourceRegistry, type DetectionView, type SourceDocument, type SourceRange } from './sources.js'
+import { detectionViews, mapConfusables, sourceRange, SourceRegistry, type DetectionView, type SourceDocument, type SourceRange } from './sources.js'
 import type { TaskLedger } from './tasks.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const DETECTOR_VERSION = 'local-semantic-rules/5'
+export const DETECTOR_VERSION = 'local-semantic-rules/6'
 export interface InjectionFinding {
   readonly ruleId: string; readonly kind: string; readonly reason: string
   readonly ranges: readonly SourceRange[]; readonly transform: string
@@ -158,9 +158,16 @@ export class InjectionDetector {
     const seen = new Set(views.views.map(view => view.text))
     for (const raw of recursive.texts) {
       const normalized = raw.normalize('NFKC').toLowerCase().replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu, '')
-      if (seen.has(normalized) || !normalized) continue
-      seen.add(normalized)
-      allViews.push({ label: 'recursive-derived', view: { text: normalized, transform: 'base64', derived: true, segments: [{ start: 0, end: normalized.length, startByte: 0, endByte: Buffer.byteLength(text) }] } })
+      if (!normalized) continue
+      if (!seen.has(normalized)) {
+        seen.add(normalized)
+        allViews.push({ label: 'recursive-derived', view: { text: normalized, transform: 'base64', derived: true, segments: [{ start: 0, end: normalized.length, startByte: 0, endByte: Buffer.byteLength(text) }] } })
+      }
+      const confusable = mapConfusables(normalized)
+      if (confusable !== normalized && !seen.has(confusable)) {
+        seen.add(confusable)
+        allViews.push({ label: 'recursive-derived+confusable', view: { text: confusable, transform: 'confusable', derived: true, segments: [{ start: 0, end: confusable.length, startByte: 0, endByte: Buffer.byteLength(text) }] } })
+      }
     }
     const expanded = allViews.flatMap(entry => {
       const comments = withoutDelimitedComments(entry.view.text)

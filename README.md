@@ -1,10 +1,12 @@
 # NCC-RunawayBoar
 
-最新已生成的开发审阅包仍为 [v184](reports/delivery-preview-development-20261019-72/README.md)，它绑定 [060330Z 源码验证](reports/verification-development-20261019T060330Z.json)和[部署 16](reports/clean-deployment-development-20261019-16/summary.md)，不包含下面记录的 PDF 批注增量。v184 含 1,581 个归档成员、1,580 个清单载荷文件，304 份项目 Markdown 链接无缺失，摘要/权限匹配且未包含私有运行时材料；独立解包 builder 重建通过。状态为 `development-review`，不是最终提交或赛题验收。
+最后生成的开发审阅包为 [v184](reports/delivery-preview-development-20261019-72/README.md)，它绑定 [060330Z 源码验证](reports/verification-development-20261019T060330Z.json)和[部署 16](reports/clean-deployment-development-20261019-16/summary.md)，不包含下面记录的 PDF 批注、DOCX 段落定位或当前 detector v6 增量。v184 含 1,581 个归档成员、1,580 个清单载荷文件，304 份项目 Markdown 链接无缺失，摘要/权限匹配且未包含私有运行时材料；独立解包 builder 重建通过。状态为 `development-review`，不是当前源码快照或赛题验收。
 
 最新归档的稳定源码检查为 [063725Z](reports/verification-development-20261019T063725Z.json)。此后 DOCX Transitional/Strict OOXML 解析增加段落 locator，跳过文本框中的嵌套段落以避免重复，保留无段落部件和段落外文本；总输出仍限制 128 个片段和 128 KiB。评审细化前，全量测试 333/333、类型检查、构建和 CLI help 通过；细化后的文档隔离解析与 AgentLoop 定向测试 4/4 通过。尚未重跑稳定源码快照、干净部署或新审阅包。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。真实模型、真人审批证据仍为 0，赛题验收未通过。
 
 `pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
+
+当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。`pnpm test` 336/336、类型检查和构建通过。五项核心能力均有部分实现，0/5 完整验收；真实模型请求与真人审批仍为 0，G0—G5 未关闭。v184 未包含这些改动，当前工作树尚未生成新审阅包。
 
 2026-10-19 资源边界增量：production launcher 将每次运行的 scratch、`TMPDIR` 和 broker socket 移至经验证的 `/run/user/<uid>` 私有 tmpfs。64 MiB 实写计入 transient scope `memory.stat shmem`；scratch 与进程内存共用 20 GiB `MemoryMax`，不是独立文件系统 quota。SIGKILL profile 回归确认 scratch 在 scope 退出后清理。具体证据见[G0 资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 

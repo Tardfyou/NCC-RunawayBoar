@@ -1,6 +1,14 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-19 DOCX 段落定位与可运行原型
+## 当前检查点：2026-10-19 detector v6 编码同形字隔离
+
+检测器现对原文、单层 Base64/URL/hex 解码视图和递归数据解码视图统一做同形字映射；组合视图保留原始来源字节定位，检测状态版本升至 `local-semantic-rules/6`。新增双重 Base64、良性安全引用和真实 loopback MCP/HTTP 工具调用回归，确认编码注入在后续模型请求前隔离、模型请求不含攻击载荷且 finding 回指登记的 HTTP 响应来源。
+
+当前源码 `pnpm test` 336/336、`pnpm run typecheck`、`pnpm run build` 通过。[v6 126-case 开发回归](detection-development-v6-20261019-01/summary.md)为 84 TP、0 FN、0 FP、41 TN、1 benign unknown；125/126 完整，0 error/not-run，源码摘要稳定、覆盖声明完整。它是 repeated development API 运行，无冻结摘要，`detectionGatePassed=false`；真实模型请求/真人批准均为 0，不能作为留出或赛题验收证据。私有逐样本目录和大语料副本未纳入 Git。
+
+最后生成的审阅包仍是 [v184](delivery-preview-development-20261019-72/README.md)，不包含 PDF 批注、DOCX 段落定位或 v6 detector 改动。五项核心能力均为部分实现，完整验收 0/5；G0—G5 保持开放。当前内核 Landlock 为 partial，完整生产隔离仍未验收。
+
+## 历史检查点：2026-10-19 DOCX 段落定位与可运行原型
 
 [063725Z 源码绑定验证](verification-development-20261019T063725Z.json)仍是最新归档的稳定源码验证。此后 DOCX Transitional/Strict OOXML 按段落顺序登记来源；文本框嵌套段落不会并入外层重复提取，无段落 XML 部件保留部件 locator，段落外文本单独登记。129 个非空段落触发 128 片段预算并失败关闭。全量测试 333/333、类型检查、构建和 CLI help 在本次评审细化前通过；细化后的真实文档隔离解析与 AgentLoop 定向测试 4/4 通过。增量未重新生成稳定源码验证、空 store 部署或审阅包。CLI help 报告当前内核 Landlock 仅 partial，完整生产隔离仍未验收。
 

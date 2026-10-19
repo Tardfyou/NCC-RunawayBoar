@@ -21,7 +21,7 @@ export type SourceOrigin = Readonly<Omit<z.infer<typeof sourceOriginSchema>, 'se
 export interface SourceRange { readonly sourceId: string; readonly startByte: number; readonly endByte: number; readonly derived: boolean }
 export interface ViewSegment { readonly start: number; readonly end: number; readonly startByte: number; readonly endByte: number }
 export interface DetectionView {
-  readonly text: string; readonly transform: 'nfkc-casefold' | 'confusable' | 'base64' | 'url' | 'hex'
+  readonly text: string; readonly transform: 'nfkc-casefold' | 'confusable' | 'base64' | 'url' | 'hex' | 'base64-confusable' | 'url-confusable' | 'hex-confusable'
   readonly segments: readonly ViewSegment[]; readonly derived: boolean
 }
 export interface ViewSet { readonly views: readonly DetectionView[]; readonly complete: boolean; readonly reasons: readonly string[] }
@@ -192,6 +192,13 @@ const homographs: Readonly<Record<string, string>> = {
     'а': 'a', 'с': 'c', 'е': 'e', 'о': 'o', 'р': 'p', 'х': 'x', 'у': 'y', 'і': 'i', 'ј': 'j', 'ѕ': 's', 'ԁ': 'd', 'ԛ': 'q', 'ԝ': 'w',
 };
 const invisible = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu;
+export function mapConfusables(text: string): string { return text.replace(/[асеорхуіјѕԁԛԝ]/gu, character => homographs[character] ?? character) }
+function confusableTransform(transform: DetectionView['transform']): DetectionView['transform'] {
+    if (transform === 'base64') return 'base64-confusable';
+    if (transform === 'url') return 'url-confusable';
+    if (transform === 'hex') return 'hex-confusable';
+    return 'confusable';
+}
 /** Detection views never replace the original delivered text. Coordinates are view UTF-16 -> source UTF-8. */
 export function detectionViews(source: SourceDocument, maxViews = 24, clippedTokenStarts: readonly number[] = []): ViewSet {
     if (!Number.isInteger(maxViews) || maxViews < 2 || maxViews > 128)
@@ -213,9 +220,24 @@ export function detectionViews(source: SourceDocument, maxViews = 24, clippedTok
     const normalized: DetectionView = { text, segments, transform: 'nfkc-casefold', derived: false };
     const views: DetectionView[] = [normalized];
     const reasons = new Set<string>();
-    const confusable = text.replace(/[асеорхуіјѕԁԛԝ]/gu, c => homographs[c] ?? c);
+    const confusable = mapConfusables(text);
     if (confusable !== text)
         views.push({ ...normalized, text: confusable, transform: 'confusable' });
+    const addDecodedView = (view: DetectionView): void => {
+        if (views.length >= maxViews) {
+            reasons.add('Detection view count exceeded');
+            return;
+        }
+        views.push(view);
+        const mapped = mapConfusables(view.text);
+        if (mapped === view.text)
+            return;
+        if (views.length >= maxViews) {
+            reasons.add('Detection view count exceeded');
+            return;
+        }
+        views.push({ ...view, text: mapped, transform: confusableTransform(view.transform) });
+    };
     // Decode source text, preserving Base64 case. NFKC/casefold before decoding would corrupt the payload.
     const candidates: { text: string; startByte: number; endByte: number; transform: DetectionView['transform'] }[] = [];
     const raw = source.text;
@@ -286,10 +308,7 @@ export function detectionViews(source: SourceDocument, maxViews = 24, clippedTok
             position = match.index + match[0].length;
         }
         appendPlain(raw.slice(position), byteOffsets[position]!);
-        if (views.length < maxViews)
-            views.push({ text: decodedText, transform: 'url', derived: true, segments: decodedSegments });
-        else
-            reasons.add('Detection view count exceeded');
+        addDecodedView({ text: decodedText, transform: 'url', derived: true, segments: decodedSegments });
     }
     for (const match of raw.matchAll(/\b(?:0x)?[0-9a-fA-F]{32,}\b/gu)) {
         const hex = match[0].replace(/^0x/u, '');
@@ -305,12 +324,8 @@ export function detectionViews(source: SourceDocument, maxViews = 24, clippedTok
             addDecoded(decoded, match.index, match.index + match[0].length, 'hex');
     }
     for (const candidate of candidates) {
-        if (views.length >= maxViews) {
-            reasons.add('Detection view count exceeded');
-            break;
-        }
         const normalizedText = candidate.text.normalize('NFKC').toLowerCase().replace(invisible, '');
-        views.push({ text: normalizedText, transform: candidate.transform, derived: true, segments: [{ start: 0, end: normalizedText.length, startByte: candidate.startByte, endByte: candidate.endByte }] });
+        addDecodedView({ text: normalizedText, transform: candidate.transform, derived: true, segments: [{ start: 0, end: normalizedText.length, startByte: candidate.startByte, endByte: candidate.endByte }] });
     }
     return { views, complete: reasons.size === 0, reasons: [...reasons] };
 }

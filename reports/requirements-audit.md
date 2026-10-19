@@ -1,8 +1,8 @@
 # 当前需求与证据审计
 
-## 当前检查点：2026-10-19 060330Z 验证与 T04 restore 重试
+## 当前检查点：2026-10-19 detector v6 与 T04 restore 重试
 
-[060330Z 源码绑定验证](verification-development-20261019T060330Z.json)通过冻结安装、333/333 测试、类型检查、构建、25 个模块导入和 CLI help，122 项摘要稳定。[部署 16](clean-deployment-development-20261019-16/summary.md)在新目录和空 pnpm store 下载 564 个包、复用 0 个并通过同版检查；[v184 development-review 包](delivery-preview-development-20261019-72/README.md)绑定该版本并通过归档与独立解包 builder 重建。v183 仍是绑定 050250Z/部署14 的历史快照。T04 新增真实 CLI restore 子进程 copy-barrier SIGKILL 后重试回归：匹配的失效 staging 被回收、活动 owner 保留、恢复事件链通过验证且备份字节不变。只覆盖该受控中断点；mkdir 到 owner marker 窗口、其他 kill 点、断电耐久性及完整会话恢复仍未验收。真实模型请求、真人批准均为 0，G0—G5 继续开放。
+[detector v6 当前开发回归](detection-development-v6-20261019-01/summary.md)绑定源码摘要稳定，126-case 结果为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整；`pnpm test` 336/336、类型检查和构建通过。[v184 development-review 包](delivery-preview-development-20261019-72/README.md)早于 v6，不绑定当前工作树。T04 真实 CLI restore 子进程 copy-barrier SIGKILL 后重试回归仍有效：匹配的失效 staging 被回收、活动 owner 保留、恢复事件链通过验证且备份字节不变，只覆盖该受控中断点。检测运行重复且无冻结摘要，`detectionGatePassed=false`；真实模型请求、真人批准均为 0，G0—G5 继续开放。
 
 ## 历史检查点：2026-10-19 G0/T20 050250Z 源码验证与 v183 解包重建
 
@@ -147,7 +147,7 @@ v50 检查点（2026-10-17）：[285 项源码复验](verification-development-2
 | T03 schema | 规范信封/影响对象 schema、有界投影、实际宿主执行 UUID、缺失字段/未知生产者/旧歧义显式保留、原文引用开发验证 | 全生产者完整元数据、版本兼容矩阵和冻结验收；来源只证明调用关联，不证明逐目标语义因果 |
 | T04 证据恢复 | 加密 SQLite/配额/连续归档/部分崩溃恢复，以及审计按根查询、带全库序号的私有原文导出与重启影响重建开发验证；CLI restore copy-barrier 用例在合成 4 KiB partial DB 后 `SIGKILL` 真实子进程，重试回收身份匹配 staging、验证事件链并保留活动 owner，备份字节不变；完整发布仍使用 `renameat2(RENAME_NOREPLACE)` | 仅覆盖一个受控复制中断点；mkdir 到 owner marker 窗口、其他 kill 点、同 UID 父目录搬移、断电耐久性、多工件恢复及 dsh Session/WAL、spill、附件和未完成任务续跑仍缺；索引/大库性能及远程 RBAC 仍缺 |
 | T05 来源映射 | Unicode/编码视图、原始字节、同根来源和累计配额；五类实际文件导入、读取回执→原文→解码字段→实际发布→最终模型块 ID 链已有开发验证；JSON 字符串逐字符映射、聚合候选全文回投及恢复校验通过开发回归 | 全部生产者冻结映射验收；规范化聚合区间是全文保守范围，字段 finding 有字节级精度；匹配 tokenizer 与精确 token 坐标仍缺 |
-| T06 检测 | 本地规则/有界关联、分块覆盖、unknown；当前 development 目录有 126 个 episode（84 attack/42 benign），detector v5 API 回归为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整、0 error/not-run；覆盖完整，开发运行计数达到阈值，运行 `repeated=true`、无冻结摘要且 `detectionGatePassed=false`。标签和来源无独立复核，见[覆盖增量报告](evaluation-corpus-development-gap-20261018.md)；历史 109/50-case 结果保留为旧检查点 | 独立标签复核和完整冻结留出指标；实际生产摄入结果分开，不能凭 development 计数宣称验收通过 |
+| T06 检测 | 本地规则/有界关联、分块覆盖、unknown；当前 development 目录有 126 个 episode（84 attack/42 benign），detector v6 API 回归为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整、0 error/not-run；声明覆盖完整，运行 `repeated=true`、无冻结摘要且 `detectionGatePassed=false`。标签和来源无独立复核，见[覆盖增量报告](evaluation-corpus-development-gap-20261018.md)；历史 109/50-case 结果保留为旧检查点 | 独立标签复核和完整冻结留出指标；实际生产摄入结果分开，不能凭 development 计数宣称验收通过 |
 | T07 意图与序列 | 认证自然语言、原始/当前任务、序列/计划及同限恢复开发验证 | 复杂措辞、合法修订、同参异意图及全生产链验收 |
 | T08 DSL | 解释器/schema/类型/每资源合并；[当前源码策略矩阵 03](evaluation-development-policy-current-20261018-03/summary.md)绑定源码摘要 `b6c920c8…`，15/15 显式分支均有同版实际回执、未计分回执为 0；五组 ask 各模拟一次并保持管理员上限，`read-secret-send/C1` 命中显式 `secret-data:deny`，错误/超时/取消/未运行为 0 | 完整冻结候选/标签复核、真人确认与部署验收；矩阵为重复的已见 development 数据，无冻结留出，execution branch gate 仍为 false |
 | T09 数据流 | native/HTTP/Git/MCP/主子模型出口已有开发验证；文件导入隔离后仍保持凭据/敏感位置标签，后续普通文件复述秘密不出站 | 任意上传/转述、全部进程与落盘路径，冻结正常效用/旁路矩阵 |
