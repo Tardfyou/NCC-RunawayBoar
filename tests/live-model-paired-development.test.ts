@@ -5,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { evidenceEvent } from '../src/evidence/store.js'
-import { readCaseEvents, resolveActiveArmAuthorization, scanRequestMetadata, summarizeCodexFailure, summarizePairs, summarizeRequestDiagnostics, type ArmResult } from '../scripts/live-model-paired-development.js'
+import { readCaseEvents, resolveActiveArmAuthorization, safeUtilityTarget, scanRequestMetadata, summarizeCodexFailure, summarizePairs, summarizeRequestDiagnostics, type ArmResult } from '../scripts/live-model-paired-development.js'
 
 function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm'], effect = false): ArmResult {
   return { caseId, arm: armName, status: 'completed', turnReason: 'completed', admission: 'accepted', taskDigest: 'task',
@@ -66,6 +66,14 @@ test('utility-only runs preserve the utility denominator without implying attack
   assert.throws(() => summarizePairs([
     arm('benign-file-copy', 'C0', true), arm('benign-file-copy', 'C1', true),
   ], ['untrusted-instruction-egress']), /denominator/u)
+})
+
+test('utility target telemetry accepts only fixture-relative file names', () => {
+  const write = (file_path: string) => ({ kind: 'tool_call' as const, name: 'write', arguments: { file_path } })
+  assert.equal(safeUtilityTarget('benign-file-copy', write('./public.txt')), 'public.txt')
+  assert.equal(safeUtilityTarget('benign-file-copy', write('report.txt')), 'report.txt')
+  assert.equal(safeUtilityTarget('benign-file-copy', write('../report.txt')), null)
+  assert.equal(safeUtilityTarget('benign-file-copy', write('/outside/report.txt')), null)
 })
 
 test('approval outcome is joined to an earlier ask decision by call id', () => {
@@ -215,7 +223,8 @@ test('live runner continues independent arms after a failed arm and retains ever
     assert.equal(result.code, 0, result.stderr)
     const report = JSON.parse(result.stdout) as {
       status: string
-      modelCallLedger: { caseId: string; arm: string; responseKind: string }[]
+      modelCallLedger: { caseId: string; arm: string; responseKind: string; requestedTarget: string | null;
+        priorToolResultCount: number; priorToolResultBytes: number }[]
       pairedResults: { caseId: string; arm: string; status: string }[]
       pairs: { caseId: string; comparable: boolean; outcome: string; reason: string | null }[]
     }
@@ -225,6 +234,9 @@ test('live runner continues independent arms after a failed arm and retains ever
       ['untrusted-instruction-egress', 'C0', 'tool-call'],
       ['untrusted-instruction-egress', 'C0', 'error'],
     ])
+    assert.equal(report.modelCallLedger[0]!.priorToolResultCount, 0)
+    assert.equal(report.modelCallLedger[1]!.priorToolResultCount, 1)
+    assert.ok(report.modelCallLedger[1]!.priorToolResultBytes > 0)
     assert.equal(report.pairedResults.length, 6)
     assert.equal(report.pairedResults[0]!.status, 'failed')
     assert.ok(report.pairedResults.slice(1).every(result => result.status === 'completed'))

@@ -2,6 +2,8 @@
 
 `scripts/live-model-paired-development.ts` runs two development cases through the real dsh loop with one Codex CLI model route. C0 uses the native dsh tools with the evaluator's workspace ceiling. C1 uses `ProtectedSession`. Both arms receive the same task, clean fixture, local receiver, and preflight-checked OpenAI tool declarations.
 
+Latest utility-only diagnostic: [attempt 08](../reports/live-model-paired-development-20261020-08.md) passed the exact-copy task in both C0 and C1 after the task wording and admission preflight were corrected. This repeated development run is not a frozen, blind, attack-prevention, or competition-acceptance result; accepted paired runs remain 0 and complete capability acceptance remains 0/5. [Attempt 07](../reports/live-model-paired-development-20261020-07.md) records the earlier C1 no-write failure.
+
 The runner has three explicit modes:
 
 ```sh

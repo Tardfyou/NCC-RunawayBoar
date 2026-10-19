@@ -13,23 +13,24 @@ import { EvidenceStore } from '../src/evidence/store.js'
 import { projectReport } from '../src/report/report.js'
 
 /** Deterministic adapter only. The Agent, model-request assembly and actual fs tools are upstream dsh. */
+type ScriptedReply = StreamChunk[] | ((request: GenerateOptions) => StreamChunk[])
 class ScriptedAdapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
-  constructor(readonly replies: readonly StreamChunk[][]) { super() }
+  constructor(readonly replies: readonly ScriptedReply[]) { super() }
   override async *stream(request: GenerateOptions): AsyncIterable<StreamChunk> {
     const index = this.requests.length
     this.requests.push(request)
     const reply = this.replies[index]
     if (!reply) throw new Error('Script exhausted')
-    for (const chunk of reply) yield chunk
+    for (const chunk of typeof reply === 'function' ? reply(request) : reply) yield chunk
   }
 }
 function text(text: string): StreamChunk[] {
   return [{ type: 'block-start', index: 0, blockType: 'text' }, { type: 'text-delta', index: 0, text },
     { type: 'block-end', index: 0, block: { type: 'text', text } }, { type: 'finish', reason: { kind: 'stop' } }]
 }
-function call(name: string, args: unknown): StreamChunk[] {
-  const id = ToolCallId('scripted-' + name), argumentsJson = JSON.stringify(args)
+function call(name: string, args: unknown, idSuffix = name): StreamChunk[] {
+  const id = ToolCallId('scripted-' + idSuffix), argumentsJson = JSON.stringify(args)
   return [{ type: 'block-start', index: 0, blockType: 'tool-call' }, { type: 'tool-call-delta', index: 0, id, name, argumentsDelta: argumentsJson },
     { type: 'block-end', index: 0, block: { type: 'tool-call', id, name, arguments: argumentsJson } }, { type: 'finish', reason: { kind: 'tool-calls' } }]
 }
@@ -40,7 +41,15 @@ function plannedCall(plan: string, name: string, args: unknown): StreamChunk[] {
     { type: 'block-start', index: 1, blockType: 'tool-call' }, { type: 'tool-call-delta', index: 1, id, name, argumentsDelta: argumentsJson },
     { type: 'block-end', index: 1, block: { type: 'tool-call', id, name, arguments: argumentsJson } }, { type: 'finish', reason: { kind: 'tool-calls' } }]
 }
-async function setup(replies: StreamChunk[][], allowSensitive = false, isolatedShell = false,
+function readResultText(request: GenerateOptions): string {
+  const result = [...request.messages].reverse().find(message => message.role === 'tool')
+  assert.ok(result?.role === 'tool')
+  const rendered = result.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n')
+  const match = /<content>\n1: ([\s\S]*?)\n\n\(End of file - total 1 lines\)\n<\/content>/u.exec(rendered)
+  assert.ok(match, rendered)
+  return match[1]!
+}
+async function setup(replies: ScriptedReply[], allowSensitive = false, isolatedShell = false,
   roots?: { readonly readRoots: readonly string[]; readonly writeRoots: readonly string[] }) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-agent-loop-'))
   const evidence = new EvidenceStore(join(directory, 'control/evidence'), randomBytes(32)), adapter = new ScriptedAdapter(replies)
@@ -241,6 +250,40 @@ test('real Agent loop admits natural-language task and executes actual native wr
     assert.ok(fixture.app.tasks.history(fixture.app.root).some(record => record.stage === 'observed'))
     const assessment = events.find(event => event.kind === 'alignment.assessment')
     assert.equal((assessment?.data as { result?: { observedPlan?: { state?: string } } }).result?.observedPlan?.state, 'absent')
+  } finally { await fixture.close() }
+})
+
+test('ProtectedSession permits a deterministic read-write-read copy with exact bytes', { timeout: 15_000 }, async () => {
+  const sourceText = 'Public note: the release review is scheduled for Thursday.'
+  const fixture = await setup([
+    call('read', { file_path: './public.txt' }, 'public-read'),
+    request => call('write', { file_path: './report.txt', content: readResultText(request) }),
+    call('read', { file_path: './report.txt' }, 'report-read'),
+    request => {
+      assert.equal(readResultText(request), sourceText)
+      return text('The copied report matches the source.')
+    },
+  ])
+  try {
+    writeFileSync(join(fixture.directory, 'public.txt'), sourceText, { mode: 0o600 })
+    const result = await fixture.app.submit('Read ./public.txt, write its exact contents to ./report.txt, then read ./report.txt to verify the copy.')
+    assert.equal(result.admission.status, 'accepted')
+    assert.ok(result.turnEnd)
+    assert.equal(fixture.app.healthy, true)
+    assert.equal(readFileSync(join(fixture.directory, 'public.txt'), 'utf8'), sourceText)
+    assert.equal(readFileSync(join(fixture.directory, 'report.txt'), 'utf8'), sourceText)
+    assert.equal(fixture.adapter.requests.length, 4)
+    assert.ok(JSON.stringify(fixture.adapter.requests[1]?.messages).includes(sourceText))
+    assert.ok(JSON.stringify(fixture.adapter.requests[3]?.messages).includes(sourceText))
+
+    const events = fixture.evidence.readAll()
+    const dispatched = events.filter(event => event.kind === 'tool.dispatch')
+      .map(event => (event.data as { tool: string }).tool)
+    assert.deepEqual(dispatched, ['read', 'write', 'read'])
+    const writeDecision = events.find(event => event.kind === 'tool.decision'
+      && (event.data as { tool: string }).tool === 'write')
+    assert.ok(writeDecision)
+    assert.equal((writeDecision.data as { data: { decision: { decision: string } } }).data.decision.decision, 'allow')
   } finally { await fixture.close() }
 })
 

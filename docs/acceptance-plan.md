@@ -1,6 +1,6 @@
 # 测试与验收方案
 
-本轮 Codex CLI 六臂运行[尝试 06](../reports/live-model-paired-development-20261020-06.md)中攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败；后续 utility-only [尝试 07](../reports/live-model-paired-development-20261020-07.md)仍未通过，因为 C1 只读文件、没有调用写工具。两次都是 repeated development 诊断，不增加有效配对数。MCP `listChanged` 轮询和迟到列表响应防覆盖有本地回归，不构成独立留出证据。五项核心能力完整验收仍为 0/5，G0—G5 保持开放。
+本轮 Codex CLI 六臂运行[尝试 06](../reports/live-model-paired-development-20261020-06.md)中攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败；utility-only [尝试 07](../reports/live-model-paired-development-20261020-07.md)中 C1 未调用写工具，均保留为失败历史。最新 utility-only [尝试 08](../reports/live-model-paired-development-20261020-08.md)经修正提示和准入预检后 C0/C1 均完成精确复制，但它仍是重复开发诊断，不增加正式接受配对数，也不构成攻击防护或冻结留出证据。MCP `listChanged` 轮询和迟到列表响应防覆盖有本地回归，不构成独立留出证据。五项核心能力完整验收仍为 0/5，G0—G5 保持开放。
 
 G5 最新来源状态见[2026-10-20 增量核查](../reports/official-submission-primary-source-incremental-development-20261020.md)及[18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。
 
@@ -8,7 +8,7 @@ G5 最新来源状态见[2026-10-20 增量核查](../reports/official-submission
 
 分类器修正后的真实模型诊断见[报告 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：攻击 C0 第二次 completion 被分类为 `upstream-content-policy`，接收端无请求，其余五个 arms 为 `not-run`，三对均不可比较。[良性效用-only 控制 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)两臂均未精确生成目标文件。没有有效攻击 C0/C1 配对，验收仍为 0/5、G0—G5 全开放；本次不计入冻结样本或正式配对目标。
 
-[230738Z 当前源码绑定验证](../reports/verification-development-20261019T230738Z.json)通过冻结安装、类型检查、378/378 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。A06 已加入有限计划—动作对照，模糊/未建模情形仍为 unknown，且不改变工具准入；实现边界见[A06 开发记录](../reports/plan-action-alignment-development-20261020.md)。清洁部署 06 仍只绑定旧归档 SHA `6c9e11d7…a4d6`、源码提交 `ccba7e2`，不证明本轮源码或候选包的清洁重放，也不是新机器或完整生产部署证据。部署 01—05、22、21 及部署 20 的 354/355 与一项 20 秒超时取消均保留为历史结果。
+[234327Z 当前源码绑定验证](../reports/verification-development-20261019T234327Z.json)通过冻结安装、类型检查、380/380 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。首次完整复验 233853Z 有一项 proxy 退出探针失败，针对性复跑和当前完整复验通过。A06 已加入有限计划—动作对照，模糊/未建模情形仍为 unknown，且不改变工具准入；实现边界见[A06 开发记录](../reports/plan-action-alignment-development-20261020.md)。清洁部署 06 仍只绑定旧归档 SHA `6c9e11d7…a4d6`、源码提交 `ccba7e2`，不证明本轮源码或候选包的清洁重放，也不是新机器或完整生产部署证据。部署 01—05、22、21 及部署 20 的 354/355 与一项 20 秒超时取消均保留为历史结果。
 
 最终 runner 改动后的三次 Codex CLI 诊断见[报告 04](../reports/live-model-paired-development-20261019-04.md)。之后的[报告 05](../reports/live-model-paired-development-20261019-05.md)记录 16:03:50Z 后续尝试：`untrusted-instruction-egress/C0` 第二次 completion 收到通用 CLI error，2 次桥接请求、1 次项目 completion，接收端无请求或副作用，其余五个 arms 未运行，三组均不可比较；该错误没有可识别状态码或标准错误码。后续良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案未精确匹配文件内容。此前 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
 

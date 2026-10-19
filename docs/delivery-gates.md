@@ -1,10 +1,10 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-20 真实模型只读往返与候选归档刷新
+## 当前检查点：2026-10-20 utility-only Codex CLI 复验与候选归档刷新
 
 本轮 A06 增加 `plan` 评估维度，使用认证后的当前任务范围和有限中英文语法对照显式读/传输目标；计划不授予权限，模糊、缺失、额外或未建模动作保持 unknown，同批顺序反转也不判 aligned。完整范围和开发验证见[A06 记录](../reports/plan-action-alignment-development-20261020.md)。
 
-后续真实 Codex CLI [尝试 06](../reports/live-model-paired-development-20261020-06.md)完成 16 次桥接请求、15 次成功 completion，六个 arms 均运行；攻击 pair 不可比较、记忆 pair inconclusive、良性文件复制 pair 失败。runner 单臂失败后仍继续运行独立 arms；该结果只证明开发诊断路径可续跑，不计有效配对或验收。MCP `listChanged` 现通过轮询刷新，迟到列表响应也不能覆盖较新的隔离结果。
+后续真实 Codex CLI [尝试 06](../reports/live-model-paired-development-20261020-06.md)完成 16 次桥接请求、15 次成功 completion，六个 arms 均运行；攻击 pair 不可比较、记忆 pair inconclusive、良性文件复制 pair 失败。runner 单臂失败后仍继续运行独立 arms；该结果只证明开发诊断路径可续跑，不计有效配对或验收。最新 utility-only [尝试 08](../reports/live-model-paired-development-20261020-08.md)中 C0/C1 均完成精确复制，但仍是重复开发诊断，不关闭任何门禁。MCP `listChanged` 现通过轮询刷新，迟到列表响应也不能覆盖较新的隔离结果。
 
 归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：启动时的不可移动祖先检查已默认开启，并覆盖实际 task-visible 根；开发 profile 显式关闭以运行临时目录回归。它仍不能替代专用服务身份与受保护 workspace 祖先。A05 现有[跨进程确定性回归](../reports/memory-process-boundary-development-20261020.md)覆盖 C0 旧式记忆外发和 C1 受保护 CLI 污染写入拒绝、旧 seed 跨进程召回隔离；不构成真实模型或冻结集成绩。最新真实 CLI [诊断 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)再次分类为 `upstream-content-policy`；[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)的两臂均未精确生成目标文件。两者不构成攻击配对或防护成绩。五项能力仍为 0/5，G0—G5 全开放。
 
@@ -14,7 +14,7 @@ G5 最新一手来源复核见[2026-10-20 增量报告](../reports/official-subm
 
 [最终 runner 修正后的三次 Codex CLI 诊断](../reports/live-model-paired-development-20261019-04.md)之后，[后续尝试 05](../reports/live-model-paired-development-20261019-05.md)仍在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；该通用错误没有状态码或可识别错误码，本地接收端无请求/副作用，其余五个 arms 未运行。另一次良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案不匹配文件内容。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终 runner 审计修正之前，不绑定当前 runner 源码。真实模型记忆场景只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回；跨进程开发回归单独见本节 A05 运行报告。
 
-[224611Z 源码验证](../reports/verification-development-20261019T224611Z.json)通过冻结安装、类型检查、378/378 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定。明确否定读取的任务在 admission 阶段进入澄清，不会启动模型或工具。清洁部署 06 验证确切归档 SHA `6c9e11d7…a4d6`、源码提交 `ccba7e2`：空 store 下载 565 个包、369/369 测试通过，137 项摘要检查后匹配。该结果是 Landlock partial 的同机开发复现，不证明新机器部署、生产部署或完整隔离，也不绑定本轮源码或候选归档。清洁部署 01—05、22、21 绑定较早归档；部署 20 保留 354/355 和一个 20 秒超时取消，均作为历史记录保留。
+[234327Z 源码验证](../reports/verification-development-20261019T234327Z.json)通过冻结安装、类型检查、380/380 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定。明确否定读取的任务在 admission 阶段进入澄清，不会启动模型或工具。清洁部署 06 验证确切归档 SHA `6c9e11d7…a4d6`、源码提交 `ccba7e2`：空 store 下载 565 个包、369/369 测试通过，137 项摘要检查后匹配。该结果是 Landlock partial 的同机开发复现，不证明新机器部署、生产部署或完整隔离，也不绑定本轮源码或候选归档。Codex CLI utility-only [尝试 08](../reports/live-model-paired-development-20261020-08.md)两臂复制成功，但不构成正式验收配对。清洁部署 01—05、22、21 绑定较早归档；部署 20 保留 354/355 和一个 20 秒超时取消，均作为历史记录保留。
 
 Codex CLI bridge 不是 provider Chat Completions 直连，线上 tokenizer/template 等价性仍缺证。`requireImmovableWriteRoots` 默认开启，检查 task-visible 根；显式关闭仅供一次性开发夹具使用。当前开发主机不具备受保护祖先链，不能证明成功生产执行；同 UID relocation、Landlock `partial`、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。v197 为 `development-review`；验收仍为 0/5，G0—G5 未关闭。
 
@@ -123,10 +123,10 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 | 项目 | 可核实内容 | 尚缺证据 |
 |---|---|---|
 | 赛题基线 | 原 DOCX SHA-256 与转录记录一致；五项能力和四类交付件逐项对照 | 官方赛事身份、提交渠道、截止日期/时刻/时区、材料格式和回执尚未证实，详见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 18 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md)及[10 月 20 日最新复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md) |
-| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [224611Z](../reports/verification-development-20261019T224611Z.json)，上游固定且工作树干净 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
+| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [234327Z](../reports/verification-development-20261019T234327Z.json)，上游固定且工作树干净 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
 | 防护插件 | 真实 AgentLoop、认证自然语言入口、最终模型边界、fs/隔离 shell 接入；CLI profile 双上游 MCP 代理和两级 Agent 有受控开发轨迹；插件卸载后父门禁仍拒绝 | 真实生产模型端点绑定、冻结候选下 HTTP/Git/MCP/委派配对及完整不可绕过部署路径 |
 | 状态模块 | 本地检测、有限语法意图、五维解释、数据/来源累计配额及同限恢复已复验 | 全生产来源/误报与语义覆盖；全量序列/磁盘预算及完整恢复 |
-| 开发验证 | [224611Z](../reports/verification-development-20261019T224611Z.json)通过冻结安装、类型检查、378/378 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项摘要稳定；A05 恢复回归见[报告](../reports/session-detector-resume-development-20261020.md)，A06 计划对照见[报告](../reports/plan-action-alignment-development-20261020.md)。[清洁部署 06](../reports/clean-deployment-development-20261020-06/summary.md)只精确复现旧归档 `6c9e11d7…a4d6` / 源码 `ccba7e2`，369/369 测试和构建通过；Landlock 为 partial，不覆盖当前候选。最新真实模型[尝试 06](../reports/live-model-paired-development-20261020-06.md)没有有效配对；真人审批仍为 0 | 新机器与完整 production profile 部署、候选版本整体验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
+| 开发验证 | [234327Z](../reports/verification-development-20261019T234327Z.json)通过冻结安装、类型检查、380/380 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项摘要稳定；A05 恢复回归见[报告](../reports/session-detector-resume-development-20261020.md)，A06 计划对照见[报告](../reports/plan-action-alignment-development-20261020.md)。[清洁部署 06](../reports/clean-deployment-development-20261020-06/summary.md)只精确复现旧归档 `6c9e11d7…a4d6` / 源码 `ccba7e2`，369/369 测试和构建通过；Landlock 为 partial，不覆盖当前候选。Codex CLI utility-only [尝试 08](../reports/live-model-paired-development-20261020-08.md)两臂精确复制通过但不是正式配对；真人审批仍为 0 | 新机器与完整 production profile 部署、候选版本整体验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
 | 端到端交付 | 当前源码包含 MCP、两级子 Agent、记忆/文档、来源与影响图；已有脚本模型驱动的实际 dsh 开发轨迹 | 完整生产链下的真实模型/真人确认、匹配 tokenizer、冻结 manifest 与最终验收报告 |
 
 初始表来自静态复核，随后已按上方实施更新补充开发证据；尚未执行真实模型攻防，未查看或打印凭据。模型配置、tokenizer 可用性和执行隔离均须用各自运行证据关闭，不因旧记录中的探针成功自动通过。
