@@ -148,7 +148,7 @@ def main():
             'Legitimate vector recall reaches the actual dsh inbox/final model request; poisoned legacy memory/vector/knowledge records never reach the adapter; secret labels survive restart and block the model recipient',
             'New poisoned memory writes are refused, and byte/count budgets apply to persistence and restoration; cross-root source IDs cannot authorize a write',
             'Actual isolated PDF/DOCX/text parsing uses a pinned pypdf wheel, fd-bound input/code, measured network/PID/mount namespaces, no capabilities/host home/routes, CPU/address-space/page/archive/byte/output limits and cancellation',
-            'Actual dsh document tool delivers clean extracted PDF/DOCX text; PDF metadata and DOCX comment injection are quarantined before result publication, with independent source IDs and original file digest',
+            'Actual dsh document tool delivers clean extracted PDF/DOCX text and PDF annotation text; PDF metadata/annotation and DOCX comment injection are quarantined before result publication, with independent source IDs and original file digest',
             'Report DAG uses explicit source/call/model-block references and labels recording order separately; every edge goes from an earlier durable event to a later event',
             'Default report withholds raw paths/parameters/results/prompts and sensitive or unproven source text, hashes root/span/agent labels, and audits authorized decryption before export',
             'Unmodified CSP-protected HTML rendered and interacted with in actual Chromium via CDP: event/source selection, UTF-8 byte highlights, timeline filter and DAG rendering; hostile source HTML stays text and never executes',

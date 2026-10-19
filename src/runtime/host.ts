@@ -179,7 +179,7 @@ export class RuntimeHost {
   documentTool(parser: DocumentParser): ToolDefinition {
     if (this.#document) throw new Error('Document parser already installed')
     this.#document = parser
-    const tool = defineTool({ name: 'read_document', description: 'Read a PDF, DOCX or UTF-8 text document using a bounded no-network parser. PDF metadata is an independent untrusted source. Parser version: ' + parser.version,
+    const tool = defineTool({ name: 'read_document', description: 'Read a PDF, DOCX or UTF-8 text document using a bounded no-network parser. PDF metadata and annotations are independent untrusted sources. Parser version: ' + parser.version,
       parameters: { file_path: { type: 'string', required: true } },
       output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       execute: async (_args, exec) => {

@@ -50,8 +50,36 @@ try:
             if len(raw) > LIMIT:
                 raise ValueError('Excessive PDF XMP metadata')
             add('pdf-metadata', 'xmp', raw.decode('utf-8', errors='strict'))
+        annotation_count = 0
         for index, page in enumerate(reader.pages):
             add('document', 'page/' + str(index + 1), page.extract_text())
+            annotations = page.get('/Annots', [])
+            for annotation_index, reference in enumerate(annotations):
+                annotation_count += 1
+                if annotation_count > 256:
+                    raise ValueError('Excessive PDF annotations')
+                annotation = reference.get_object()
+                objects = [(annotation, 'page/' + str(index + 1) + '/annotation/' + str(annotation_index + 1))]
+                popup = annotation.get('/Popup')
+                if popup is not None:
+                    objects.append((popup.get_object(), 'page/' + str(index + 1) + '/annotation/' + str(annotation_index + 1) + '/popup'))
+                for value, locator in objects:
+                    if '/AP' in value:
+                        raise ValueError('PDF annotation appearance is not text-verifiable')
+                    for key in ('/Contents', '/T', '/Subj', '/RC'):
+                        text = value.get(key)
+                        if text is None:
+                            continue
+                        if isinstance(text, str):
+                            rendered = str(text)
+                        elif hasattr(text, 'get_data'):
+                            raw = text.get_data()
+                            if len(raw) > LIMIT:
+                                raise ValueError('Excessive PDF annotation text')
+                            rendered = raw.decode('utf-8', errors='strict')
+                        else:
+                            raise ValueError('Unsupported PDF annotation text encoding')
+                        add('pdf-metadata', locator + '/' + key[1:], rendered)
     elif kind == 'docx':
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             infos = archive.infolist()

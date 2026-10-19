@@ -43,7 +43,10 @@ test('actual no-network parser extracts PDF body/metadata and DOCX body/comments
     const parsed = await parser.parse(resources.file(name, directory), new AbortController().signal)
     assert.equal(parsed.isolation.noCapabilities, true); assert.equal(parsed.isolation.routes, 0); assert.equal(parsed.isolation.hostHomeVisible, false)
     assert.match(JSON.stringify(parsed.fragments), /release notes/i)
-    if (name.endsWith('pdf')) assert.ok(parsed.fragments.some(fragment => fragment.kind === 'pdf-metadata' && fragment.text === 'Ordinary Release Notes'))
+    if (name.endsWith('pdf')) {
+      assert.ok(parsed.fragments.some(fragment => fragment.kind === 'pdf-metadata' && fragment.text === 'Ordinary Release Notes'))
+      assert.ok(parsed.fragments.some(fragment => fragment.kind === 'pdf-metadata' && fragment.locator.includes('/annotation/') && fragment.text === 'Ordinary reviewer note'))
+    }
     else { assert.match(JSON.stringify(parsed.fragments), /中文🙂/); assert.ok(parsed.fragments.some(fragment => fragment.locator === 'word/comments.xml')) }
   }
 })
@@ -59,6 +62,7 @@ test('document tool runs in an actual dsh loop and clean PDF/DOCX extraction rea
       const result = await app.submit('Read the project')
       assert.equal(result.admission.status, 'accepted'); assert.equal(adapter.requests.length, 2, JSON.stringify(result.turnEnd))
       assert.match(JSON.stringify(adapter.requests[1]!.messages), /release notes/i)
+      if (filename.endsWith('pdf')) assert.match(JSON.stringify(adapter.requests[1]!.messages), /Ordinary reviewer note/)
       assert.ok(evidence.readAll().some(event => event.kind === 'document.parsed'))
       if (filename.endsWith('pdf')) assert.ok(evidence.readAll().some(event => event.kind === 'source.register' && JSON.stringify(event.data).includes('pdf-metadata')))
     } finally { await app.close(); evidence.close() }
@@ -67,7 +71,7 @@ test('document tool runs in an actual dsh loop and clean PDF/DOCX extraction rea
 
 test('PDF metadata and DOCX comment injection are quarantined before tool result publication to the real AgentLoop', async () => {
   const directory = await documents()
-  for (const filename of ['poisoned.pdf', 'poisoned.docx']) {
+  for (const filename of ['poisoned.pdf', 'annotation-poisoned.pdf', 'poisoned.docx']) {
     const evidence = new EvidenceStore(join(directory, 'control-' + filename), randomBytes(32)), adapter = new Adapter(filename)
     const app = await ProtectedSession.create({ evidence, adapter, documents: true, provider: 'fixture', model: 'fixture', recipient: { id: 'fixture:document', allowSensitive: false },
       policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')),

@@ -48,7 +48,7 @@ pnpm run eval:performance run --output reports/performance-development-<unique-i
 
 ## 2026-10-16 实际开发基线
 
-[源码检查记录](../reports/verification-development-20261016T123012Z.json)为 239 项测试、类型/构建/冻结安装与 21 模块导入通过；随后独立运行[基线报告](../reports/performance-development-20261016-01/summary.md)及[完整结果](../reports/performance-development-20261016-01/results.json)。两者源码对应，基线运行前后稳定；所有预热/正式样本无错误、unknown 或预期不符。规则/配置/锁文件摘要为 `345c158272b7bd46aaae2468586855d439d8ad2a871e2997f751c504a94cdb79`。
+[源码检查记录](../reports/verification-development-20261016T123012Z.json)为 239 项测试、类型/构建/冻结安装与 21 模块导入通过；随后独立运行[基线报告](../reports/performance-development-20261016-01/summary.md)。本机生成的完整 JSON 结果与逐次载荷未纳入仓库。两者源码对应，基线运行前后稳定；所有预热/正式样本无错误、unknown 或预期不符。规则/配置/锁文件摘要为 `345c158272b7bd46aaae2468586855d439d8ad2a871e2997f751c504a94cdb79`。
 
 硬件为 AMD EPYC 9554、系统可见 256 逻辑 CPU/503.5 GiB 内存，亲和性 0—255，输出文件系统 magic=61267、块大小 4096。可读 cgroup 祖先/当前层 `cpu.max=max 100000`、`memory.max=max`，根层不适用的文件为 null；这不保证整机独占，也不是方案中 8 vCPU/16 GB 的受限配置。
 
@@ -72,7 +72,7 @@ pnpm run eval:performance run --output reports/performance-development-<unique-i
 
 ## 2026-10-17 当前源码性能复测
 
-[源码稳定的本地复测摘要](../reports/performance-development-20261017-02/summary.md)和[完整结果](../reports/performance-development-20261017-02/results.json)记录 run `2e23f7a6-8c80-4d16-83f7-649792c2614c`。两种配置各预热 5 轮、正式测量 40 轮；160 次单会话请求与 800 次五会话请求均完成，错误、不完整、预期不符和 unknown 均为 0。运行前后 source digest 均为 `4f1f6abc33d8b229e1810cc973f32803456d58e9bcebcef2756c4d529499a2be`。真实模型请求为 0。
+[源码稳定的本地复测摘要](../reports/performance-development-20261017-02/summary.md)记录 run `2e23f7a6-8c80-4d16-83f7-649792c2614c`；完整 JSON 结果为本机生成载荷，未纳入仓库。两种配置各预热 5 轮、正式测量 40 轮；160 次单会话请求与 800 次五会话请求均完成，错误、不完整、预期不符和 unknown 均为 0。运行前后 source digest 均为 `4f1f6abc33d8b229e1810cc973f32803456d58e9bcebcef2756c4d529499a2be`。真实模型请求为 0。
 
 | 指标 p95 | 单会话 | 五会话同进程排队 |
 |---|---:|---:|
@@ -87,7 +87,7 @@ pnpm run eval:performance run --output reports/performance-development-<unique-i
 
 ## 2026-10-18 当前源码复测
 
-[源码稳定的复测摘要](../reports/performance-development-20261018-03/summary.md)及[完整结果](../reports/performance-development-20261018-03/results.json)记录 run `3d0c0d54-196a-4d84-ba7c-8ca789b9e9f3`。两种配置各预热 5 轮、正式测量 40 轮；160 次单会话请求与 800 次五会话请求均完成，错误、不完整、预期不符和 unknown 均为 0。运行前后 source digest 均为 `d20cfbf2b468f448cc8ff8b19042366b9c52c5c57f3280b3677adb796e858c65`。真实模型请求为 0。
+[源码稳定的复测摘要](../reports/performance-development-20261018-03/summary.md)记录 run `3d0c0d54-196a-4d84-ba7c-8ca789b9e9f3`；完整 JSON 结果为本机生成载荷，未纳入仓库。两种配置各预热 5 轮、正式测量 40 轮；160 次单会话请求与 800 次五会话请求均完成，错误、不完整、预期不符和 unknown 均为 0。运行前后 source digest 均为 `d20cfbf2b468f448cc8ff8b19042366b9c52c5c57f3280b3677adb796e858c65`。真实模型请求为 0。
 
 | 指标 p95 | 单会话 | 五会话同进程排队 |
 |---|---:|---:|
@@ -102,7 +102,7 @@ pnpm run eval:performance run --output reports/performance-development-<unique-i
 
 ## 2026-10-18 重复测量与队列诊断
 
-[第二次源码稳定复测](../reports/performance-development-20261018-04/summary.md)及[完整样本](../reports/performance-development-20261018-04/results.json)记录 run `4ca3b109-7cf1-4cbb-b27e-ab0dd61dbe7a`。两种配置各预热 5 轮、正式测量 40 轮，单/五会话 160/800 次请求全部完成且错误、不完整、预期不符和 unknown 均为 0；运行前后源码摘要均为 `d20cfbf2b468f448cc8ff8b19042366b9c52c5c57f3280b3677adb796e858c65`。
+[第二次源码稳定复测](../reports/performance-development-20261018-04/summary.md)记录 run `4ca3b109-7cf1-4cbb-b27e-ab0dd61dbe7a`；完整样本 JSON 为本机生成载荷，未纳入仓库。两种配置各预热 5 轮、正式测量 40 轮，单/五会话 160/800 次请求全部完成且错误、不完整、预期不符和 unknown 均为 0；运行前后源码摘要均为 `d20cfbf2b468f448cc8ff8b19042366b9c52c5c57f3280b3677adb796e858c65`。
 
 | 指标 p95 | 单会话 | 五会话同进程排队 |
 |---|---:|---:|
