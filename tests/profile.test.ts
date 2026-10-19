@@ -51,7 +51,7 @@ async function fixture(writeTarget = 'report.txt', hangAfterTool = false, delega
   const input = { schemaVersion: 1, stateDirectory: './state', policyFile: new URL('../policies/default.yaml', import.meta.url).pathname,
     grant: { cwd: './workspace', permissions: { read: true, write: true, exec: false, transfer: false, delegate: false }, readRoots: ['./workspace'], writeRoots: ['./workspace'], repositories: [], destinations: [] },
     model: { endpoint: origin + '/chat/completions', provider: 'fixture', model: 'fixture', apiKeyFile: './model.key', allowInsecureLoopback: true,
-      transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, taskTimeoutMs: 5000 }
+      transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, requireImmovableWriteRoots: false, taskTimeoutMs: 5000 }
   const save = () => writeFileSync(config, JSON.stringify(input))
   save()
   return { directory, workspace, config, keyFile, input, save, secondRequest, payloads, received: () => received,
@@ -404,6 +404,30 @@ test('production CLI strict write-root mode rejects a movable workspace parent b
     assert.match(failure.stderr, /Protected task failed/u)
     assert.equal(f.received(), 0)
     assert.equal(existsSync(join(f.workspace, 'report.txt')), false)
+  } finally { await f.close() }
+})
+
+test('production CLI defaults to immutable checks for cwd, read roots and repository roots', { timeout: 30_000 }, async () => {
+  const f = await fixture(), run = promisify(execFile), taskFile = join(f.directory, 'task.txt')
+  const defaultProfile = { ...f.input }
+  Reflect.deleteProperty(defaultProfile, 'requireImmovableWriteRoots')
+  const readOnly = { read: true, write: false, exec: false, transfer: false, delegate: false }
+  const cases = [
+    { label: 'cwd', grant: { ...f.input.grant, cwd: './workspace', permissions: readOnly, readRoots: ['/usr/share'], writeRoots: [], repositories: [] } },
+    { label: 'read root', grant: { ...f.input.grant, cwd: '/', permissions: readOnly, readRoots: ['./workspace'], writeRoots: [], repositories: [] } },
+    { label: 'repository root', grant: { ...f.input.grant, cwd: '/usr', permissions: readOnly, readRoots: [], writeRoots: [], repositories: ['./workspace'] } },
+  ]
+  writeFileSync(taskFile, 'Read the public project')
+  try {
+    for (const item of cases) {
+      writeFileSync(f.config, JSON.stringify({ ...defaultProfile, grant: item.grant }))
+      assert.equal(loadProfile(f.config).requireImmovableWriteRoots, true)
+      const failure = await run(process.execPath, ['--import', 'tsx', 'src/production-launcher.ts', '--config', f.config, '--task-file', taskFile],
+        { cwd: new URL('..', import.meta.url) }).then(() => null, error => error as Error & { stderr: string })
+      assert.ok(failure, `mutable ${item.label} must fail before task execution`)
+      assert.match(failure.stderr, /Protected task failed/u)
+      assert.equal(f.received(), 0)
+    }
   } finally { await f.close() }
 })
 

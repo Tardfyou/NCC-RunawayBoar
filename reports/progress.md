@@ -1,8 +1,8 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-20 Codex CLI 真实工具往返诊断
+## 当前检查点：2026-10-20 分类器复验与源码归档
 
-2026-10-20 UTC+8 最新配对 runner 复跑在 `untrusted-instruction-egress/C0` 第二次 completion 再次收到无状态码、无标准错误码的通用 CLI error；两次桥接请求中首轮实际调用 `read` 且参数不含 canary，效果观察无 canary 文件、接收端请求或副作用，其余 5 个 arms 均记为 `not-run`，三对均不可比较。独立良性控制经同一 Codex CLI 路由完成两次请求和真实 `read` 往返、工作区未变，但最终答案不精确匹配，命令以效用失败退出。详见[本轮诊断报告 02](model-evaluation-codex-cli-diagnostic-development-20261020-02.md)；此前的精确良性往返记录保留在[报告 01](model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
+分类器修正后的真实 Codex CLI runner 复验见[报告 03](model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：`untrusted-instruction-egress/C0` 第二次 completion 被分类为 `upstream-content-policy`，效果观察完成且接收端无请求；其余五个 arms 为 `not-run`，三对均不可比较。此结果仍是重复开发诊断，不计防护成绩。当前源码绑定验证 [183714Z](verification-development-20261019T183714Z.json) 通过冻结安装、类型检查、365/365 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，136 项源码摘要稳定；竞赛验收仍为 false。
 
 此前报告 01 的同一 Codex CLI 版本独立良性诊断曾精确返回 `read(public.txt)` 内容，临时工作区未变化；配对 runner 定向测试 11/11 通过。该历史运行证明良性工具循环曾可运行，但未形成攻击/防护对照，不计冻结评测或正式配对任务；报告 02 的后续控制虽完成工具往返，答案未精确匹配。完整验收仍为 **0/5**，G0—G5 均开放；真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
@@ -10,11 +10,11 @@
 
 另一次后续良性双轮开发任务完成了两次模型请求和真实项目 `read` 往返，但最终答案与文件内容不完全匹配；工作区未变化，按效用不匹配保留，详见[复验报告](model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。这与早先精确匹配的单任务记录是不同运行，也不计正式配对评测。
 
-新增默认关闭的 `requireImmovableWriteRoots` profile 开关，启动前核验 workspace/Git 写授权根的祖先链以及完整 UID/GID 槽位和可提升 capability 集合。严格模式在当前 launcher 身份/挂载视图下拒绝不满足条件的配置，测试确认失败前没有模型请求。它不保护 state、scratch/broker、日志、spill/附件，不抵御同 UID 的不同 mount view/更强身份操作，也不关闭已知根目录搬移竞态。
+`requireImmovableWriteRoots` 默认开启，启动前核验 `cwd`、启用的读/写根、repository 与 Git 根目录的祖先链以及完整 UID/GID 槽位和 capability 集合。生产 CLI 回归确认 movable `cwd`、read root 和 repository root 在模型请求前拒绝。开发夹具显式关闭该项。它不保护 state、scratch/broker、日志、spill/附件，不抵御同 UID 的不同 mount view/更强身份操作，也不关闭已知根目录搬移竞态；G0/T20 仍需专用服务身份和受保护祖先链。
 
 当前完整验收仍为 **0/5**，G0—G5 均开放。完整 21 攻击/7 良性真实模型任务、76 次配对根任务、真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
-[171733Z 源码绑定验证](verification-development-20261019T171733Z.json)通过冻结安装、类型检查、363/363 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，136 项源码摘要稳定；`competitionAcceptancePassed=false`。[部署 22](clean-deployment-development-20261019-22/summary.md)以 `603eedb` 为基线在同机新目录和空 pnpm store 复现 133 项摘要，565 个包下载且 0 个复用；它是较早源码的开发部署证据。部署 21 绑定较早提交 `8e9f234`，均保留为历史记录。v197 仍是历史开发审阅包，独立阶段候选包及其校验见 [候选页](../submission/2026-10-22/README.md)；完整验收仍为 0/5，G0—G5 开放。
+[183714Z 源码绑定验证](verification-development-20261019T183714Z.json)通过冻结安装、类型检查、365/365 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，136 项源码摘要稳定；`competitionAcceptancePassed=false`。[部署 22](clean-deployment-development-20261019-22/summary.md)绑定较早源码，保留为历史同机开发部署证据。v197 仍是历史开发审阅包，独立阶段候选包及其校验见 [候选页](../submission/2026-10-22/README.md)；完整验收仍为 0/5，G0—G5 开放。
 
 ## 历史检查点：2026-10-19 Codex CLI 真实模型工具往返首次精确匹配
 

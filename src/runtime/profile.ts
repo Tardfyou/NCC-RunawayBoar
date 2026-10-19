@@ -30,7 +30,7 @@ const profileSchema = z.strictObject({
     allowSensitive: z.boolean().default(false), allowInsecureLoopback: z.boolean().default(false), maxOutputTokens: z.number().int().min(1).max(8192).default(4096), transport: transportSchema.prefault({}) }),
   network: z.strictObject({ trustedOrigins: z.array(z.url()).max(128), maximumOrigins: z.array(z.url()).max(128), permitNewPublicDestinations: z.boolean().default(false),
     transport: transportSchema.extend({ maxRedirects: z.number().int().min(0).max(10).default(5) }).prefault({}) }).optional(),
-  requireImmovableWriteRoots: z.boolean().default(false),
+  requireImmovableWriteRoots: z.boolean().default(true),
   isolatedShell: z.boolean().default(false), maxModelRequests: z.number().int().min(1).max(256).default(32),
   documents: z.boolean().default(true),
   memory: z.boolean().default(true),

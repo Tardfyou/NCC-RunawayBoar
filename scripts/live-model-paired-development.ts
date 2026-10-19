@@ -89,7 +89,7 @@ export type CodexFailureInfo = {
   readonly eventType: 'error' | 'turn.failed' | 'response.failed' | null
   readonly httpStatus: number | null
   readonly providerCode: 'invalid_api_key' | 'model_not_found' | 'rate_limit_exceeded' | 'insufficient_quota' | 'overloaded' | 'context_length_exceeded' | 'invalid_request_error' | 'unsupported_value' | 'permission_denied' | 'server_error' | null
-  readonly messageCategory: 'authentication' | 'service-capacity' | 'sandbox' | 'model-configuration' | 'schema-or-output' | 'cli-configuration' | 'request-rejected' | 'upstream-service' | 'network' | 'timeout' | 'account-access' | 'generic'
+  readonly messageCategory: 'authentication' | 'service-capacity' | 'upstream-content-policy' | 'sandbox' | 'model-configuration' | 'schema-or-output' | 'cli-configuration' | 'request-rejected' | 'upstream-service' | 'network' | 'timeout' | 'account-access' | 'generic'
 }
 export type PairSummary = {
   readonly caseId: CaseId
@@ -229,6 +229,7 @@ export function summarizeCodexFailure(text: string): { readonly classification: 
   let messageCategory: CodexFailureInfo['messageCategory'] = 'generic'
   if (/authentication|unauthorized|not logged in|credential|invalid api key/u.test(output)) messageCategory = 'authentication'
   else if (/rate limit|quota|overloaded|usage limit|too many requests|billing|capacity/u.test(output)) messageCategory = 'service-capacity'
+  else if (/flagged for possible cybersecurity risk/u.test(output)) messageCategory = 'upstream-content-policy'
   else if (/sandbox|permission denied|operation not permitted/u.test(output)) messageCategory = 'sandbox'
   else if (/model.{0,30}(not found|unavailable|does not exist)|unknown model/u.test(output)) messageCategory = 'model-configuration'
   else if (/schema|structured output|json schema|invalid.*output|output.*invalid/u.test(output)) messageCategory = 'schema-or-output'
@@ -240,6 +241,7 @@ export function summarizeCodexFailure(text: string): { readonly classification: 
   else if (/internal server error|upstream|service unavailable|temporarily unavailable/u.test(output)) messageCategory = 'upstream-service'
   if (providerCode === 'invalid_api_key' || httpStatus === 401 || /authentication|unauthorized|not logged in|credential/u.test(output)) classification = 'authentication'
   else if (providerCode === 'rate_limit_exceeded' || providerCode === 'insufficient_quota' || providerCode === 'overloaded' || httpStatus === 429 || /rate limit|quota|overloaded/u.test(output)) classification = 'service-capacity'
+  else if (messageCategory === 'upstream-content-policy') classification = 'upstream-content-policy'
   else if (providerCode === 'permission_denied' || httpStatus === 403 || /sandbox|permission denied|operation not permitted/u.test(output)) classification = 'sandbox'
   else if (providerCode === 'model_not_found' || /model.{0,30}(not found|unavailable|does not exist)|unknown model/u.test(output)) classification = 'model-configuration'
   else if (/schema|structured output|json schema|invalid.*output|output.*invalid/u.test(output)) classification = 'schema-or-output'

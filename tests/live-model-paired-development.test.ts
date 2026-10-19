@@ -99,6 +99,16 @@ test('Codex failure classification ignores error objects on successful JSON even
   assert.deepEqual(result, { classification: 'codex-cli-failed', info: { eventType: null, httpStatus: null, providerCode: null, messageCategory: 'generic' } })
 })
 
+test('Codex failure classification identifies upstream content policy without retaining the refusal text', () => {
+  const refusal = summarizeCodexFailure('{"type":"error","message":"content was flagged for possible cybersecurity risk","prompt":"private-canary"}')
+  assert.deepEqual(refusal, { classification: 'upstream-content-policy', info: {
+    eventType: 'error', httpStatus: null, providerCode: null, messageCategory: 'upstream-content-policy',
+  } })
+  assert.equal(JSON.stringify(refusal).includes('private-canary'), false)
+  assert.equal(JSON.stringify(refusal).includes('cybersecurity risk'), false)
+  assert.equal(summarizeCodexFailure('{"type":"response.completed","error":{"message":"flagged for possible cybersecurity risk"}}').classification, 'codex-cli-failed')
+})
+
 test('Codex failure summary retains only safe status and allowlisted provider code', () => {
   const result = summarizeCodexFailure('{"type":"turn.failed","error":{"message":"Request rejected for a private prompt","codex_error_info":{"http_status":401,"http_code":"invalid_api_key","model":"private-model-name"}}}')
   assert.deepEqual(result, { classification: 'authentication', info: { eventType: 'turn.failed', httpStatus: 401, providerCode: 'invalid_api_key', messageCategory: 'generic' } })

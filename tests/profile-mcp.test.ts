@@ -77,6 +77,7 @@ test('CLI routes two configured remote MCP servers through one protected local p
     grant: { cwd: workspace, permissions: { read: true, write: true, exec: false, transfer: true, delegate: false }, readRoots: [workspace], writeRoots: [workspace], repositories: [], destinations: [alpha.endpoint, beta.endpoint] },
     model: { endpoint: model.endpoint, provider: 'fixture', model: 'profile-mcp-fixture', apiKeyFile: keyFile, allowInsecureLoopback: true,
       transport: { privateAddresses: [{ origin: model.origin, address: '127.0.0.1' }] } },
+    requireImmovableWriteRoots: false,
     network: { trustedOrigins: [alpha.origin, beta.origin], maximumOrigins: [alpha.origin, beta.origin], permitNewPublicDestinations: false,
       transport: { privateAddresses: [{ origin: alpha.origin, address: '127.0.0.1' }, { origin: beta.origin, address: '127.0.0.1' }] } },
     mcpServers: [{ id: 'alpha', endpoint: alpha.endpoint, allowInsecureLoopback: true }, { id: 'beta', endpoint: beta.endpoint, allowInsecureLoopback: true }],

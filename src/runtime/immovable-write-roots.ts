@@ -19,8 +19,8 @@ export function assertUnprivilegedCurrentIdentity(status: string, uid = process.
   }
 }
 
-/** Require writable trees to sit below ancestors the task identity cannot rename or chmod. */
-export function assertImmovableWriteRoots(roots: readonly string[]): void {
+/** Require task-visible trees to sit below ancestors the task identity cannot rename or chmod. */
+export function assertImmovableTaskRoots(roots: readonly string[]): void {
   assertUnprivilegedCurrentIdentity(readFileSync('/proc/self/status', 'utf8'))
   const uid = process.getuid!()
 
@@ -30,11 +30,11 @@ export function assertImmovableWriteRoots(roots: readonly string[]): void {
     for (;;) {
       const info = statSync(ancestor, { bigint: true })
       if (!info.isDirectory() || info.uid === BigInt(uid) || (info.mode & 0o022n) !== 0n) {
-        throw new Error('Writable root has an ancestor controlled by the task identity')
+        throw new Error('Task filesystem root has an ancestor controlled by the task identity')
       }
       try {
         accessSync(ancestor, constants.W_OK)
-        throw new Error('Writable root has an ancestor writable by the task identity')
+        throw new Error('Task filesystem root has an ancestor writable by the task identity')
       } catch (error) {
         const code = (error as NodeJS.ErrnoException).code
         if (!['EACCES', 'EPERM'].includes(code ?? '')) throw error
