@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-19T20:37:21+00:00",
+  "purpose": "Same-host clean-directory development deployment rehearsal from the standalone candidate archive",
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "8cd590b95ae7a1f90c191bbc3284866fc7fa0274",
+    "archivePath": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz",
+    "archiveSha256": "4b05f3434a77b9a23bd993476d112c60d14557d0d86dd15fa250ba3766d8b3d7",
+    "archiveMembers": 869,
+    "verificationRecord": "reports/verification-development-20261019T202521Z.json",
+    "verificationRecordSha256": "f5aea91ea9a103fb93c1821fc096aed99e75bab50a423cd1eef1b0018f82f6fa",
+    "verificationSourceDigestCount": 137,
+    "sourceDigestMatchesBefore": true,
+    "sourceDigestMatchesAfter": true
+  },
+  "install": {
+    "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-clean-deployment-development-20261020-04.NRCGaX/pnpm-store",
+    "storeDirectory": "/tmp/ncc-clean-deployment-development-20261020-04.NRCGaX/pnpm-store",
+    "freshStore": true,
+    "resolvedPackages": 565,
+    "reusedPackages": 0,
+    "downloadedPackages": 565,
+    "addedPackages": 565,
+    "elapsedSeconds": 6,
+    "exitCode": 0
+  },
+  "environment": {
+    "platform": "Linux ai-census 6.8.0-71-generic #71-Ubuntu SMP PREEMPT_DYNAMIC Tue Jul 22 16:52:38 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux",
+    "node": "v24.18.0",
+    "pnpm": "12.10.1",
+    "bubblewrap": "bubblewrap 0.9.0",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)",
+    "nativeCompiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+  },
+  "sourceWorktreeAtStart": "standalone archive extracted into /tmp/ncc-clean-deployment-development-20261020-04.NRCGaX/source"
+}

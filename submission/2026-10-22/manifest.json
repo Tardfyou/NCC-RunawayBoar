@@ -13,11 +13,11 @@
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261019T202521Z.json",
   "sourceVerificationPassed": true,
-  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-03/summary.md",
-  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-03/results.json",
+  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-04/summary.md",
+  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-04/results.json",
   "cleanDeploymentPassed": true,
-  "cleanDeploymentSourceCommit": "228417a0e0375e1cbeda786836449528d6a8ae55",
-  "cleanDeploymentArchiveSha256": "15248275e0d8d3295d5c2b2fe39e78bad7912f5d63c42ae7006d6dcf08f84a7f",
+  "cleanDeploymentSourceCommit": "8cd590b95ae7a1f90c191bbc3284866fc7fa0274",
+  "cleanDeploymentArchiveSha256": "4b05f3434a77b9a23bd993476d112c60d14557d0d86dd15fa250ba3766d8b3d7",
   "sourceTestCount": 369,
   "sourceInputCount": 137,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
@@ -26,11 +26,11 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "1d097fb06101464f6a5ae56e6049d5bd43219d1e6fa5f1a183cdf4c96c4b506f"
+      "sha256": "513d8db7e3d20593c1b20762569d78131d0812e780c6b2b2998a367faffa53a1"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
-      "sha256": "9d0b48ca0e0699e731562fa51eda52904d6fb695fe6ef262dfe15d7665356c76"
+      "sha256": "4fd47b8f0c934f563ee32154f1e4fd71099ce993ed6d579340361d2ce555e2f8"
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
@@ -38,15 +38,15 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "96468a46ab2d418c05ba057ede3998f332d45275874aaaf3a94ef3a5332211d4"
+      "sha256": "d2be4e0886e89c8a30845039a5c8e07b2dd96c7a59af27cb158290e774662882"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "8092c8e7fc87ffd4b023d76618d43a3eee22ecccd4887406653b71ce9f975358"
+      "sha256": "c68678287a986373f1cf10e865c0f6a5a900a34012585ab50068ca0c14ca7c2b"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "e1315fd2687b3386da7744f278efe66720f32dcb046173f3d81ce84c73d6d3a7"
+      "sha256": "84c25bfe58c3f847414b3da520c11b47cbb0a371e422424d0182cf38286abd07"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
