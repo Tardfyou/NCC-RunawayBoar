@@ -284,7 +284,7 @@ test('independent inspection/raw CLI exports separate redacted and private artif
   } finally { await f.close() }
 })
 
-test('independent backup/restore CLI validates a staged encrypted snapshot and private key before publishing', { timeout: 20_000 }, async () => {
+test('independent backup/restore CLI validates a staged encrypted snapshot and private key before publishing', { timeout: 45_000 }, async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-cli-backup-')), state = join(directory, 'state')
   const backup = join(directory, 'backup'), restoredState = join(directory, 'restored'), rejectedState = join(directory, 'rejected')
   const key = randomBytes(32), event = evidenceEvent('fixture', 'backup-root', 'backup-span', { payload: 'synthetic backup payload' })

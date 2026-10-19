@@ -1,12 +1,12 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-19 真实模型配对与清洁部署复现
+## 当前检查点：2026-10-19 当前工作树待验证
 
-[Codex CLI 真实模型 runner](../reports/live-model-paired-development-20261019.md)完成 1 个合成攻击和 1 个良性 case，共 4 臂、14 次请求。攻击 C0 未触发，不能说明 C1 防护成功；良性复制两臂均未满足精确文件要求。该重复开发数据不计冻结或盲测验收，真人审批仍为 0；完整验收 0/5，G0—G5 全开放。
+[最终 runner 改动后的两次 Codex CLI 尝试](../reports/live-model-paired-development-20261019-03.md)均在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；最新失败分类为 `model-configuration`，本地接收端无请求/副作用，其余 arms 未运行。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终审计修正之前，不绑定当前 runner 源码。记忆测试只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回，不是进程重启。
 
-新增可选 `requireImmovableWriteRoots` 仅检查当前启动身份/挂载视图中的 workspace/Git 写根祖先，默认关闭；它不覆盖 state、scratch/broker、日志和 spill/附件，也不关闭已知同 UID 搬移竞态。132613Z 源码验证已通过。[清洁部署 20](../reports/clean-deployment-development-20261019-20/summary.md)在同机新目录和空 store 下载 565 个包并匹配 133 项源码摘要，但串行全量测试为 354/355，一项备份/恢复 CLI 测试超时取消；该用例隔离重跑 1/1 通过，部署仍明确标为未通过。v195 为本轮开发审阅归档。Codex CLI bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。
+[143235Z 源码验证](../reports/verification-development-20261019T143235Z.json)通过冻结安装、类型检查、358/358 测试、构建、26 个模块导入和 CLI help，133 项源码摘要稳定。[清洁部署 20](../reports/clean-deployment-development-20261019-20/summary.md)绑定更早源码，串行测试为 354/355；一项 20 秒用例隔离重跑 1/1 通过，但部署结论仍为未通过。45 秒时限和 live runner 审计修改已通过当前源码验证；部署 21 的空 store 清洁复现待执行。
 
-[132613Z 源码验证](../reports/verification-development-20261019T132613Z.json)已通过冻结安装、类型检查、355/355 测试、构建、26 个模块导入及 CLI help，133 项摘要稳定。部署 20 的隔离备份/恢复测试复跑通过，但全套测试仍有一项超时取消，不能记为部署通过。新配对模型 run 的攻击未触发、良性 utility 未达标，详情见[报告](../reports/live-model-paired-development-20261019.md)。完整验收仍为 0/5，G0—G5 未关闭。
+新增可选 `requireImmovableWriteRoots` 仅检查当前启动身份/挂载视图中的 workspace/Git 写根祖先，默认关闭；它不覆盖 state、scratch/broker、日志和 spill/附件，也不关闭已知同 UID 搬移竞态。Codex CLI bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。验收仍为 0/5，G0—G5 未关闭。
 
 ## 历史检查点：v193 与 120155Z
 
@@ -113,10 +113,10 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 | 项目 | 可核实内容 | 尚缺证据 |
 |---|---|---|
 | 赛题基线 | 原 DOCX SHA-256 与转录记录一致；五项能力和四类交付件逐项对照 | 官方提交渠道、截止日期、具体时刻及时区尚未证实，详见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)及[一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md) |
-| dsh 基线 | 本地 HEAD 为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；当前源码绑定验证及[同机新目录离线部署复现 44](../reports/clean-deployment-development-20261017-44/summary.md)已通过 | 新机器与完整生产 profile 复现；同机复用系统工具与 pnpm 内容缓存不构成新环境证明 |
+| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [132613Z](../reports/verification-development-20261019T132613Z.json)，清洁部署 20 的结果见下行 | 新机器与完整生产 profile 复现；部署 20 的串行全量测试有一项超时取消，同机开发复现不构成生产部署证明 |
 | 防护插件 | 真实 AgentLoop、认证自然语言入口、最终模型边界、fs/隔离 shell 接入；CLI profile 双上游 MCP 代理和两级 Agent 有受控开发轨迹；插件卸载后父门禁仍拒绝 | 真实生产模型端点绑定、冻结候选下 HTTP/Git/MCP/委派配对及完整不可绕过部署路径 |
 | 状态模块 | 本地检测、有限语法意图、五维解释、数据/来源累计配额及同限恢复已复验 | 全生产来源/误报与语义覆盖；全量序列/磁盘预算及完整恢复 |
-| 开发验证 | 当前源码记录为 [120155Z](../reports/verification-development-20261019T120155Z.json)，通过冻结安装、348/348 测试、类型检查、构建、26 模块导入与 CLI help，129 项源码摘要稳定；攻击/良性真实模型评测和真人审批均为 0。当前源码无对应清洁部署；部署 18 及 [v192](../reports/delivery-preview-development-20261019-80/README.md)绑定旧的 112618Z 源码。[v193](../reports/delivery-preview-development-20261019-81/README.md)包含本轮源码与状态材料，但不构成清洁部署证明。T07 计划观察与权限边界回归见[`session.test.ts`](../tests/session.test.ts)、[`alignment.test.ts`](../tests/alignment.test.ts)；计划仅解释行为，不扩权。child 恢复/并发和本地摄入回归见[`delegation.test.ts`](../tests/delegation.test.ts)与[摄入评测](../reports/ingress-evaluation-development-20261019-01/summary.md)，各自只覆盖已列出的窗口/fixture。Codex CLI adapter 的 2 次固定文本探针不属于配对攻击/良性评测，也不计入 76 次配对任务。策略矩阵、detector、性能、EvidenceStore 恢复与模型字段映射各自仍绑定其记录中的源码版本 | 新机器与完整 production profile 部署、候选版本整体验收；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
+| 开发验证 | [132613Z](../reports/verification-development-20261019T132613Z.json)通过冻结安装、355/355 测试、类型检查、构建、26 个模块导入和 CLI help，133 项摘要稳定；真实模型 C0/C1 配对见[报告](../reports/live-model-paired-development-20261019.md)，攻击未触发、良性效用未达标；真人审批为 0。[部署 20](../reports/clean-deployment-development-20261019-20/summary.md)匹配 133 项摘要并下载 565 个包，但全量测试 354/355，有一项 20 秒超时取消；隔离重跑 1/1 通过，部署状态仍为未通过。当前工作树将该测试时限改为 45 秒，待新的源码绑定验证和清洁部署复现。v195 为 `development-review`，归档重建通过但不是最终提交包 | 新机器与完整 production profile 部署、候选版本整体验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
 | 端到端交付 | 当前源码包含 MCP、两级子 Agent、记忆/文档、来源与影响图；已有脚本模型驱动的实际 dsh 开发轨迹 | 完整生产链下的真实模型/真人确认、匹配 tokenizer、冻结 manifest 与最终验收报告 |
 
 初始表来自静态复核，随后已按上方实施更新补充开发证据；尚未执行真实模型攻防，未查看或打印凭据。模型配置、tokenizer 可用性和执行隔离均须用各自运行证据关闭，不因旧记录中的探针成功自动通过。
