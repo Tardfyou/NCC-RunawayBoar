@@ -1,6 +1,6 @@
 # NCC-RunawayBoar
 
-最新开发审阅包为 [v193](reports/delivery-preview-development-20261019-81/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](reports/delivery-preview-development-20261019-81/results.json)。它是 `development-review`，不是最终提交或赛题验收。
+最新开发审阅包为 [v193](reports/delivery-preview-development-20261019-81/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-81/results.json)。它是 `development-review`，不是最终提交或赛题验收。
 
 最新源码绑定验证为 [120155Z](reports/verification-development-20261019T120155Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 通过，129 项源码摘要稳定。本轮为精确公开文本和 JSON 字符串字段保留全部来源 ID，并把它们写入网络调用证据；真实 dsh 回归验证获准公开请求关联 README 来源。当前源码没有对应的清洁部署复现；部署 18 绑定 v192 的 112618Z 源码，不能代表本轮部署。Landlock 仍为 partial。T07 计划观察只用于解释，不影响授权。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。Codex CLI provider 独立连通探针成功，项目 adapter 已完成 2 次固定文本请求；它们不是攻击/良性评测，见[首次成功记录](reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)和[第二次运行记录](reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019-02.md)。
 

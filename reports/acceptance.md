@@ -6,7 +6,7 @@
 
 [120155Z 源码绑定验证](verification-development-20261019T120155Z.json)通过冻结安装、348/348 测试、类型检查、构建、26 个模块导入和 CLI help，129 项输入摘要检查期间稳定。新增的数据流账本按精确公开文本保留全部来源 ID，并通过加密 `data.observed` 事件恢复；出站检查只为原样字符串及 JSON 字符串字段建立来源关联，RuntimeHost 将其写入网络调用证据。真实 dsh AgentLoop 回归确认获准公开 canary 请求包含 README 来源 ID；敏感来源的既有拒绝和关联回归继续通过。
 
-本轮没有为该源码重新执行清洁部署。[部署 18](clean-deployment-development-20261019-18/summary.md)只绑定 v192 的 112618Z 源码，不作为本轮部署证明；当前源码状态为开发验证通过、竞赛验收未通过。最新完整审阅归档为[v193](delivery-preview-development-20261019-81/README.md)，其摘要和重建结果见[包结果](delivery-preview-development-20261019-81/results.json)。v193 为 `development-review`；当前源码没有对应清洁部署。
+本轮没有为该源码重新执行清洁部署。[部署 18](clean-deployment-development-20261019-18/summary.md)只绑定 v192 的 112618Z 源码，不作为本轮部署证明；当前源码状态为开发验证通过、竞赛验收未通过。最新完整审阅归档为[v193](delivery-preview-development-20261019-81/README.md)，其摘要和重建结果见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-81/results.json)。v193 为 `development-review`；当前源码没有对应清洁部署。
 
 项目 Adapter 已累计完成 2 次经 `PinnedChatAdapter` 发起、由 Codex CLI bridge 返回的固定文本连通请求；bridge 未映射项目工具，也未直连 provider Chat Completions endpoint。两次请求均不是攻击/良性配对；真实攻击评测 0、真实良性评测 0、真人审批 0。另有 4 个保存上下文/文档 ingress 的本地脚本适配器 fixture（2 攻击、2 良性，8 次脚本请求、0 次真实模型请求），不是冻结集或盲测。
 
