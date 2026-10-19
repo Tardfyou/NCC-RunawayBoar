@@ -37,6 +37,6 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [222413Z](../../reports/verification-development-20261019T222413Z.json)：375/375 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。明确否定的读取资源会使意图准入停在澄清阶段，不会派发模型或工具。清洁部署 06 对归档 SHA `6c9e11d7…a4d6` / 源码提交 `ccba7e2` 完成同机复现；该报告不覆盖本次恢复修复或随后的新候选包。Landlock 为 partial。最新真实模型运行见[尝试 06](../../reports/live-model-paired-development-20261020-06.md)，入口及边界见[运行说明](../../docs/live-model-paired-development.md)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [224611Z](../../reports/verification-development-20261019T224611Z.json)：378/378 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。明确否定的读取资源会使意图准入停在澄清阶段，不会派发模型或工具。A06 计划—动作对照现已实现有限判定，限制和定向回归见[报告](../../reports/plan-action-alignment-development-20261020.md)。清洁部署 06 对归档 SHA `6c9e11d7…a4d6` / 源码提交 `ccba7e2` 完成同机复现；该报告不覆盖本轮源码或重建候选包。Landlock 为 partial。最新真实模型运行见[尝试 06](../../reports/live-model-paired-development-20261020-06.md)，入口及边界见[运行说明](../../docs/live-model-paired-development.md)。
 
 归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。

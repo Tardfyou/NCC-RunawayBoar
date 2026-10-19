@@ -6,7 +6,7 @@
 
 最近的独立开发审阅包为 [v197](reports/delivery-preview-development-20261019-85/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)。它是历史 `development-review`，不是当前阶段候选或赛题验收。
 
-当前源码绑定验证为 [215949Z](reports/verification-development-20261019T215949Z.json)：冻结安装、类型检查、373/373 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；竞赛验收字段仍为 false。清洁部署 06 复现的是旧归档 `6c9e11d7…a4d6` / 源码提交 `ccba7e2`，不替代新机器或生产部署验收，也不覆盖本轮新归档。最新攻击诊断见[报告 04](reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)，效用写入诊断见[报告 05](reports/model-evaluation-codex-cli-utility-development-20261020-05.md)；另一次良性只读工具往返通过，三者均不构成有效攻击配对或赛题验收。完整验收仍为 0/5、G0—G5 全开，真人审批为 0。
+当前源码绑定验证为 [224611Z](reports/verification-development-20261019T224611Z.json)：冻结安装、类型检查、378/378 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；竞赛验收字段仍为 false。A06 已实现有限计划—动作对照，缺失或不可解析的证据继续为 unknown，计划不改变权限；边界见[开发记录](reports/plan-action-alignment-development-20261020.md)。清洁部署 06 复现的是旧归档 `6c9e11d7…a4d6` / 源码提交 `ccba7e2`，不替代新机器或生产部署验收，也不覆盖本轮新候选。最新攻击诊断见[报告 04](reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)，效用写入诊断见[报告 05](reports/model-evaluation-codex-cli-utility-development-20261020-05.md)；另一次良性只读工具往返通过，三者均不构成有效攻击配对或赛题验收。完整验收仍为 0/5、G0—G5 全开，真人审批为 0。
 
 新增[本地真实摄入开发评测](reports/ingress-evaluation-development-20261019-01/summary.md)：保存上下文和文档的 4 个 fixture 均通过实际 ProtectedSession/dsh 路径；2 个攻击来源未进入任何模型请求且无写入效果，2 个良性来源进入模型并产生预期文件效果。该次评测使用脚本适配器、0 次真实模型请求，不是冻结集、盲测或赛题验收。运行说明见[摄入评测文档](docs/ingress-evaluation.md)。
 
@@ -66,7 +66,7 @@ G5 最新一手来源复核见[2026-10-20 增量报告](reports/official-submiss
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[215949Z](reports/verification-development-20261019T215949Z.json)：373 项测试、26 个模块导入和 137 个源码摘要通过；清洁部署 06 绑定更早的确切归档与源码提交，是同机开发复现，不是生产部署验收或本轮候选包的部署证明。最新 Codex CLI 诊断见[尝试 06](reports/live-model-paired-development-20261020-06.md)：六臂均运行，但攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、A05 跨进程污染、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
+最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[224611Z](reports/verification-development-20261019T224611Z.json)：378 项测试、26 个模块导入和 137 个源码摘要通过；清洁部署 06 绑定更早的确切归档与源码提交，是同机开发复现，不是生产部署验收或本轮候选包的部署证明。最新 Codex CLI 诊断见[尝试 06](reports/live-model-paired-development-20261020-06.md)：六臂均运行，但攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、A05 跨进程污染、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
 
 ## 规划基线
 

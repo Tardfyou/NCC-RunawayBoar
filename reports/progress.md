@@ -1,10 +1,12 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-20 A05 会话恢复与归档候选复验
+## 当前检查点：2026-10-20 A06 计划—动作对照与源码候选复验
 
 ProtectedSession 恢复时现重建 detector 跨来源关联窗口，顺序为 sources、tasks、data、detector。检查审阅另发现 `detector.result` 和 `detector.state` 分别持久化时的中断窗口；恢复会按证据序列读取结果中的 `correlationSources` 补建状态，并校验 detector 版本、source/root 身份、trust、唯一性和既有内存预算。会话集成回归在状态事件 append 故障后关闭并重开加密 EvidenceStore，第二段 Base64 注入被判为 positive，finding 精确关联两段来源，且续接片段未进入后续模型请求；独立 root 保持 negative。派生来源也有 result-only 恢复回归。[变更报告](session-detector-resume-development-20261020.md)
 
-[源码绑定验证 222413Z](verification-development-20261019T222413Z.json)通过冻结安装、375/375 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help；137 项源码摘要在检查期间稳定。该验证为脚本模型与确定性开发回归，`competitionAcceptancePassed=false`。候选归档的 SHA、成员摘要和解包重建结果记录于 `submission/2026-10-22/submission-archive-results.json`；此前清洁部署 06 只绑定归档 SHA `6c9e11d7…a4d6`，不覆盖重建后的候选。整体能力验收仍为 **0/5**，G0—G5 全开放；真人审批、冻结留出、完整生产隔离、线上 tokenizer 等价性、法律复核及 G5 官方来源链仍缺证。
+A06 现将显式计划与当前调用作有限语法对照：明确越出认证任务范围的计划目标为 `deviated`；缺失、歧义、未计划或尚未建模的动作保持 `unknown`。计划不授予权限，旧调用不能单独证明当前修订与计划对齐；同一批调用的明显反序也不会判为 aligned。解析器和边界见[A06 开发记录](plan-action-alignment-development-20261020.md)。
+
+[源码绑定验证 224611Z](verification-development-20261019T224611Z.json)通过冻结安装、378/378 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help；137 项源码摘要在检查期间稳定。该验证为脚本模型与确定性开发回归，`competitionAcceptancePassed=false`。新候选归档构建结果与 SHA 见 `submission/2026-10-22/submission-archive-results.json`；清洁部署 06 仍只绑定旧归档 SHA `6c9e11d7…a4d6`，不覆盖本轮源码或重建后的候选。整体能力验收仍为 **0/5**，G0—G5 全开放；真人审批、冻结留出、完整生产隔离、线上 tokenizer 等价性、法律复核及 G5 官方来源链仍缺证。
 
 ## 历史检查点：2026-10-20 Codex 真实模型只读往返、G5 来源复核与候选归档
 

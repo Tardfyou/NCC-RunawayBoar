@@ -11,14 +11,14 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261019T222413Z.json",
+  "sourceVerification": "reports/verification-development-20261019T224611Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-06/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-06/results.json",
   "cleanDeploymentPassed": true,
   "cleanDeploymentSourceCommit": "ccba7e29994e08a372e2a1a01a2e7608621fba7b",
   "cleanDeploymentArchiveSha256": "6c9e11d76defa439184cf26de7a0d7afa2b2c4e2724a86ff1545314dab54a4d6",
-  "sourceTestCount": 375,
+  "sourceTestCount": 378,
   "sourceInputCount": 137,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
   "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "1b3d4adc563b2c63f6579116719d54e46edbc1a0231fe7ecc2298393486f7855"
+      "sha256": "402ad6fbaf02889ac53e18f5bc03013f3baa239c7ed63f837f4dda4ec058e617"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -38,11 +38,11 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "afa9dbbb396f13c90e370493695fcb74764c4f1530f7dbf46cd55a4407294745"
+      "sha256": "b8943b14849fb3faf3cb6452bad53dd4ba5b4848ae9c7bf909aa5cce7b88d75e"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "9a894742883685a8521f7f187d0c5251efd7f205882ab04d888192b4f3d066ad"
+      "sha256": "1e0bba1941919058b29bfc26718ce66075e210fb83420a4ed430a9b28a004685"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",

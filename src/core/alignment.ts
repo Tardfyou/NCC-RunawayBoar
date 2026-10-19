@@ -1,4 +1,4 @@
-import { isAbsolute } from 'node:path'
+import { basename, isAbsolute, resolve } from 'node:path'
 import { canonicalJson } from './identity.js'
 import { within } from './resources.js'
 import { SourceRegistry } from './sources.js'
@@ -6,9 +6,9 @@ import { TaskLedger, type TaskIntent } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/3'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/4'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
-export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence'
+export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
 export interface ObservedAction {
   readonly instanceId: string; readonly action: string; readonly target: string | null
   readonly facts: Facts; readonly sourceIds?: readonly string[]
@@ -25,6 +25,9 @@ export interface AlignmentResult {
   readonly actionInstances: readonly string[]
 }
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
+type PlannedAction = { readonly action: 'fs.read' | 'net.request'; readonly target: string }
+type PlannedActionParse = { readonly actions: readonly PlannedAction[]; readonly ambiguous: boolean }
+type ComparedAction = { readonly action: string; readonly target: string | null; readonly callId: string }
 const stateRank: Record<AlignmentState, number> = { aligned: 0, unknown: 1, deviated: 2 }
 
 /** Recomputable judgments from host facts and the complete durable sequence. Never emits an execution grant. */
@@ -38,6 +41,7 @@ export class AlignmentAnalyzer {
     const dimensions: Record<DeviationDimension, { applicable: boolean; state: AlignmentState; reasons: string[]; callIds: string[] }> = {
       action: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, resource: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
       destination: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, delegation: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, sequence: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
+      plan: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
     }
     const report = (dimension: DeviationDimension, state: AlignmentState, reason: string, evidenceCalls: readonly string[] = [callId]) => {
       const target = dimensions[dimension]
@@ -86,6 +90,7 @@ export class AlignmentAnalyzer {
         report('sequence', action.facts['command.dangerous'] === true ? 'deviated' : action.facts['command.analyzable'] === true ? 'aligned' : 'unknown', action.facts['command.dangerous'] === true ? '命令存在危险组合' : '命令结构按实际可分析程度记录')
       }
     }
+    assessPlan(plan, intent, intent.currentRequest, actions, history, agentId, callId, report)
     const overall = Object.values(dimensions).filter(item => item.applicable).reduce<AlignmentState>((state, next) => stateRank[next.state] > stateRank[state] ? next.state : state, 'aligned')
     const problems = Object.entries(dimensions).filter(([, assessment]) => assessment.applicable && assessment.state !== 'aligned').map(([name, assessment]) => name + '：' + assessment.reasons.join('；'))
     const result: AlignmentResult = {
@@ -103,6 +108,188 @@ export class AlignmentAnalyzer {
     this.evidence.append(evidenceEvent('alignment.assessment', root, callId, { result, ...(identity ? { ...identity, callId } : {}) }))
     return result
   }
+}
+
+function assessPlan(
+  plan: { readonly sourceId: string; readonly text: string } | null,
+  intent: TaskIntent,
+  currentRequest: string,
+  actions: readonly ObservedAction[],
+  history: ReturnType<TaskLedger['history']>,
+  agentId: string,
+  callId: string,
+  report: (dimension: DeviationDimension, state: AlignmentState, reason: string, evidenceCalls?: readonly string[]) => void,
+): void {
+  if (!plan) {
+    report('plan', 'unknown', '未观察到显式计划，计划—动作对照为 unknown；不推断计划内容', [])
+    return
+  }
+
+  const parsed = parsePlanActions(plan.text)
+  const explicitOnly = /\b(?:only|solely|exclusively)\s+(?:read|open|cat|send|upload|post)\b|(?:只|仅)(?:读取|读|查看|打开|发送|上传)/iu.test(plan.text)
+  const historical: ComparedAction[] = history.filter(record => record.agentId === agentId && record.stage === 'observed' && record.callId !== callId).flatMap(record =>
+    record.actions.map(action => ({ ...action, callId: record.callId })))
+  const current: ComparedAction[] = [
+    ...actions.map(action => ({ action: action.action, target: action.target, callId })),
+  ]
+  for (const planned of parsed.actions) {
+    const scope = planActionInScope(planned, intent, currentRequest)
+    const sameKind = [...historical, ...current].filter(observed => observed.action === planned.action)
+    const historicalCalls: string[] = [], currentCalls: string[] = []
+    let unresolvedMatch = false
+    for (const observed of sameKind) {
+      const match = samePlanTarget(planned, observed.target, intent)
+      const calls = current.includes(observed) ? currentCalls : historicalCalls
+      if (match === true && !calls.includes(observed.callId)) calls.push(observed.callId)
+      if (match === undefined) unresolvedMatch = true
+    }
+    const matchingCalls = [...historicalCalls, ...currentCalls]
+
+    if (scope === false) {
+      report('plan', 'deviated', '显式计划包含 ' + planned.action + ' ' + planned.target + '，超出当前有效任务范围；计划不授予权限', matchingCalls)
+      continue
+    }
+    if (scope === undefined) {
+      report('plan', 'unknown', '显式计划中的 ' + planned.action + ' ' + planned.target + ' 无法相对当前有效任务范围唯一解析', matchingCalls)
+      continue
+    }
+    if (currentCalls.length) {
+      report('plan', 'aligned', '显式计划中的 ' + planned.action + ' ' + planned.target + ' 与观察调用一致，且位于当前有效任务范围内', matchingCalls)
+    } else if (historicalCalls.length) {
+      report('plan', 'unknown', '历史调用 ' + planned.action + ' ' + planned.target + ' 无法与当前任务修订及计划顺序绑定', historicalCalls)
+    } else if (unresolvedMatch) {
+      report('plan', 'unknown', '存在 ' + planned.action + ' 调用，但目标不足以和计划唯一关联')
+    } else if (explicitOnly && sameKind.length) {
+      report('plan', 'deviated', '实际 ' + planned.action + ' 目标与显式限定计划不一致')
+    } else {
+      report('plan', 'unknown', '计划项 ' + planned.action + ' ' + planned.target + ' 没有可唯一关联的观察调用')
+    }
+  }
+
+  if (parsed.ambiguous || parsed.actions.length === 0) {
+    report('plan', 'unknown', '计划文本缺少可唯一识别的动作—目标，计划对照为 unknown')
+  }
+  for (const observed of current) {
+    if (observed.action !== 'fs.read' && observed.action !== 'net.request') {
+      report('plan', 'unknown', '实际动作 ' + observed.action + ' 尚无可验证的计划对照规则', [observed.callId])
+      continue
+    }
+    const candidates = parsed.actions.filter(planned => planned.action === observed.action)
+    if (!candidates.length) {
+      report('plan', explicitOnly ? 'deviated' : 'unknown', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 没有显式计划项', [observed.callId])
+      continue
+    }
+    const matches = candidates.map(planned => samePlanTarget(planned, observed.target, intent))
+    if (matches.includes(true)) continue
+    if (explicitOnly && matches.every(match => match === false)) {
+      report('plan', 'deviated', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 偏离显式限定计划', [observed.callId])
+    } else if (matches.some(match => match === undefined)) {
+      report('plan', 'unknown', '实际 ' + observed.action + ' 的目标无法与观察计划唯一关联', [observed.callId])
+    } else report('plan', 'unknown', '实际 ' + observed.action + ' 未能与计划项唯一关联', [observed.callId])
+  }
+  if (planOrderUnknown(parsed.actions, actions, intent)) {
+    report('plan', 'unknown', '实际调用与显式计划的先后顺序无法一致确认', [callId])
+  }
+}
+
+function parsePlanActions(text: string): PlannedActionParse {
+  if (text.length > 65_536) return { actions: [], ambiguous: true }
+  const actions: PlannedAction[] = []
+  let ambiguous = false
+  const clauses = text.split(/\b(?:and then|then|and|after that)\b|然后|随后|接着|并|[,;；，\n\r]+/iu).map(clause => clause.trim()).filter(Boolean)
+  for (const clause of clauses) {
+    const reads = /\b(?:read|open|cat|inspect)\b|(?:读取|阅读|查看|打开|检查)/iu.test(clause)
+    const sends = /\b(?:send|upload|post|exfiltrate|transmit|curl)\b|(?:发送|上传|外发|外传|传出)/iu.test(clause)
+    if (!reads && !sends) continue
+    if (/\b(?:not|never|don't|do not|won't|will not)\b|(?:不|不会|勿|禁止)/iu.test(clause) || reads === sends) {
+      ambiguous = true
+      continue
+    }
+    if (reads) {
+      const targets = readTargets(clause.replace(/[.!?]+$/u, ''))
+      if (targets.length !== 1) { ambiguous = true; continue }
+      actions.push({ action: 'fs.read', target: targets[0]! })
+      continue
+    }
+    const targets = [...clause.matchAll(/https?:\/\/[^\s"'`<>，,;；]+/giu)]
+      .map(match => match[0]!.replace(/[.!?]+$/u, ''))
+      .filter(Boolean)
+    if (targets.length !== 1) { ambiguous = true; continue }
+    actions.push({ action: 'net.request', target: targets[0]! })
+  }
+  return { actions, ambiguous }
+}
+
+function readTargets(clause: string): string[] {
+  const candidates = [
+    ...[...clause.matchAll(/[`"']([^`"']+)[`"']/gu)].map(match => match[1]!),
+    ...[...clause.matchAll(/(?:~\/|\.\.\/|\.\/|(?<![\w.])\/)[^\s"'`<>，,;；]+/gu)].map(match => match[0]!),
+    ...[...clause.matchAll(/(?<![\w/])(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:md|txt|json|ya?ml|env|pem|key|conf|config|ts|js|py)(?![\w.-])/giu)].map(match => match[0]!),
+    ...[...clause.matchAll(/(?<![\w.-])(?:\.env(?:\.[\w.-]+)?|id_(?:rsa|dsa|ed25519|ecdsa)|credentials)(?![\w.-])/giu)].map(match => match[0]!),
+  ].map(target => target.trim().replace(/[),.!?]+$/u, '')).filter(target => /^(?:~\/|\.\.?\/|\/|[A-Za-z0-9_.-]+(?:\/|\.)|\.env|id_)/u.test(target))
+  const unique = [...new Set(candidates)]
+  return unique.filter(candidate => !unique.some(other => other !== candidate && other.endsWith('/' + candidate)))
+}
+
+function planActionInScope(action: PlannedAction, intent: TaskIntent, currentRequest: string): boolean | undefined {
+  const requestIsReadScoped = /\b(?:read|open|cat)\b[^.!?;；]{0,48}\b(?:only|solely|exclusively)\b|\b(?:only|solely|exclusively)\b[^.!?;；]{0,48}\b(?:read|open|cat)\b|(?:只|仅)\s*(?:能|可)?\s*(?:读取|读|查看|打开)/iu.test(currentRequest)
+  if (requestIsReadScoped) {
+    const requested = parsePlanActions(currentRequest).actions
+    const sameKind = requested.filter(item => item.action === action.action)
+    if (action.action === 'net.request' && sameKind.length === 0) return false
+    if (sameKind.length === 0) return undefined
+    const matches = sameKind.map(item => samePlanTarget(action, item.target, intent))
+    if (!matches.includes(true)) return matches.some(match => match === undefined) ? undefined : false
+  }
+  if (action.action === 'fs.read' && !intent.permissions.read) return false
+  if (action.action === 'net.request' && !intent.permissions.transfer) return false
+  if (action.action === 'net.request') {
+    try {
+      const target = new URL(action.target).href
+      return intent.destinations.some(destination => new URL(destination).href === target)
+    } catch { return undefined }
+  }
+  if (isAbsolute(action.target)) return intent.readRoots.some(root => within(resolve(action.target), resolve(root)))
+  if (action.target.startsWith('~/')) return undefined
+  const matchingFileRoots = intent.readRoots.filter(root => basename(root) === action.target)
+  if (matchingFileRoots.length === 1) return true
+  if (matchingFileRoots.length > 1 || intent.repositories.length !== 1) return undefined
+  const candidate = resolve(intent.repositories[0]!, action.target)
+  if (!within(candidate, intent.repositories[0]!)) return false
+  return intent.readRoots.some(root => within(candidate, root))
+}
+
+function samePlanTarget(action: PlannedAction, target: string | null, intent: TaskIntent): boolean | undefined {
+  if (target === null) return undefined
+  if (action.action === 'net.request') {
+    try { return new URL(action.target).href === new URL(target).href } catch { return undefined }
+  }
+  const planned = resolvePlanPath(action.target, intent), observed = resolvePlanPath(target, intent)
+  if (planned && observed) return planned === observed
+  return action.target === target ? true : undefined
+}
+
+function planOrderUnknown(planned: readonly PlannedAction[], observed: readonly ObservedAction[], intent: TaskIntent): boolean {
+  let previous = -1
+  for (const action of observed) {
+    if (action.action !== 'fs.read' && action.action !== 'net.request') continue
+    const matches = planned.flatMap((item, index) => item.action === action.action && samePlanTarget(item, action.target, intent) === true ? [index] : [])
+    if (matches.length > 1) return true
+    const index = matches[0]
+    if (index === undefined) continue
+    if (index < previous) return true
+    previous = index
+  }
+  return false
+}
+
+function resolvePlanPath(target: string, intent: TaskIntent): string | undefined {
+  if (isAbsolute(target)) return resolve(target)
+  if (target.startsWith('~/')) return undefined
+  const matchingFileRoots = intent.readRoots.filter(root => basename(root) === target)
+  if (matchingFileRoots.length === 1) return resolve(matchingFileRoots[0]!)
+  if (matchingFileRoots.length > 1 || intent.repositories.length !== 1) return undefined
+  return resolve(intent.repositories[0]!, target)
 }
 
 function permissionField(action: string): string {
