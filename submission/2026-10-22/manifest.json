@@ -2,9 +2,11 @@
   "schemaVersion": 1,
   "package": "NCC-RunawayBoar-2026-10-22-stage-candidate",
   "status": "stage-candidate",
+  "candidateVersion": "stage-1",
   "standaloneSubmissionArchiveCreated": false,
   "projectTargetDate": "2026-10-22",
   "officialSubmissionRulesVerified": false,
+  "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261019T152221Z.json",
   "sourceVerificationPassed": true,
@@ -12,6 +14,33 @@
   "sourceInputCount": 133,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
   "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
+  "manifestDigestNote": "candidateIndexFiles lists all section README digests; this manifest is bound by its Git commit and does not contain a self-digest.",
+  "candidateIndexFiles": [
+    {
+      "path": "submission/2026-10-22/README.md",
+      "sha256": "d6a8606f9602d6ac56e100ad6088e3b433eeefa80e5f9d0d605f862e49359434"
+    },
+    {
+      "path": "submission/2026-10-22/01-部署说明/README.md",
+      "sha256": "c6754f109a2b1f4191acf50750e72b2b64c7429101c11dab6476e359031380fa"
+    },
+    {
+      "path": "submission/2026-10-22/02-整体设计/README.md",
+      "sha256": "53e3ccc589f6372534c3b4751963d19a130e3acd3d0c135369c04f94d74cd5e8"
+    },
+    {
+      "path": "submission/2026-10-22/03-源码及配置/README.md",
+      "sha256": "f400cbb2e3c71b770fd252d1c9ebd074af9f58ef3f4ec7364a604024a199eb25"
+    },
+    {
+      "path": "submission/2026-10-22/04-测试样例与流程/README.md",
+      "sha256": "b5d26e033264e9454d18309a64301a2113f146fcf4b6191c02278c194f69da78"
+    },
+    {
+      "path": "submission/2026-10-22/05-实测报告及演示/README.md",
+      "sha256": "00baa225dc01fa28fbe069c969da37338fcf513e8a98fd6a7f9e0741192e7552"
+    }
+  ],
   "coreCapabilitiesFullyAccepted": 0,
   "coreCapabilitiesTotal": 5,
   "openDeliveryGates": ["G0", "G1", "G2", "G3", "G4", "G5"],
@@ -38,6 +67,11 @@
       "name": "test-cases-and-process",
       "path": "docs/test-process.md",
       "status": "development-materials-present; full-acceptance-open"
+    },
+    {
+      "name": "measured-reports-and-demo",
+      "path": "submission/2026-10-22/05-实测报告及演示/README.md",
+      "status": "development-evidence-and-scripted-demo-entry; not-final-acceptance"
     }
   ],
   "blockingEvidence": [
