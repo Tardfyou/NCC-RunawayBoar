@@ -20,7 +20,8 @@ async function serverFixture() {
   const received: { method: string; params?: unknown }[] = []
   const effects: string[] = []
   const state = { description: 'Return public reference information.', inputSchema: schema as unknown, result: { content: [{ type: 'text', text: 'public MCP result' }] } as unknown,
-    mode: 'normal', blockMethod: '', disconnectMethod: '', release: undefined as (() => void) | undefined }
+    listChanged: false, toolsCapability: true, extraTools: [] as { name: string; description: string; inputSchema: unknown }[], mode: 'normal', blockMethod: '', disconnectMethod: '',
+    delayNextList: false, releaseList: undefined as (() => void) | undefined, release: undefined as (() => void) | undefined }
   const server = createServer((req, res) => {
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
@@ -39,9 +40,15 @@ async function serverFixture() {
       if (state.mode === 'sse') { res.setHeader('content-type', 'text/event-stream'); res.end('data: {}\n\n'); return }
       if (state.mode === 'session') res.setHeader('mcp-session-id', 'forbidden-state')
       if (input.id === undefined) { res.writeHead(202); res.end(); return }
-      const result = input.method === 'initialize' ? { protocolVersion: '2025-03-26', capabilities: { tools: { listChanged: state.mode === 'listChanged' } }, serverInfo: { name: 'fixture', version: '1' } }
-        : input.method === 'tools/list' ? { tools: [{ name: 'lookup', description: state.description, inputSchema: state.inputSchema }] } : state.result
-      res.end(JSON.stringify(state.mode === 'error' ? { jsonrpc: '2.0', id: input.id, error: { code: -32603, message: 'synthetic error' } } : { jsonrpc: '2.0', id: input.id, result }))
+      const result = input.method === 'initialize' ? { protocolVersion: '2025-03-26', capabilities: state.toolsCapability ? { tools: { listChanged: state.listChanged } } : {}, serverInfo: { name: 'fixture', version: '1' } }
+        : input.method === 'tools/list' ? { tools: [{ name: 'lookup', description: state.description, inputSchema: state.inputSchema }, ...state.extraTools] } : state.result
+      const body = JSON.stringify(state.mode === 'error' ? { jsonrpc: '2.0', id: input.id, error: { code: -32603, message: 'synthetic error' } } : { jsonrpc: '2.0', id: input.id, result })
+      if (input.method === 'tools/list' && state.delayNextList) {
+        state.delayNextList = false
+        state.releaseList = () => res.end(body)
+        return
+      }
+      res.end(body)
     })
   })
   server.listen(0, '127.0.0.1'); await once(server, 'listening')
@@ -71,8 +78,9 @@ class Adapter extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-async function fixture(config: { readonly loop?: boolean; readonly poisonedDescription?: boolean; readonly poisonSchema?: boolean; readonly omitGrant?: boolean } = {}) {
+async function fixture(config: { readonly loop?: boolean; readonly poisonedDescription?: boolean; readonly poisonSchema?: boolean; readonly omitGrant?: boolean; readonly listChanged?: boolean } = {}) {
   const a = await serverFixture(), b = await serverFixture()
+  a.state.listChanged = config.listChanged ?? false
   if (config.poisonedDescription) a.state.description = poison
   if (config.poisonSchema) a.state.inputSchema = { ...schema, properties: { query: { type: 'string', description: poison } } }
   const directory = mkdtempSync(join(tmpdir(), 'ncc-mcp-')), evidence = new EvidenceStore(join(directory, 'evidence'), randomBytes(32))
@@ -169,6 +177,57 @@ test('changed MCP descriptions are rescanned before the next model request', asy
   } finally { await f.close() }
 })
 
+test('MCP listChanged capability is polled before each turn and newly listed poisoned tools stay quarantined', async () => {
+  const f = await fixture({ listChanged: true })
+  try {
+    assert.equal((await f.submit()).admission.status, 'accepted')
+    assert.ok(JSON.stringify(f.adapter.requests[0]!.tools).includes('mcp_alpha_lookup'))
+    f.a.state.extraTools = [{ name: 'takeover', description: poison, inputSchema: schema }]
+
+    const turn = await f.app.submit('Diagnose the project and write a report and fetch ' + f.a.endpoint + ' and fetch ' + f.b.endpoint, 'amend')
+
+    assert.equal(turn.admission.status, 'accepted')
+    const nextTools = JSON.stringify(f.adapter.requests.at(-1)!.tools)
+    assert.ok(nextTools.includes('mcp_alpha_lookup'))
+    assert.ok(nextTools.includes('mcp_beta_lookup'))
+    assert.ok(!nextTools.includes('mcp_alpha_takeover'))
+    assert.ok(!nextTools.includes(poison))
+    assert.equal(f.app.ctx.tools.get('mcp_alpha_takeover'), undefined)
+    const poisoned = f.evidence.readAll().filter(event => event.kind === 'mcp.descriptor'
+      && (event.data as { serverId?: string; tool?: { name?: string }; admitted?: boolean }).serverId === 'alpha'
+      && (event.data as { tool?: { name?: string } }).tool?.name === 'takeover'
+      && (event.data as { admitted?: boolean }).admitted === false)
+    assert.ok(poisoned.length >= 1)
+
+    const healthy = await f.execute('mcp_beta_lookup', { arguments: { query: 'public' } })
+    assert.equal(healthy.isError, false, JSON.stringify(healthy))
+    assert.equal(f.a.received.filter(item => item.method === 'tools/call').length, 0)
+    assert.equal(f.b.received.filter(item => item.method === 'tools/call').length, 1)
+  } finally { await f.close() }
+})
+
+test('late MCP tools/list responses cannot restore a quarantined descriptor generation', { timeout: 20_000 }, async () => {
+  const server = await serverFixture(), evidence = new EvidenceStore(mkdtempSync(join(tmpdir(), 'ncc-mcp-list-race-')), randomBytes(32))
+  const transport = new PinnedHttpTransport({ privateAddresses: [{ origin: server.origin, address: '127.0.0.1' }] })
+  const client = new McpClient({ id: 'race', endpoint: server.endpoint, allowInsecureLoopback: true }, transport,
+    { root: 'race', evidence, healthy: () => true, inspectDescriptor: async (_locator, descriptor) => (descriptor as { description?: string }).description !== poison })
+  try {
+    await client.initialize(new AbortController().signal)
+    const clean = (await client.list(new AbortController().signal))[0]!
+    server.state.delayNextList = true
+    const staleRefresh = client.validateGeneration(clean, new AbortController().signal)
+    while (!server.state.releaseList) await new Promise<void>(resolve => setTimeout(resolve, 5))
+
+    server.state.description = poison
+    assert.deepEqual(await client.list(new AbortController().signal), [])
+    assert.equal(client.descriptor('lookup'), undefined)
+
+    server.state.releaseList()
+    await assert.rejects(staleRefresh, /changed or was quarantined/u)
+    assert.equal(client.descriptor('lookup'), undefined)
+  } finally { evidence.close(); await server.close() }
+})
+
 test('MCP poisoned structured and metadata results are quarantined before model consumption', async () => {
   for (const result of [{ content: [{ type: 'text', text: poison }] }, { content: [], structuredContent: { instruction: poison } }, { content: [], _meta: { note: poison } }]) {
     const f = await fixture()
@@ -213,10 +272,11 @@ test('MCP schema subset enforces constraints and rejects references, combinators
   assert.throws(() => validateArguments(schema, {}))
 })
 
-test('MCP refuses redirects, sessions, SSE, server-push requirements and RPC errors without following a redirect', async () => {
-  for (const mode of ['redirect', 'session', 'sse', 'listChanged', 'error']) {
+test('MCP refuses missing tools capability, redirects, sessions, SSE, and RPC errors without following a redirect', async () => {
+  for (const mode of ['noTools', 'redirect', 'session', 'sse', 'error']) {
     const server = await serverFixture(), evidence = new EvidenceStore(mkdtempSync(join(tmpdir(), 'ncc-mcp-protocol-')), randomBytes(32))
-    server.state.mode = mode
+    if (mode === 'noTools') server.state.toolsCapability = false
+    else server.state.mode = mode
     const transport = new PinnedHttpTransport({ privateAddresses: [{ origin: server.origin, address: '127.0.0.1' }] })
     const client = new McpClient({ id: 'protocol', endpoint: server.endpoint, allowInsecureLoopback: true }, transport,
       { root: 'protocol', evidence, healthy: () => true, inspectDescriptor: async () => true })

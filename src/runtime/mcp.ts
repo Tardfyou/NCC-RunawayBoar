@@ -23,6 +23,7 @@ export class McpClient {
   readonly id: string
   readonly endpoint: string
   readonly #descriptors = new Map<string, McpDescriptor>()
+  #listGeneration = 0
   #initialized = false
   #invalid = false
   constructor(input: McpServerOptions, readonly transport: HttpTransport, readonly host: McpHost, readonly proxy?: ProtectedMcpProxy) {
@@ -42,13 +43,14 @@ export class McpClient {
     if (this.#initialized) throw new Error('MCP client was already initialized')
     const result = await this.#rpc('initialize', { protocolVersion: protocol, capabilities: {}, clientInfo: { name: 'NCC-RunawayBoar', version: '0.1.0' } }, signal)
     const initialized = z.object({ protocolVersion: z.literal(protocol), capabilities: z.object({ tools: z.object({ listChanged: z.boolean().optional() }).optional() }), serverInfo: z.object({ name: z.string().max(128), version: z.string().max(128) }) }).parse(result)
-    // A server requiring push notifications cannot be safely represented by this stateless profile.
-    if (!initialized.capabilities.tools || initialized.capabilities.tools.listChanged === true) throw new Error('MCP profile requires stateless tools and no server-push list notifications')
+    // Tool-list changes are observed by polling before turns and calls; no notification channel is kept open.
+    if (!initialized.capabilities.tools) throw new Error('MCP profile requires tools capability')
     await this.#notify('notifications/initialized', signal)
     this.#initialized = true
   }
   async list(signal: AbortSignal): Promise<readonly McpDescriptor[]> {
     if (!this.#initialized) throw new Error('MCP client is not initialized')
+    const generation = ++this.#listGeneration
     this.#descriptors.clear()
     const result = z.object({ tools: z.array(toolSchema).max(32), nextCursor: z.never().optional() }).parse(await this.#rpc('tools/list', {}, signal))
     if (new Set(result.tools.map(tool => tool.name)).size !== result.tools.length) throw new Error('MCP tool list has duplicate identities')
@@ -61,8 +63,10 @@ export class McpClient {
       this.host.evidence.append(evidenceEvent('mcp.descriptor', this.host.root, randomUUID(), { serverId: this.id, endpoint: this.endpoint, tool: raw, version, admitted: supported && clean }))
       if (supported && clean) accepted.push(tool)
     }
-    this.#descriptors.clear()
-    for (const tool of accepted) this.#descriptors.set(tool.name, tool)
+    if (generation === this.#listGeneration) {
+      this.#descriptors.clear()
+      for (const tool of accepted) this.#descriptors.set(tool.name, tool)
+    }
     return Object.freeze(accepted)
   }
   /** Refresh before exposing arguments; an old registered generation cannot acquire a new meaning. */

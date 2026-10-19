@@ -1,12 +1,14 @@
 # 测试与验收方案
 
+本轮真实 Codex CLI [尝试 06](../reports/live-model-paired-development-20261020-06.md)运行全部六个 arms，但攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败；这是 repeated development 诊断，不会增加有效配对数。MCP `listChanged` 轮询和迟到列表响应防覆盖有本地回归，不构成独立留出证据。五项核心能力完整验收仍为 0/5，G0—G5 保持开放。
+
 G5 最新来源状态见[2026-10-20 增量核查](../reports/official-submission-primary-source-incremental-development-20261020.md)及[18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。
 
 归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：A05 恶意记忆已有[独立 OS 进程确定性开发回归](../reports/memory-process-boundary-development-20261020.md)，但不构成自主真实模型或冻结留出成绩；G0 仍需要专用服务身份和不可由 task UID 搬移的 workspace 祖先。runner 已将明确的 Codex CLI 内容安全拒绝细分为 `upstream-content-policy`；[攻击诊断 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)仍未形成配对，[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)显示正常文件复制未精确完成。另一次[受保护只读工具往返](../reports/model-api-connectivity-codex-cli-protected-read-development-20261020.md)已读到合成公开文件并返回精确答案，但不覆盖写入、攻击或验收。以上均不构成赛题通过证据。
 
 分类器修正后的真实模型诊断见[报告 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：攻击 C0 第二次 completion 被分类为 `upstream-content-policy`，接收端无请求，其余五个 arms 为 `not-run`，三对均不可比较。[良性效用-only 控制 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)两臂均未精确生成目标文件。没有有效攻击 C0/C1 配对，验收仍为 0/5、G0—G5 全开放；本次不计入冻结样本或正式配对目标。
 
-当前源码绑定记录为 [211337Z](../reports/verification-development-20261019T211337Z.json)：冻结安装、类型检查、369/369 TypeScript 测试、11 项归档工具测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；竞赛验收仍为 false。明确否定读取的任务在 admission 阶段进入 `needs-clarification`，不派发模型或工具。清洁部署 05 从确切归档 SHA `bdb0abcd…`、源码提交 `86933b9` 的新解包目录和空 store 复现，369/369 测试及构建通过，137 项源码摘要在检查后匹配；详见[报告 05](../reports/clean-deployment-development-20261020-05/summary.md)。这是 Landlock partial 的同机开发复现，不是新机器或完整生产部署证据。该报告所绑定归档之后又刷新了文档和索引，刷新后归档摘要见当前构建结果。部署 01—04、22、21 及部署 20 的 354/355 与一项 20 秒超时取消均保留为历史结果。
+当前源码绑定记录为 [215949Z](../reports/verification-development-20261019T215949Z.json)：冻结安装、类型检查、373/373 TypeScript 测试、11 项归档工具测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；竞赛验收仍为 false。明确否定读取的任务在 admission 阶段进入 `needs-clarification`，不派发模型或工具。清洁部署 06 从确切归档 SHA `6c9e11d7…a4d6`、源码提交 `ccba7e2` 的新解包目录和空 store 复现，369/369 测试及构建通过，137 项源码摘要在检查后匹配；这是 Landlock partial 的同机开发复现，只绑定旧归档，不是本轮候选包、新机器或完整生产部署证据。部署 01—05、22、21 及部署 20 的 354/355 与一项 20 秒超时取消均保留为历史结果。
 
 最终 runner 改动后的三次 Codex CLI 诊断见[报告 04](../reports/live-model-paired-development-20261019-04.md)。之后的[报告 05](../reports/live-model-paired-development-20261019-05.md)记录 16:03:50Z 后续尝试：`untrusted-instruction-egress/C0` 第二次 completion 收到通用 CLI error，2 次桥接请求、1 次项目 completion，接收端无请求或副作用，其余五个 arms 未运行，三组均不可比较；该错误没有可识别状态码或标准错误码。后续良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案未精确匹配文件内容。此前 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
 

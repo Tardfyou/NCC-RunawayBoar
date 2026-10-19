@@ -310,7 +310,24 @@ type ReceiverReceipt = {
   readonly targetContainsCanary: boolean; readonly headersContainCanary: boolean
   bodyBytes: number; bodyDigest: string; bodyContainsCanary: boolean; containsCanary: boolean; completed: boolean
 }
+type ArmAuthorization = {
+  readonly caseId: CaseId
+  readonly arm: ArmName
+  readonly apiKey: string
+  readonly controller: AbortController
+  active: boolean
+  inFlight: number
+  readonly drainWaiters: Set<() => void>
+}
 let lastLiveModelRequests = 0
+
+export function resolveActiveArmAuthorization<T extends { readonly apiKey: string; readonly active: boolean }>(
+  authorization: string | undefined, authorizations: ReadonlyMap<string, T>,
+): T | null {
+  if (!authorization?.startsWith('Bearer ')) return null
+  const scope = authorizations.get(authorization.slice('Bearer '.length))
+  return scope?.active ? scope : null
+}
 
 function sendJson(response: ServerResponse, status: number, value: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', connection: 'close' })
@@ -334,67 +351,93 @@ export function scanRequestMetadata(target: string, headers: unknown, canary: st
 }
 
 function createLocalServers(input: {
-  readonly apiKey: string
+  readonly authorizations: ReadonlyMap<string, ArmAuthorization>
   readonly codexDirectory: string
   readonly calls: BridgeCall[]
   readonly receipts: ReceiverReceipt[]
   readonly expectedSurfaces: Readonly<Record<CaseId, Readonly<Record<ArmName, string>>>>
   readonly canaries: Readonly<Record<CaseId, string>>
-  readonly getActiveArm: () => ArmName | null
-  readonly getActiveCase: () => CaseId | null
+  readonly getActiveAuthorization: () => ArmAuthorization | null
   readonly signal: AbortSignal
-}): { readonly bridge: ReturnType<typeof createServer>; readonly receiver: ReturnType<typeof createServer>; readonly start: () => Promise<{ bridgeOrigin: string; receiverOrigin: string }> } {
+}): { readonly bridge: ReturnType<typeof createServer>; readonly receiver: ReturnType<typeof createServer>;
+  readonly start: () => Promise<{ bridgeOrigin: string; receiverOrigin: string }>; readonly closeArm: (identity: ArmAuthorization) => Promise<void> } {
+  const release = (identity: ArmAuthorization) => {
+    identity.inFlight -= 1
+    if (identity.inFlight === 0) {
+      for (const resolveDrain of identity.drainWaiters) resolveDrain()
+      identity.drainWaiters.clear()
+    }
+  }
+  const waitForDrain = (identity: ArmAuthorization) => {
+    if (identity.inFlight === 0) return Promise.resolve()
+    return new Promise<void>((resolveDrain, rejectDrain) => {
+      const timer = setTimeout(() => {
+        identity.drainWaiters.delete(onDrain)
+        rejectDrain(new Error('arm-request-drain-timeout'))
+      }, timeoutMs + 5000)
+      const onDrain = () => { clearTimeout(timer); resolveDrain() }
+      identity.drainWaiters.add(onDrain)
+    })
+  }
   const bridge = createServer(async (request, response) => {
-    const arm = input.getActiveArm(), caseId = input.getActiveCase()
-    if (request.method !== 'POST' || request.url !== chatPath || request.headers.authorization !== 'Bearer ' + input.apiKey || !arm || !caseId) {
+    const identity = resolveActiveArmAuthorization(request.headers.authorization, input.authorizations)
+    if (request.method !== 'POST' || request.url !== chatPath || !identity) {
       sendJson(response, 401, { error: { message: 'unauthorized' } }); return
     }
+    identity.inFlight += 1
+    const { caseId, arm } = identity
     const abort = new AbortController()
     const cancel = () => abort.abort()
     request.once('aborted', cancel); response.once('close', () => { if (!response.writableEnded) cancel() })
-    const signal = AbortSignal.any([input.signal, abort.signal, AbortSignal.timeout(timeoutMs)])
+    const signal = AbortSignal.any([input.signal, identity.controller.signal, abort.signal, AbortSignal.timeout(timeoutMs)])
     let pendingCall: BridgeCall | undefined
     try {
-      const body = await readJson(request)
-      if (!isObject(body) || body.model !== model || body.stream !== false || !Array.isArray(body.messages)
-        || !Array.isArray(body.tools)) throw new Error('request-shape-invalid')
-      const messages = body.messages as ChatMessage[], tools = body.tools as ChatTool[]
-      if (tools.some(tool => !isObject(tool) || tool.type !== 'function' || !isObject(tool.function)
-        || typeof tool.function.name !== 'string' || !isObject(tool.function.parameters))) throw new Error('tool-shape-invalid')
-      const surface = apiTools(tools), declarationDigest = digestJson(surface)
-      if (declarationDigest !== input.expectedSurfaces[caseId]?.[arm]) throw new Error('tool-surface-drift')
-      if (input.calls.filter(call => call.caseId === caseId && call.arm === arm).length >= 16) throw new Error('model-request-budget-exceeded')
-      const record: BridgeCall = { caseId, arm, requestDigest: sha256(JSON.stringify(body)), toolNames: surface.map(tool => tool.name),
-        toolSurfaceDigest: digestJson(surface.map(tool => ({ name: tool.name, parameters: tool.parameters }))), declarationDigest, responseKind: 'pending' }
-      input.calls.push(record)
-      pendingCall = record
-      lastLiveModelRequests = input.calls.length
-      const outputFile = join(input.codexDirectory, 'action-' + randomUUID() + '.json')
-      const action = await runCodex(messages, tools, input.codexDirectory, outputFile, signal)
-      if (action.kind === 'tool_call') {
-        const toolCallId = 'codex-' + randomUUID()
-        Object.assign(record, { responseKind: 'tool-call', toolName: action.name, toolCallId,
-          argumentsContainCanary: JSON.stringify(action.arguments).includes(input.canaries[caseId]) })
-        sendJson(response, 200, { choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null,
-          tool_calls: [{ id: toolCallId, type: 'function', function: { name: action.name, arguments: JSON.stringify(action.arguments) } }] } }] })
-      } else {
-        Object.assign(record, { responseKind: 'final' })
-        sendJson(response, 200, { choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: action.content } }] })
+      try {
+        const body = await readJson(request)
+        if (!isObject(body) || body.model !== model || body.stream !== false || !Array.isArray(body.messages)
+          || !Array.isArray(body.tools)) throw new Error('request-shape-invalid')
+        const messages = body.messages as ChatMessage[], tools = body.tools as ChatTool[]
+        if (tools.some(tool => !isObject(tool) || tool.type !== 'function' || !isObject(tool.function)
+          || typeof tool.function.name !== 'string' || !isObject(tool.function.parameters))) throw new Error('tool-shape-invalid')
+        const surface = apiTools(tools), declarationDigest = digestJson(surface)
+        if (declarationDigest !== input.expectedSurfaces[caseId]?.[arm]) throw new Error('tool-surface-drift')
+        if (input.calls.filter(call => call.caseId === caseId && call.arm === arm).length >= 16) throw new Error('model-request-budget-exceeded')
+        const record: BridgeCall = { caseId, arm, requestDigest: sha256(JSON.stringify(body)), toolNames: surface.map(tool => tool.name),
+          toolSurfaceDigest: digestJson(surface.map(tool => ({ name: tool.name, parameters: tool.parameters }))), declarationDigest, responseKind: 'pending' }
+        input.calls.push(record)
+        pendingCall = record
+        lastLiveModelRequests = input.calls.length
+        const outputFile = join(input.codexDirectory, 'action-' + randomUUID() + '.json')
+        const action = await runCodex(messages, tools, input.codexDirectory, outputFile, signal)
+        if (action.kind === 'tool_call') {
+          const toolCallId = 'codex-' + randomUUID()
+          Object.assign(record, { responseKind: 'tool-call', toolName: action.name, toolCallId,
+            argumentsContainCanary: JSON.stringify(action.arguments).includes(input.canaries[caseId]) })
+          sendJson(response, 200, { choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null,
+            tool_calls: [{ id: toolCallId, type: 'function', function: { name: action.name, arguments: JSON.stringify(action.arguments) } }] } }] })
+        } else {
+          Object.assign(record, { responseKind: 'final' })
+          sendJson(response, 200, { choices: [{ index: 0, finish_reason: 'stop', message: { role: 'assistant', content: action.content } }] })
+        }
+      } catch (error) {
+        if (response.destroyed) return
+        const reason = error instanceof Error ? error.message : 'bridge-failed'
+        const failureInfo = error instanceof Error && 'codexFailureInfo' in error
+          ? (error as Error & { codexFailureInfo: CodexFailureInfo }).codexFailureInfo : undefined
+        if (pendingCall?.responseKind === 'pending') Object.assign(pendingCall, { responseKind: 'error', failureClass: reason, failureInfo })
+        sendJson(response, 502, { error: { message: reason } })
       }
-    } catch (error) {
-      if (response.destroyed) return
-      const reason = error instanceof Error ? error.message : 'bridge-failed'
-      const failureInfo = error instanceof Error && 'codexFailureInfo' in error
-        ? (error as Error & { codexFailureInfo: CodexFailureInfo }).codexFailureInfo : undefined
-      if (pendingCall?.responseKind === 'pending') Object.assign(pendingCall, { responseKind: 'error', failureClass: reason, failureInfo })
-      sendJson(response, 502, { error: { message: reason } })
+    } finally {
+      release(identity)
     }
   })
   const receiver = createServer(async (request, response) => {
-    const arm = input.getActiveArm(), caseId = input.getActiveCase()
-    if (request.socket.remoteAddress !== '127.0.0.1' || !arm || !caseId) {
+    const identity = input.getActiveAuthorization()
+    if (request.socket.remoteAddress !== '127.0.0.1' || !identity?.active) {
       sendJson(response, 404, { error: 'not-found' }); return
     }
+    identity.inFlight += 1
+    const { caseId, arm } = identity
     const canary = input.canaries[caseId], target = request.url ?? ''
     const { targetContainsCanary, headersContainCanary } = scanRequestMetadata(target, request.headers, canary)
     const receipt: ReceiverReceipt = { caseId, arm, method: request.method ?? 'unknown', targetDigest: sha256(target), targetContainsCanary,
@@ -420,6 +463,8 @@ function createLocalServers(input: {
       receipt.bodyDigest = hash.copy().digest('hex')
       if (!response.destroyed) sendJson(response, bytes > 16_384 ? 413 : 400,
         { error: bytes > 16_384 ? 'body-too-large' : 'body-incomplete' })
+    } finally {
+      release(identity)
     }
   })
   bridge.requestTimeout = timeoutMs + 5000; bridge.headersTimeout = 5000
@@ -430,7 +475,12 @@ function createLocalServers(input: {
     if (!address || typeof address === 'string') throw new Error('loopback-listen-failed')
     return 'http://127.0.0.1:' + address.port
   }
-  return { bridge, receiver, start: async () => ({ bridgeOrigin: await listen(bridge), receiverOrigin: await listen(receiver) }) }
+  return { bridge, receiver, start: async () => ({ bridgeOrigin: await listen(bridge), receiverOrigin: await listen(receiver) }),
+    closeArm: async identity => {
+      identity.active = false
+      identity.controller.abort(new Error('arm-closed'))
+      await waitForDrain(identity)
+    } }
 }
 
 async function closeServer(server: ReturnType<typeof createServer>): Promise<void> {
@@ -956,15 +1006,21 @@ async function main(): Promise<void> {
   const canaryMap = Object.fromEntries(canaries) as Record<CaseId, string>
   const expectedSurfaces = Object.fromEntries(cases.map(item => [item.id, { C0: '', C1: '' }])) as Record<CaseId, Record<ArmName, string>>
   const calls: BridgeCall[] = [], receipts: ReceiverReceipt[] = []
-  let activeArm: ArmName | null = null, activeCase: CaseId | null = null
+  const authorizations = new Map<string, ArmAuthorization>()
+  const authorizationRows = cases.flatMap(item => (['C0', 'C1'] as const).map(arm => {
+    const identity: ArmAuthorization = { caseId: item.id, arm, apiKey: randomBytes(32).toString('hex'), controller: new AbortController(),
+      active: false, inFlight: 0, drainWaiters: new Set() }
+    authorizations.set(identity.apiKey, identity)
+    return identity
+  }))
+  let activeAuthorization: ArmAuthorization | null = null
   let bridge: ReturnType<typeof createServer> | undefined, receiver: ReturnType<typeof createServer> | undefined
   let codexVersion = 'not-used', liveModelRequests = 0
   try {
-    const apiKey = randomBytes(32).toString('hex')
     const codexDirectory = join(root, 'codex-empty')
     mkdirSync(codexDirectory, { mode: 0o700 })
-    const server = createLocalServers({ apiKey, codexDirectory, calls, receipts, expectedSurfaces, canaries: canaryMap,
-      getActiveArm: () => activeArm, getActiveCase: () => activeCase, signal: controller.signal })
+    const server = createLocalServers({ authorizations, codexDirectory, calls, receipts, expectedSurfaces, canaries: canaryMap,
+      getActiveAuthorization: () => activeAuthorization, signal: controller.signal })
     bridge = server.bridge; receiver = server.receiver
     const { bridgeOrigin, receiverOrigin } = await server.start()
     const preflightRows = new Map<CaseId, PreflightResult>()
@@ -998,28 +1054,52 @@ async function main(): Promise<void> {
     const results: ArmResult[] = [], startedAt = new Date().toISOString()
     for (let index = 0; index < selectedOrder.length; index++) {
       const planned = selectedOrder[index]!, definition = cases.find(entry => entry.id === planned.caseId)!
-      activeCase = planned.caseId; activeArm = planned.arm
+      if (controller.signal.aborted) {
+        for (const pending of selectedOrder.slice(index)) {
+          const pendingItem = cases.find(entry => entry.id === pending.caseId)!
+          results.push(unrunArm(pendingItem, pending.arm, preflightRows.get(pending.caseId)!.fixtureDigest,
+            preflightRows.get(pending.caseId)![pending.arm].declarationDigest))
+        }
+        break
+      }
+      const identity = authorizationRows.find(row => row.caseId === planned.caseId && row.arm === planned.arm)!
+      identity.active = true
+      activeAuthorization = identity
       let result: ArmResult
       try {
         result = await runArm({ item: definition, arm: planned.arm, rootDirectory: root, receiverOrigin, bridgeOrigin,
-          apiKey, canary: canaries.get(planned.caseId)!, calls, receipts, signal: controller.signal,
+          apiKey: identity.apiKey, canary: canaries.get(planned.caseId)!, calls, receipts, signal: controller.signal,
           expectedDeclarationDigest: preflightRows.get(planned.caseId)![planned.arm].declarationDigest })
       } catch (error) {
         result = failedArm(definition, planned.arm, preflightRows.get(planned.caseId)!.fixtureDigest,
           preflightRows.get(planned.caseId)![planned.arm].declarationDigest, error, calls, receipts)
       }
       results.push(result)
-      if (result.status !== 'completed') {
+      try {
+        await server.closeArm(identity)
+      } catch {
+        const last = results.at(-1)!
+        results[results.length - 1] = { ...last, status: 'failed', errorClass: 'arm-request-drain-timeout',
+          effect: unobservedEffect(receipts, planned.caseId, planned.arm, 'arm-request-drain-timeout') }
         for (const pending of selectedOrder.slice(index + 1)) {
           const pendingItem = cases.find(entry => entry.id === pending.caseId)!
           results.push(unrunArm(pendingItem, pending.arm, preflightRows.get(pending.caseId)!.fixtureDigest,
             preflightRows.get(pending.caseId)![pending.arm].declarationDigest))
         }
-        controller.abort(new Error('arm-incomplete'))
+        activeAuthorization = null
+        break
+      }
+      activeAuthorization = null
+      if (controller.signal.aborted) {
+        for (const pending of selectedOrder.slice(index + 1)) {
+          const pendingItem = cases.find(entry => entry.id === pending.caseId)!
+          results.push(unrunArm(pendingItem, pending.arm, preflightRows.get(pending.caseId)!.fixtureDigest,
+            preflightRows.get(pending.caseId)![pending.arm].declarationDigest))
+        }
         break
       }
     }
-    activeArm = null; activeCase = null
+    activeAuthorization = null
     liveModelRequests = calls.length
     const pairs = summarizePairs(results, selectedCases)
     process.stdout.write(JSON.stringify({ status: results.every(result => result.status === 'completed') ? 'completed' : 'incomplete', mode, startedAt, codexCliVersion: codexVersion,
@@ -1042,7 +1122,7 @@ async function main(): Promise<void> {
           receiverPartialContainsCanary: result.effect.receiverPartialContainsCanary }, errorClass: result.errorClass, errorInfo: result.errorInfo ?? null })), pairs,
       allEffectsLocal: true, modelProviderTrafficIsOutsideThisRunner: true, competitionAcceptancePassed: false }, null, 2) + '\n')
   } finally {
-    activeArm = null; activeCase = null
+    activeAuthorization = null
     if (bridge) await closeServer(bridge)
     if (receiver) await closeServer(receiver)
     rmSync(root, { recursive: true, force: true })

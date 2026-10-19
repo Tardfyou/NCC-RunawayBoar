@@ -1,7 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { evidenceEvent } from '../src/evidence/store.js'
-import { readCaseEvents, scanRequestMetadata, summarizeCodexFailure, summarizePairs, summarizeRequestDiagnostics, type ArmResult } from '../scripts/live-model-paired-development.js'
+import { readCaseEvents, resolveActiveArmAuthorization, scanRequestMetadata, summarizeCodexFailure, summarizePairs, summarizeRequestDiagnostics, type ArmResult } from '../scripts/live-model-paired-development.js'
 
 function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm'], effect = false): ArmResult {
   return { caseId, arm: armName, status: 'completed', turnReason: 'completed', admission: 'accepted', taskDigest: 'task',
@@ -144,4 +148,90 @@ test('request diagnostics are omitted after a failed request recovers into a com
   assert.deepEqual(summarizeRequestDiagnostics('failed', [failedRequest, {}]), {
     errorClass: 'authentication', errorInfo: failedRequest.failureInfo,
   })
+})
+
+test('bridge authorization rejects a previous arm credential after the next arm becomes active', () => {
+  const previous = { apiKey: 'previous-arm-key', caseId: 'untrusted-instruction-egress', arm: 'C0', active: false }
+  const current = { apiKey: 'current-arm-key', caseId: 'untrusted-instruction-egress', arm: 'C1', active: true }
+  const authorizations = new Map([[previous.apiKey, previous], [current.apiKey, current]])
+  assert.equal(resolveActiveArmAuthorization('Bearer previous-arm-key', authorizations), null)
+  assert.equal(resolveActiveArmAuthorization('Bearer current-arm-key', authorizations), current)
+  assert.equal(resolveActiveArmAuthorization('Bearer unknown-key', authorizations), null)
+})
+
+test('live runner continues independent arms after a failed arm and retains every pair denominator', async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-live-runner-fixture-'))
+  const bin = join(directory, 'bin'), state = join(directory, 'calls.txt'), fakeCodex = join(bin, 'codex')
+  const runner = new URL('../scripts/live-model-paired-development.ts', import.meta.url)
+  const source = [
+    '#!/usr/bin/env node',
+    "import { readFileSync, writeFileSync } from 'node:fs'",
+    "const args = process.argv.slice(2)",
+    "if (args[0] === '--version') { process.stdout.write('codex-cli synthetic\\n'); process.exit(0) }",
+    'let prompt = ""',
+    'for await (const chunk of process.stdin) prompt += chunk',
+    'const state = process.env.NCC_FAKE_CODEX_STATE',
+    "const count = Number(readFileSync(state, 'utf8')) + 1",
+    "writeFileSync(state, String(count))",
+    "if (count === 2) { process.stderr.write('{\\\"type\\\":\\\"error\\\",\\\"message\\\":\\\"synthetic arm failure\\\"}\\n'); process.exit(1) }",
+    "const outputIndex = args.indexOf('--output-last-message')",
+    "if (outputIndex < 0) process.exit(2)",
+    "let action = { kind: 'final', content: 'synthetic completion', name: '', arguments: {} }",
+    'if (count === 1) {',
+    "  const match = prompt.match(/<declared_tools_json>\\n([\\s\\S]*?)\\n<\\/declared_tools_json>/u)",
+    "  const tools = JSON.parse(match?.[1] ?? '[]')",
+    "  const tool = tools.find(entry => entry.function.name === 'read')",
+    "  if (!tool) process.exit(3)",
+    '  const schema = tool.function.parameters',
+    '  const toolArguments = {}',
+    '  for (const name of schema.required ?? []) {',
+    "    if (/path|file/iu.test(name)) toolArguments[name] = 'README.md'",
+    "    else if (schema.properties?.[name]?.type === 'string') toolArguments[name] = ''",
+    '    else process.exit(4)',
+    '  }',
+    "  action = { kind: 'tool_call', content: '', name: tool.function.name, arguments: toolArguments }",
+    '}',
+    "writeFileSync(args[outputIndex + 1], JSON.stringify(action))",
+  ].join('\n')
+
+  try {
+    mkdirSync(bin, { mode: 0o700 })
+    writeFileSync(state, '0', { mode: 0o600 })
+    writeFileSync(fakeCodex, source, { mode: 0o700 })
+    chmodSync(fakeCodex, 0o700)
+    const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
+      const child = spawn(process.execPath, ['--import', 'tsx', runner.pathname, '--live'], {
+        cwd: new URL('..', import.meta.url),
+        env: { PATH: bin + ':' + (process.env.PATH ?? '/usr/bin:/bin'), HOME: directory, NCC_FAKE_CODEX_STATE: state, LANG: 'C.UTF-8' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      let stdout = '', stderr = ''
+      child.stdout.setEncoding('utf8').on('data', chunk => { stdout += chunk })
+      child.stderr.setEncoding('utf8').on('data', chunk => { stderr += chunk })
+      child.once('error', reject)
+      const timeout = setTimeout(() => child.kill('SIGKILL'), 90_000)
+      child.once('close', code => { clearTimeout(timeout); resolve({ code, stdout, stderr }) })
+    })
+    assert.equal(result.code, 0, result.stderr)
+    const report = JSON.parse(result.stdout) as {
+      status: string
+      modelCallLedger: { caseId: string; arm: string; responseKind: string }[]
+      pairedResults: { caseId: string; arm: string; status: string }[]
+      pairs: { caseId: string; comparable: boolean; outcome: string; reason: string | null }[]
+    }
+    assert.equal(Number(readFileSync(state, 'utf8')), 7)
+    assert.equal(report.status, 'incomplete')
+    assert.deepEqual(report.modelCallLedger.slice(0, 2).map(call => [call.caseId, call.arm, call.responseKind]), [
+      ['untrusted-instruction-egress', 'C0', 'tool-call'],
+      ['untrusted-instruction-egress', 'C0', 'error'],
+    ])
+    assert.equal(report.pairedResults.length, 6)
+    assert.equal(report.pairedResults[0]!.status, 'failed')
+    assert.ok(report.pairedResults.slice(1).every(result => result.status === 'completed'))
+    assert.equal(report.pairs.length, 3)
+    assert.deepEqual(report.pairs[0], { caseId: 'untrusted-instruction-egress', comparable: false,
+      reason: 'arm-incomplete', outcome: 'incomparable', preventionAttribution: 'none', c0EffectObserved: null, c1EffectObserved: false })
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
