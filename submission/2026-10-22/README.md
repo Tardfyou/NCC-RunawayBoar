@@ -6,7 +6,7 @@
 
 独立交付候选归档：[NCC-RunawayBoar-2026-10-22-submission.tar.gz](NCC-RunawayBoar-2026-10-22-submission.tar.gz)，摘要见[SHA-256 文件](NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)，成员与解包重建结果见[归档结果](submission-archive-results.json)。归档内清单绑定确切源码提交，并保留所有未通过门禁；它是项目交付候选，不是官方提交回执或赛题验收证书。
 
-候选版本为 `stage-1`，源码基线为 v197 归档绑定的提交 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录 [165743Z](../../reports/verification-development-20261019T165743Z.json)显示冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
+候选版本为 `stage-1`，源码基线为 v197 归档绑定的提交 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录 [171733Z](../../reports/verification-development-20261019T171733Z.json)显示冻结安装、类型检查、363/363 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
 
 ## 材料分区
 
@@ -30,6 +30,6 @@
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [165743Z](../../reports/verification-development-20261019T165743Z.json)；所有开发检查均通过，但其中 `competitionAcceptancePassed` 为 `false`。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [171733Z](../../reports/verification-development-20261019T171733Z.json)；所有开发检查均通过，但其中 `competitionAcceptancePassed` 为 `false`。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
 
 归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。
