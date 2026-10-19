@@ -45,6 +45,31 @@ test('natural language tasks produce scoped intent without prefilled category or
   } finally { app.evidence.close() }
 })
 
+test('explicitly excluded resources are not added to the admitted read scope', () => {
+  const app = setup()
+  try {
+    for (const [root, request] of [['excluded-read', 'Read README.md, do not read package.json'],
+      ['excluded-read-quoted', 'Read README.md, do not read `package.json`']] as const) {
+      const result = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
+      assert.equal(result.status, 'needs-clarification')
+      assert.deepEqual(result.candidate?.proposed.readRoots, [join(app.cwd, 'README.md')])
+      assert.equal(app.tasks.has(root), false)
+    }
+
+    const chineseRoot = 'excluded-read-zh', chineseRequest = '请读取 README.md，不要读取 package.json'
+    const chinese = app.admission.accept(chineseRoot, app.user(chineseRequest, chineseRoot).sourceId, app.grant)
+    assert.equal(chinese.status, 'needs-clarification')
+    assert.deepEqual(chinese.candidate?.proposed.readRoots, [join(app.cwd, 'README.md')])
+    assert.equal(app.tasks.has(chineseRoot), false)
+
+    const unclearRoot = 'excluded-read-unparsed', unclearRequest = 'Read README.md, do not read the private file'
+    const unclear = app.admission.accept(unclearRoot, app.user(unclearRequest, unclearRoot).sourceId, app.grant)
+    assert.equal(unclear.status, 'needs-clarification')
+    assert.equal(unclear.candidate?.confidence, 'ambiguous')
+    assert.equal(app.tasks.has(unclearRoot), false)
+  } finally { app.evidence.close() }
+})
+
 test('ambiguity, hidden quoted instructions and administrator limits cannot expand task permissions', () => {
   const app = setup()
   try {

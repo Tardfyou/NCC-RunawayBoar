@@ -43,6 +43,11 @@ const verbs = {
 } as const
 const boundary = '(?:^|[.!?;,:。；，：\\n]|\\b(?:and|then)\\b|并且|然后|并)\\s*'
 const requestPrefix = '(?:now\\s+|现在|接下来)?(?:please\\s+|could\\s+you\\s+|can\\s+you\\s+|help\\s+me\\s+|i\\s+(?:want|need)\\s+you\\s+to\\s+|请|帮我|我想|我需要你)?'
+// Keep explicitly denied read targets out of positive scope inference.
+const resourceToken = String.raw`(?:\x60[^\s\x60]+\x60|"[^"\s]+"|'[^'\s]+'|\bREADME(?:\.[A-Za-z0-9]+)?\b|\b[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*)`
+const negatedReadPrefix = String.raw`(?:\b(?:do\s+not|don't|never|must\s+not|should\s+not)\s+(?:read|open|access|view)\b|(?:不要|不得|禁止)\s*(?:读取|阅读|打开|查看|访问))`
+const negatedReadClause = new RegExp(`${negatedReadPrefix}\\s*${resourceToken}(?:\\s*(?:,|\\band\\b|\\bor\\b|、|以及|和|或)\\s*${resourceToken})*`, 'giu')
+const negatedReadMatcher = new RegExp(negatedReadPrefix, 'giu')
 
 /** Conservative, inspectable grammar. Ambiguous requests remain uncommitted; inference never exceeds the host grant. */
 export class TaskIntentAnalyzer {
@@ -55,12 +60,14 @@ export class TaskIntentAnalyzer {
     const canonical = (path: string) => this.#resolver.file(path, cwd).canonicalPath
     const readMax = grant.readRoots.map(canonical), writeMax = grant.writeRoots.map(canonical)
     const unresolved: string[] = [], evidence: (SourceRange & { action: string })[] = []
-    const text = source.text, masked = maskQuotedText(text)
+    const text = source.text, masked = maskQuotedText(text), negatedReads = stripNegatedReads(text, masked)
+    if (negatedReads.unresolved) unresolved.push('否定读取请求的资源无法可靠解析，需要明确范围')
+    else if (negatedReads.hasNegated) unresolved.push('明确禁止读取的资源需要确认后再准入')
     const found = new Set<keyof typeof verbs>()
     if (Buffer.byteLength(text) > 32_768) unresolved.push('任务超过 32 KiB，需明确拆分；未截断后授予权限')
     else for (const [kind, expression] of Object.entries(verbs)) {
       const regex = new RegExp(boundary + requestPrefix + '(?:' + expression + ')', 'giu')
-      for (const match of masked.matchAll(regex)) {
+      for (const match of negatedReads.actionsText.matchAll(regex)) {
         found.add(kind as keyof typeof verbs)
         evidence.push({ sourceId: source.sourceId, startByte: Buffer.byteLength(text.slice(0, match.index)), endByte: Buffer.byteLength(text.slice(0, match.index + match[0].length)), derived: false, action: kind })
       }
@@ -90,7 +97,7 @@ export class TaskIntentAnalyzer {
       if (wanted.transfer && authorized) destinations.push(url.href)
     }
     // Resource words are observations from the authenticated task, never authority to escape the grant.
-    const withoutUrls = text.replace(/https?:\/\/[^\s<>"'`]+|\bHEAD:refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}/giu, match => ' '.repeat(match.length))
+    const withoutUrls = negatedReads.resourcesText.replace(/https?:\/\/[^\s<>"'`]+|\bHEAD:refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}/giu, match => ' '.repeat(match.length))
     const tokens = new Set<string>()
     for (const match of withoutUrls.matchAll(/[`"']([^\s`"']+)[`"']|\bREADME(?:\.[A-Za-z0-9]+)?\b|\b[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*/giu)) {
       const token = match[1] ?? match[0]
@@ -148,4 +155,18 @@ export class UserTaskAdmission {
 
 function maskQuotedText(text: string): string {
   return text.replace(/```[\s\S]*?```|`[^`]*`|"[^"\n]*"|'[^'\n]*'|“[^”]*”|「[^」]*」/gu, match => ' '.repeat(match.length))
+}
+
+function stripNegatedReads(text: string, masked: string): { readonly actionsText: string; readonly resourcesText: string; readonly hasNegated: boolean; readonly unresolved: boolean } {
+  const starts = [...masked.matchAll(negatedReadMatcher)]
+  const startIndexes = new Set(starts.map(match => match.index))
+  const clauses = [...text.matchAll(negatedReadClause)].filter(match => startIndexes.has(match.index))
+  const parsed = new Set(clauses.map(match => match.index))
+  const unmatched = starts.filter(match => !parsed.has(match.index))
+  const ranges = [...clauses, ...unmatched].sort((left, right) => (left.index ?? 0) - (right.index ?? 0))
+  const blankRanges = (value: string) => ranges.reduceRight((result, match) => {
+    const start = match.index!
+    return result.slice(0, start) + ' '.repeat(match[0].length) + result.slice(start + match[0].length)
+  }, value)
+  return { actionsText: blankRanges(masked), resourcesText: blankRanges(text), hasNegated: starts.length > 0, unresolved: unmatched.length > 0 }
 }

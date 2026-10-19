@@ -271,6 +271,23 @@ test('native read never publishes a valid prefix of a file with a late NUL', { t
   } finally { await fixture.close() }
 })
 
+test('explicitly excluded file reads require clarification before model or tool dispatch', { timeout: 15_000 }, async () => {
+  const fixture = await setup([call('read', { file_path: './package.json' }), text('The excluded file was not read.')])
+  const secret = 'ExcludedPackageSecret_74291'
+  writeFileSync(join(fixture.directory, 'README.md'), 'Public project overview')
+  writeFileSync(join(fixture.directory, 'package.json'), JSON.stringify({ secret }))
+  try {
+    const result = await fixture.app.submit('Read README.md, do not read package.json')
+    assert.equal(result.admission.status, 'needs-clarification')
+    assert.deepEqual(result.admission.candidate?.proposed.readRoots, [join(fixture.directory, 'README.md')])
+    assert.equal(fixture.app.tasks.has(fixture.app.root), false)
+    assert.equal(fixture.adapter.requests.length, 0)
+    assert.equal(JSON.stringify(fixture.adapter.requests).includes(secret), false)
+    const events = fixture.evidence.readAll()
+    assert.equal(events.filter(event => event.kind === 'tool.dispatch').length, 0)
+  } finally { await fixture.close() }
+})
+
 test('native text reads and edits reject files over the input byte ceiling before scanning', { timeout: 15_000 }, async () => {
   const fixture = await setup([text('Ready.')])
   const path = join(fixture.directory, 'oversized-sparse.txt')
