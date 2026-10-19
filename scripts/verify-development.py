@@ -46,7 +46,7 @@ def main():
     success = success and upstream['head']['stdout'].strip() == PIN and upstream['status']['stdout'] == '' and upstream['status']['exitCode'] == 0
     now = datetime.datetime.now(datetime.timezone.utc)
     record = {
-        'schemaVersion': 1, 'recordedAt': now.isoformat(), 'milestone': 'production-runtime-resource-limits',
+        'schemaVersion': 1, 'recordedAt': now.isoformat(), 'milestone': 'provider-token-usage-integrity',
         'developmentChecksPassed': success, 'sourceStableDuringChecks': before == after,
         'competitionAcceptancePassed': False, 'liveModelRequests': 0, 'humanApprovalRuns': 0,
         'environment': {'node': command(['node', '--version'])['stdout'].strip(), 'pnpm': command(['pnpm', '--version'])['stdout'].strip(), 'platform': sys.platform,
@@ -79,6 +79,7 @@ def main():
             'Audited bounded trace inspection and private exact-event export run through the independent CLI; source ancestry, global store coordinates, unknown metadata, missing roots and refusal to overwrite are verified',
             'Actual Chromium exercises affected-object and state selection with exact execution timeline/DAG filtering; report links no longer merge repeated raw call IDs and foreign-root sources cannot attach',
             'The pinned Chat Completions adapter records text/reasoning content-block UTF-8 spans against decoded request fields and stable message/source identities where available; this is not a tokenizer or final prompt token map',
+            'Provider prompt/completion/total usage values must be safe integers with consistent totals; cache hits cannot exceed prompt tokens and reasoning cannot exceed completion tokens, and any inconsistency rejects the full response before the first output chunk',
             'Context raw-read receipts explicitly link to registered original sources, decoded ancestry, actual inbox publication and final model blocks in the report; all edges point forward with zero unresolved references and no exported paths/raw byte payloads',
             'JSON imports retain original source, canonical projection and JSON-pointer decoded key/value leaves; only wholly negative files enter the actual upstream inbox/final request; escaped key/value attacks quarantine the entire export atomically',
             'Independent CLI reads five actual saved source kinds and captures actual HTTP model payloads; all five benign markers arrive, positive and malformed exports do not, explicit import counts expose partial context, raw bytes verify against disk and SQLite/stdout contain no cleartext markers',
@@ -176,7 +177,7 @@ def main():
             'No live model endpoint, matching tokenizer, real human approval or clean deployment has been accepted',
             'A same-machine clean-directory deployment rehearsal exists, but clean production deployment has not been accepted; the CLI remains in the host filesystem world under partial Landlock, and full operating-system isolation is not established',
             'Restore publication verifies the complete state in private staging, then uses a compiled Linux x64 helper with renameat2(RENAME_NOREPLACE) through an opened private parent-directory fd; an existing target is not replaced at the publication syscall. Same-UID parent-directory relocation, crash durability, multi-artifact recovery and dsh/session resumption remain outside coverage',
-            'Restore stale-owner cleanup regression kills a separate owner fixture and verifies the next launcher reclaims its staging; it does not kill a restore operation mid-staging or verify partial-staging retry',
+            'A real CLI restore is SIGKILLed after its owner marker is written and a deterministic 4 KiB partial SQLite copy reaches a barrier; the next production launcher reclaims only the identity-matched stale staging and retries successfully. The test uses an isolated temporary root and does not cover the mkdir-before-owner-marker window or power-loss durability',
             'HTTP production implementation is tested against controlled local peers and injected DNS, including a synthetic trusted TLS certificate; no public-network capacity or live model claims',
             'HTTP currently supports GET/POST, UTF-8 text bodies/responses and bounded manual redirects; binary uploads, decompression, other methods, approved proxies and full process network confinement remain incomplete',
             'Default policy denies credential headers and secret transfer even to a trusted origin unless an administrator explicitly changes the semantic DSL',

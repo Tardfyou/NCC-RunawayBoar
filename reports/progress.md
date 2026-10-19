@@ -1,6 +1,10 @@
 # 实施进度与证据台账
 
-## 2026-10-19 G0 delegated cgroup scratch tmpfs 增量
+## 当前检查点：2026-10-19 060330Z 源码验证与 T04 restore 重试
+
+[060330Z 源码绑定验证](verification-development-20261019T060330Z.json)通过冻结安装、类型检查、333/333 测试、构建、25 个模块导入和 CLI help，122 项摘要稳定。[部署 16](clean-deployment-development-20261019-16/summary.md)在空 pnpm store 的新目录复现同一源码，下载 564 个包、复用 0 个；[v184 审阅包](delivery-preview-development-20261019-72/README.md)完成归档与独立解包 builder 重建。T04 开发回归在确定性 copy barrier 写入合成部分数据库后强杀真实 restore 子进程，重试回收身份匹配 staging、验证事件链、保留活动 owner 且不改备份；只覆盖该中断点。真实模型请求和真人批准为 0，完整生产隔离与 G0—G5 仍未验收。
+
+## 历史检查点：2026-10-19 G0 delegated cgroup scratch tmpfs 增量
 
 production launcher 将主 scratch、Git 临时文件使用的 `TMPDIR`、broker 及 supervisor socket 放在当前 UID 私有的 `/run/user/<uid>` tmpfs 下。启动时验证 runtime 目录规范、所有权、`0700` 权限和 tmpfs 类型；Bubblewrap 的 `--dev /dev` 会覆盖 `/dev/shm`，因此未使用该路径。实际 CLI profile SIGKILL 回归读取活动子进程 `TMPDIR`、检查 tmpfs 与目录权限，并确认 scope 退出后 scratch 已清理。
 

@@ -8,9 +8,9 @@
 
 当前结论为“原型部分实现，完整验收未通过”。赛题功能证据、内部指标和正式提交分别判定。`G0`—`G5` 均开放；真实模型攻防、真人批准、匹配 tokenizer、完整生产隔离、最终冻结集、清洁生产部署、法律复核和官方提交回执都未完成。
 
-T04 覆盖范围补充：已提交 WAL 在 `SIGKILL` 后可恢复、未提交事务会回滚；当前 staging 清理回归杀死的是独立 owner fixture，再由 CLI restore 回收 stale staging 并保留活动 owner。它没有杀死正在执行恢复的 CLI，也没有验证部分 staging 中断后的重试。
+T04 覆盖范围补充：已提交 WAL 在 `SIGKILL` 后可恢复、未提交事务会回滚；新增回归在 CLI restore 写入合成 4 KiB 部分数据库后，于确定性 copy barrier 对真实子进程发送 `SIGKILL`。重试回收身份匹配的 stale staging、验证恢复事件链、确认备份字节不变，并保留活动 owner staging。覆盖限于该复制中断点；不证明其他 kill 点、mkdir 到 owner marker 窗口、断电耐久性或完整 dsh 会话续跑。
 
-最新源码绑定检查为[050250Z](verification-development-20261019T050250Z.json)：331/331 测试、类型检查、构建、25 个模块导入和 CLI help 通过，122 个源码摘要稳定；真实模型请求与真人批准均为 0。[部署 14](clean-deployment-development-20261019-14/summary.md)在空 store 新目录复现该版本，下载 564 个包、复用 0 个；[v183](delivery-preview-development-20261019-71/README.md)绑定当前源码与部署，并通过归档和解包 builder 校验。production task child 的主 Node 进程继承 `/usr/bin/prlimit` 设定的 CPU、地址空间、进程数、文件大小、descriptor 和 core 限制；真实子进程超限 `ftruncate` 返回 `EFBIG`、描述符耗尽返回 `EMFILE`。当前 host 的 delegated systemd user manager 还支持 transient scope，真实 CLI 回归验证进程树 CPU 400%、内存 20 GiB、零 swap、256 tasks，并确认 SIGKILL 后任务回收；该机制未在其他部署主机复验，`/tmp` 仍无 per-run 磁盘配额。完整数值及边界见[G0 运行时资源限制报告](g0-runtime-resource-limits-development-20261019.md)。production task child 处于独立 network namespace；真实子进程回归证明每次运行的 broker key 必需，broker 在 DNS 前拒绝 `network.maximumOrigins` 外的 origin，目标 fixture 收到 0 个请求。shell/Git jobs 不继承 key 或 socket grant；`trustedOrigins`、task authority、data-flow 与 ask/allow 仍由 protected host runtime 决策。Landlock ABI 4 仍为 partial；动态 mount、同 UID 并发、完整主进程/临时资源保护及完整生产 profile 仍未验收。EvidenceStore 可由宿主显式恢复匹配的 root session；child Agent 不自动恢复，中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，副作用不会回滚。G0—G5 仍开放；真实模型、真人批准、tokenizer、完整生产隔离、法律审查及官方提交回执继续缺证。
+最新源码绑定检查为[060330Z](verification-development-20261019T060330Z.json)：333/333 测试、类型检查、构建、25 个模块导入和 CLI help 通过，122 个源码摘要稳定；真实模型请求与真人批准均为 0。[部署 16](clean-deployment-development-20261019-16/summary.md)在新目录和空 pnpm store 中复现该版本，下载 564 个包、复用 0 个；[v184](delivery-preview-development-20261019-72/README.md)绑定验证和部署，并通过归档及独立解包 builder 检查。production task child 使用独立 network namespace；固定模型 POST 与授权 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。当前主机的 delegated user manager transient scope 与 tmpfs scratch 已有回归，但没有独立 per-run 磁盘 quota，其他主机的 delegation 尚未验证。Landlock ABI 4 为 partial；动态挂载、同 UID 并发、完整主进程/临时资源保护及完整生产 profile 仍未验收。EvidenceStore 可由宿主显式恢复匹配的 root session；child Agent 不自动恢复，中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，副作用不会回滚。真实模型、真人批准、匹配 tokenizer、完整生产隔离、法律审查及官方提交回执继续缺证，G0—G5 仍开放。
 
 前序部署证据：[部署 18](clean-deployment-development-20261018-18/summary.md)绑定 104005Z 源码验证，在空的新目录和空 pnpm store 中按锁文件安装并通过 314/314 测试、类型检查、构建、24 模块导入及编译版 CLI help。部署 19 绑定 110417Z；部署 20 绑定 112551Z；部署 24 绑定 134901Z 源码验证，在空 pnpm store 下载 564 个包、复用 0 个并通过 316/316 测试。部署 18、19、20、24、25、26、27 均为历史同机开发复现；当前源码复现见部署 28，当前审阅包见 v171；它们仍不代表新机器或完整生产部署。
 
@@ -94,7 +94,7 @@ workspace 根目录搬移配对另有 4 次开发运行：C0 读、写均观察�
 
 ## 交付、失败与剩余风险
 
-演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。先前 10 月 18 日部署 14、17、24、25、26、27、28 均是各自源码版本绑定的同机新目录开发复现，不是新机器或完整生产部署。当前部署 14 绑定 050250Z 源码。EvidenceStore 加密快照现在包含 ProtectedSession 写入的 dsh session header/events，`resumeSessionId` 可显式恢复 root；历史 child Agent 不自动恢复，中断工具结果保持 unknown，不能推断外部效果回滚。[v183 开发审阅包](delivery-preview-development-20261019-71/README.md)绑定归档时的源码验证、部署、T04 范围说明及当前台账，并通过归档与解包 builder 校验；恢复中断并重试的测试边界仍待确认。包状态仍为 `development-review`，不等于最终提交。
+演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；`resumeSessionId` 可显式恢复 root，历史 child Agent 不自动恢复，中断工具结果保持 unknown，外部副作用不回滚。[v183](delivery-preview-development-20261019-71/README.md)是 050250Z 的历史源码审阅包；当前源码绑定审阅包为[v184](delivery-preview-development-20261019-72/README.md)。所有包均为 `development-review`，不等于最终提交。
 
 仍未完成：真实模型 21 攻击/7 良性任务和 76 次根任务配对；84/42 冻结验收集及标签复核；良性分层口径；全 CLI Bubblewrap 只读根目录集成的测试 seam 选择；真实证据存储故障、child Agent/spill/附件恢复和完整延迟后代矩阵；生产进程/网络/临时文件隔离；匹配 tokenizer 与 token offsets；项目许可证和依赖法律复核；官方赛事身份/投稿渠道/截止时间一手证据及提交回执。A22 可选。
 

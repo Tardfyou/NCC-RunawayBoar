@@ -107,13 +107,14 @@ test('actual model POST preserves tools/history, bounded usage and text/tool chu
 
 test('inconsistent upstream token usage rejects the whole response before publishing any chunks', async () => {
   const invalid = [
-    { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15, prompt_cache_hit_tokens: 13 },
-    { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15, completion_tokens_details: { reasoning_tokens: 4 } },
-    { prompt_tokens: 12, completion_tokens: 3, total_tokens: 16 },
-    { prompt_tokens: Number.MAX_SAFE_INTEGER, completion_tokens: Number.MAX_SAFE_INTEGER },
+    { usage: { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15, prompt_cache_hit_tokens: 13 }, error: /inconsistent token usage/u },
+    { usage: { prompt_tokens: 12, completion_tokens: 3, total_tokens: 15, completion_tokens_details: { reasoning_tokens: 4 } }, error: /inconsistent token usage/u },
+    { usage: { prompt_tokens: 12, completion_tokens: 3, total_tokens: 16 }, error: /inconsistent token usage/u },
+    { usage: { prompt_tokens: Number.MAX_SAFE_INTEGER + 1, completion_tokens: 0 }, error: /unsupported completion/u },
+    { usage: { prompt_tokens: Number.MAX_SAFE_INTEGER, completion_tokens: Number.MAX_SAFE_INTEGER }, error: /inconsistent token usage/u },
   ]
   const server = createServer((req, res) => {
-    const usage = invalid[Number(req.url!.slice(1))]
+    const usage = invalid[Number(req.url!.slice(1))]!.usage
     res.end(JSON.stringify({ choices: [{ index: 0, message: { role: 'assistant', content: 'Must not be published.' }, finish_reason: 'stop' }], usage }))
   })
   const origin = await listen(server)
@@ -121,7 +122,7 @@ test('inconsistent upstream token usage rejects the whole response before publis
     for (let index = 0; index < invalid.length; index++) {
       const adapter = route(origin, '/' + index), chunks: StreamChunk[] = []
       bind(adapter)
-      await assert.rejects(async () => { for await (const chunk of adapter.stream(request())) chunks.push(chunk) }, /inconsistent token usage/u)
+      await assert.rejects(async () => { for await (const chunk of adapter.stream(request())) chunks.push(chunk) }, invalid[index]!.error)
       assert.deepEqual(chunks, [])
     }
   } finally { await close(server) }

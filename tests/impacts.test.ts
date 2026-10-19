@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -386,6 +386,102 @@ test('independent backup/restore CLI validates a staged encrypted snapshot and p
   await assert.rejects(run(process.execPath, [...common, '--restore', backup, '--key-file', keyPath, '--state-directory', publicBackupState], { cwd }))
   assert.equal(existsSync(publicBackupState), false)
   chmodSync(backup, 0o700)
+})
+
+test('SIGKILL during CLI restore leaves only identity-matched staging, which a retry reclaims before publishing', { timeout: 20_000 }, async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-cli-restore-crash-'))
+  let crashedRestore: ReturnType<typeof spawn> | undefined
+  let activeIdentity: ReturnType<typeof markRestoreStaging> | undefined
+  try {
+    const state = join(directory, 'state'), backup = join(directory, 'backup'), destination = join(directory, 'restored')
+    const key = randomBytes(32), event = evidenceEvent('fixture', 'restore-crash-root', 'restore-crash-span', { payload: 'synthetic interrupted restore' })
+    mkdirSync(state, { mode: 0o700 }); writeFileSync(join(state, 'evidence.key'), key, { mode: 0o600 })
+    const source = new EvidenceStore(state, key)
+    try { source.append(event) } finally { source.close() }
+
+    const run = promisify(execFile), common = ['--import', 'tsx', 'src/production-launcher.ts'], cwd = new URL('..', import.meta.url)
+    const backupResult = await run(process.execPath, [...common, '--backup', '--state-directory', state, '--output', backup], { cwd })
+    assert.equal(JSON.parse(backupResult.stdout).sequence, 1)
+    const backupDatabase = join(backup, 'evidence.sqlite'), backupBytes = readFileSync(backupDatabase)
+    assert.ok(backupBytes.length > 4096)
+
+    const cliScript = [
+      "import fs from 'node:fs'",
+      "import { syncBuiltinESMExports } from 'node:module'",
+      "import { dirname } from 'node:path'",
+      'const originalCopyFileSync = fs.copyFileSync',
+      'fs.copyFileSync = (source, target) => {',
+      '  const input = fs.openSync(source, "r"), output = fs.openSync(target, "wx", 0o600)',
+      '  try { const length = Math.min(4096, fs.fstatSync(input).size - 1), bytes = Buffer.alloc(length), read = fs.readSync(input, bytes, 0, length, 0); fs.writeSync(output, bytes, 0, read) }',
+      '  finally { fs.closeSync(input); fs.closeSync(output) }',
+      '  fs.writeSync(1, Buffer.from(JSON.stringify({ ready: true, staging: dirname(target) }) + "\\n"))',
+      '  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0)',
+      '  return originalCopyFileSync(source, target)',
+      '}',
+      'syncBuiltinESMExports()',
+      `await import(${JSON.stringify(new URL('../src/cli.ts', import.meta.url).href)})`,
+    ].join('\n')
+    const runner = join(directory, 'restore-barrier.mjs')
+    writeFileSync(runner, cliScript, { mode: 0o600 })
+    const restoreChild = spawn(process.execPath, ['--import', 'tsx', runner, '--restore', backup, '--key-file', join(state, 'evidence.key'), '--state-directory', destination], {
+      cwd, env: { PATH: process.env.PATH ?? '/usr/bin:/bin', LANG: 'C.UTF-8' }, stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    crashedRestore = restoreChild
+    let childOutput = '', childError = ''
+    restoreChild.stdout.setEncoding('utf8').on('data', chunk => { childOutput += chunk })
+    restoreChild.stderr.setEncoding('utf8').on('data', chunk => { childError += chunk })
+    const checkpoint = await new Promise<{ readonly staging: string }>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Restore did not reach the copy barrier: ${childError}`)), 8_000)
+      restoreChild.stdout.on('data', () => {
+        const line = childOutput.split('\n').find(value => value.startsWith('{"ready":true,'))
+        if (!line) return
+        clearTimeout(timer)
+        resolve(JSON.parse(line) as { readonly staging: string })
+      })
+      restoreChild.once('error', error => { clearTimeout(timer); reject(error) })
+      restoreChild.once('exit', (code, signal) => {
+        clearTimeout(timer)
+        reject(new Error(`Restore exited before its copy barrier (${code ?? signal}): ${childError}`))
+      })
+    })
+    const activeStaging = checkpoint.staging
+    const partial = join(activeStaging, 'evidence.sqlite'), ownerMarker = join(directory, '.ncc-restore-owner-' + basename(activeStaging).slice('.ncc-restore-'.length))
+    assert.ok(existsSync(partial))
+    assert.ok(statSync(partial).size > 0 && statSync(partial).size < backupBytes.length)
+    const owner = JSON.parse(readFileSync(ownerMarker, 'utf8')) as { dev: number; ino: number }
+    assert.deepEqual({ dev: statSync(activeStaging).dev, ino: statSync(activeStaging).ino }, { dev: owner.dev, ino: owner.ino })
+    assert.equal(existsSync(destination), false)
+
+    const crashedExit = once(restoreChild, 'exit')
+    restoreChild.kill('SIGKILL')
+    const [, signal] = await crashedExit
+    assert.equal(signal, 'SIGKILL')
+    assert.equal(existsSync(destination), false)
+
+    const liveStaging = join(directory, '.ncc-restore-' + randomUUID())
+    mkdirSync(liveStaging, { mode: 0o700 })
+    writeFileSync(join(liveStaging, 'evidence.sqlite'), 'active synthetic owner', { mode: 0o600 })
+    activeIdentity = markRestoreStaging(liveStaging)
+
+    const retry = await run(process.execPath, [...common, '--restore', backup, '--key-file', join(state, 'evidence.key'), '--state-directory', destination], { cwd })
+    assert.equal(JSON.parse(retry.stdout).restored, true)
+    const restored = new EvidenceStore(destination, key)
+    try { assert.deepEqual(restored.readAll(), [event]); assert.equal(restored.verify().sequence, 1) } finally { restored.close() }
+    assert.deepEqual(readFileSync(backupDatabase), backupBytes)
+    assert.equal(existsSync(activeStaging), false)
+    assert.deepEqual(readdirSync(directory).filter(name => /^\.ncc-restore-[0-9a-f-]{36}$/u.test(name)), [basename(liveStaging)])
+    assert.deepEqual(readdirSync(directory).filter(name => name.startsWith('.ncc-restore-owner-')),
+      ['.ncc-restore-owner-' + basename(liveStaging).slice('.ncc-restore-'.length)])
+    assert.equal(readFileSync(join(liveStaging, 'evidence.sqlite'), 'utf8'), 'active synthetic owner')
+  } finally {
+    if (crashedRestore && crashedRestore.exitCode === null && crashedRestore.signalCode === null) {
+      const exited = once(crashedRestore, 'exit')
+      crashedRestore.kill('SIGKILL')
+      await exited
+    }
+    if (activeIdentity) releaseRestoreStagingOwner(directory, activeIdentity)
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 test('restore cleanup preserves owners without a verifiable PID namespace identity', () => {
