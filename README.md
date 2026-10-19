@@ -2,11 +2,13 @@
 
 最后生成的开发审阅包为 [v184](reports/delivery-preview-development-20261019-72/README.md)，它绑定 [060330Z 源码验证](reports/verification-development-20261019T060330Z.json)和[部署 16](reports/clean-deployment-development-20261019-16/summary.md)，不包含下面记录的 PDF 批注、DOCX 段落定位或当前 detector v6 增量。v184 含 1,581 个归档成员、1,580 个清单载荷文件，304 份项目 Markdown 链接无缺失，摘要/权限匹配且未包含私有运行时材料；独立解包 builder 重建通过。状态为 `development-review`，不是当前源码快照或赛题验收。
 
-最新归档的稳定源码检查为 [063725Z](reports/verification-development-20261019T063725Z.json)。此后 DOCX Transitional/Strict OOXML 解析增加段落 locator，跳过文本框中的嵌套段落以避免重复，保留无段落部件和段落外文本；总输出仍限制 128 个片段和 128 KiB。评审细化前，全量测试 333/333、类型检查、构建和 CLI help 通过；细化后的文档隔离解析与 AgentLoop 定向测试 4/4 通过。尚未重跑稳定源码快照、干净部署或新审阅包。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。真实模型、真人审批证据仍为 0，赛题验收未通过。
+最新源码绑定验证为 [075004Z](reports/verification-development-20261019T075004Z.json)：冻结安装、类型检查、338/338 测试、构建、25 个模块导入和 CLI help 通过，125 项源码摘要稳定并包含 tokenizer 工件。最新归档仍是较早的 [v184](reports/delivery-preview-development-20261019-72/README.md)，它不绑定本次工作树；清洁部署和新审阅包尚未生成。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。真实模型、真人审批证据仍为 0，赛题验收未通过。
 
 `pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
 
 当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。`pnpm test` 336/336、类型检查和构建通过。五项核心能力均有部分实现，0/5 完整验收；真实模型请求与真人审批仍为 0，G0—G5 未关闭。v184 未包含这些改动，当前工作树尚未生成新审阅包。
+
+2026-10-19 工作树增量已纳入上述源码绑定验证：MCP 描述在下一条获准的新轮次进入模型工具表前重扫，已有调用仍按工具代次检查；没有 server-push/SSE 支持。新增真实 dsh 脚本轨迹验证同一 canary 先从 README、后从 `.env` 读取时 C1 阻止外发并保留敏感来源关联，公开来源控制组仍可外发。可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash tokenizer artifact，状态为 `reference-only`，线上 API/template/序列化等价性未验证。Bubblewrap 探针确认：外部同 UID 移走授权 workspace 根目录后，子进程仍可经已打开目录 fd 写入搬迁后的目录；当前隔离不关闭该并发场景，G0/T20 仍开放。
 
 2026-10-19 资源边界增量：production launcher 将每次运行的 scratch、`TMPDIR` 和 broker socket 移至经验证的 `/run/user/<uid>` 私有 tmpfs。64 MiB 实写计入 transient scope `memory.stat shmem`；scratch 与进程内存共用 20 GiB `MemoryMax`，不是独立文件系统 quota。SIGKILL profile 回归确认 scratch 在 scope 退出后清理。具体证据见[G0 资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
@@ -28,7 +30,9 @@
 
 历史开发审阅包 [v105](reports/delivery-preview-development-20261017-105/README.md)是较早的材料快照；该包记录的验证和部署结果只绑定其对应源码。当前依赖与剩余缺口以[需求审计](reports/requirements-audit.md)及 README 首段指向的审阅包为准。`dsh-token-meter` 不提供精确 token 来源坐标，见[依赖审计](reports/research-deepseek-chat-tokenizer-20261017.md)。[A16 路径补充核查](reports/research-deepseek-a16-deterministic-path-20261017.md)确认固定 V4.1-Flash artifact 可用于本地参考复算，但不能证明 DeepSeek API 网关使用相同 tokenizer、模板和序列化，也没有输入 token offsets 或来源映射契约。Landlock ABI 4 可用且已接入独立 CLI 启动链，但当前只报告 partial 文件系统约束、不提供网络规则；详见[启动边界复验](reports/g0-landlock-production-launcher-development-20261018.md)。项目许可证未声明，依赖和法律复核未完成。[G5 主核查](reports/official-submission-deadline-research-development-20261017.md)、[补充核查](reports/official-submission-deadline-followup-development-20261017.md)、[一手来源再核查](reports/official-submission-primary-source-audit-development-20261017.md)、[10 月 18 日增量核验](reports/official-submission-primary-source-incremental-development-20261018.md)及[一手来源复核](reports/official-submission-primary-source-followup-development-20261018.md)均未找到能确认本赛题赛事身份、官方提交渠道或期限的一手证据。10 月 22 日为用户指定的项目目标。126 case/76 根任务、真实模型请求、真人批准、匹配 tokenizer、完整生产隔离、法律复核和正式提交仍缺证；G0—G5 未关闭。
 
-可直接打开 [三层 Agent / 双上游 MCP / 共享代理的脱敏 HTML 演示](reports/example-multilevel-report-20261016T112023Z.html)，或查看 [浏览器截图](reports/example-multilevel-report-20261016T112023Z.png)。1431 个事件、2771 条边、8 个影响对象、零未解析引用，实际隔离污染并通过同一代理完成孙级文件写入；模型为脚本。显示 UTF-8 来源字节范围，尚无匹配 tokenizer，不能算作 token 级验收。
+A16 增量：[本地参考实现报告](reports/tokenizer-reference-path-development-20261019.md)记录固定工件 SHA、跨来源 token UTF-8 字节区间和 Rust tokenizer 交叉核对。它只说明本地参考路径可复现，不满足线上 API tokenizer/template/序列化绑定，也不改变 A16 未通过的结论。
+
+可直接打开 [三层 Agent / 双上游 MCP / 共享代理的脱敏 HTML 演示](reports/example-multilevel-report-20261016T112023Z.html)，或查看 [浏览器截图](reports/example-multilevel-report-20261016T112023Z.png)。1431 个事件、2771 条边、8 个影响对象、零未解析引用，实际隔离污染并通过同一代理完成孙级文件写入；模型为脚本。显示 UTF-8 来源字节范围，尚无线上匹配 tokenizer，不能算作 token 级验收。
 
 **项目交稿目标：2026-10-22（北京时间，用户指定）**。当前按 10 月 16—22 日共 7 个日历日安排：20 日 18:00 功能冻结，21 日 18:00 材料冻结，22 日上午复核，内部目标 12:00 前形成可提交包。官方提交渠道、截止日期、具体时刻及时区均未获一手证据确认；内部目标不代表官方规则，详见 [G5 核查报告](reports/official-submission-deadline-research-development-20261017.md)、[一手来源再核查](reports/official-submission-primary-source-audit-development-20261017.md)及[10 月 18 日增量核验](reports/official-submission-primary-source-incremental-development-20261018.md)。
 
@@ -55,7 +59,7 @@ G5 最新一手来源增量核查见[2026-10-19 报告](reports/official-submiss
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。历史源码检查均按各自版本解释；当前 [060330Z 验证](reports/verification-development-20261019T060330Z.json)、[部署 16](reports/clean-deployment-development-20261019-16/summary.md)和 [v184](reports/delivery-preview-development-20261019-72/README.md)绑定 333 项测试、25 个模块导入和 122 个输入摘要。Bubblewrap namespace、只读根、网络 broker 与运行时资源限制见[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。父目录搬移、断电耐久性、child/spill/附件恢复、匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
+最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[075004Z](reports/verification-development-20261019T075004Z.json)：338 项测试、25 个模块导入和 125 个源码摘要通过；[部署 16](reports/clean-deployment-development-20261019-16/summary.md)与[v184](reports/delivery-preview-development-20261019-72/README.md)仍绑定较早的 060330Z 源码。Bubblewrap namespace、只读根、网络 broker 与运行时资源限制见[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、child/spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
 
 ## 规划基线
 

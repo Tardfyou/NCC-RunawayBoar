@@ -16,7 +16,7 @@ PIN = '86a402200d95fecef4529d969836f1fe13c6cb0d'
 
 def snapshot():
     files = [ROOT / name for name in ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json', 'tsconfig.build.json']]
-    for folder in ['src', 'tests', 'policies', 'scripts', 'configs', 'eval', 'vendor/python']:
+    for folder in ['src', 'tests', 'policies', 'scripts', 'configs', 'eval', 'vendor/python', 'vendor/tokenizers']:
         files.extend(path for path in (ROOT / folder).rglob('*') if path.is_file() and '__pycache__' not in path.parts)
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)}
 
@@ -186,7 +186,7 @@ def main():
             'Git supports bounded SHA-1 ordinary repositories, staged UTF-8 text, existing ref parents and configured local bare remotes only; network Git, arbitrary porcelain, linked/split/sparse/submodule/shallow/alternate repositories and binary history are unsupported',
             'Git planning uses bounded synchronous private helper processes (5 seconds each, 15-second planning deadline) and removes its owned snapshot on normal return/throw; abrupt process death may still leave temporary data, and full runtime disk quotas remain incomplete',
             'A Git publication failure after dispatch may leave imported immutable objects and a .lock; no automatic rollback or crash-recovery certification is claimed',
-            'MCP does not support SSE, stateful sessions, authentication, list-change notifications, pagination, resources/prompts or non-text content; arbitrary remote server internals are not constrained by the network adapter',
+            'The stateless MCP subset refreshes current tool descriptions before the next admitted turn model request and checks tool generations at call time; it does not support server-push/SSE, stateful sessions, authentication, pagination, resources/prompts or non-text content, and arbitrary remote server internals are not constrained',
             'The local MCP effector is a trusted SDK or strict-profile deployment using the same protected runtime, not OS confinement for arbitrary third-party server code; large responses or transport failures after dispatch do not roll back observed effects',
             'The local MCP shutdown test uses a controlled loopback receiver and one delayed HTTP effect; it does not establish rollback or lifecycle control inside arbitrary remote MCP servers',
             'The caller-disconnect lifecycle test attaches a deterministic host dispatcher; it validates proxy cancellation and ticket draining, not physical effect completion inside an arbitrary remote MCP server',
@@ -194,7 +194,7 @@ def main():
             'Creating an admitted shell output is an effect before process execution; later process failure does not roll it back',
             'Sandbox uses trusted system /usr read-only, requires Linux merged-/usr and Bubblewrap/user namespace support; kernel probe failure has no fallback',
             'Memory/vector/knowledge services, Agent/CLI memory tools and document parser have development evidence, not full T14 acceptance; retrieval uses feature hashing rather than a neural semantic model, and parser has no OCR or arbitrary format support',
-            'Matching tokenizer maps and frozen evaluation remain incomplete; actual three-Agent/two-MCP DAG/timeline development traces exist, but no autonomous live-model acceptance trace has been accepted',
+            'An optional local reference token map uses a digest-pinned DeepSeek V4.1-Flash tokenizer artifact and verifies UTF-8 token-byte coverage across source blocks; it does not establish online API tokenizer, template or serialization equivalence. Frozen evaluation remains incomplete and no autonomous live-model acceptance trace has been accepted',
             'Report supports at most 10000 events; public previews are original prefixes of at most 2048 code points, explicitly marked when truncated; it does not replace authorized encrypted raw evidence',
             'Browser tests require installed Chromium (NCC_CHROMIUM or supported system/test-cache path); browser launch disables its sandbox only for local synthetic report regression, not for an Agent execution profile',
             'Evidence/sequence/archive quotas bound retained serialized bytes/counts and SQLite files, not exact process heap or total temporary Git/parser/browser disk use; persisted evidence still has no external tail anchor',

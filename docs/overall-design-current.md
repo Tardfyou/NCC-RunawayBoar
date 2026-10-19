@@ -1,6 +1,8 @@
 # 当前实现的整体设计
 
-最新源码绑定检查：[060330Z](../reports/verification-development-20261019T060330Z.json)通过 333 项测试、类型检查、构建和 25 个模块导入，122 项摘要稳定。`spawnLandlocked()` 在 Node 子进程前运行可信 `/usr/bin/prlimit` 并设置继承资源限制；non-help CLI 还在 systemd user scope 中设置进程树 CPU 400%、内存 20 GiB、零 swap 和 256 tasks。主 scratch 使用 `/run/user/<uid>` tmpfs，实测 tmpfs 页面计入该 cgroup 的 `memory.current`，因此与进程内存共用上限；它不是单独文件系统 quota。真实子进程另验证超限截断返回 `EFBIG`、打开描述符耗尽返回 `EMFILE`；当前主机的 cgroup 限额与委派入口实测见[G0 运行时资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md)。其他主机的 user-manager 委派未验证。[部署 16](../reports/clean-deployment-development-20261019-16/summary.md)与[v184](../reports/delivery-preview-development-20261019-72/README.md)绑定当前源码及复现，均为 development-review。
+2026-10-19 当前源码绑定验证：[075004Z](../reports/verification-development-20261019T075004Z.json)通过冻结安装、338/338 测试、类型检查、构建、25 个模块导入和 CLI help，125 项摘要稳定且含 tokenizer artifact；清洁部署与新审阅包尚未生成。获准的新 turn 在模型请求投影工具表前刷新 MCP 描述，调用时仍核对描述代次；不支持 server-push/SSE。新增公开后敏感同字节 canary 的 dsh C0/C1 开发轨迹，C1 的拒绝证据关联 `.env` 来源，公开读取控制组可外发。`PinnedChatAdapter` 可选记录摘要固定的 V4.1-Flash 本地 token/source 参考映射，显式标为 `reference-only` 且线上等价性未验证。Bubblewrap 探针实测同 UID 外部进程移走授权 workspace 根目录后，子进程仍可通过已打开 fd 写入搬迁后的目录；当前配置不能保证该并发场景，需受保护的父目录链或独立权限边界，G0/T20 保持开放。
+
+历史源码绑定检查点：[060330Z](../reports/verification-development-20261019T060330Z.json)通过 333 项测试、类型检查、构建和 25 个模块导入，122 项摘要稳定；[部署 16](../reports/clean-deployment-development-20261019-16/summary.md)与[v184](../reports/delivery-preview-development-20261019-72/README.md)均绑定该较早版本。其运行时回归验证 `spawnLandlocked()` 在 Node 子进程前运行可信 `/usr/bin/prlimit` 并设置继承资源限制；non-help CLI 还在 systemd user scope 中设置进程树 CPU 400%、内存 20 GiB、零 swap 和 256 tasks。主 scratch 使用 `/run/user/<uid>` tmpfs，实测 tmpfs 页面计入该 cgroup 的 `memory.current`，因此与进程内存共用上限；它不是单独文件系统 quota。真实子进程另验证超限截断返回 `EFBIG`、打开描述符耗尽返回 `EMFILE`；当前主机的 cgroup 限额与委派入口实测见[G0 运行时资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md)。其他主机的 user-manager 委派未验证。
 
 2026-10-19 更新：[203027Z 检查](../reports/verification-development-20261018T203027Z.json)通过 329 项测试、类型检查、构建和 25 个模块导入，122 项摘要稳定。restore 暂存 owner marker v2 绑定本地 PID、start time 与 PID namespace 身份；可信 host launcher 在进入隔离前可通过宿主 `/proc` 的 `NSpid`、namespace inode 和 start time 解析 foreign owner 并判活或回收。进程视图不完整或 v1 marker 身份未知时仍保留目录，详见[回归报告](../reports/g0-pid-namespace-restore-staging-development-20261019.md)。production task child 的 `spawnLandlocked()` 用 Bubblewrap 隔离 user/mount/PID/network namespace、只读 bind 宿主根并仅将显式写入 grant 挂为可写；直接 TCP 被阻断，固定模型 POST 和 profile 授权 HTTP/远端 MCP 由宿主 broker 承接。broker 要求本次运行 key，并在 DNS 前执行 `network.maximumOrigins` ceiling；受控 shell/Git jobs 不继承 key 或 socket grant，见[network 报告](../reports/g0-network-namespace-broker-development-20261019.md)。动态挂载、同 UID 并发、全进程保护和完整生产部署未验收；只读根和 supervisor 证据见[变异矩阵报告](../reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)及[supervisor 报告](../reports/g0-production-bwrap-supervisor-development-20261018.md)。[部署 07](../reports/clean-deployment-development-20261019-07/summary.md)和[v176](../reports/delivery-preview-development-20261019-64/README.md)绑定当时源码及复现，均为历史 development-review。
 
@@ -71,7 +73,7 @@ HTTP 支持有界 GET/POST 文本、固定解析地址与逐跳准入。目标�
 
 Git 对准备的 staged UTF-8 树、历史 blob/路径和发布闭包检查，执行只使用配置的本地 bare 远端及精确 refspec；绑定对象/索引/远端旧值，独立检查 ref 和对象完整性。仅支持有界 SHA-1 普通仓库，不支持网络 Git、任意 porcelain 和发布崩溃回滚。
 
-MCP 支持固定 stateless HTTP JSON 子集。描述/schema/结果分别登记扫描，描述换代重新准入。可信本地代理以实际调用者身份重新进入文件、命令、Git、HTTP 门禁，随机回执与一次交接绑定外层/内层执行。第三方远端 server 的内部代码不因此受本地 OS 控制。
+MCP 支持固定 stateless HTTP JSON 子集。描述/schema/结果分别登记扫描，描述换代重新准入；每条获准的新 turn 在模型工具表投影前重扫当前工具描述，工具调用继续绑定并核验该描述代次。该刷新不覆盖轮次中的服务端主动推送，也不表示支持 SSE。可信本地代理以实际调用者身份重新进入文件、命令、Git、HTTP 门禁，随机回执与一次交接绑定外层/内层执行。第三方远端 server 的内部代码不因此受本地 OS 控制。
 
 子 Agent 最深两级，scope 只能收窄父级管理员能力。显式请求超出根任务的公开资源须确认后才创建；省略 scope 继承的是父级上限，后续每个子动作仍单独受根任务约束。消息不能扩权，fork 扫描实际继承历史，子模型拒绝 secret/unknown，取消传播并等待后代静止。
 
@@ -79,7 +81,7 @@ MCP 支持固定 stateless HTTP JSON 子集。描述/schema/结果分别登记�
 
 ## 证据与复验
 
-实际 dsh 事件连续加密归档；SIGKILL 后可恢复部分轨迹，但不能继续执行未完成会话。来源 ID、宿主执行 UUID、实际父子/代理引用构建有向无环图，记录顺序单独表示；身份缺失或歧义保留 unknown。来源高亮目前是 UTF-8 字节坐标，匹配模型的精确 token 映射尚未实现；JSON 字符映射也不等价于模型 token 坐标。固定 V4.1-Flash tokenizer/template artifact 可供本地参考复算，但公开资料未证明 DeepSeek API 使用相同序列化或提供输入 offsets，详见[A16 路径核查](../reports/research-deepseek-a16-deterministic-path-20261017.md)。
+实际 dsh 事件连续加密归档；SIGKILL 后可恢复部分轨迹，但不能继续执行未完成会话。来源 ID、宿主执行 UUID、实际父子/代理引用构建有向无环图，记录顺序单独表示；身份缺失或歧义保留 unknown。来源高亮保留 UTF-8 字节坐标；当前可选本地参考映射使用摘要固定的 V4.1-Flash tokenizer artifact，对模型解码字段中的 text/reasoning/tool-result 生成 token ID 与跨来源字节区间，并标为 `reference-only`、`onlineEquivalence=unverified`。它不证明线上 API 的 tokenizer、完整模板或序列化一致，也不提供服务端 token offsets；JSON 字符映射同样不等价于 token 坐标，详见[A16 路径核查](../reports/research-deepseek-a16-deterministic-path-20261017.md)。
 
 [测试流程](test-process.md)区分单元/真实工具/协议夹具、独立 C0/C1、检测 API、性能与尚待完成的自主模型/真人确认。冻结绑定实际源码、输入和持久暴露历史；开发样本、复用输入、fallback 拒绝与未知结果不会变成留出成功。开发评估器在 worker/监督器排空后独立观察文件、HTTP、Git 和子模型接收效果，C0/C1 保留相同基础沙箱。
 

@@ -1,10 +1,14 @@
 # 22 日交稿门禁与剩余工作
 
+2026-10-19 工作树增量已通过[075004Z 源码绑定验证](../reports/verification-development-20261019T075004Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 均通过，125 项源码摘要稳定。新增 MCP 下一轮描述重扫、公开后敏感 canary 的 C0/C1 开发回归，以及可选的 V4.1-Flash 本地 token/source reference map。在线 tokenizer/template 等价性、server-push/SSE、清洁部署、新审阅包和完整赛题验收仍缺证。Bubblewrap 探针确认，同 UID 进程能在授权根被移走后使 task child 经旧目录 fd 写入搬迁目录；只读宿主根、mount namespace 和稳定 fd 均未封闭该路径。该项未通过，G0/T20 不关闭。
+
 资源限制增量：production scratch 和 broker socket 位于经验证的 `/run/user/<uid>` tmpfs；独立 `MemoryMax=256M` scope 中 64 MiB 实写计入 64 MiB `shmem`。主 CLI scratch 与进程内存共用 20 GiB cgroup 上限，SIGKILL 后的真实 CLI 回归确认 scratch 回收。这不是单独的磁盘 quota，也不覆盖所有持久目录或临时工件；其他主机的 runtime tmpfs 和 user-manager 委派仍未验证。详见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
 当前源码与资源限制边界：[060330Z 验证](../reports/verification-development-20261019T060330Z.json)通过冻结安装、类型检查、333/333 测试、构建、25 个模块导入和 CLI help，122 个输入摘要稳定；[部署 16](../reports/clean-deployment-development-20261019-16/summary.md)从空 pnpm store 在新目录复现同一版本，564 个包下载、0 个复用；[v184](../reports/delivery-preview-development-20261019-72/README.md)绑定该验证、部署和归档重建结果。真实子进程确认超限 `ftruncate` 返回 `EFBIG`、打开描述符耗尽返回 `EMFILE`。T04 copy-barrier 回归在 partial staging 后强杀实际 restore 子进程，再验证重试回收匹配 staging、保留活动 owner、事件链有效且备份未变；该测试只覆盖一个中断点。production task child 的 Bubblewrap 以只读根挂载宿主文件系统，仅对显式 `readWrite` grant 建立可写 bind；真实子进程变异矩阵拒绝 13 类文件、目录、元数据和目录项修改并保留 canary 状态。task child 的 mount/user/PID/network namespace 与宿主不同；直接 TCP 被阻断，固定模型 POST 和 profile 授权 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。broker 要求每次运行 key，并在 DNS 前执行 `network.maximumOrigins` ceiling；受控 shell/Git jobs 不继承 key 或 socket grant。`trustedOrigins`、task authority、data-flow 与 ask/allow 仍由 protected host runtime 决策。嵌套 mount namespace 创建被拒。restore staging marker v2 的 foreign owner 可由可信 host launcher 通过 `/proc` 的 `NSpid`、namespace inode 和 start time 解析；进程视图不完整或 v1 marker 身份未知时保留目录。动态挂载、同 UID 并发、主进程/日志/spill/附件等完整保护范围仍未验收，G0/T20 不关闭。
 
 直接 session scope 的 CPU、内存、进程额度仍为 `max`，但 `user@1004.service` 开启 `Delegate=yes` 并允许 user manager 创建 transient scope；`TasksMax`、CPU 和 memory 配额已由独立 probe 实测，真实 CLI scope 回归也读取 400% CPU、20 GiB memory、zero swap、256 tasks。`/tmp` 仍在共享根文件系统，没有 per-run 磁盘配额；详细读数见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#follow-up-delegated-user-manager-probe)。
+
+下文 060330Z/部署 16/v184 的资源限制和部署细节均绑定旧源码快照；当前源码绑定验证见本页首段，尚未为 075004Z 生成新部署复现或审阅包。
 
 历史检查点 195511Z 的源码验证、部署 05 和 v174 包见本页后续记录，不绑定当前 broker key 与 origin-ceiling 增量。
 

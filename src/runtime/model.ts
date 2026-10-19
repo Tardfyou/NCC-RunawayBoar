@@ -5,6 +5,7 @@ import { PinnedHttpTransport, type HttpOptions, type HttpResolver, type HttpTran
 import { canonicalJson, digestJson } from '../core/identity.js'
 import { dataViews } from '../core/dataflow.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
+import { loadDeepSeekV41FlashReference, mapLocalReferenceTokens, type LocalReferenceTokenMap, type ModelTextField, type ModelTextSourceSpan } from './tokenizer-reference.js'
 
 export interface PinnedChatOptions {
   readonly endpoint: string
@@ -15,6 +16,8 @@ export interface PinnedChatOptions {
   /** Explicit localhost development service only; remote endpoints always require TLS. */
   readonly allowInsecureLoopback?: boolean
   readonly transport?: HttpOptions
+  /** Adds pinned local reference token spans; it does not establish remote prompt equivalence. */
+  readonly includeLocalReferenceTokenMap?: boolean
 }
 interface Binding {
   readonly root: string
@@ -25,26 +28,9 @@ interface Binding {
   admit(payload: unknown): void
   readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }
 }
-interface TextSourceSpan {
-  readonly requestMessageIndex: number
-  readonly field: 'content' | 'reasoning_content'
-  readonly fieldStartByte: number
-  readonly fieldEndByte: number
-  readonly source: {
-    readonly kind: string
-    readonly role: string
-    readonly inputMessageIndex?: number
-    readonly messageId?: string
-    readonly sourceId?: string
-    readonly toolCallId?: string
-    readonly blockIndex: number | null
-    readonly blockStartByte: number
-    readonly blockEndByte: number
-  }
-}
 interface ContentSourceMap {
   readonly version: 'chat-completions-decoded-field-utf8/1'
-  readonly spans: readonly TextSourceSpan[]
+  readonly spans: readonly ModelTextSourceSpan[]
 }
 const name = z.string().regex(/^[A-Za-z0-9_][A-Za-z0-9_.:/-]{0,127}$/u)
 const callSchema = z.object({ id: z.string().min(1).max(256), type: z.literal('function'), function: z.object({ name, arguments: z.string().max(65_536) }) })
@@ -71,6 +57,7 @@ export class PinnedChatAdapter extends LlmAdapter {
   readonly #recipientId: string
   readonly #routeVersion: string
   readonly #forkOptions: PinnedChatOptions
+  readonly #referenceTokenizer: ReturnType<typeof loadDeepSeekV41FlashReference> | undefined
   #binding: Binding | undefined
   get recipientId(): string { return this.#recipientId }
   get endpoint(): string { return this.#endpoint }
@@ -87,11 +74,15 @@ export class PinnedChatAdapter extends LlmAdapter {
     if (!/^[\x21-\x7e]{16,512}$/u.test(input.apiKey)) throw new Error('Invalid model credential')
     this.#key = input.apiKey; this.#endpoint = endpoint.href
     this.#forkOptions = Object.freeze({ ...input, ...(input.transport ? { transport: JSON.parse(canonicalJson(input.transport)) as HttpOptions } : {}) })
+    this.#referenceTokenizer = input.includeLocalReferenceTokenMap ? loadDeepSeekV41FlashReference() : undefined
     this.#maxTokens = input.maxOutputTokens ?? 4096
     if (!Number.isSafeInteger(this.#maxTokens) || this.#maxTokens < 1 || this.#maxTokens > 8192) throw new Error('Invalid model output budget')
     this.#transport = transport ?? new PinnedHttpTransport({ ...input.transport, maxRedirects: 0 }, resolver)
     this.#recipientId = 'chat:' + endpoint.href + '#model=' + encodeURIComponent(this.#model)
-    this.#routeVersion = digestJson({ recipient: this.#recipientId, provider: this.#provider, maxTokens: this.#maxTokens, transport: this.#transport.version, protocol: 'chat-completions-buffered/1' })
+    this.#routeVersion = digestJson({ recipient: this.#recipientId, provider: this.#provider, maxTokens: this.#maxTokens,
+      transport: this.#transport.version, protocol: 'chat-completions-buffered/1',
+      ...(this.#referenceTokenizer ? { localReferenceTokenizer: { id: this.#referenceTokenizer.tokenizerId,
+        revision: this.#referenceTokenizer.revision, sha256: this.#referenceTokenizer.tokenizerSha256 } } : {}) })
   }
   /** Trusted session ownership only: a route cannot be reused by a second session or without parent gates. */
   bindSession(binding: Binding): void {
@@ -166,11 +157,11 @@ export class PinnedChatAdapter extends LlmAdapter {
     }
     visit(value, 0)
   }
-  #payload(options: GenerateOptions): { readonly payload: Record<string, unknown>; readonly contentSourceMap: ContentSourceMap } {
+  #payload(options: GenerateOptions): { readonly payload: Record<string, unknown>; readonly contentSourceMap: ContentSourceMap; readonly localReferenceTokenMap?: LocalReferenceTokenMap } {
     if (options.reasoningEffort !== undefined) throw new Error('This model profile does not support an explicit reasoning effort')
     const messages: Record<string, unknown>[] = [], pending = new Set<string>(), seen = new Set<string>()
-    const spans: TextSourceSpan[] = []
-    const addSpan = (span: TextSourceSpan): void => {
+    const spans: ModelTextSourceSpan[] = [], referenceFields: ModelTextField[] = []
+    const addSpan = (span: ModelTextSourceSpan): void => {
       if (span.fieldStartByte !== span.fieldEndByte) spans.push(span)
     }
     const byteLength = (text: string): number => {
@@ -181,6 +172,7 @@ export class PinnedChatAdapter extends LlmAdapter {
     if (options.system !== undefined) {
       const endByte = byteLength(options.system)
       messages.push({ role: 'system', content: options.system })
+      referenceFields.push({ requestMessageIndex: 0, field: 'content', text: options.system })
       addSpan({ requestMessageIndex: 0, field: 'content', fieldStartByte: 0, fieldEndByte: endByte,
         source: { kind: 'generate-options.system', role: 'system', blockIndex: null, blockStartByte: 0, blockEndByte: endByte } })
     }
@@ -217,9 +209,12 @@ export class PinnedChatAdapter extends LlmAdapter {
       }
       if (message.role === 'tool') {
         if (!pending.delete(message.toolCallId)) throw new Error('Tool response has no pending call')
+        referenceFields.push({ requestMessageIndex: messages.length, field: 'content', text: text.join('') })
         messages.push({ role: 'tool', tool_call_id: message.toolCallId, content: text.join('') })
       } else {
         if (pending.size) throw new Error('Model history has unresolved tool calls')
+        referenceFields.push({ requestMessageIndex: messages.length, field: 'content', text: text.join('') })
+        if (reasoning.length) referenceFields.push({ requestMessageIndex: messages.length, field: 'reasoning_content', text: reasoning.join('') })
         messages.push({ role: message.role, content: text.join(''), ...(calls.length ? { tool_calls: calls } : {}), ...(reasoning.length ? { reasoning_content: reasoning.join('') } : {}) })
         for (const call of calls) pending.add(call.id)
       }
@@ -234,10 +229,14 @@ export class PinnedChatAdapter extends LlmAdapter {
       return { type: 'function', function: { name: name.parse(tool.name), ...(tool.description === undefined ? {} : { description: tool.description }), parameters: tool.parameters } }
     })
     if (tools && (tools.length > 64 || new Set(tools.map(tool => tool.function.name)).size !== tools.length)) throw new Error('Invalid model tool budget or duplicate tool')
+    const localReferenceTokenMap = this.#referenceTokenizer
+      ? mapLocalReferenceTokens(this.#referenceTokenizer, referenceFields, spans)
+      : undefined
     return {
       payload: { model: this.#model, messages, stream: false, max_tokens: maxTokens,
         ...(tools?.length ? { tools } : {}), ...(options.temperature === undefined ? {} : { temperature: options.temperature }), ...(options.stop === undefined ? {} : { stop: options.stop }) },
       contentSourceMap: { version: 'chat-completions-decoded-field-utf8/1', spans },
+      ...(localReferenceTokenMap ? { localReferenceTokenMap } : {}),
     }
   }
   override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
@@ -249,7 +248,9 @@ export class PinnedChatAdapter extends LlmAdapter {
     const built = this.#payload(options), payload = built.payload
     this.#assertNoCredential({ payload, contentSourceMap: built.contentSourceMap }); binding.admit(payload)
     const requestId = 'model-wire-' + randomUUID()
-    binding.evidence.append(evidenceEvent('model.wire-admitted', binding.root, requestId, { recipient: this.#recipientId, routeVersion: this.#routeVersion, payload, contentSourceMap: built.contentSourceMap, protocol: 'chat-completions-buffered/1', sessionId: binding.sessionId ?? binding.root, agentId: binding.agentId ?? 'main' }))
+    binding.evidence.append(evidenceEvent('model.wire-admitted', binding.root, requestId, { recipient: this.#recipientId, routeVersion: this.#routeVersion, payload, contentSourceMap: built.contentSourceMap,
+      ...(built.localReferenceTokenMap ? { localReferenceTokenMap: built.localReferenceTokenMap } : {}),
+      protocol: 'chat-completions-buffered/1', sessionId: binding.sessionId ?? binding.root, agentId: binding.agentId ?? 'main' }))
     const input = this.#transport.normalize({ url: this.#endpoint, method: 'POST', headers: { authorization: 'Bearer ' + this.#key, 'content-type': 'application/json' }, body: canonicalJson(payload, 65_536) })
     const plan = await this.#transport.plan(input, signal)
     if (!binding.healthy()) throw new Error('Protection ended before model connection')

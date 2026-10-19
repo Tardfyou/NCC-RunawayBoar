@@ -1,12 +1,14 @@
 # 测试样例与复现流程
 
+2026-10-19 新增回归：`tests/mcp.test.ts` 验证获准新 turn 的模型请求前重扫 MCP 描述；`tests/evaluation.test.ts` 运行真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 及公开来源外发控制；`tests/model.test.ts` 对可选本地 token/source reference map 检查跨来源 token 字节区间。上述增量已包含在[075004Z 源码绑定记录](../reports/verification-development-20261019T075004Z.json)中：338/338 测试通过，125 项摘要稳定且包含 tokenizer 工件。Bubblewrap 同 UID 工作区根搬移由外部探针复现，仍不是已封闭的并发边界；该开发验证不等于最终验收或完整隔离证明。
+
 本文是当前程序的操作流程，指标与完整退出条件见 [验收方案](acceptance-plan.md)，安装/模型/确认配置见 [部署说明](deployment.md)，实现见 [整体设计](overall-design-current.md)。所有命令在包根执行，输出目录必须使用不存在的新路径。测试会创建临时夹具、加密证据、回环 HTTP/HTTPS 服务和真实隔离进程；不读取用户模型凭据。
 
 ## 前提与完整开发检查
 
 直接 CLI session scope 的 `cpu.max`、`memory.max` 和 `pids.max` 均为 `max`，但其 `user@1004.service` 提供 `Delegate=yes`，并启用 `cpu memory pids` 子控制器。`systemd-run --user --scope` 的受控探针实测 `TasksMax=8` 返回 fork `EAGAIN`、`CPUQuota=50%` 将双 worker 合计用量限制在约 0.5 CPU 秒/秒、`MemoryMax=128M` 与零 swap 杀掉 192 MiB 分配进程；生产 CLI scope 的实际四项 cgroup 数值也由 SIGKILL 回归检查。启动器 scratch 位于经过验证的 `/run/user/<uid>` tmpfs；64 MiB 实写进入 cgroup `shmem` 记账，scratch 与进程内存共用 20 GiB 上限，但没有独立文件系统 quota。完整读数和适用边界见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
-最新归档的稳定源码记录为 [063725Z](../reports/verification-development-20261019T063725Z.json)：冻结安装、类型检查、333/333 测试、构建、25 个模块导入和 CLI help 均通过，122 项摘要稳定。其后 DOCX Transitional/Strict OOXML 段落 locator 增量在评审细化前通过全量 333/333、类型检查、构建和 CLI help；最终解析器细化后文档定向测试 4/4 通过，含严格命名空间、文本框嵌套、段落外文本与 128 片段上限。未重新生成稳定源码记录、空 store 部署或审阅包。主 Node 继承 CPU 600 秒、地址空间 20 GiB、`RLIMIT_NPROC` 256、单文件 256 MiB、打开文件 4096、core 0；CLI transient scope 在已委派 user manager 下增加进程树 CPU 400%、内存 20 GiB、零 swap 和 256 task 上限。主 scratch 使用 cgroup 计费的用户 runtime tmpfs；没有独立文件系统 quota。Landlock ABI 4 仍为 partial，动态挂载、同 UID 并发和完整生产隔离未验收。[部署 16](../reports/clean-deployment-development-20261019-16/summary.md)与[v184](../reports/delivery-preview-development-20261019-72/README.md)早于本次代码增量，不绑定当前工作树。
+最新源码绑定记录为 [075004Z](../reports/verification-development-20261019T075004Z.json)：冻结安装、类型检查、338/338 测试、构建、25 个模块导入和 CLI help 均通过，125 项摘要稳定并覆盖 tokenizer 工件。部署 16 和 v184 仍是历史版本，清洁部署和新审阅包未生成。主 Node 继承 CPU 600 秒、地址空间 20 GiB、`RLIMIT_NPROC` 256、单文件 256 MiB、打开文件 4096、core 0；CLI transient scope 在已委派 user manager 下增加进程树 CPU 400%、内存 20 GiB、零 swap 和 256 task 上限。主 scratch 使用 cgroup 计费的用户 runtime tmpfs；没有独立文件系统 quota。Landlock ABI 4 仍为 partial，动态挂载、同 UID 并发和完整生产隔离未验收。
 
 `tests/impacts.test.ts` 的 restore 崩溃回归通过确定性 copy barrier 让执行 CLI restore 的子进程留下合成的 4 KiB 部分数据库，再对该子进程发送 `SIGKILL`。后续 CLI restore 回收身份匹配的失效 staging 并完成恢复；测试检查证据链可验证、备份数据库字节未变且活动 owner staging 保留。该回归覆盖一个可重复的复制中断点，不覆盖所有 kill 点；`mkdir` 到 owner marker 写入之间的窗口、断电耐久性及完整 dsh Session/WAL、spill、附件或未完成任务续跑仍未验收。相关定向测试和类型检查已通过。
 

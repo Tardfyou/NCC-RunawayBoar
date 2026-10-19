@@ -217,6 +217,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: 3.18.5-alpha.2
         version: 3.18.5-alpha.2
+      '@huggingface/tokenizers':
+        specifier: 0.2.0
+        version: 0.2.0
       ipaddr.js:
         specifier: 2.5.0
         version: 2.5.0
@@ -3011,6 +3014,9 @@ packages:
     peerDependenciesMeta:
       '@modelcontextprotocol/sdk':
         optional: true
+
+  '@huggingface/tokenizers@0.2.0':
+    resolution: {integrity: sha512-LidMHe1FpcSYH4vcSjXooda34pC0M8m1gmDOv7SQi6Iv+ib1zX7J3sHBCC9/3FPCkn2k1b55FneVqMRxrr99pg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -7910,6 +7916,8 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+
+  '@huggingface/tokenizers@0.2.0': {}
 
   '@img/colour@1.1.0': {}
 

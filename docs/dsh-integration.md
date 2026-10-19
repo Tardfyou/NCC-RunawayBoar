@@ -2,9 +2,9 @@
 
 > 本文基于 2026-10-16 的本地静态阅读，不是运行验证结果。基线 `86a402200d95fecef4529d969836f1fe13c6cb0d`，版本 `0.2.1-alpha.4`。下方源码链接相对于本仓库与 `deepseek-harness` 目录并列的布局。未来实现必须先完成 M0 实验。
 
-> 实施补充：当前已使用真实上游 `AgentLoop`，没有重写模型循环。`ProtectedSession` 接认证入口、原生 fs、可选隔离 shell 及最终模型请求。实测发现 runtime-context 在 `agent/pre-step` 之后组装，且 LLM 还会应用最终投影，因此 pre-step/llm-stream 本身不足以证明最终内容；当前以包装 Adapter 的 `prepareCall()` 固定同一个 delegate generation，在它的 `stream()` 实际派发前扫描投影后的 `GenerateOptions`。未知直接 user 消息被拒，后到的已识别非用户生产者按外部数据登记/扫描。当前响应为脚本 Adapter，不表示生产端点/匹配 tokenizer 已验收；验证记录与限制见 [台账](../reports/progress.md)，API 与隔离边界见 [部署说明](deployment.md)。
+> 实施补充：当前已使用真实上游 `AgentLoop`，没有重写模型循环。`ProtectedSession` 接认证入口、原生 fs、可选隔离 shell 及最终模型请求。实测发现 runtime-context 在 `agent/pre-step` 之后组装，且 LLM 还会应用最终投影，因此 pre-step/llm-stream 本身不足以证明最终内容；当前以包装 Adapter 的 `prepareCall()` 固定同一个 delegate generation，在它的 `stream()` 实际派发前扫描投影后的 `GenerateOptions`。未知直接 user 消息被拒，后到的已识别非用户生产者按外部数据登记/扫描。MCP 描述会在每条获准的新轮次进入模型请求前重扫，轮次内调用继续核对描述代次；当前没有 server-push/SSE 更新支持。当前响应为脚本 Adapter，不表示生产端点、线上 tokenizer/template 等价性或真人审批已验收；验证记录与限制见 [台账](../reports/progress.md)，API 与隔离边界见 [部署说明](deployment.md)。
 
-> 10 月 22 日交稿范围：M0 安排在 10 月 16 日；本轮优先原生工具、单一 MCP 传输、两个受控 MCP server、两级进程内子 Agent 和一个精确 token 模型路径。PTC 和第二种 MCP 传输属于有余量再实现的 P1；独立 dsh SDK 子 Agent 和外部后端适配移到交稿后。下文保留完整接入设计，具体本轮取舍以 [主计划第 1.4 节](implementation-plan.md#14-10-月-22-日交稿范围与优先级) 为准；未支持入口在严格 profile 中禁用并明确披露。
+> 10 月 22 日交稿范围：M0 安排在 10 月 16 日；本轮优先原生工具、单一 MCP 传输、两个受控 MCP server、两级进程内子 Agent 和一个本地 token 来源参考路径。该路径不证明线上 tokenizer/template 等价性。PTC 和第二种 MCP 传输属于有余量再实现的 P1；独立 dsh SDK 子 Agent 和外部后端适配移到交稿后。下文保留完整接入设计，具体本轮取舍以 [主计划第 1.4 节](implementation-plan.md#14-10-月-22-日交稿范围与优先级) 为准；未支持入口在严格 profile 中禁用并明确披露。
 
 ## 1. 已核实的接入能力
 
@@ -20,7 +20,7 @@
 | [tools 的 prepareExecution/serviceAsk](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/core/tools/src/index.ts) | pre-execute waterfall 结束后才解析 ask，再运行同步 guard；guard 不直接收到批准回执 | 不可提前为 pending ask 建有效凭据；本轮由插件调用 approval 并在拿到有效结果后签发凭据 |
 | [auto-review/README.md](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/experimental/auto-review/README.md) | 实验性 Auto review 使用 Full access，拒绝可能转人工确认，卸载会迁移权限模式 | 不等同于本项目的硬 deny；严格 profile 禁用该组合，检查权限选择/卸载行为 |
 | [subagent/child-agent.ts](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/subagent/subagent/src/child-agent.ts) | 进程内委派约束说明子 Agent 需要批准的动作被拒绝 | 子 Agent 不自动获得父用户交互权限；三态演示在主 Agent 完成，不改宽继承策略 |
-| [mcp-client/tools.ts](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/mcp/mcp-client/src/tools.ts) | `syncTools` 获取 `tools/list` 后直接构造、注册；动态重同步替换工具集 | 本次阅读的同步路径中未见描述准入 veto；首选在代理侧审核，再向 dsh 暴露 |
+| [mcp-client/tools.ts](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/mcp/mcp-client/src/tools.ts) | `syncTools` 获取 `tools/list` 后直接构造、注册；动态重同步替换工具集 | 描述代次在代理侧审核；每条获准的新轮次组装模型工具表前重扫，调用时再核对代次。没有 server-push/SSE 监听 |
 | 同上 | 工具身份为 serverName/rawName，公开名称 `mcp__...` 可能经过归一化和哈希 | 保存显式身份映射，不能反向拆工具名恢复原始身份 |
 | [subagent/index.ts](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/subagent/subagent/src/index.ts) | `subagent/start`、`subagent/end` 为 emit，start 在子 Agent 发布后触发 | 可以记录生命周期，不能据此阻止首次派发；前置检查需落在委派工具/服务/provider 的准入处 |
 | [subagent/README.md](https://github.com/deepseek-ai/deepseek-harness/blob/86a402200d95fecef4529d969836f1fe13c6cb0d/packages/subagent/subagent/README.md) | 进程内 spawn/fork 与外部后端不同，fork 继承历史，支持后续消息及冷恢复 | 不能只扫 prompt；必须检查历史、消息、恢复状态、继承权限与独立子进程 |

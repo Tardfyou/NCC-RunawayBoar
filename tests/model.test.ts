@@ -40,9 +40,10 @@ async function close(server: Server): Promise<void> {
   server.closeAllConnections()
   await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
 }
-function route(origin: string, path = '/v1/chat/completions', maxResponseBytes = 65_536) {
+function route(origin: string, path = '/v1/chat/completions', maxResponseBytes = 65_536, includeLocalReferenceTokenMap = false) {
   return new PinnedChatAdapter({ endpoint: origin + path, provider: 'fixture', model: 'fixture', apiKey: credential,
-    allowInsecureLoopback: true, transport: { maxResponseBytes, privateAddresses: [{ origin, address: '127.0.0.1' }] } })
+    allowInsecureLoopback: true, transport: { maxResponseBytes, privateAddresses: [{ origin, address: '127.0.0.1' }] },
+    includeLocalReferenceTokenMap })
 }
 
 test('pinned model accepts real upstream schemas and long benign histories while rejecting literal, encoded and split credentials before DNS', async () => {
@@ -135,7 +136,7 @@ test('wire-admitted evidence maps Unicode text and reasoning blocks to decoded r
     received.push({ body: JSON.parse(Buffer.concat(buffers).toString()) })
     res.end(JSON.stringify(completion()))
   })
-  const origin = await listen(server), adapter = route(origin), events = bind(adapter)
+  const origin = await listen(server), adapter = route(origin, '/v1/chat/completions', 65_536, true), events = bind(adapter)
   const assistant = createAssistantMessage({ source: { provider: 'fixture', model: 'fixture' }, content: [
     { type: 'reasoning', text: '推理' }, { type: 'reasoning', text: '🧠' },
   ] })
@@ -145,7 +146,7 @@ test('wire-admitted evidence maps Unicode text and reasoning blocks to decoded r
   ] })
   const toolResult = createToolResultMessage({ callId: toolCallId, content: [{ type: 'text', text: '读取完成' }], isError: false })
   const userInput = { role: 'user' as const, content: [
-    { type: 'text' as const, text: '阅读' }, { type: 'text' as const, text: '🙂' }, { type: 'text' as const, text: 'e\u0301' },
+    { type: 'text' as const, text: 'hel' }, { type: 'text' as const, text: 'lo' }, { type: 'text' as const, text: '🙂' }, { type: 'text' as const, text: 'e\u0301' },
   ] }
   const context = createUserMessage({ content: [{ type: 'text', text: '引用' }], source: { kind: 'ncc-context', sourceId: 'ncc-src-fixture' } })
   try {
@@ -154,7 +155,7 @@ test('wire-admitted evidence maps Unicode text and reasoning blocks to decoded r
     ] })
     const wire = received[0]!.body as { messages: { content?: string; reasoning_content?: string; tool_calls?: { id: string }[]; tool_call_id?: string }[] }
     assert.equal(wire.messages[0]!.content, '系统🙂')
-    assert.equal(wire.messages[1]!.content, '阅读🙂e\u0301')
+    assert.equal(wire.messages[1]!.content, 'hello🙂e\u0301')
     assert.equal(wire.messages[2]!.content, '引用')
     assert.equal(wire.messages[3]!.reasoning_content, '推理🧠')
     assert.equal(wire.messages[4]!.tool_calls?.[0]?.id, toolCallId)
@@ -169,17 +170,33 @@ test('wire-admitted evidence maps Unicode text and reasoning blocks to decoded r
     assert.deepEqual(data.contentSourceMap.spans.map(span => [span.requestMessageIndex, span.field, span.fieldStartByte, span.fieldEndByte,
       span.source.kind, span.source.role, span.source.inputMessageIndex ?? null, span.source.blockIndex, span.source.blockStartByte, span.source.blockEndByte]), [
       [0, 'content', 0, 10, 'generate-options.system', 'system', null, null, 0, 10],
-      [1, 'content', 0, 6, 'request-user-input', 'user', 0, 0, 0, 6],
-      [1, 'content', 6, 10, 'request-user-input', 'user', 0, 1, 0, 4],
-      [1, 'content', 10, 13, 'request-user-input', 'user', 0, 2, 0, 3],
+      [1, 'content', 0, 3, 'request-user-input', 'user', 0, 0, 0, 3],
+      [1, 'content', 3, 5, 'request-user-input', 'user', 0, 1, 0, 2],
+      [1, 'content', 5, 9, 'request-user-input', 'user', 0, 2, 0, 4],
+      [1, 'content', 9, 12, 'request-user-input', 'user', 0, 3, 0, 3],
       [2, 'content', 0, 6, 'ncc-context', 'user', 1, 0, 0, 6],
       [3, 'reasoning_content', 0, 6, 'model', 'assistant', 2, 0, 0, 6],
       [3, 'reasoning_content', 6, 10, 'model', 'assistant', 2, 1, 0, 4],
       [5, 'content', 0, 12, 'tool', 'tool', 4, 0, 0, 12],
     ])
     assert.equal(data.contentSourceMap.spans.at(-1)!.source.toolCallId, toolCallId)
-    assert.equal(data.contentSourceMap.spans[4]!.source.sourceId, 'ncc-src-fixture')
-    assert.equal(data.contentSourceMap.spans[5]!.source.messageId, assistant.id)
+    assert.equal(data.contentSourceMap.spans[5]!.source.sourceId, 'ncc-src-fixture')
+    assert.equal(data.contentSourceMap.spans[6]!.source.messageId, assistant.id)
+    const referenceMap = (event.data as { localReferenceTokenMap: { version: string; status: string; tokenizerId: string; revision: string; tokenizerSha256: string; coordinateSystem: string; onlineEquivalence: string; fields: { requestMessageIndex: number; field: string; fieldByteLength: number; tokens: { tokenId: number; fieldStartByte: number; fieldEndByte: number; sources: { source: { blockIndex: number | null }; sourceStartByte: number; sourceEndByte: number }[] }[] }[] } }).localReferenceTokenMap
+    assert.equal(referenceMap.version, 'local-token-reference/1')
+    assert.equal(referenceMap.status, 'reference-only')
+    assert.equal(referenceMap.tokenizerId, 'deepseek-ai/DeepSeek-V4.1-Flash')
+    assert.equal(referenceMap.revision, '314113f8a7dadb388215396ba5fbee2c610a04d6')
+    assert.equal(referenceMap.tokenizerSha256, 'c90dfa01249db1be4245780a052ede752e1361c612ac6d08e2bdada7d599476b')
+    assert.equal(referenceMap.coordinateSystem, 'decoded-chat-completions-field-utf8-byte')
+    assert.equal(referenceMap.onlineEquivalence, 'unverified')
+    const userField = referenceMap.fields.find(field => field.requestMessageIndex === 1 && field.field === 'content')
+    assert.equal(userField?.fieldByteLength, 12)
+    assert.deepEqual(userField?.tokens.map(token => [token.tokenId, token.fieldStartByte, token.fieldEndByte]), [
+      [33310, 0, 5], [80300, 5, 8], [227, 8, 9], [71, 9, 10], [17793, 10, 12],
+    ])
+    const crossingToken = userField?.tokens.find(token => token.fieldStartByte === 0 && token.fieldEndByte === 5)
+    assert.deepEqual(crossingToken?.sources.map(source => [source.source.blockIndex, source.sourceStartByte, source.sourceEndByte]), [[0, 0, 3], [1, 0, 2]])
   } finally { await close(server) }
 })
 

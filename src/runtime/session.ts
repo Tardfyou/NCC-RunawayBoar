@@ -657,6 +657,9 @@ export class ProtectedSession {
       const source = this.sources.register({ kind: 'user', locator: 'host:authenticated-input', version: randomUUID(), trust: 'authenticated-user', text }, this.root)
       const admission = this.admission.accept(this.root, source.sourceId, this.options.grant, mode)
       if (admission.status !== 'accepted') return { admission, turnEnd: null }
+      // Refresh untrusted tool definitions before they are projected into a new model request.
+      // Per-call generation checks still protect a descriptor changed during an active turn.
+      if (this.#mcp.size) await this.#refreshMcpTools()
       this.data.observe(this.root, source.sourceId, text)
       if (!this.#enrolled) { this.#host!.enroll(this.agent, this.root, 'main', this.options.grant.cwd); this.#enrolled = true }
       let contextImports: readonly ContextImportResult[]

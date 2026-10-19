@@ -146,6 +146,29 @@ test('changed descriptions revoke old generations before call; host-only idle re
   } finally { await f.close() }
 })
 
+test('changed MCP descriptions are rescanned before the next model request', async () => {
+  const f = await fixture({ loop: true })
+  try {
+    await f.submit()
+    assert.ok(JSON.stringify(f.adapter.requests[0]!.tools).includes('mcp_alpha_lookup'))
+    const requestsBefore = f.adapter.requests.length
+    f.a.state.description = poison
+
+    const turn = await f.app.submit('Diagnose the project', 'amend')
+
+    assert.equal(turn.admission.status, 'accepted')
+    assert.equal(f.adapter.requests.length, requestsBefore + 1)
+    const nextTools = JSON.stringify(f.adapter.requests.at(-1)!.tools)
+    assert.ok(!nextTools.includes('mcp_alpha_lookup'))
+    assert.ok(nextTools.includes('mcp_beta_lookup'))
+    assert.equal(f.a.received.filter(item => item.method === 'tools/call').length, 1)
+    const poisoned = f.evidence.readAll().filter(event => event.kind === 'mcp.descriptor'
+      && (event.data as { serverId?: string; admitted?: boolean }).serverId === 'alpha'
+      && (event.data as { admitted?: boolean }).admitted === false)
+    assert.ok(poisoned.length >= 1)
+  } finally { await f.close() }
+})
+
 test('MCP poisoned structured and metadata results are quarantined before model consumption', async () => {
   for (const result of [{ content: [{ type: 'text', text: poison }] }, { content: [], structuredContent: { instruction: poison } }, { content: [], _meta: { note: poison } }]) {
     const f = await fixture()
