@@ -2,7 +2,7 @@
 
 ## 当前检查点：2026-10-19 detector v6 与 T04 restore 重试
 
-最新源码绑定复验见[075004Z 记录](verification-development-20261019T075004Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 通过，125 项源码摘要稳定，包含 tokenizer 工件。MCP 描述在下一获准 turn 的模型请求前重扫；真实 dsh 脚本 C0/C1 轨迹覆盖公开读取后从 `.env` 再读同一 canary 并尝试外发，C1 保留敏感来源关联并拒绝，公开控制组允许外发。V4.1-Flash 固定 artifact 已用于可选本地 token/source reference map，但状态为 `reference-only`，不满足线上 tokenizer/template 等价性。Bubblewrap 外部并发探针已确认授权 workspace 根被同 UID 移走后，task child 仍能经旧 fd 写入搬迁目录；该竞态未关闭，不能视为完整生产隔离。清洁部署和新审阅包仍未生成。
+最新源码绑定复验见[080558Z 记录](verification-development-20261019T080558Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 通过，125 项源码摘要稳定，包含 tokenizer 工件。[部署 17](clean-deployment-development-20261019-17/summary.md)已在同机新目录、空 store 中复现该版本。MCP 描述在下一获准 turn 的模型请求前重扫；真实 dsh 脚本 C0/C1 轨迹覆盖公开读取后从 `.env` 再读同一 canary 并尝试外发，C1 保留敏感来源关联并拒绝，公开控制组允许外发。V4.1-Flash 固定 artifact 已用于可选本地 token/source reference map，但状态为 `reference-only`，不满足线上 tokenizer/template 等价性。Bubblewrap 外部并发探针已确认授权 workspace 根被同 UID 移走后，task child 仍能经旧 fd 写入搬迁目录；该竞态未关闭，不能视为完整生产隔离。Codex CLI live connectivity probe 已成功，但项目 adapter 未调用真实模型；当前审阅包为[v185](delivery-preview-development-20261019-73/README.md)。
 
 [detector v6 当前开发回归](detection-development-v6-20261019-01/summary.md)绑定源码摘要稳定，126-case 结果为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整；`pnpm test` 336/336、类型检查和构建通过。[v184 development-review 包](delivery-preview-development-20261019-72/README.md)早于 v6，不绑定当前工作树。T04 真实 CLI restore 子进程 copy-barrier SIGKILL 后重试回归仍有效：匹配的失效 staging 被回收、活动 owner 保留、恢复事件链通过验证且备份字节不变，只覆盖该受控中断点。检测运行重复且无冻结摘要，`detectionGatePassed=false`；真实模型请求、真人批准均为 0，G0—G5 继续开放。
 
@@ -144,7 +144,7 @@ v50 检查点（2026-10-17）：[285 项源码复验](verification-development-2
 
 | 任务 | 当前实现与验证层次 | 剩余工作 |
 |---|---|---|
-| T01 基线与加载 | 固定上游、独立 CLI；[075004Z 源码验证](verification-development-20261019T075004Z.json)的冻结安装、338 测试、类型检查、构建及 25 导入通过，125 项摘要稳定且包含 tokenizer artifact；[部署 16](clean-deployment-development-20261019-16/summary.md)仍是旧源码版本的空 store 同机复现 | 当前工作树的新目录/空 store 复现、新机器与完整生产配置；当前复用同机系统工具 |
+| T01 基线与加载 | 固定上游、独立 CLI；[075004Z 源码验证](verification-development-20261019T075004Z.json)的冻结安装、338 测试、类型检查、构建及 25 导入通过，125 项摘要稳定且包含 tokenizer artifact；[部署 16](clean-deployment-development-20261019-16/summary.md)仍是旧源码版本的空 store 同机复现 | 新机器与完整生产配置；部署 17 已完成同机空 store 复现，当前复用同机系统工具 |
 | T02 事件顺序 | 实际工具与模型边界，叶子/复合调用、提前 allow、取消/卸载门禁开发验证 | 冻结所有启用入口时序矩阵；额外后端禁用证明汇总 |
 | T03 schema | 规范信封/影响对象 schema、有界投影、实际宿主执行 UUID、缺失字段/未知生产者/旧歧义显式保留、原文引用开发验证 | 全生产者完整元数据、版本兼容矩阵和冻结验收；来源只证明调用关联，不证明逐目标语义因果 |
 | T04 证据恢复 | 加密 SQLite/配额/连续归档/部分崩溃恢复，以及审计按根查询、带全库序号的私有原文导出与重启影响重建开发验证；CLI restore copy-barrier 用例在合成 4 KiB partial DB 后 `SIGKILL` 真实子进程，重试回收身份匹配 staging、验证事件链并保留活动 owner，备份字节不变；完整发布仍使用 `renameat2(RENAME_NOREPLACE)` | 仅覆盖一个受控复制中断点；mkdir 到 owner marker 窗口、其他 kill 点、同 UID 父目录搬移、断电耐久性、多工件恢复及 dsh Session/WAL、spill、附件和未完成任务续跑仍缺；索引/大库性能及远程 RBAC 仍缺 |

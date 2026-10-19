@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "archiveSha256": "f4c229215b447343edd627db141882ecac9cac99e0c8b64fc118c524139b9f37",
+  "extracted": true,
+  "archiveComparePassed": true,
+  "archiveMembers": 704,
+  "duplicatePaths": 0,
+  "sourceVerification": "reports/verification-development-20261019T080558Z.json",
+  "sourceFilesChecked": 125,
+  "sourceMismatches": [],
+  "offlineInstall": {"command": "pnpm install --offline --frozen-lockfile --force", "exitCode": 0, "resolvedPackages": 565, "reusedPackages": 565, "downloadedPackages": 0},
+  "build": {"command": "pnpm run build", "exitCode": 0},
+  "moduleImports": {"count": 25, "passed": true},
+  "cliHelp": {"exitCode": 0, "passed": true, "landlockStatus": "partial"},
+  "testSuite": {"notRepeated": true, "sourceBoundResult": "reports/clean-deployment-development-20261019-17/results.json", "passed": 338, "failed": 0}
+}

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "package": "v185",
+  "status": "development-review",
+  "createdAt": "2026-10-19",
+  "sourceCommit": "225e025",
+  "sourceVerification": "reports/verification-development-20261019T080558Z.json",
+  "cleanDeployment": "reports/clean-deployment-development-20261019-17/summary.md",
+  "archive": "reports/delivery-preview-development-20261019-73/preview.tar.gz",
+  "archiveFormat": "tar.gz",
+  "archiveSha256": "f4c229215b447343edd627db141882ecac9cac99e0c8b64fc118c524139b9f37",
+  "archiveBytes": 7450298,
+  "archiveMembers": 704,
+  "duplicatePaths": 0,
+  "trackedWorkingTreeFiles": 698,
+  "additionalEvidenceFiles": 6,
+  "excludedPaths": [".git", "node_modules", "dist", ".runtime"],
+  "credentialPathMatches": 0,
+  "privateEvaluationPathMatches": 0,
+  "extractedDirectory": "temporary directory outside the repository; not included",
+  "archiveComparePassed": true,
+  "finalSubmissionBundle": false
+}

@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "status": "development-review",
+  "createdAt": "2026-10-19",
+  "archiveSha256": "f4c229215b447343edd627db141882ecac9cac99e0c8b64fc118c524139b9f37",
+  "archiveMembers": 704,
+  "archiveDuplicatePaths": 0,
+  "archiveMatchesWorkingTree": true,
+  "excludedPathMatches": [],
+  "extractedSourceFilesVerified": 125,
+  "extractedSourceMismatches": [],
+  "checks": {
+    "offlineFrozenInstall": {"passed": true, "resolvedPackages": 565, "reusedPackages": 565, "downloadedPackages": 0},
+    "build": {"passed": true},
+    "compiledModuleImports": {"passed": true, "count": 25},
+    "productionCliHelp": {"passed": true, "landlock": "partial"},
+    "fullTestSuite": {"passed": true, "tests": 338, "failed": 0, "boundSource": "reports/verification-development-20261019T080558Z.json", "executionRecord": "reports/clean-deployment-development-20261019-17/results.json"}
+  },
+  "liveModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "cleanProductionDeploymentAccepted": false,
+  "competitionAcceptancePassed": false,
+  "finalSubmissionBundle": false
+}

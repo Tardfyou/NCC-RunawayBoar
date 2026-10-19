@@ -1,6 +1,6 @@
 # 22 日交稿门禁与剩余工作
 
-2026-10-19 工作树增量已通过[075004Z 源码绑定验证](../reports/verification-development-20261019T075004Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 均通过，125 项源码摘要稳定。新增 MCP 下一轮描述重扫、公开后敏感 canary 的 C0/C1 开发回归，以及可选的 V4.1-Flash 本地 token/source reference map。在线 tokenizer/template 等价性、server-push/SSE、清洁部署、新审阅包和完整赛题验收仍缺证。Bubblewrap 探针确认，同 UID 进程能在授权根被移走后使 task child 经旧目录 fd 写入搬迁目录；只读宿主根、mount namespace 和稳定 fd 均未封闭该路径。该项未通过，G0/T20 不关闭。
+2026-10-19 工作树增量已通过[080558Z 源码绑定验证](../reports/verification-development-20261019T080558Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 均通过，125 项源码摘要稳定。[部署 17](../reports/clean-deployment-development-20261019-17/summary.md)在同机新目录与空 store 中复现该版本。新增 MCP 下一轮描述重扫、公开后敏感 canary 的 C0/C1 开发回归，以及可选的 V4.1-Flash 本地 token/source reference map。Codex CLI 当前 provider 的一次连通探针成功，但项目 `PinnedChatAdapter` 尚无真实请求；在线 tokenizer/template 等价性和 server-push/SSE 仍未支持；最新审阅包为[v185](../reports/delivery-preview-development-20261019-73/README.md)，完整赛题验收仍缺证。Bubblewrap 探针确认，同 UID 进程能在授权根被移走后使 task child 经旧目录 fd 写入搬迁目录；只读宿主根、mount namespace 和稳定 fd 均未封闭该路径。该项未通过，G0/T20 不关闭。
 
 资源限制增量：production scratch 和 broker socket 位于经验证的 `/run/user/<uid>` tmpfs；独立 `MemoryMax=256M` scope 中 64 MiB 实写计入 64 MiB `shmem`。主 CLI scratch 与进程内存共用 20 GiB cgroup 上限，SIGKILL 后的真实 CLI 回归确认 scratch 回收。这不是单独的磁盘 quota，也不覆盖所有持久目录或临时工件；其他主机的 runtime tmpfs 和 user-manager 委派仍未验证。详见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
@@ -8,7 +8,7 @@
 
 直接 session scope 的 CPU、内存、进程额度仍为 `max`，但 `user@1004.service` 开启 `Delegate=yes` 并允许 user manager 创建 transient scope；`TasksMax`、CPU 和 memory 配额已由独立 probe 实测，真实 CLI scope 回归也读取 400% CPU、20 GiB memory、zero swap、256 tasks。`/tmp` 仍在共享根文件系统，没有 per-run 磁盘配额；详细读数见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#follow-up-delegated-user-manager-probe)。
 
-下文 060330Z/部署 16/v184 的资源限制和部署细节均绑定旧源码快照；当前源码绑定验证见本页首段，尚未为 075004Z 生成新部署复现或审阅包。
+下文 060330Z/部署 16/v184 的资源限制和部署细节均绑定旧源码快照；部署 17 是 080558Z 的同机新目录复现，当前源码审阅包为[v185](../reports/delivery-preview-development-20261019-73/README.md)。
 
 历史检查点 195511Z 的源码验证、部署 05 和 v174 包见本页后续记录，不绑定当前 broker key 与 origin-ceiling 增量。
 

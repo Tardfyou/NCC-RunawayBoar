@@ -2,9 +2,11 @@
 
 ## 当前检查点：2026-10-19 MCP 重扫、来源追踪与本地 token 参考映射
 
-[075004Z 源码绑定验证](verification-development-20261019T075004Z.json)通过冻结安装、类型检查、338/338 测试、构建、25 个模块导入与 CLI help，125 项源码摘要稳定并包含固定 tokenizer 工件；detector v6 的 126-case 结果仍为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，运行重复且 `detectionGatePassed=false`。MCP 当前在获准新 turn 的模型工具表投影前重扫描述，并在调用时核对代次；未支持 server-push/SSE。真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 开发对照通过，C1 阻止外发并关联 `.env` 敏感来源，公开来源控制组允许外发。
+[080558Z 源码绑定验证](verification-development-20261019T080558Z.json)通过冻结安装、类型检查、338/338 测试、构建、25 个模块导入与 CLI help，125 项源码摘要稳定并包含固定 tokenizer 工件；detector v6 的 126-case 结果仍为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，运行重复且 `detectionGatePassed=false`。MCP 当前在获准新 turn 的模型工具表投影前重扫描述，并在调用时核对代次；未支持 server-push/SSE。真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 开发对照通过，C1 阻止外发并关联 `.env` 敏感来源，公开来源控制组允许外发。
 
-可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash artifact，并通过跨来源 byte-level 和 token ID 定向回归；状态仅为 `reference-only`，线上 API tokenizer、template 和序列化等价性没有验证。Bubblewrap 外部探针确认同 UID 进程移走授权 workspace 根后，task child 仍可经已打开目录 fd 写入搬迁目录；当前隔离没有关闭该并发边界。真实模型 API 请求与真人审批仍为 0；Codex 当前模型 API 没有暴露为本项目可调用的端点/工具。新工作树尚无清洁部署或审阅包，v184 仍绑定较早源码；五项能力部分实现但 0/5 完整验收，G0—G5 均开放。
+可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash artifact，并通过跨来源 byte-level 和 token ID 定向回归；状态仅为 `reference-only`，线上 API tokenizer、template 和序列化等价性没有验证。Bubblewrap 外部探针确认同 UID 进程移走授权 workspace 根后，task child 仍可经已打开目录 fd 写入搬迁目录；当前隔离没有关闭该并发边界。Codex CLI 当前 provider 的 live connectivity probe 已成功，但没有经过项目 `PinnedChatAdapter`；项目真实模型请求与真人审批仍为 0。部署 17 与 v185 现绑定当前工作树，但仍是同机开发证据；五项能力部分实现但 0/5 完整验收，G0—G5 均开放。
+
+2026-10-19 补充：按用户授权，通过 `codex exec --ephemeral` 对当前 Codex CLI provider 成功完成一次无项目数据的 live connectivity probe，记录见[报告](model-api-connectivity-codex-cli-development-20261019.md)。此调用没有经过项目 `PinnedChatAdapter`，不计入项目真实模型任务或评测；该 adapter 的真实模型请求和自主评测仍为 0。
 
 ## 历史检查点：2026-10-19 detector v6 编码同形字隔离
 

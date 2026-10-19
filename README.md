@@ -1,12 +1,12 @@
 # NCC-RunawayBoar
 
-最后生成的开发审阅包为 [v184](reports/delivery-preview-development-20261019-72/README.md)，它绑定 [060330Z 源码验证](reports/verification-development-20261019T060330Z.json)和[部署 16](reports/clean-deployment-development-20261019-16/summary.md)，不包含下面记录的 PDF 批注、DOCX 段落定位或当前 detector v6 增量。v184 含 1,581 个归档成员、1,580 个清单载荷文件，304 份项目 Markdown 链接无缺失，摘要/权限匹配且未包含私有运行时材料；独立解包 builder 重建通过。状态为 `development-review`，不是当前源码快照或赛题验收。
+最新开发审阅包为 [v185](reports/delivery-preview-development-20261019-73/README.md)，绑定 [080558Z 源码验证](reports/verification-development-20261019T080558Z.json)和[部署 17](reports/clean-deployment-development-20261019-17/summary.md)。它是 `development-review`，不是最终提交或赛题验收；归档摘要和解包复核见包内清单及结果记录。
 
-最新源码绑定验证为 [075004Z](reports/verification-development-20261019T075004Z.json)：冻结安装、类型检查、338/338 测试、构建、25 个模块导入和 CLI help 通过，125 项源码摘要稳定并包含 tokenizer 工件。最新归档仍是较早的 [v184](reports/delivery-preview-development-20261019-72/README.md)，它不绑定本次工作树；清洁部署和新审阅包尚未生成。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。真实模型、真人审批证据仍为 0，赛题验收未通过。
+最新源码绑定验证为 [080558Z](reports/verification-development-20261019T080558Z.json)：冻结安装、类型检查、338/338 测试、构建、25 个模块导入和 CLI help 通过，125 项源码摘要稳定并包含 tokenizer 工件。[部署 17](reports/clean-deployment-development-20261019-17/summary.md)在空 store 新目录复现同一源码；它是同机开发证据，Landlock 仍为 partial。[v185](reports/delivery-preview-development-20261019-73/README.md)绑定该版本。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。Codex CLI 当前 provider 的一次真实连通探针成功，详见[记录](reports/model-api-connectivity-codex-cli-development-20261019.md)；项目 `PinnedChatAdapter` 尚无真实模型请求，真人审批证据仍为 0，赛题验收未通过。
 
 `pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
 
-当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。`pnpm test` 336/336、类型检查和构建通过。五项核心能力均有部分实现，0/5 完整验收；真实模型请求与真人审批仍为 0，G0—G5 未关闭。v184 未包含这些改动，当前工作树尚未生成新审阅包。
+当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。最新全量源码验证为 338/338，类型检查和构建通过。五项核心能力均有部分实现，0/5 完整验收；真实模型请求与真人审批仍为 0，G0—G5 未关闭。v185 已绑定当前工作树，完整验收仍未通过。
 
 2026-10-19 工作树增量已纳入上述源码绑定验证：MCP 描述在下一条获准的新轮次进入模型工具表前重扫，已有调用仍按工具代次检查；没有 server-push/SSE 支持。新增真实 dsh 脚本轨迹验证同一 canary 先从 README、后从 `.env` 读取时 C1 阻止外发并保留敏感来源关联，公开来源控制组仍可外发。可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash tokenizer artifact，状态为 `reference-only`，线上 API/template/序列化等价性未验证。Bubblewrap 探针确认：外部同 UID 移走授权 workspace 根目录后，子进程仍可经已打开目录 fd 写入搬迁后的目录；当前隔离不关闭该并发场景，G0/T20 仍开放。
 
@@ -59,7 +59,7 @@ G5 最新一手来源增量核查见[2026-10-19 报告](reports/official-submiss
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[075004Z](reports/verification-development-20261019T075004Z.json)：338 项测试、25 个模块导入和 125 个源码摘要通过；[部署 16](reports/clean-deployment-development-20261019-16/summary.md)与[v184](reports/delivery-preview-development-20261019-72/README.md)仍绑定较早的 060330Z 源码。Bubblewrap namespace、只读根、网络 broker 与运行时资源限制见[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、child/spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
+最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[080558Z](reports/verification-development-20261019T080558Z.json)：338 项测试、25 个模块导入和 125 个源码摘要通过；Codex CLI 有一次成功的真实 provider 连通探针，但项目 runtime 模型请求仍为 0。[部署 17](reports/clean-deployment-development-20261019-17/summary.md)与[v185](reports/delivery-preview-development-20261019-73/README.md)绑定当前源码。Bubblewrap namespace、只读根、网络 broker 与运行时资源限制见[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、child/spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
 
 ## 规划基线
 

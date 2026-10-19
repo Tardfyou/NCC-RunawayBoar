@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-19",
+  "sourceVerification": "reports/verification-development-20261019T080558Z.json",
+  "archive": "/tmp/ncc-clean-deployment-20261019.dr6Rwm/source-deployment-input.tar",
+  "archiveSha256": "bce02dcfd509403a79a551e88af306b62d426fabb1f24fcd36f6265e6ea954f6",
+  "archiveBytes": 34181120,
+  "archiveMembers": 700,
+  "stage": "/tmp/ncc-clean-deployment-20261019.dr6Rwm/source",
+  "initiallyEmpty": true,
+  "sourceFiles": "All tracked working-tree files plus the live Codex CLI probe report and 080558Z verification record",
+  "excluded": [".git", "node_modules", "dist", ".runtime"],
+  "method": "Fresh source tar extraction and node_modules with an initially empty explicit pnpm store; frozen-lockfile network installation on the same host; no project model credentials or API requests",
+  "pnpmStorePath": "/tmp/ncc-clean-deployment-20261019.dr6Rwm/pnpm-store",
+  "pnpmStoreInitiallyEmpty": true,
+  "finalSubmissionBundle": false
+}
