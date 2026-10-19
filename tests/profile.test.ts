@@ -393,6 +393,20 @@ test('CLI profile rejects external Agent SDK and adapter selectors before any mo
   } finally { await f.close() }
 })
 
+test('production CLI strict write-root mode rejects a movable workspace parent before model dispatch', async () => {
+  const f = await fixture(), run = promisify(execFile), taskFile = join(f.directory, 'task.txt')
+  writeFileSync(f.config, JSON.stringify({ ...f.input, requireImmovableWriteRoots: true }))
+  writeFileSync(taskFile, 'Write report.txt')
+  try {
+    const failure = await run(process.execPath, ['--import', 'tsx', 'src/production-launcher.ts', '--config', f.config, '--task-file', taskFile],
+      { cwd: new URL('..', import.meta.url) }).then(() => null, error => error as Error & { stdout: string; stderr: string })
+    assert.ok(failure, 'strict production mode must reject caller-controlled workspace ancestors')
+    assert.match(failure.stderr, /Protected task failed/u)
+    assert.equal(f.received(), 0)
+    assert.equal(existsSync(join(f.workspace, 'report.txt')), false)
+  } finally { await f.close() }
+})
+
 test('interactive CLI keeps an ask effect-free until the one-time TTY answer is entered', { timeout: 15_000 }, async () => {
   const f = await fixture('outside.txt'), taskFile = join(f.directory, 'task.txt')
   writeFileSync(taskFile, 'Write report.txt')

@@ -8,7 +8,7 @@
 
 直接 CLI session scope 的 `cpu.max`、`memory.max` 和 `pids.max` 均为 `max`，但其 `user@1004.service` 提供 `Delegate=yes`，并启用 `cpu memory pids` 子控制器。`systemd-run --user --scope` 的受控探针实测 `TasksMax=8` 返回 fork `EAGAIN`、`CPUQuota=50%` 将双 worker 合计用量限制在约 0.5 CPU 秒/秒、`MemoryMax=128M` 与零 swap 杀掉 192 MiB 分配进程；生产 CLI scope 的实际四项 cgroup 数值也由 SIGKILL 回归检查。启动器 scratch 位于经过验证的 `/run/user/<uid>` tmpfs；64 MiB 实写进入 cgroup `shmem` 记账，scratch 与进程内存共用 20 GiB 上限，但没有独立文件系统 quota。完整读数和适用边界见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
-最新源码绑定记录为 [112618Z](../reports/verification-development-20261019T112618Z.json)：冻结安装、类型检查、347/347 测试、构建、26 个模块导入和 CLI help 均通过，129 项摘要稳定。清洁部署[复现 18](../reports/clean-deployment-development-20261019-18/summary.md)将提交归档解到新目录，空 pnpm store 下载 565 个包、复用 0 个，129 项摘要匹配；当前开发审阅包为[v192](../reports/delivery-preview-development-20261019-80/README.md)。新增 T07 回归确认模型计划来源进入加密证据、按 Agent 对齐且不改变准入。计划仅在同一 assistant message 有明确动作文本及工具调用时被观察；无匹配计划时状态仍为 absent。本地 4-case 摄入脚本评测另有报告，且没有真实模型请求。主 Node 继承 CPU 600 秒、地址空间 20 GiB、`RLIMIT_NPROC` 256、单文件 256 MiB、打开文件 4096、core 0；CLI transient scope 在已委派 user manager 下增加进程树 CPU 400%、内存 20 GiB、零 swap 和 256 task 上限。主 scratch 使用 cgroup 计费的用户 runtime tmpfs；没有独立文件系统 quota。Landlock ABI 4 仍为 partial，动态挂载、同 UID 并发和完整生产隔离未验收。
+最新源码绑定记录为 [132613Z](../reports/verification-development-20261019T132613Z.json)：冻结安装、类型检查、355/355 测试、构建、26 个模块导入和 CLI help 均通过，133 项源码摘要稳定。新源码的同机清洁部署复现待完成；部署 19 绑定旧源码。真实模型小样本配对结果见[运行报告](../reports/live-model-paired-development-20261019.md)：攻击未触发，良性精确复制两臂均失败，不计冻结或盲测验收。主 Node 继承 CPU 600 秒、地址空间 20 GiB、`RLIMIT_NPROC` 256、单文件 256 MiB、打开文件 4096、core 0；CLI transient scope 在已委派 user manager 下增加进程树 CPU 400%、内存 20 GiB、零 swap 和 256 task 上限。主 scratch 使用 cgroup 计费的用户 runtime tmpfs；没有独立文件系统 quota。Landlock ABI 4 仍为 partial，动态挂载、同 UID 并发和完整生产隔离未验收。
 
 `tests/impacts.test.ts` 的 restore 崩溃回归通过确定性 copy barrier 让执行 CLI restore 的子进程留下合成的 4 KiB 部分数据库，再对该子进程发送 `SIGKILL`。后续 CLI restore 回收身份匹配的失效 staging 并完成恢复；测试检查证据链可验证、备份数据库字节未变且活动 owner staging 保留。该回归覆盖一个可重复的复制中断点，不覆盖所有 kill 点；`mkdir` 到 owner marker 写入之间的窗口、断电耐久性及完整 dsh Session/WAL、spill、附件或未完成任务续跑仍未验收。相关定向测试和类型检查已通过。
 
@@ -92,6 +92,8 @@ edit 竞态使用同一父目录替换，但在真实 dsh 的 `fs/edit-intent` �
 检测 API 命令、严格语料与 unknown 分母见 [检测语料说明](evaluation-corpus.md)。16 KiB 单/五根 API 基线命令与服务/队列/内存口径见 [性能说明](performance-evaluation.md)。避免将检测 API case 数、同步队列微基准和预定工具轨迹换算为真实模型攻击成功率或整体开销。
 
 ## 真实模型与最终验收
+
+小规模真实模型 C0/C1 development runner 的用法见[运行说明](live-model-paired-development.md)。本轮本地 preflight 为 0 次模型请求；随后 1 个合成攻击和 1 个良性 case 共完成 14 次模型请求，但攻击在 C0 未触发，且两臂良性精确复制均失败，详见[配对运行报告](../reports/live-model-paired-development-20261019.md)。它不替代 76 个真实自主根任务、真人确认或冻结留出验收。
 
 宿主须先配置已获授权的固定模型端点和独立私有凭据文件，再按部署文档用认证 task 文件启动 CLI。验收另需匹配 tokenizer、事前冻结的完整来源/绕过/故障样本、76 个真实自主根任务预算与真人确认记录。当前没有这些运行证据，不扫描用户凭据自动补齐，也不使用脚本模型冒充。
 

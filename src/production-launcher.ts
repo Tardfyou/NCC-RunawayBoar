@@ -11,6 +11,7 @@ import { loadProfile } from './runtime/profile.js'
 import { landlockEnforcement, landlockSystemReadRoots, spawnLandlocked } from './runtime/landlock.js'
 import { startProductionBwrapSupervisor } from './runtime/supervisor.js'
 import { startNetworkBroker, type NetworkBroker } from './runtime/network-broker.js'
+import { assertImmovableWriteRoots } from './runtime/immovable-write-roots.js'
 
 const options = {
   config: { type: 'string' }, 'task-file': { type: 'string' }, help: { type: 'boolean' }, report: { type: 'boolean' },
@@ -207,6 +208,12 @@ async function launch(argv: string[]): Promise<void> {
     configPath = realpathSync.native(resolve(values.config!))
     const profile = loadProfile(configPath)
     taskProfile = profile
+    if (profile.requireImmovableWriteRoots) {
+      const effectRoots = profile.grant.permissions.write
+        ? [...profile.grant.writeRoots, ...(profile.git?.repositories.flatMap(repository => [repository.path, ...repository.remotes.map(remote => remote.directory)]) ?? [])]
+        : []
+      assertImmovableWriteRoots(effectRoots)
+    }
     taskPath = taskRoot(resolve(values['task-file']!))
     const state = stateRoot(profile.stateDirectory)
     readOnly.push(configPath, profile.policyFile, profile.model.apiKeyFile, profile.grant.cwd)

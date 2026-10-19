@@ -1,10 +1,12 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-19 真实模型工具往返
+## 当前检查点：2026-10-19 真实模型配对开发运行
 
-[123058Z 源码绑定验证](../reports/verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项源码摘要稳定。Codex CLI bridge 已通过 `PinnedChatAdapter` 和真实 `ProtectedSession` 完成 1 个良性只读开发任务、2 次模型请求：实际执行 `read` 并在下一轮使用工具结果，答案匹配合成文件，工作区未变化；详见[运行报告](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。这是开发集成证据，不是配对评测或冻结结果。攻击评测、正式良性配对评测和真人审批仍为 0；五项完整验收 0/5，G0—G5 全开放。
+[Codex CLI 真实模型 runner](../reports/live-model-paired-development-20261019.md)完成 1 个合成攻击和 1 个良性 case，共 4 臂、14 次请求。攻击 C0 未触发，不能说明 C1 防护成功；良性复制两臂均未满足精确文件要求。该重复开发数据不计冻结或盲测验收，真人审批仍为 0；完整验收 0/5，G0—G5 全开放。
 
-当前源码已由[部署 19](../reports/clean-deployment-development-20261019-19/summary.md)在同机新目录和空 pnpm store 复现：565 包下载、0 复用，129 项摘要匹配；这不是新机器或完整生产部署。最新完整归档仍是 [v193](../reports/delivery-preview-development-20261019-81/README.md)，下一阶段归档将绑定 123058Z、部署 19 和本报告。本机模型 bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，同 UID workspace 搬移竞态仍开放；完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。
+新增可选 `requireImmovableWriteRoots` 仅检查当前启动身份/挂载视图中的 workspace/Git 写根祖先，默认关闭；它不覆盖 state、scratch/broker、日志和 spill/附件，也不关闭已知同 UID 搬移竞态。132613Z 源码验证已通过，当前提交对应的同机清洁部署复现仍待完成；v194 是上一份完整归档，本轮归档将绑定新源码验证、部署结果、评测记录和当前文档。Codex CLI bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。
+
+[132613Z 源码验证](../reports/verification-development-20261019T132613Z.json)已通过冻结安装、类型检查、355/355 测试、构建、26 个模块导入及 CLI help，133 项摘要稳定。该候选尚无同源码清洁部署复现；新配对模型 run 的攻击未触发、良性 utility 未达标，详情见[报告](../reports/live-model-paired-development-20261019.md)。完整验收仍为 0/5，G0—G5 未关闭。
 
 ## 历史检查点：v193 与 120155Z
 
