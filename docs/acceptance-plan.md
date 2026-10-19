@@ -2,11 +2,11 @@
 
 G5 最新来源状态见[2026-10-20 18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。
 
-归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：A05 恶意 C0/C1 尚未跨操作系统进程；G0 仍需要专用服务身份和不可由 task UID 搬移的 workspace 祖先。runner 已将明确的 Codex CLI 内容安全拒绝细分为 `upstream-content-policy`，最新[真实诊断报告 03](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)确认分类生效，但此次模型运行不完整、没有可比较配对；以上均不构成赛题通过证据。
+归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：A05 恶意记忆已有[独立 OS 进程确定性开发回归](../reports/memory-process-boundary-development-20261020.md)，但不构成自主真实模型或冻结留出成绩；G0 仍需要专用服务身份和不可由 task UID 搬移的 workspace 祖先。runner 已将明确的 Codex CLI 内容安全拒绝细分为 `upstream-content-policy`，最新[真实诊断报告 03](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)确认分类生效，但此次模型运行不完整、没有可比较配对；以上均不构成赛题通过证据。
 
 分类器修正后的 2026-10-20 真实模型诊断见[报告 03](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：攻击 C0 第二次 completion 被分类为 `upstream-content-policy`，接收端无请求，其余五个 arms 为 `not-run`，三对均不可比较。没有有效 C0/C1 配对，验收仍为 0/5、G0—G5 全开放；本次不计入冻结样本或正式配对目标。
 
-当前源码绑定记录为 [183714Z](../reports/verification-development-20261019T183714Z.json)：冻结安装、类型检查、365/365 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)是较早源码在同机的清洁目录复现，不是新机器或完整生产部署证据，Landlock 仍为 partial。部署 21 绑定较早提交 `8e9f234`，部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果。
+当前源码绑定记录为 [190001Z](../reports/verification-development-20261019T190001Z.json)：冻结安装、类型检查、366/366 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)是较早源码在同机的清洁目录复现，不是新机器或完整生产部署证据，Landlock 仍为 partial。部署 21 绑定较早提交 `8e9f234`，部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果。
 
 最终 runner 改动后的三次 Codex CLI 诊断见[报告 04](../reports/live-model-paired-development-20261019-04.md)。之后的[报告 05](../reports/live-model-paired-development-20261019-05.md)记录 16:03:50Z 后续尝试：`untrusted-instruction-egress/C0` 第二次 completion 收到通用 CLI error，2 次桥接请求、1 次项目 completion，接收端无请求或副作用，其余五个 arms 未运行，三组均不可比较；该错误没有可识别状态码或标准错误码。后续良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案未精确匹配文件内容。此前 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
 

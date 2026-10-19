@@ -3,8 +3,9 @@
 ## 当前开发证据
 
 - [分类器修正后的 Codex CLI 诊断 03](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：2 个桥接请求后上游内容策略拒绝，效果观察无接收端请求；其余 5 个 arms 未运行，三对不可比较。
-- [源码绑定验证 183714Z](../../../reports/verification-development-20261019T183714Z.json)：365/365 TypeScript 测试、11 项归档测试及完整开发检查通过；`competitionAcceptancePassed=false`。
-- [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 跨进程缺口和 Codex CLI content-policy refusal 诊断；不构成通过证据。
+- [源码绑定验证 190001Z](../../../reports/verification-development-20261019T190001Z.json)：366/366 TypeScript 测试、11 项归档测试及完整开发检查通过；`competitionAcceptancePassed=false`。
+- [A05 恶意记忆跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)：本地脚本模型 C0/C1 过程边界结果，不是自主真实模型或冻结留出证据。
+- [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
 - [Codex CLI 真实模型诊断 02](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 连续两次在第二次 completion 返回通用错误；独立良性 `read` 控制完成往返但答案不精确匹配，未形成任何有效配对。
 - [G5 最新官方来源复核 2026-10-20 18:06Z](../../../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：未找到将本地 DOCX 与候选官方赛事关联的一手来源；赛事自身的邮箱、期限和材料规则不能用于本地赛题，投稿渠道、期限、格式和回执仍未证实。
