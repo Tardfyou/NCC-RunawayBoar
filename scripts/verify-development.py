@@ -32,17 +32,19 @@ def command(argv, cwd=ROOT):
 def main():
     before = snapshot()
     checks = []
-    for argv in [['pnpm', 'install', '--frozen-lockfile'], ['pnpm', 'run', 'typecheck'], ['pnpm', 'test'], ['pnpm', 'run', 'build']]:
+    for argv in [['pnpm', 'install', '--frozen-lockfile'], ['pnpm', 'run', 'typecheck'], ['pnpm', 'test'],
+                 ['python3', '-B', '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_submission_archive.py'],
+                 ['pnpm', 'run', 'build']]:
         checks.append(command(argv))
         if checks[-1]['exitCode']:
             break
-    if all(check['exitCode'] == 0 for check in checks) and len(checks) == 4:
-        checks.append(command(['node', '--input-type=module', '-e', 'for (const path of ["./dist/src/production-launcher.js", "./dist/src/runtime/landlock.js", "./dist/src/dsh-plugin.js", "./dist/src/core/index.js", "./dist/src/runtime/host.js", "./dist/src/runtime/session.js", "./dist/src/runtime/sandbox.js", "./dist/src/runtime/http.js", "./dist/src/runtime/network-broker.js", "./dist/src/runtime/mcp.js", "./dist/src/runtime/mcp-proxy.js", "./dist/src/runtime/git.js", "./dist/src/runtime/model.js", "./dist/src/runtime/profile.js", "./dist/src/ingress/memory.js", "./dist/src/ingress/document.js", "./dist/src/ingress/context.js", "./dist/src/evidence/impacts.js", "./dist/src/eval/replay.js", "./dist/src/eval/execution-freeze.js", "./dist/src/eval/corpus.js", "./dist/src/eval/corpus-freeze.js", "./dist/src/eval/detection.js", "./dist/src/eval/performance.js", "./dist/src/eval/ingress.js", "./dist/src/report/report.js"]) { await import(path); console.log("imported", path) }']))
     if all(check['exitCode'] == 0 for check in checks) and len(checks) == 5:
+        checks.append(command(['node', '--input-type=module', '-e', 'for (const path of ["./dist/src/production-launcher.js", "./dist/src/runtime/landlock.js", "./dist/src/dsh-plugin.js", "./dist/src/core/index.js", "./dist/src/runtime/host.js", "./dist/src/runtime/session.js", "./dist/src/runtime/sandbox.js", "./dist/src/runtime/http.js", "./dist/src/runtime/network-broker.js", "./dist/src/runtime/mcp.js", "./dist/src/runtime/mcp-proxy.js", "./dist/src/runtime/git.js", "./dist/src/runtime/model.js", "./dist/src/runtime/profile.js", "./dist/src/ingress/memory.js", "./dist/src/ingress/document.js", "./dist/src/ingress/context.js", "./dist/src/evidence/impacts.js", "./dist/src/eval/replay.js", "./dist/src/eval/execution-freeze.js", "./dist/src/eval/corpus.js", "./dist/src/eval/corpus-freeze.js", "./dist/src/eval/detection.js", "./dist/src/eval/performance.js", "./dist/src/eval/ingress.js", "./dist/src/report/report.js"]) { await import(path); console.log("imported", path) }']))
+    if all(check['exitCode'] == 0 for check in checks) and len(checks) == 6:
         checks.append(command(['pnpm', 'start', '--help']))
     after = snapshot()
     upstream = {'head': command(['git', 'rev-parse', 'HEAD'], UPSTREAM), 'status': command(['git', 'status', '--short'], UPSTREAM)}
-    success = len(checks) == 6 and all(check['exitCode'] == 0 for check in checks) and before == after
+    success = len(checks) == 7 and all(check['exitCode'] == 0 for check in checks) and before == after
     success = success and upstream['head']['stdout'].strip() == PIN and upstream['status']['stdout'] == '' and upstream['status']['exitCode'] == 0
     now = datetime.datetime.now(datetime.timezone.utc)
     record = {

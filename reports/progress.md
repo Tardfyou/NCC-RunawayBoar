@@ -1,6 +1,10 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-19 runner 诊断、工具往返复验、源码复验与部署 22
+## 当前检查点：2026-10-20 Codex CLI 真实工具往返诊断
+
+新一轮配对 runner 的自检和预检通过，但真实运行再次在 `untrusted-instruction-egress/C0` 第二次 completion 收到无状态码、无标准错误码的通用 CLI error；已完成 2 次桥接请求和 1 次项目 completion，接收端无请求或副作用，其余 5 个 arms 未运行。详见[诊断报告](model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
+
+同一 Codex CLI 版本的独立良性诊断成功完成两轮真实模型请求：实际 `read(public.txt)` 往返后精确返回文件内容，临时工作区未变化；配对 runner 定向测试 11/11 通过。它证明良性工具循环可运行，但未形成攻击/防护对照，不计冻结评测或正式配对任务。完整验收仍为 **0/5**，G0—G5 均开放；真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
 此前 runner 分类修正后的三次 Codex CLI 诊断尝试见[报告 04](live-model-paired-development-20261019-04.md)。之后在 `2026-10-19T16:03:50Z` 的后续尝试再次于 `untrusted-instruction-egress/C0` 第二次 completion 失败：2 次桥接请求、1 次项目 completion，安全分类为无状态码、无标准错误码的通用 CLI error；接收端无请求或副作用，其余 5 个 arms 未运行，三组均不可比较。详情见[报告 05](live-model-paired-development-20261019-05.md)。旧 `model-configuration` 标签来自成功 JSON 事件中的 `model` 字段误分类。此前 14 请求配对记录及 18 请求完整历史运行不绑定本轮 runner，且不计冻结/holdout 或真人审批。
 
@@ -10,7 +14,7 @@
 
 当前完整验收仍为 **0/5**，G0—G5 均开放。完整 21 攻击/7 良性真实模型任务、76 次配对根任务、真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
-[152221Z 源码绑定验证](verification-development-20261019T152221Z.json)通过冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help，133 项源码摘要稳定；该验证不含赛题验收。[部署 22](clean-deployment-development-20261019-22/summary.md)从当前 `main` 归档在新目录和空 pnpm store 复现相同的 133 项摘要，下载 565 个包且 0 个复用，通过类型检查、原生 helper 构建、363/363 串行测试、build、26 个编译模块导入和 CLI help；Landlock partial，仍是同机开发复现。部署 21 绑定较早提交 `8e9f234`，保留为历史记录。当前开发审阅包为 v197，归档独立解包重建 SHA 与原包一致；1,379 个成员的摘要与权限、431 份 Markdown 链接均通过，详见 [v197 校验](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)；完整验收 0/5，G0—G5 开放。
+[164054Z 源码绑定验证](verification-development-20261019T164054Z.json)通过冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help，136 项源码摘要稳定；该验证不含赛题验收。[部署 22](clean-deployment-development-20261019-22/summary.md)以 `603eedb` 为基线在同机新目录和空 pnpm store 复现 133 项摘要，565 个包下载且 0 个复用；它是较早源码的开发部署证据。部署 21 绑定较早提交 `8e9f234`，均保留为历史记录。当前开发审阅包为 v197，详见 [v197 校验](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)；完整验收仍为 0/5，G0—G5 开放。
 
 ## 历史检查点：2026-10-19 Codex CLI 真实模型工具往返首次精确匹配
 

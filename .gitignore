@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .runtime/
+__pycache__/
 .env
 .env.*
 !.env.example

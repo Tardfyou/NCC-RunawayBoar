@@ -3,12 +3,15 @@
   "package": "NCC-RunawayBoar-2026-10-22-stage-candidate",
   "status": "stage-candidate",
   "candidateVersion": "stage-1",
-  "standaloneSubmissionArchiveCreated": false,
+  "standaloneSubmissionArchiveCreated": true,
+  "standaloneSubmissionArchive": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz",
+  "standaloneSubmissionArchiveChecksum": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256",
+  "standaloneSubmissionArchiveBuildResults": "submission/2026-10-22/submission-archive-results.json",
   "projectTargetDate": "2026-10-22",
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261019T152221Z.json",
+  "sourceVerification": "reports/verification-development-20261019T164054Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261019-22/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261019-22/results.json",
@@ -16,14 +19,14 @@
   "cleanDeploymentSourceCommit": "603eedb5615a02c175cb13bc8616d373fdcb5457",
   "cleanDeploymentArchiveSha256": "2265f6fbd8960b74b41b750e046afcf8eb5adfcded2745c9b8359a4dea263099",
   "sourceTestCount": 363,
-  "sourceInputCount": 133,
+  "sourceInputCount": 136,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
   "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
   "manifestDigestNote": "candidateIndexFiles lists all section README digests; this manifest is bound by its Git commit and does not contain a self-digest.",
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "cd802b6ed017a9716f1c918df5e458d1812c3f23dc1621d3b820cf86bcd7f737"
+      "sha256": "5dcc15d1209b798f2d86d316cefe90810ca11174376f516e605466440cf0a911"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -35,15 +38,15 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "f400cbb2e3c71b770fd252d1c9ebd074af9f58ef3f4ec7364a604024a199eb25"
+      "sha256": "9d477c5142add1bfc5bd5139908700884fd39941907c3f5a30e3cd1710c869f5"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "b5d26e033264e9454d18309a64301a2113f146fcf4b6191c02278c194f69da78"
+      "sha256": "f8cde384a7d7f64a7aa8cb38b07381dad80afc3550165302bba6b36591eb1cbc"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "ca9e33438604c855b461cf208ee4d631c1ad1ca3503dc0d75bb96bb3b54047bc"
+      "sha256": "6d067eca1bf4b41cd44f9382bb2a5015ed33fb7effccfe6e453e853e42b19225"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -80,6 +83,7 @@
     }
   ],
   "blockingEvidence": [
+    "reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md",
     "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261019-04.md",
     "reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md",

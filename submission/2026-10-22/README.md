@@ -4,7 +4,9 @@
 
 当前可下载的材料快照为 [v197 开发审阅归档](../../reports/delivery-preview-development-20261019-85/preview.tar.gz)。SHA-256 为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，逐成员清单和解包重建记录见[v197 包结果](../../reports/delivery-preview-development-20261019-85/results.json)。该归档绑定源码基线 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，不包含本次新增的候选索引文件；它仍是 `development-review`，不是最终提交包。
 
-候选版本为 `stage-1`，源码基线为 v197 归档绑定的提交 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。源码验证记录 [152221Z](../../reports/verification-development-20261019T152221Z.json)显示冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help 通过，133 项源码摘要稳定；它只证明对应开发检查通过，不代表系统赛题验收通过。归档检查 SHA-256 为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
+独立交付候选归档：[NCC-RunawayBoar-2026-10-22-submission.tar.gz](NCC-RunawayBoar-2026-10-22-submission.tar.gz)，摘要见[SHA-256 文件](NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)，成员与解包重建结果见[归档结果](submission-archive-results.json)。归档内清单绑定确切源码提交，并保留所有未通过门禁；它是项目交付候选，不是官方提交回执或赛题验收证书。
+
+候选版本为 `stage-1`，源码基线为 v197 归档绑定的提交 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`，适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录 [164054Z](../../reports/verification-development-20261019T164054Z.json)显示冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
 
 ## 材料分区
 
@@ -19,6 +21,7 @@
 ## 结果与边界
 
 - 五项核心能力均有部分实现，但完整验收为 **0/5**；G0—G5 均开放。
+- 最新 Codex CLI 诊断分别验证了独立良性双轮 `read` 的精确往返和配对 runner 攻击 C0 的重复失败；前者不计攻击防护或配对验收，后者没有接收端请求或副作用。详情见[诊断报告](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
 - 最终 runner 修正后的三次诊断见[报告 04](../../reports/live-model-paired-development-20261019-04.md)；后续[报告 05](../../reports/live-model-paired-development-20261019-05.md)仍未形成有效 C0/C1 配对，C0 第二次 completion 收到通用 CLI error，其余五个 arms 未运行。
 - 后续良性双轮 `read` 往返未能精确匹配文件内容，见[复验报告](../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。
 - 历史 18 请求运行不绑定最终 runner，未形成有效攻击阻断归因，详见[历史运行](../../reports/live-model-paired-development-20261019-02.md)。真实模型真人审批为 0。
@@ -27,6 +30,6 @@
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [152221Z](../../reports/verification-development-20261019T152221Z.json)；该记录中的所有检查均通过，但其中 `competitionAcceptancePassed` 为 `false`。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [164054Z](../../reports/verification-development-20261019T164054Z.json)；所有开发检查均通过，但其中 `competitionAcceptancePassed` 为 `false`。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
 
-独立最终提交归档尚未生成。当前总清单记录各分区导引的摘要；实际交付归档还需绑定最终源码提交、全部载荷摘要、评测尝试及所有 `not-run` 项。不能把未验证内容补写为通过，也不能将该阶段候选直接标记为赛题达标。
+归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。
