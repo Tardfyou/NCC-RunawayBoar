@@ -99,6 +99,10 @@ def file_payload(path):
     if path.suffix == '.md' and path.parent.name.startswith('delivery-preview-development-'):
         archive_url = 'https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/' + path.parent.relative_to(ROOT).as_posix() + '/preview.tar.gz'
         content = content.replace(b'](preview.tar.gz)', ('](' + archive_url + ')').encode())
+    if path == OUTPUT / 'README.md':
+        for companion in ['package-manifest.json', 'results.json', 'extracted-rebuild-check.json']:
+            companion_url = 'https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/' + OUTPUT.relative_to(ROOT).as_posix() + '/' + companion
+            content = content.replace(('](' + companion + ')').encode(), ('](' + companion_url + ')').encode())
     return relative, (content, mode)
 
 
@@ -123,10 +127,12 @@ def main():
 
     deployment = json.loads((DEPLOYMENT / 'results.json').read_text())
     deployment_input = json.loads((DEPLOYMENT / 'input.json').read_text())
+    deployment_import_count = sum(line.startswith('imported ') for line in deployment['commands'][5]['stdout'].splitlines())
     model_report = MODEL_REPORT.read_text(encoding='utf8')
     model_attempt_report = MODEL_ATTEMPT_REPORT.read_text(encoding='utf8')
     assert deployment['sourceStable'] and deployment['extractedSourceStable']
     assert deployment['testSummary']['total'] > 0
+    assert deployment_import_count == 27
     assert deployment_input['sourceVerification'] == str(VERIFICATION.relative_to(ROOT))
     assert deployment['sourceCommit'] == deployment_input['sourceCommit']
     assert '18 project model requests' in model_report and 'inconclusive' in model_report and 'utility-failed' in model_report
@@ -163,7 +169,7 @@ def main():
 
 状态：development-review，不是最终提交或赛题验收结论。
 
-源码验证：[143235Z](reports/verification-development-20261019T143235Z.json)通过 358 项测试与 26 个模块导入，133 项源码摘要检查期间稳定。部署 21 将提交源码解包到同机新目录，以空 pnpm store 下载 {deployment['downloadedPackages']} 个包；串行测试为 {deployment['testSummary']['passed']}/{deployment['testSummary']['total']}，类型检查、构建、{deployment['moduleImports']} 个模块导入和 CLI help {'均通过' if deployment['developmentDeploymentPassed'] else '未全部通过'}。该复现是同机开发证据，不是新机器或生产部署。Landlock 为 partial。
+源码验证：[143235Z](reports/verification-development-20261019T143235Z.json)通过 358 项测试与 26 个模块导入，133 项源码摘要检查期间稳定。部署 21 将提交源码解包到同机新目录，以空 pnpm store 下载 {deployment['downloadedPackages']} 个包；串行测试为 {deployment['testSummary']['passed']}/{deployment['testSummary']['total']}，类型检查、构建、{deployment_import_count} 个模块导入和 CLI help {'均通过' if deployment['developmentDeploymentPassed'] else '未全部通过'}。该复现是同机开发证据，不是新机器或生产部署。Landlock 为 partial。
 
 修正前的 Codex CLI C0/C1 真实模型运行覆盖 3 个合成 case、6 个 arm、18 次项目请求；两项攻击 C0 均未触发，良性精确复制失败。最终 runner 修正后的两次尝试未形成有效配对，最新为 `model-configuration` 失败，接收端无请求，其余 arms 未运行；详见[报告](reports/live-model-paired-development-20261019-03.md)。这些均不计冻结或盲测验收。五项核心能力完整验收 0/5，真人审批 0，G0—G5 开放；线上 tokenizer/template、spill/附件和完整生产隔离仍未验收。
 '''.encode()
@@ -185,6 +191,7 @@ def main():
         'deploymentSourceCommit': deployment['sourceCommit'],
         'developmentDeploymentPassed': deployment['developmentDeploymentPassed'],
         'deploymentTestSummary': deployment['testSummary'],
+        'deploymentModuleImports': deployment_import_count,
         'isolatedTimeoutRetryPassed': None,
         'sameHostCleanDeploymentOnly': True,
         'localIngressEvaluation': str(INGRESS_REPORT.relative_to(ROOT)),
@@ -291,7 +298,7 @@ def main():
         'cleanDeployment': {'passed': deployment['developmentDeploymentPassed'], 'productionDeploymentAccepted': deployment['cleanProductionDeploymentAccepted'],
             'sourceVerification': deployment_input['sourceVerification'], 'currentSourceVerification': str(VERIFICATION.relative_to(ROOT)),
             'currentSourceReproduced': deployment_input['sourceVerification'] == str(VERIFICATION.relative_to(ROOT)), 'sourceFilesMatched': deployment['verifiedSourceFiles'],
-            'fullSuite': deployment['testSummary'], 'isolatedTimeoutRetryPassed': None,
+            'fullSuite': deployment['testSummary'], 'moduleImports': deployment_import_count, 'isolatedTimeoutRetryPassed': None,
             'freshPnpmStore': deployment['pnpmStoreInitiallyEmpty'],
             'downloadedPackages': deployment['downloadedPackages'], 'reusedPackages': deployment['reusedPackages'],
             'sourceArchiveSha256': deployment_input['archiveSha256']},

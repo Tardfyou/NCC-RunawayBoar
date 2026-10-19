@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "stage": "same-host clean-directory development deployment",
+  "createdAt": "2026-10-19T14:47:54+00:00",
+  "sourceCommit": "8e9f234f4becb3e5a55c326125ae00b04f836b43",
+  "sourceVerification": "reports/verification-development-20261019T143235Z.json",
+  "sourceFiles": 133,
+  "archive": "/tmp/ncc-clean-deployment-development-20261019-21-serial/source-deployment-input.tar",
+  "archiveSha256": "b131182a78846d39950f5a5bba3ec2e7c873550fa1d994bb9705a31c8fa47304",
+  "archiveBytes": 254750720,
+  "archiveMembers": 1278,
+  "method": "git archive from the committed source tree, extracted into a new directory, then installed and checked with a separate initially empty pnpm store",
+  "initiallyEmpty": true,
+  "pnpmStoreInitiallyEmpty": true,
+  "pnpmStorePath": "/tmp/ncc-clean-deployment-development-20261019-21-serial/store",
+  "sharedPnpmStore": false,
+  "finalSubmissionBundle": false
+}

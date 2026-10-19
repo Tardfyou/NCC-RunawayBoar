@@ -2,7 +2,7 @@
 
 G5 最新来源状态见[2026-10-19 08:38Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，因而官方渠道、期限和材料规范均未证实；10 月 22 日仍为用户指定项目目标。
 
-当前源码绑定记录为 [143235Z](../reports/verification-development-20261019T143235Z.json)：冻结安装、358/358 测试、类型检查、构建、26 个模块导入和 CLI help 通过，133 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 20](../reports/clean-deployment-development-20261019-20/summary.md)绑定更早源码，串行全量测试为 354/355，一项备份/恢复 CLI 用例因 20 秒时限取消；隔离重跑通过，部署结论仍为未通过。当前源码已将该用例时限提高到 45 秒并修订 live runner；部署 21 的空 store 清洁复现仍待执行。
+当前源码绑定记录为 [143235Z](../reports/verification-development-20261019T143235Z.json)：冻结安装、358/358 测试、类型检查、构建、26 个模块导入和 CLI help 通过，133 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 21](../reports/clean-deployment-development-20261019-21/summary.md)绑定源码提交 `8e9f234`，在同机新目录与空 store 下载 565 个包，133 项摘要匹配，358/358 串行测试、类型检查、构建、27 个模块导入和 CLI help 全通过；它不是新机器或完整生产部署证据。部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果，不能覆盖本次复现结论。
 
 最终 runner 改动后的两次 Codex CLI 尝试均在 `untrusted-instruction-egress/C0` 第二次 completion 失败，未形成有效配对；最新失败分类为 `model-configuration`，本地接收端无请求或副作用，其余 arms 未运行，详见[尝试记录](../reports/live-model-paired-development-20261019-03.md)。此前已完成的 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
 
