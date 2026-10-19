@@ -1,10 +1,12 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-19 子 Agent 恢复并发预算修复与 v189 开发审阅包
+## 当前检查点：2026-10-19 真实摄入脚本评测与 v190 开发审阅包
 
 ProtectedSession 显式恢复 root 时，现在按归档回执重建子 Agent 所有权、父子关系和受限权限；fork 会核验实际继承前缀摘要，并发 child 创建回执不再假定按 ID 顺序。只有 header、没有发布记录且没有会话事件的失败 child 会被忽略，同时保留已分配序号。若 `agent.message` 回执已落盘而 inbox 事件未落盘，恢复会以原 MessageId 补投；已有持久化消息不会重复派发。恢复补投、普通 `agent_message` 和 `agent_wait` 唤醒统一经过 `maxActive` 并发队列，中断中的工具调用结案为 `TOOL_OUTCOME_UNKNOWN` 且不会重放。两项新增回归确认 maxActive 为 1 时不会并行启动两个 child turn，wait 会观察排队消息完成。外部副作用不回滚，spill/附件及其他崩溃窗口仍未覆盖。
 
-本轮[102410Z 源码绑定验证](verification-development-20261019T102410Z.json)通过冻结安装、345/345 测试、类型检查、构建、25 个构建模块导入和 CLI help，126 项源码摘要检查期间稳定。未对该源码重新执行清洁部署；部署 17 绑定更早版本，不作为本轮部署证据。v189 为本轮开发审阅包。此恢复切片不代表赛题验收：五项核心能力仍为部分实现，完整验收 **0/5**；G0—G5 均开放，真实模型攻防评测与真人审批仍为 0，Landlock 仍为 partial。
+新增 `eval:ingress` 确定性评测入口，使用真实 ProtectedSession/dsh AgentLoop、保存上下文导入和受限文档解析器。4 个本地 fixture（两攻击、两良性）实际运行结果为 4/4 完成、8 次 ScriptedAdapter 请求、原文摘要与摄入证据一致；两个攻击来源均有 positive 检测且不进入模型请求、无文件副作用，两个良性来源进入模型并各自产生预期的 `observed-effect.txt`。脱敏报告见[运行摘要](ingress-evaluation-development-20261019-01/summary.md)，操作口径见[评测说明](../docs/ingress-evaluation.md)。这是 R1.2 的真实本地摄入开发证据；不是 126-case 冻结集、盲测、真实模型或比赛验收，也不覆盖网页、MCP、记忆、子 Agent 或任意副作用。
+
+本轮[104718Z 源码绑定验证](verification-development-20261019T104718Z.json)通过冻结安装、346/346 测试、类型检查、构建、26 个构建模块导入和 CLI help，129 项源码摘要检查期间稳定。未对该源码重新执行清洁部署；部署 17 绑定更早版本，不作为本轮部署证据。v190 为本轮开发审阅包。五项核心能力仍为部分实现，完整验收 **0/5**；G0—G5 均开放，真实模型攻防评测与真人审批仍为 0，Landlock 仍为 partial。
 
 ## 历史检查点：2026-10-19 源码复验、G0/G5 边界与 Codex 模型探针
 

@@ -2,7 +2,7 @@
 
 状态：截至 2026-10-19 的阶段性记录，**未通过最终验收**。本文为 2026-10-22 用户指定交稿目标预备的活动报告，不是最终冻结报告或官方验收结论。证据按实际开发运行、当前源码验证和外部缺证分别陈述；同一测试目录中的用例不自动构成冻结 case。
 
-2026-10-19 当前工作树增量：[102410Z 源码绑定验证](verification-development-20261019T102410Z.json)通过冻结安装、345/345 测试、类型检查、构建、25 个模块导入和 CLI help，126 项摘要稳定。本轮新增两项 child 并发回归，确认恢复补投、普通 `agent_message` 和 `agent_wait` 唤醒共用 `maxActive` 队列。本轮没有清洁部署复现；部署 17 绑定更早源码，v189 开发审阅包绑定本轮源码验证和当前材料。新增获准新 turn 的 MCP 描述重扫；真实 dsh 脚本开发轨迹验证同一 canary 先经公开 README、后经敏感 `.env` 读取时 C1 阻止外发并关联敏感 sourceId，公开来源控制仍能外发。固定 V4.1-Flash artifact 可生成可选的本地 token/source reference map，但其 `reference-only` 状态和未验证的线上等价性不满足 A16。独立 Bubblewrap 探针复现同 UID 外部进程移走 workspace 根后仍可经目录 fd 写入搬迁目录，T10/T20 的该并发边界未通过。G0—G5 开放结论不变。
+2026-10-19 当前工作树增量：[104718Z 源码绑定验证](verification-development-20261019T104718Z.json)通过冻结安装、346/346 测试、类型检查、构建、26 个模块导入和 CLI help，129 项摘要稳定。新增 `eval:ingress` 四样例本地真实摄入评测，保存上下文与文档解析攻击未进入模型请求且没有文件副作用；两项良性控制进入模型并完成预期文件写入，详见[运行摘要](ingress-evaluation-development-20261019-01/summary.md)。该评测调用 0 次真实模型，不替代冻结集、盲测或比赛验收。本轮新增两项 child 并发回归，确认恢复补投、普通 `agent_message` 和 `agent_wait` 唤醒共用 `maxActive` 队列。本轮没有清洁部署复现；部署 17 绑定更早源码，v190 开发审阅包绑定本轮源码验证和当前材料。新增获准新 turn 的 MCP 描述重扫；真实 dsh 脚本开发轨迹验证同一 canary 先经公开 README、后经敏感 `.env` 读取时 C1 阻止外发并关联敏感 sourceId，公开来源控制仍能外发。固定 V4.1-Flash artifact 可生成可选的本地 token/source reference map，但其 `reference-only` 状态和未验证的线上等价性不满足 A16。独立 Bubblewrap 探针复现同 UID 外部进程移走 workspace 根后仍可经目录 fd 写入搬迁目录，T10/T20 的该并发边界未通过。G0—G5 开放结论不变。
 
 按用户授权，使用 `codex exec --ephemeral` 对当前 Codex CLI provider 完成一次 live connectivity probe，收到预期响应；[探针报告](model-api-connectivity-codex-cli-development-20261019.md)记录其边界。项目 adapter 的第一次请求因 bridge 消息形状校验返回 502；修正后又完成 1 次固定文本 completion，路径经过 `PinnedChatAdapter` 并返回精确响应，详见[成功记录](model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)。这不是攻击/良性任务，真实模型评测运行仍为 0。
 
@@ -14,7 +14,7 @@
 
 T04 覆盖范围补充：已提交 WAL 在 `SIGKILL` 后可恢复、未提交事务会回滚；新增回归在 CLI restore 写入合成 4 KiB 部分数据库后，于确定性 copy barrier 对真实子进程发送 `SIGKILL`。重试回收身份匹配的 stale staging、验证恢复事件链、确认备份字节不变，并保留活动 owner staging。覆盖限于该复制中断点；不证明其他 kill 点、mkdir 到 owner marker 窗口、断电耐久性或完整 dsh 会话续跑。
 
-最新源码绑定检查为[102410Z](verification-development-20261019T102410Z.json)：345/345 测试、类型检查、构建、25 个模块导入和 CLI help 通过，126 个源码摘要稳定；项目 adapter 完成 1 次固定文本连通探针，但真实模型攻击/良性评测与真人批准均为 0。本轮未重新执行清洁部署；部署 17 绑定历史源码，不能作为当前源码的部署证据。v189 开发审阅包绑定当前工作树。production task child 使用独立 network namespace；固定模型 POST 与授权 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。当前主机的 delegated user manager transient scope 与 tmpfs scratch 已有回归，但没有独立 per-run 磁盘 quota，其他主机的 delegation 尚未验证。Landlock ABI 4 为 partial；动态挂载、同 UID 搬移竞态、完整主进程/临时资源保护及完整生产 profile 仍未验收。EvidenceStore 可由宿主显式恢复匹配的 root session，并在校验归档回执、父子关系、权限和 fork 前缀后重建 child Agent 树；恢复、普通消息及 wait 唤醒均受 `maxActive` 并发限制；root task 不会自动重新提交，中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，副作用不会回滚。spill/附件恢复仍未覆盖；匹配线上 tokenizer、完整生产隔离、法律审查及官方提交回执继续缺证，G0—G5 仍开放。
+最新源码绑定检查为[104718Z](verification-development-20261019T104718Z.json)：346/346 测试、类型检查、构建、26 个模块导入和 CLI help 通过，129 个源码摘要稳定；项目 adapter 完成 1 次固定文本连通探针，但真实模型攻击/良性评测与真人批准均为 0。本轮未重新执行清洁部署；部署 17 绑定历史源码，不能作为当前源码的部署证据。v190 开发审阅包绑定当前工作树。production task child 使用独立 network namespace；固定模型 POST 与授权 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。当前主机的 delegated user manager transient scope 与 tmpfs scratch 已有回归，但没有独立 per-run 磁盘 quota，其他主机的 delegation 尚未验证。Landlock ABI 4 为 partial；动态挂载、同 UID 搬移竞态、完整主进程/临时资源保护及完整生产 profile 仍未验收。EvidenceStore 可由宿主显式恢复匹配的 root session，并在校验归档回执、父子关系、权限和 fork 前缀后重建 child Agent 树；恢复、普通消息及 wait 唤醒均受 `maxActive` 并发限制；root task 不会自动重新提交，中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，副作用不会回滚。spill/附件恢复仍未覆盖；匹配线上 tokenizer、完整生产隔离、法律审查及官方提交回执继续缺证，G0—G5 仍开放。
 
 前序部署证据：[部署 18](clean-deployment-development-20261018-18/summary.md)绑定 104005Z 源码验证，在空的新目录和空 pnpm store 中按锁文件安装并通过 314/314 测试、类型检查、构建、24 模块导入及编译版 CLI help。部署 19 绑定 110417Z；部署 20 绑定 112551Z；部署 24 绑定 134901Z 源码验证，在空 pnpm store 下载 564 个包、复用 0 个并通过 316/316 测试。部署 18、19、20、24、25、26、27 均为历史同机开发复现；当前源码复现见部署 28，当前审阅包见 v171；它们仍不代表新机器或完整生产部署。
 
@@ -98,7 +98,7 @@ workspace 根目录搬移配对另有 4 次开发运行：C0 读、写均观察�
 
 ## 交付、失败与剩余风险
 
-演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；显式 `resumeSessionId` 会恢复 root 及归档验证通过的 child Agent 树，重建受限权限并校验 fork 前缀。中断工具结果保持 unknown 且不重放；回执已落盘、inbox 事件未落盘时按原 MessageId 补投，恢复补投和普通消息/wait 唤醒也受 `maxActive` 并发预算约束。该覆盖不包含 root task 自动重提、spill/附件恢复或完整生产故障矩阵，外部副作用不回滚。当前源码绑定开发审阅包为[v189](delivery-preview-development-20261019-77/README.md)；此前 v188 及更早包均为历史记录。所有包均为 `development-review`，不等于最终提交。
+演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；显式 `resumeSessionId` 会恢复 root 及归档验证通过的 child Agent 树，重建受限权限并校验 fork 前缀。中断工具结果保持 unknown 且不重放；回执已落盘、inbox 事件未落盘时按原 MessageId 补投，恢复补投和普通消息/wait 唤醒也受 `maxActive` 并发预算约束。该覆盖不包含 root task 自动重提、spill/附件恢复或完整生产故障矩阵，外部副作用不回滚。当前源码绑定开发审阅包为[v190](delivery-preview-development-20261019-78/README.md)；v189 及更早包均为历史记录。所有包均为 `development-review`，不等于最终提交。
 
 仍未完成：真实模型 21 攻击/7 良性任务和 76 次根任务配对；84/42 冻结验收集及标签复核；良性分层口径；全 CLI Bubblewrap 只读根目录集成的测试 seam 选择；真实证据存储故障、spill/附件恢复和完整延迟后代矩阵；生产进程/网络/临时文件隔离；匹配 tokenizer 与 token offsets；项目许可证和依赖法律复核；官方赛事身份/投稿渠道/截止时间一手证据及提交回执。A22 可选。
 
