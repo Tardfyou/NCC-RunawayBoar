@@ -1,5 +1,7 @@
 # NCC-RunawayBoar
 
+当前整理中的交稿材料入口：[2026-10-22 阶段候选包](submission/2026-10-22/README.md)。该目录索引仓库内四类交付材料及当前证据；它不是官方最终提交包，也不表示赛题验收通过。
+
 最新开发审阅包为 [v197](reports/delivery-preview-development-20261019-85/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)。它是 `development-review`，不是最终提交或赛题验收。
 
 最新源码绑定验证为 [152221Z](reports/verification-development-20261019T152221Z.json)：冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help 通过，133 项源码摘要稳定；竞赛验收字段仍为 false。部署 21 仍是较早提交 `8e9f234` 的同机新目录复现，不绑定这次 runner 更新，也不是新机器或生产部署验收。Landlock 仍为 partial。三次更新后的 Codex CLI 尝试均未形成有效 C0/C1 配对；最新一次在 C0 第二个 completion 收到无法进一步分类的 CLI error 事件，接收端无请求或副作用，其余 arms 未运行，详见[尝试报告](reports/live-model-paired-development-20261019-04.md)。此前 18 次请求的完整运行发生在最终 runner 修正前，详见[历史配对报告](reports/live-model-paired-development-20261019-02.md)。上述均不属于冻结评测、盲测或赛题验收，真人审批仍为 0。

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "package": "NCC-RunawayBoar-2026-10-22-stage-candidate",
+  "status": "stage-candidate",
+  "standaloneSubmissionArchiveCreated": false,
+  "projectTargetDate": "2026-10-22",
+  "officialSubmissionRulesVerified": false,
+  "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
+  "sourceVerification": "reports/verification-development-20261019T152221Z.json",
+  "sourceVerificationPassed": true,
+  "sourceTestCount": 363,
+  "sourceInputCount": 133,
+  "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
+  "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
+  "coreCapabilitiesFullyAccepted": 0,
+  "coreCapabilitiesTotal": 5,
+  "openDeliveryGates": ["G0", "G1", "G2", "G3", "G4", "G5"],
+  "liveModelPairedRunsAccepted": 0,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false,
+  "deliverables": [
+    {
+      "name": "deployment-instructions",
+      "path": "docs/deployment.md",
+      "status": "documented-with-open-deployment-gaps"
+    },
+    {
+      "name": "overall-design",
+      "path": "docs/overall-design-current.md",
+      "status": "documented-with-open-implementation-and-validation-gaps"
+    },
+    {
+      "name": "source-code",
+      "path": "src/",
+      "status": "present-in-repository"
+    },
+    {
+      "name": "test-cases-and-process",
+      "path": "docs/test-process.md",
+      "status": "development-materials-present; full-acceptance-open"
+    }
+  ],
+  "blockingEvidence": [
+    "reports/live-model-paired-development-20261019-04.md",
+    "reports/delivery-preview-development-20261019-85/README.md",
+    "docs/delivery-gates.md"
+  ]
+}
