@@ -8,7 +8,7 @@
 
 2026-10-20 归档后审计见[报告](../../reports/post-archive-audit-development-20261020.md)：同 UID 根目录搬移尚未解决。A05 新增[恶意记忆跨进程确定性回归](../../reports/memory-process-boundary-development-20261020.md)，覆盖 C0 raw-memory 外发与 C1 受保护 CLI 新进程隔离；它是脚本模型开发证据，不是自主真实模型或冻结留出验收。分类器修正后的真实 Codex CLI 诊断见[报告 03](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：C0 第二次 completion 被分类为上游内容策略拒绝，五个 arms 未运行，没有有效配对。候选仍为 `0/5`。
 
-此前[清洁部署 02](../../reports/clean-deployment-development-20261020-02/summary.md)复现归档 SHA-256 `3cd3415ce6ccfcdb3c4fb734a6b8ff9e2976414b943fb511c79487a7ae6c6ac0` 和源码提交 `90a84d1`，565 个包全新下载、366/366 测试通过；它不覆盖当前归档源码。当前候选刷新加入了明确否定读取的 fail-closed 准入和 368 项源码验证；新归档的清洁部署复现尚待完成。清洁部署证据仅为同机开发复现，Landlock 为 partial；不代表完整生产部署或赛题验收。
+此前[清洁部署 02](../../reports/clean-deployment-development-20261020-02/summary.md)验证了旧归档。当前归档 SHA-256 `15248275e0d8d3295d5c2b2fe39e78bad7912f5d63c42ae7006d6dcf08f84a7f` 已由[清洁部署 03](../../reports/clean-deployment-development-20261020-03/summary.md)复现：空 store 下载 565 个包、368/368 测试通过，构建和 CLI 检查通过，137 项源码摘要前后匹配。该证据是同机开发复现，Landlock 为 partial，不代表完整生产部署或赛题验收。
 
 A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-memory-cross-session-20261017.md)在同一 OS 进程中验证污染隔离；新的[跨进程回归](../../reports/memory-process-boundary-development-20261020.md)已用本机脚本模型增加 C0/C1 进程边界验证。真实模型场景没有形成有效配对，完整 A05 验收仍未完成。
 
@@ -37,6 +37,6 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [195349Z](../../reports/verification-development-20261019T195349Z.json)：368/368 TypeScript 测试、11 项归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。明确否定的读取资源会使意图准入停在澄清阶段，不会派发模型或工具。新候选归档尚未完成清洁部署复现。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [195349Z](../../reports/verification-development-20261019T195349Z.json)：368/368 TypeScript 测试、11 项归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。明确否定的读取资源会使意图准入停在澄清阶段，不会派发模型或工具。归档清洁部署复现见[报告 03](../../reports/clean-deployment-development-20261020-03/summary.md)。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
 
 归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。

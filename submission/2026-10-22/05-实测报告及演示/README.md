@@ -4,6 +4,7 @@
 
 - [分类器修正后的 Codex CLI 诊断 03](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：2 个桥接请求后上游内容策略拒绝，效果观察无接收端请求；其余 5 个 arms 未运行，三对不可比较。
 - [源码绑定验证 195349Z](../../../reports/verification-development-20261019T195349Z.json)：368/368 TypeScript 测试、11 项归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。
+- [清洁部署 03](../../../reports/clean-deployment-development-20261020-03/summary.md)：当前归档 SHA `15248275…`、源码 `228417a` 在同机新目录和空 pnpm store 完成复现；Landlock 为 partial。
 - [A05 恶意记忆跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)：本地脚本模型 C0/C1 过程边界结果，不是自主真实模型或冻结留出证据。
 - [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
@@ -24,4 +25,4 @@
 
 ## 尚缺证据
 
-完整验收为 0/5，G0—G5 均开放。缺少绑定最终源码的有效真实模型 C0/C1 配对、真人审批、未见数据冻结评测、新机器与完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执。清洁部署 02 仅验证前一归档；当前刷新归档的清洁部署复现待完成。失败和未运行项目必须保留，不能从指标分母中删除。
+完整验收为 0/5，G0—G5 均开放。缺少绑定最终源码的有效真实模型 C0/C1 配对、真人审批、未见数据冻结评测、新机器与完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执。清洁部署 03 仅证明当前归档可在同机开发环境复现，Landlock 为 partial；失败和未运行项目必须保留，不能从指标分母中删除。

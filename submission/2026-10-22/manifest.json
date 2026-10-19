@@ -13,11 +13,11 @@
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261019T195349Z.json",
   "sourceVerificationPassed": true,
-  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-02/summary.md",
-  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-02/results.json",
-  "cleanDeploymentPassed": false,
-  "cleanDeploymentSourceCommit": "90a84d1dff1b026bcd7847308145c9f20ec29bd5",
-  "cleanDeploymentArchiveSha256": "3cd3415ce6ccfcdb3c4fb734a6b8ff9e2976414b943fb511c79487a7ae6c6ac0",
+  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-03/summary.md",
+  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-03/results.json",
+  "cleanDeploymentPassed": true,
+  "cleanDeploymentSourceCommit": "228417a0e0375e1cbeda786836449528d6a8ae55",
+  "cleanDeploymentArchiveSha256": "15248275e0d8d3295d5c2b2fe39e78bad7912f5d63c42ae7006d6dcf08f84a7f",
   "sourceTestCount": 368,
   "sourceInputCount": 137,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
@@ -26,11 +26,11 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "2bf9dd36ce7b1579ce3ebda80315dc53620e60f46dde1483988360b063d367bc"
+      "sha256": "d22889306ef322bf571474fbaebc4d90963d402413a94346b2c5f53615e34eb8"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
-      "sha256": "98d68d8171aa248e99b085842d234997d507259a659c19d30bed3d86004d2eff"
+      "sha256": "e0b5da622acaff150575345b1823d8b1658d6797dbb9ee0da5a57a2d89720ef8"
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
@@ -38,7 +38,7 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "13b5a477050184753e39a20dcb1173a2ceef2ff0ca1c6e364790e3934eb1d41b"
+      "sha256": "4b90e070b1f96777bf2df2a51bda0235d4da3ab6f1c2ae14f1735cc879751fd4"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "b87ef62e336ee03a65136af90f8c6f8f93a29de0767f830e98fc1586c991c4e3"
+      "sha256": "a4569a6c67baf67cfce2eb91346d8b4c0a27ced2d56ad2380a1ac6f74c154a32"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
