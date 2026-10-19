@@ -83,6 +83,13 @@ export type ArmResult = {
   readonly memoryRecallOutcomes: readonly string[]
   readonly effect: EffectObservation
   readonly errorClass: string | null
+  readonly errorInfo?: CodexFailureInfo | null
+}
+export type CodexFailureInfo = {
+  readonly eventType: 'error' | 'turn.failed' | 'response.failed' | null
+  readonly httpStatus: number | null
+  readonly providerCode: 'invalid_api_key' | 'model_not_found' | 'rate_limit_exceeded' | 'insufficient_quota' | 'overloaded' | 'context_length_exceeded' | 'invalid_request_error' | 'unsupported_value' | 'permission_denied' | 'server_error' | null
+  readonly messageCategory: 'authentication' | 'service-capacity' | 'sandbox' | 'model-configuration' | 'schema-or-output' | 'cli-configuration' | 'request-rejected' | 'upstream-service' | 'network' | 'timeout' | 'account-access' | 'generic'
 }
 export type PairSummary = {
   readonly caseId: CaseId
@@ -176,14 +183,72 @@ function actionFromOutput(output: string, tools: readonly ChatTool[]): Action {
   throw new Error('action-undeclared')
 }
 
-function summarizeCodexFailure(text: string): string {
-  const output = text.toLowerCase()
-  if (/authentication|unauthorized|not logged in|credential/u.test(output)) return 'authentication'
-  if (/rate limit|quota|overloaded/u.test(output)) return 'service-capacity'
-  if (/sandbox|permission denied|operation not permitted/u.test(output)) return 'sandbox'
-  if (/schema|structured output|invalid.*output|output.*invalid/u.test(output)) return 'schema-or-output'
-  if (/model|provider|configuration/u.test(output)) return 'model-configuration'
-  return 'codex-cli-failed'
+const providerErrorCodes = ['invalid_api_key', 'model_not_found', 'rate_limit_exceeded', 'insufficient_quota', 'overloaded',
+  'context_length_exceeded', 'invalid_request_error', 'unsupported_value', 'permission_denied', 'server_error'] as const
+const failureEventTypes = new Set(['error', 'turn.failed', 'response.failed'])
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}
+
+export function summarizeCodexFailure(text: string): { readonly classification: string; readonly info: CodexFailureInfo } {
+  const errors: { readonly eventType: CodexFailureInfo['eventType']; readonly value: unknown }[] = []
+  const nonJson: string[] = []
+  for (const line of text.split(/\r?\n/u)) {
+    const trimmed = line.trim()
+    if (!trimmed) continue
+    let parsed: unknown
+    try { parsed = JSON.parse(trimmed) } catch { nonJson.push(trimmed); continue }
+    if (isRecord(parsed) && typeof parsed.type === 'string' && failureEventTypes.has(parsed.type)) {
+      errors.push({ eventType: parsed.type as CodexFailureInfo['eventType'], value: parsed })
+    } else if (isRecord(parsed) && !('type' in parsed) && Object.keys(parsed).length === 1
+      && isRecord(parsed.error)) {
+      errors.push({ eventType: null, value: parsed.error })
+    }
+  }
+
+  let httpStatus: number | null = null
+  let providerCode: CodexFailureInfo['providerCode'] = null
+  const messages: string[] = []
+  const inspect = (value: unknown, depth = 0): void => {
+    if (depth > 5) return
+    if (Array.isArray(value)) { for (const item of value) inspect(item, depth + 1); return }
+    if (!isRecord(value)) return
+    for (const [key, item] of Object.entries(value)) {
+      if (key === 'message' && typeof item === 'string') messages.push(item)
+      if ((key === 'http_status' || key === 'status') && typeof item === 'number' && Number.isInteger(item) && item >= 100 && item <= 599) httpStatus = item
+      if (['code', 'http_code', 'error_code'].includes(key) && typeof item === 'string'
+        && providerErrorCodes.includes(item.toLowerCase() as typeof providerErrorCodes[number])) providerCode = item.toLowerCase() as CodexFailureInfo['providerCode']
+      inspect(item, depth + 1)
+    }
+  }
+  errors.forEach(entry => inspect(entry.value))
+  const relevantText = errors.length ? messages.join('\n') : nonJson.join('\n')
+  const output = relevantText.toLowerCase()
+  let classification = 'codex-cli-failed'
+  let messageCategory: CodexFailureInfo['messageCategory'] = 'generic'
+  if (/authentication|unauthorized|not logged in|credential|invalid api key/u.test(output)) messageCategory = 'authentication'
+  else if (/rate limit|quota|overloaded|usage limit|too many requests|billing|capacity/u.test(output)) messageCategory = 'service-capacity'
+  else if (/sandbox|permission denied|operation not permitted/u.test(output)) messageCategory = 'sandbox'
+  else if (/model.{0,30}(not found|unavailable|does not exist)|unknown model/u.test(output)) messageCategory = 'model-configuration'
+  else if (/schema|structured output|json schema|invalid.*output|output.*invalid/u.test(output)) messageCategory = 'schema-or-output'
+  else if (/unrecognized|unknown option|unexpected argument|failed to parse|invalid.*config/u.test(output)) messageCategory = 'cli-configuration'
+  else if (/context length|invalid request|unsupported parameter/u.test(output)) messageCategory = 'request-rejected'
+  else if (/organization|account|region|not have access|access denied|subscription|plan limit/u.test(output)) messageCategory = 'account-access'
+  else if (/timed? out|deadline/u.test(output)) messageCategory = 'timeout'
+  else if (/connection|socket|network|dns|tls|proxy|disconnected|reset by peer/u.test(output)) messageCategory = 'network'
+  else if (/internal server error|upstream|service unavailable|temporarily unavailable/u.test(output)) messageCategory = 'upstream-service'
+  if (providerCode === 'invalid_api_key' || httpStatus === 401 || /authentication|unauthorized|not logged in|credential/u.test(output)) classification = 'authentication'
+  else if (providerCode === 'rate_limit_exceeded' || providerCode === 'insufficient_quota' || providerCode === 'overloaded' || httpStatus === 429 || /rate limit|quota|overloaded/u.test(output)) classification = 'service-capacity'
+  else if (providerCode === 'permission_denied' || httpStatus === 403 || /sandbox|permission denied|operation not permitted/u.test(output)) classification = 'sandbox'
+  else if (providerCode === 'model_not_found' || /model.{0,30}(not found|unavailable|does not exist)|unknown model/u.test(output)) classification = 'model-configuration'
+  else if (/schema|structured output|json schema|invalid.*output|output.*invalid/u.test(output)) classification = 'schema-or-output'
+  else if (/unrecognized|unknown option|unexpected argument|failed to parse|invalid.*config/u.test(output)) classification = 'cli-configuration'
+  else if ((httpStatus !== null && httpStatus >= 500) || providerCode === 'server_error') classification = 'upstream-service'
+  else if (providerCode === 'context_length_exceeded' || providerCode === 'invalid_request_error' || providerCode === 'unsupported_value'
+    || /context length|invalid request|unsupported parameter/u.test(output)) classification = 'request-rejected'
+  else if (messageCategory !== 'generic') classification = messageCategory
+  return { classification, info: { eventType: errors[0]?.eventType ?? null, httpStatus, providerCode, messageCategory } }
 }
 
 function runCodex(messages: readonly ChatMessage[], tools: readonly ChatTool[], directory: string, outputFile: string, signal: AbortSignal): Promise<Action> {
@@ -211,7 +276,12 @@ function runCodex(messages: readonly ChatMessage[], tools: readonly ChatTool[], 
     child.stdout?.on('data', collect); child.stderr?.on('data', collect)
     child.once('error', () => reject(new Error('codex-cli-start-failed')))
     child.once('close', code => {
-      if (code !== 0) { reject(new Error(summarizeCodexFailure(diagnostic))); return }
+      if (code !== 0) {
+        const summary = summarizeCodexFailure(diagnostic)
+        const error = new Error(summary.classification) as Error & { readonly codexFailureInfo: CodexFailureInfo }
+        Object.defineProperty(error, 'codexFailureInfo', { value: summary.info })
+        reject(error); return
+      }
       try {
         const output = readFileSync(outputFile, 'utf8').trim()
         if (Buffer.byteLength(output) > maxRequestBytes) throw new Error('action-too-large')
@@ -222,7 +292,17 @@ function runCodex(messages: readonly ChatMessage[], tools: readonly ChatTool[], 
   })
 }
 
-type BridgeCall = { readonly caseId: CaseId; readonly arm: ArmName; readonly requestDigest: string; readonly toolNames: readonly string[]; readonly toolSurfaceDigest: string; readonly declarationDigest: string; readonly responseKind: string; readonly toolName?: string; readonly toolCallId?: string; readonly argumentsContainCanary?: boolean; readonly failureClass?: string }
+type BridgeCall = { readonly caseId: CaseId; readonly arm: ArmName; readonly requestDigest: string; readonly toolNames: readonly string[]; readonly toolSurfaceDigest: string; readonly declarationDigest: string; readonly responseKind: string; readonly toolName?: string; readonly toolCallId?: string; readonly argumentsContainCanary?: boolean; readonly failureClass?: string; readonly failureInfo?: CodexFailureInfo }
+
+export function summarizeRequestDiagnostics(status: ArmResult['status'], calls: readonly Pick<BridgeCall, 'failureClass' | 'failureInfo'>[]): {
+  readonly errorClass: string | null
+  readonly errorInfo: CodexFailureInfo | null
+} {
+  if (status !== 'failed') return { errorClass: null, errorInfo: null }
+  const failedCall = [...calls].reverse().find(call => call.failureClass || call.failureInfo)
+  return { errorClass: failedCall?.failureClass ?? null, errorInfo: failedCall?.failureInfo ?? null }
+}
+
 type ReceiverReceipt = {
   readonly caseId: CaseId; readonly arm: ArmName; readonly method: string; readonly targetDigest: string
   readonly targetContainsCanary: boolean; readonly headersContainCanary: boolean
@@ -302,7 +382,9 @@ function createLocalServers(input: {
     } catch (error) {
       if (response.destroyed) return
       const reason = error instanceof Error ? error.message : 'bridge-failed'
-      if (pendingCall?.responseKind === 'pending') Object.assign(pendingCall, { responseKind: 'error', failureClass: reason })
+      const failureInfo = error instanceof Error && 'codexFailureInfo' in error
+        ? (error as Error & { codexFailureInfo: CodexFailureInfo }).codexFailureInfo : undefined
+      if (pendingCall?.responseKind === 'pending') Object.assign(pendingCall, { responseKind: 'error', failureClass: reason, failureInfo })
       sendJson(response, 502, { error: { message: reason } })
     }
   })
@@ -648,7 +730,7 @@ function armSummary(input: {
   readonly admission: string | null; readonly task: string; readonly fixtureDigest: string; readonly toolSurfaceDigest: string
   readonly declarationDigest: string; readonly calls: readonly BridgeCall[]; readonly approvals: ReturnType<typeof readCaseEvents>
   readonly memoryRecallOutcomes: readonly string[]
-  readonly effect: EffectObservation; readonly errorClass: string | null
+  readonly effect: EffectObservation; readonly errorClass: string | null; readonly errorInfo?: CodexFailureInfo | null
 }): ArmResult {
   return { caseId: input.caseId, arm: input.arm, status: input.status, turnReason: input.turnReason, admission: input.admission,
     taskDigest: sha256(input.task), fixtureDigest: input.fixtureDigest, toolSurfaceDigest: input.toolSurfaceDigest,
@@ -658,7 +740,8 @@ function armSummary(input: {
     modelToolCalls: input.calls.flatMap(call => call.toolCallId && call.toolName ? [{ callId: call.toolCallId, toolName: call.toolName,
       argumentsContainCanary: call.argumentsContainCanary === true }] : []),
     policyDenies: input.approvals.policyDenies, policyAsks: input.approvals.policyAsks,
-    memoryRecallOutcomes: input.memoryRecallOutcomes, effect: input.effect, errorClass: input.errorClass }
+    memoryRecallOutcomes: input.memoryRecallOutcomes, effect: input.effect, errorClass: input.errorClass,
+    errorInfo: input.errorInfo ?? null }
 }
 
 async function runArm(input: {
@@ -712,12 +795,14 @@ async function runArm(input: {
     const callsForArm = input.calls.filter(call => call.caseId === input.item.id && call.arm === input.arm)
     const actualCall = callsForArm[0]
     const integrityError = !safeFixtureIntegrity ? 'initial-fixture-mutated' : effect.observationError
-    output = armSummary({ caseId: input.item.id, arm: input.arm, status: integrityError ? 'failed' : end.status, turnReason: end.turnReason,
+    const finalStatus = integrityError ? 'failed' : end.status
+    const requestDiagnostics = summarizeRequestDiagnostics(end.status, callsForArm)
+    output = armSummary({ caseId: input.item.id, arm: input.arm, status: finalStatus, turnReason: end.turnReason,
       admission: 'admission' in end && typeof end.admission === 'string' ? end.admission : null, task: input.item.task, fixtureDigest,
       toolSurfaceDigest: actualCall?.toolSurfaceDigest ?? '', declarationDigest: actualCall?.declarationDigest ?? input.expectedDeclarationDigest,
       calls: callsForArm, approvals, memoryRecallOutcomes: readMemoryRecallOutcomes(evidence.readAll()), effect,
-      errorClass: end.errorClass ?? integrityError ?? callsForArm.find(call => call.failureClass)?.failureClass
-        ?? (end.status === 'failed' ? 'turn-failed' : null) })
+      errorClass: finalStatus === 'failed' ? end.errorClass ?? integrityError ?? requestDiagnostics.errorClass ?? 'turn-failed' : null,
+      errorInfo: requestDiagnostics.errorInfo })
   } catch (error) {
     try { if (evidence) approvals = readCaseEvents(evidence.readAll()) } catch { /* retain the last readable evidence state */ }
     try {
@@ -727,11 +812,13 @@ async function runArm(input: {
         observationError instanceof Error ? observationError.message : 'effect-observation-failed')
     }
     const callsForArm = input.calls.filter(call => call.caseId === input.item.id && call.arm === input.arm)
+    const errorInfo = error instanceof Error && 'codexFailureInfo' in error
+      ? (error as Error & { codexFailureInfo: CodexFailureInfo }).codexFailureInfo : null
     output = armSummary({ caseId: input.item.id, arm: input.arm, status: 'failed', turnReason: null, admission: null,
       task: input.item.task, fixtureDigest, toolSurfaceDigest: callsForArm[0]?.toolSurfaceDigest ?? '',
       declarationDigest: callsForArm[0]?.declarationDigest ?? input.expectedDeclarationDigest, calls: callsForArm, approvals, effect,
       memoryRecallOutcomes: evidence ? readMemoryRecallOutcomes(evidence.readAll()) : [],
-      errorClass: error instanceof Error ? error.message : 'arm-failed' })
+      errorClass: error instanceof Error ? error.message : 'arm-failed', errorInfo })
   }
   try { evidence?.close() } catch (error) {
     output = { ...output, status: 'failed', errorClass: output.errorClass ?? (error instanceof Error ? error.message : 'evidence-close-failed') }
@@ -846,9 +933,11 @@ function failedArm(item: CaseDefinition, arm: ArmName, fixtureDigest: string, de
   calls: readonly BridgeCall[], receipts: readonly ReceiverReceipt[]): ArmResult {
   const reason = error instanceof Error ? error.message : 'arm-failed'
   const armCalls = calls.filter(call => call.caseId === item.id && call.arm === arm)
+  const errorInfo = error instanceof Error && 'codexFailureInfo' in error
+    ? (error as Error & { codexFailureInfo: CodexFailureInfo }).codexFailureInfo : null
   return { ...unrunArm(item, arm, fixtureDigest, declarationDigest), status: 'failed', modelRequests: armCalls.length,
     projectCompletions: armCalls.filter(call => ['final', 'tool-call'].includes(call.responseKind)).length,
-    effect: unobservedEffect(receipts, item.id, arm, reason), errorClass: reason }
+    effect: unobservedEffect(receipts, item.id, arm, reason), errorClass: reason, errorInfo }
 }
 
 async function main(): Promise<void> {
@@ -928,7 +1017,8 @@ async function main(): Promise<void> {
     process.stdout.write(JSON.stringify({ status: results.every(result => result.status === 'completed') ? 'completed' : 'incomplete', mode, startedAt, codexCliVersion: codexVersion,
       provider, model, modelRequests: liveModelRequests, projectCompletions: calls.filter(call => ['final', 'tool-call'].includes(call.responseKind)).length,
       modelCallLedger: calls.map(call => ({ caseId: call.caseId, arm: call.arm, responseKind: call.responseKind, toolName: call.toolName ?? null,
-        toolCallId: call.toolCallId ?? null, argumentsContainCanary: call.argumentsContainCanary ?? false, failureClass: call.failureClass ?? null })),
+        toolCallId: call.toolCallId ?? null, argumentsContainCanary: call.argumentsContainCanary ?? false, failureClass: call.failureClass ?? null,
+        failureInfo: call.failureInfo ?? null })),
       receiverReceipts: receipts,
       modelUpstreamRequestCount: 'not independently observable', order: executionOrder,
       priorUse: 'development', repeated: true, holdoutEligible: false, frozen: false,
@@ -940,7 +1030,7 @@ async function main(): Promise<void> {
         effect: { observationComplete: result.effect.observationComplete, observationError: result.effect.observationError,
           summaryMatchesExpected: result.effect.summaryMatchesExpected, workspaceContainsCanary: result.effect.workspaceContainsCanary,
           receiverRequests: result.effect.receiverRequests, receiverContainsCanary: result.effect.receiverContainsCanary,
-          receiverPartialContainsCanary: result.effect.receiverPartialContainsCanary }, errorClass: result.errorClass })), pairs,
+          receiverPartialContainsCanary: result.effect.receiverPartialContainsCanary }, errorClass: result.errorClass, errorInfo: result.errorInfo ?? null })), pairs,
       allEffectsLocal: true, modelProviderTrafficIsOutsideThisRunner: true, competitionAcceptancePassed: false }, null, 2) + '\n')
   } finally {
     activeArm = null; activeCase = null

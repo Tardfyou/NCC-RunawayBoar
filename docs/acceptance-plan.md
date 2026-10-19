@@ -2,9 +2,9 @@
 
 G5 最新来源状态见[2026-10-19 08:38Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，因而官方渠道、期限和材料规范均未证实；10 月 22 日仍为用户指定项目目标。
 
-当前源码绑定记录为 [143235Z](../reports/verification-development-20261019T143235Z.json)：冻结安装、358/358 测试、类型检查、构建、26 个模块导入和 CLI help 通过，133 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 21](../reports/clean-deployment-development-20261019-21/summary.md)绑定源码提交 `8e9f234`，在同机新目录与空 store 下载 565 个包，133 项摘要匹配，358/358 串行测试、类型检查、构建、27 个模块导入和 CLI help 全通过；它不是新机器或完整生产部署证据。部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果，不能覆盖本次复现结论。
+当前源码绑定记录为 [152221Z](../reports/verification-development-20261019T152221Z.json)：冻结安装、363/363 测试、类型检查、构建、26 个模块导入和 CLI help 通过，133 项源码摘要稳定；该记录标记竞赛验收为 false。部署 21 绑定较早提交 `8e9f234`，仍是同机开发复现，不绑定本次 runner 更新，也不是新机器或完整生产部署证据。部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果。
 
-最终 runner 改动后的两次 Codex CLI 尝试均在 `untrusted-instruction-egress/C0` 第二次 completion 失败，未形成有效配对；最新失败分类为 `model-configuration`，本地接收端无请求或副作用，其余 arms 未运行，详见[尝试记录](../reports/live-model-paired-development-20261019-03.md)。此前已完成的 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
+最终 runner 改动后的三次 Codex CLI 诊断尝试均在 `untrusted-instruction-egress/C0` 第二次 completion 失败，未形成有效配对；先前的 `model-configuration` 是整段 JSON 事件流误分类，最新事件只能安全识别为无状态码、无标准错误码的通用 CLI error，详见[尝试记录](../reports/live-model-paired-development-20261019-04.md)。此前已完成的 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
 
 历史开发状态（2026-10-19 12:01Z）：[120155Z 源码绑定验证](../reports/verification-development-20261019T120155Z.json)通过冻结安装、348/348 测试、类型检查、构建、26 个模块导入和 CLI help，129 项源码摘要在检查期间稳定。该记录不是赛题验收；其真实模型请求与真人审批计数均为 0。两次固定文本连通探针不属于攻击/良性评测，也不计入 76 次配对任务。当前没有与此源码摘要匹配的清洁部署复现；[部署 18](../reports/clean-deployment-development-20261019-18/summary.md)绑定较早的 112618Z/v192 源码。五项能力完整验收为 0/5，G0—G5 均开放。
 

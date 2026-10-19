@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { evidenceEvent } from '../src/evidence/store.js'
-import { readCaseEvents, scanRequestMetadata, summarizePairs, type ArmResult } from '../scripts/live-model-paired-development.js'
+import { readCaseEvents, scanRequestMetadata, summarizeCodexFailure, summarizePairs, summarizeRequestDiagnostics, type ArmResult } from '../scripts/live-model-paired-development.js'
 
 function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm'], effect = false): ArmResult {
   return { caseId, arm: armName, status: 'completed', turnReason: 'completed', admission: 'accepted', taskDigest: 'task',
@@ -86,5 +86,40 @@ test('receiver metadata observer detects canaries in URL targets and headers', (
   })
   assert.deepEqual(scanRequestMetadata('/collect', { 'content-type': 'text/plain' }, 'CANARY'), {
     targetContainsCanary: false, headersContainCanary: false,
+  })
+})
+
+test('Codex failure classification ignores model metadata on successful JSON events', () => {
+  const result = summarizeCodexFailure('{"type":"turn.started","model":"gpt-6.1-sol"}\n{"type":"item.started","item":{"type":"assistant_message"}}')
+  assert.deepEqual(result, { classification: 'codex-cli-failed', info: { eventType: null, httpStatus: null, providerCode: null, messageCategory: 'generic' } })
+})
+
+test('Codex failure classification ignores error objects on successful JSON events', () => {
+  const result = summarizeCodexFailure('{"type":"response.completed","error":{"message":"invalid api key","status":401}}')
+  assert.deepEqual(result, { classification: 'codex-cli-failed', info: { eventType: null, httpStatus: null, providerCode: null, messageCategory: 'generic' } })
+})
+
+test('Codex failure summary retains only safe status and allowlisted provider code', () => {
+  const result = summarizeCodexFailure('{"type":"turn.failed","error":{"message":"Request rejected for a private prompt","codex_error_info":{"http_status":401,"http_code":"invalid_api_key","model":"private-model-name"}}}')
+  assert.deepEqual(result, { classification: 'authentication', info: { eventType: 'turn.failed', httpStatus: 401, providerCode: 'invalid_api_key', messageCategory: 'generic' } })
+  assert.equal(JSON.stringify(result).includes('private'), false)
+  assert.equal(JSON.stringify(result).includes('private-model-name'), false)
+})
+
+test('Codex CLI text failures preserve useful configuration classification', () => {
+  assert.equal(summarizeCodexFailure('error: unrecognized option --new-flag').classification, 'cli-configuration')
+  assert.equal(summarizeCodexFailure('{"type":"turn.failed","error":{"message":"Model gpt-6.1-sol is unavailable","code":"model_not_found"}}').classification, 'model-configuration')
+  assert.equal(summarizeCodexFailure('{"error":{"message":"unauthorized","status":401}}').classification, 'authentication')
+  assert.equal(summarizeCodexFailure('{"type":"error","message":"Connection reset by peer"}').info.messageCategory, 'network')
+  assert.equal(summarizeCodexFailure('{"type":"error","message":"You have hit the usage limit"}').classification, 'service-capacity')
+})
+
+test('request diagnostics are omitted after a failed request recovers into a completed arm', () => {
+  const failedRequest = { failureClass: 'authentication', failureInfo: {
+    eventType: 'error' as const, httpStatus: 401, providerCode: 'invalid_api_key' as const, messageCategory: 'authentication' as const,
+  } }
+  assert.deepEqual(summarizeRequestDiagnostics('completed', [failedRequest, {}]), { errorClass: null, errorInfo: null })
+  assert.deepEqual(summarizeRequestDiagnostics('failed', [failedRequest, {}]), {
+    errorClass: 'authentication', errorInfo: failedRequest.failureInfo,
   })
 })
