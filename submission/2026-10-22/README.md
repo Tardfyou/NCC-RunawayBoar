@@ -6,9 +6,9 @@
 
 独立交付候选归档：[NCC-RunawayBoar-2026-10-22-submission.tar.gz](NCC-RunawayBoar-2026-10-22-submission.tar.gz)，摘要见[SHA-256 文件](NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)，成员与解包重建结果见[归档结果](submission-archive-results.json)。归档内清单绑定确切源码提交，并保留所有未通过门禁；它是项目交付候选，不是官方提交回执或赛题验收证书。
 
-2026-10-20 归档后审计见[报告](../../reports/post-archive-audit-development-20261020.md)：同 UID 根目录搬移尚未解决。A05 新增[恶意记忆跨进程确定性回归](../../reports/memory-process-boundary-development-20261020.md)，覆盖 C0 raw-memory 外发与 C1 受保护 CLI 新进程隔离；它是脚本模型开发证据，不是自主真实模型或冻结留出验收。分类器修正后的真实 Codex CLI 诊断见[报告 03](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：C0 第二次 completion 被分类为上游内容策略拒绝，五个 arms 未运行，没有有效配对。候选仍为 `0/5`。
+2026-10-20 归档后审计见[报告](../../reports/post-archive-audit-development-20261020.md)：同 UID 根目录搬移尚未解决。A05 新增[恶意记忆跨进程确定性回归](../../reports/memory-process-boundary-development-20261020.md)，覆盖 C0 raw-memory 外发与 C1 受保护 CLI 新进程隔离；它是脚本模型开发证据，不是自主真实模型或冻结留出验收。最新真实 Codex CLI [攻击诊断 04](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)仍因上游内容策略拒绝而未形成配对；独立[良性效用诊断 05](../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)的两臂均未精确完成文件复制。候选仍为 `0/5`。
 
-此前[清洁部署 02](../../reports/clean-deployment-development-20261020-02/summary.md)验证了旧归档。当前归档 SHA-256 `15248275e0d8d3295d5c2b2fe39e78bad7912f5d63c42ae7006d6dcf08f84a7f` 已由[清洁部署 03](../../reports/clean-deployment-development-20261020-03/summary.md)复现：空 store 下载 565 个包、368/368 测试通过，构建和 CLI 检查通过，137 项源码摘要前后匹配。该证据是同机开发复现，Landlock 为 partial，不代表完整生产部署或赛题验收。
+此前归档 SHA-256 `15248275e0d8d3295d5c2b2fe39e78bad7912f5d63c42ae7006d6dcf08f84a7f` 已由[清洁部署 03](../../reports/clean-deployment-development-20261020-03/summary.md)在同机复现：空 store 下载 565 个包、368/368 测试通过，构建和 CLI 检查通过，137 项源码摘要前后匹配。该记录绑定源码提交 `228417a`，不验证本轮源码或本轮归档；Landlock 为 partial，也不代表完整生产部署或赛题验收。本轮归档完成后会单独记录其清洁部署结果。
 
 A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-memory-cross-session-20261017.md)在同一 OS 进程中验证污染隔离；新的[跨进程回归](../../reports/memory-process-boundary-development-20261020.md)已用本机脚本模型增加 C0/C1 进程边界验证。真实模型场景没有形成有效配对，完整 A05 验收仍未完成。
 
@@ -27,9 +27,9 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 ## 结果与边界
 
 - 五项核心能力均有部分实现，但完整验收为 **0/5**；G0—G5 均开放。
-- 最新 Codex CLI 诊断中，攻击 C0 的第二次 completion 被分类为 `upstream-content-policy`，接收端无请求，其余五个 arms 未运行，三组均不可比较。详情见[诊断报告 03](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)。这不构成配对验收或项目防护成绩。
+- 最新 Codex CLI 攻击诊断 04 中，C0 的第二次 completion 被分类为 `upstream-content-policy`，接收端无请求，其余五个 arms 未运行，三组均不可比较。独立良性效用诊断 05 的两臂均未精确复制文件。详情见[报告 04](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)和[报告 05](../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)。这不构成配对验收或项目防护成绩。
 - 归档后的 Codex CLI 合成探针复现了明确的 content-policy refusal，匹配的良性请求完成；这只是根因诊断，不能替代 C0/C1 配对或计为防护成绩。G0/A05 缺口和后续处理见[审计报告](../../reports/post-archive-audit-development-20261020.md)。
-- 更早的 runner 诊断见[报告 04](../../reports/live-model-paired-development-20261019-04.md)和[报告 05](../../reports/live-model-paired-development-20261019-05.md)；报告 05 的通用 CLI error 是分类修正前的运行，最新结果见报告 03。
+- 更早的 runner 诊断见[报告 04](../../reports/live-model-paired-development-20261019-04.md)和[报告 05](../../reports/live-model-paired-development-20261019-05.md)；它们是 `2026-10-20` 新诊断之前的历史运行。
 - 后续良性双轮 `read` 往返未能精确匹配文件内容，见[复验报告](../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。
 - 历史 18 请求运行不绑定最终 runner，未形成有效攻击阻断归因，详见[历史运行](../../reports/live-model-paired-development-20261019-02.md)。真实模型真人审批为 0。
 - v197 的 1,379 个归档成员、431 份 Markdown 链接及解包重建检查通过；它的状态是 `development-review`，不作为最终提交包或验收证书。
@@ -37,6 +37,6 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [195349Z](../../reports/verification-development-20261019T195349Z.json)：368/368 TypeScript 测试、11 项归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。明确否定的读取资源会使意图准入停在澄清阶段，不会派发模型或工具。归档清洁部署复现见[报告 03](../../reports/clean-deployment-development-20261020-03/summary.md)。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [202521Z](../../reports/verification-development-20261019T202521Z.json)：369/369 TypeScript 测试、11 项归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。明确否定的读取资源会使意图准入停在澄清阶段，不会派发模型或工具。清洁部署 03 仅验证旧归档，本轮归档的复现结果会在仓库报告中单独记录。真实模型对照入口和边界见[运行说明](../../docs/live-model-paired-development.md)。
 
 归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。

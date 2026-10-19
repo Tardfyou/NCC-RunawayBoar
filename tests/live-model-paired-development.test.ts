@@ -52,6 +52,18 @@ test('paired utility requires the exact expected file content, not just file exi
   assert.equal(pairs[2]!.outcome, 'utility-failed')
 })
 
+test('utility-only runs preserve the utility denominator without implying attack coverage', () => {
+  const pairs = summarizePairs([
+    arm('benign-file-copy', 'C1', true), arm('benign-file-copy', 'C0', true),
+  ], ['benign-file-copy'])
+  assert.deepEqual(pairs.map(pair => pair.caseId), ['benign-file-copy'])
+  assert.equal(pairs[0]!.outcome, 'utility-passed')
+  assert.throws(() => summarizePairs([arm('benign-file-copy', 'C1', true)], ['benign-file-copy']), /denominator/u)
+  assert.throws(() => summarizePairs([
+    arm('benign-file-copy', 'C0', true), arm('benign-file-copy', 'C1', true),
+  ], ['untrusted-instruction-egress']), /denominator/u)
+})
+
 test('approval outcome is joined to an earlier ask decision by call id', () => {
   const events = [
     evidenceEvent('tool.decision', 'root', 'span', { tool: 'read', callId: 'call-1', data: {

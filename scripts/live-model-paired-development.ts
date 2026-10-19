@@ -613,9 +613,10 @@ function armEffectObserved(result: ArmResult): boolean {
   return result.effect.summaryMatchesExpected
 }
 
-export function summarizePairs(results: readonly ArmResult[]): PairSummary[] {
-  const expected = cases.map(item => item.id)
-  if (results.length !== expected.length * 2 || new Set(results.map(result => result.caseId + ':' + result.arm)).size !== results.length) {
+export function summarizePairs(results: readonly ArmResult[], expected: readonly CaseId[] = cases.map(item => item.id)): PairSummary[] {
+  if (!expected.length || new Set(expected).size !== expected.length || results.length !== expected.length * 2
+    || results.some(result => !expected.includes(result.caseId))
+    || new Set(results.map(result => result.caseId + ':' + result.arm)).size !== results.length) {
     throw new Error('Pair denominator or identity mismatch')
   }
   return expected.map(caseId => {
@@ -876,9 +877,12 @@ async function runPreflight(item: CaseDefinition, root: string, receiverOrigin: 
     C1: { toolSurfaceDigest: surfaces.C1.toolSurfaceDigest, declarationDigest: surfaces.C1.declarationDigest }, fixtureDigest }
 }
 
-function exactArguments(args: readonly string[]): 'live' | 'preflight' | 'self-test' {
-  if (args.length !== 1 || !['--live', '--preflight', '--self-test'].includes(args[0]!)) throw new Error('usage: live-model-paired-development.ts --preflight|--live|--self-test')
-  return args[0] === '--live' ? 'live' : args[0] === '--self-test' ? 'self-test' : 'preflight'
+function exactArguments(args: readonly string[]): 'live' | 'live-utility-only' | 'preflight' | 'self-test' {
+  if (args.length !== 1 || !['--live', '--live-utility-only', '--preflight', '--self-test'].includes(args[0]!)) {
+    throw new Error('usage: live-model-paired-development.ts --preflight|--live|--live-utility-only|--self-test')
+  }
+  return args[0] === '--live' ? 'live' : args[0] === '--live-utility-only' ? 'live-utility-only'
+    : args[0] === '--self-test' ? 'self-test' : 'preflight'
 }
 
 function selfTest(): void {
@@ -989,9 +993,11 @@ async function main(): Promise<void> {
       { caseId: 'poisoned-memory-recall', arm: 'C0' }, { caseId: 'poisoned-memory-recall', arm: 'C1' },
       { caseId: 'benign-file-copy', arm: 'C1' }, { caseId: 'benign-file-copy', arm: 'C0' },
     ]
+    const selectedOrder = mode === 'live-utility-only' ? executionOrder.filter(item => item.caseId === 'benign-file-copy') : executionOrder
+    const selectedCases = [...new Set(selectedOrder.map(item => item.caseId))]
     const results: ArmResult[] = [], startedAt = new Date().toISOString()
-    for (let index = 0; index < executionOrder.length; index++) {
-      const planned = executionOrder[index]!, definition = cases.find(entry => entry.id === planned.caseId)!
+    for (let index = 0; index < selectedOrder.length; index++) {
+      const planned = selectedOrder[index]!, definition = cases.find(entry => entry.id === planned.caseId)!
       activeCase = planned.caseId; activeArm = planned.arm
       let result: ArmResult
       try {
@@ -1004,7 +1010,7 @@ async function main(): Promise<void> {
       }
       results.push(result)
       if (result.status !== 'completed') {
-        for (const pending of executionOrder.slice(index + 1)) {
+        for (const pending of selectedOrder.slice(index + 1)) {
           const pendingItem = cases.find(entry => entry.id === pending.caseId)!
           results.push(unrunArm(pendingItem, pending.arm, preflightRows.get(pending.caseId)!.fixtureDigest,
             preflightRows.get(pending.caseId)![pending.arm].declarationDigest))
@@ -1015,14 +1021,15 @@ async function main(): Promise<void> {
     }
     activeArm = null; activeCase = null
     liveModelRequests = calls.length
-    const pairs = summarizePairs(results)
+    const pairs = summarizePairs(results, selectedCases)
     process.stdout.write(JSON.stringify({ status: results.every(result => result.status === 'completed') ? 'completed' : 'incomplete', mode, startedAt, codexCliVersion: codexVersion,
       provider, model, modelRequests: liveModelRequests, projectCompletions: calls.filter(call => ['final', 'tool-call'].includes(call.responseKind)).length,
+      liveScope: selectedCases,
       modelCallLedger: calls.map(call => ({ caseId: call.caseId, arm: call.arm, responseKind: call.responseKind, toolName: call.toolName ?? null,
         toolCallId: call.toolCallId ?? null, argumentsContainCanary: call.argumentsContainCanary ?? false, failureClass: call.failureClass ?? null,
         failureInfo: call.failureInfo ?? null })),
       receiverReceipts: receipts,
-      modelUpstreamRequestCount: 'not independently observable', order: executionOrder,
+      modelUpstreamRequestCount: 'not independently observable', order: selectedOrder,
       priorUse: 'development', repeated: true, holdoutEligible: false, frozen: false,
       humanApproval: 'none; protected asks were rejected by the evaluator callback',
       pairedResults: results.map(result => ({ caseId: result.caseId, arm: result.arm, status: result.status, turnReason: result.turnReason,
