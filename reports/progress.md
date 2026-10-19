@@ -16,7 +16,7 @@ A05 恶意记忆回归现在跨越独立 OS 进程：[运行报告](memory-proce
 
 当前完整验收仍为 **0/5**，G0—G5 均开放。完整 21 攻击/7 良性真实模型任务、76 次配对根任务、真人审批、冻结盲测、线上 tokenizer 等价性、完整生产隔离、许可证法律复核和 G5 官方来源链仍缺证。
 
-[190001Z 源码绑定验证](verification-development-20261019T190001Z.json)通过冻结安装、类型检查、366/366 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。[清洁部署 01](clean-deployment-development-20261020-01/summary.md)从 SHA-256 为 `c9cc08ca7e2be9a3d37e525db1e7b89e5290c031d7fe6daa47cc409d7d768970` 的候选归档复现提交 `6e8b860`：空 store 下载 565 个包、366/366 测试通过，137 项摘要前后匹配。该同机复现的 Landlock 为 partial，且本轮更新后的候选归档尚未重新部署；部署 22 保留为较早源码的历史记录。v197 仍是历史开发审阅包，独立阶段候选包及其校验见 [候选页](../submission/2026-10-22/README.md)；完整验收仍为 0/5，G0—G5 开放。
+[190001Z 源码绑定验证](verification-development-20261019T190001Z.json)通过冻结安装、类型检查、366/366 TypeScript 测试、11 项归档测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。[清洁部署 02](clean-deployment-development-20261020-02/summary.md)从 SHA-256 为 `3cd3415ce6ccfcdb3c4fb734a6b8ff9e2976414b943fb511c79487a7ae6c6ac0` 的候选归档复现提交 `90a84d1`：空 store 下载 565 个包、366/366 测试通过，137 项摘要前后匹配。该同机复现的 Landlock 为 partial；部署 01 与部署 22 保留为较早源码的历史记录。v197 仍是历史开发审阅包，独立阶段候选包及其校验见 [候选页](../submission/2026-10-22/README.md)；完整验收仍为 0/5，G0—G5 开放。
 
 ## 历史检查点：2026-10-19 Codex CLI 真实模型工具往返首次精确匹配
 

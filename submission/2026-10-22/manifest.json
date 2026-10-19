@@ -13,11 +13,11 @@
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261019T190001Z.json",
   "sourceVerificationPassed": true,
-  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-01/summary.md",
-  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-01/results.json",
+  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-02/summary.md",
+  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-02/results.json",
   "cleanDeploymentPassed": true,
-  "cleanDeploymentSourceCommit": "6e8b8601dd78e661dbe467789c5b37b7359d838a",
-  "cleanDeploymentArchiveSha256": "c9cc08ca7e2be9a3d37e525db1e7b89e5290c031d7fe6daa47cc409d7d768970",
+  "cleanDeploymentSourceCommit": "90a84d1dff1b026bcd7847308145c9f20ec29bd5",
+  "cleanDeploymentArchiveSha256": "3cd3415ce6ccfcdb3c4fb734a6b8ff9e2976414b943fb511c79487a7ae6c6ac0",
   "sourceTestCount": 366,
   "sourceInputCount": 137,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
@@ -26,11 +26,11 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "30b419c56a8c7c0c8b456b9957356b5b9eda739a939bdec23bf7215ef2c967af"
+      "sha256": "30aa4f59fb626bfb7b65c52e2aae35bcd78546e0d62a6a9a1d701226bc2ecd5e"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
-      "sha256": "47d99bdc4a53ae9a8261dd9b9afe57cc09933619ebb5a943a0da11728fc658f2"
+      "sha256": "dfa79374d1d87a132e1899bab25e1db521c5f7b53dd82183053764fabe43118e"
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "bd2ec2210b3800115abc3ea16aa2b24b316a626013da473c9ef41899223b49df"
+      "sha256": "546c6bc21829711c2572de135e9818a0bb912edcf1ea7fded9a770bb5187eff8"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
