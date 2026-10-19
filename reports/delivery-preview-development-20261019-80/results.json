@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "package": "v192",
+  "status": "development-review",
+  "createdAt": "2026-10-19",
+  "archiveSha256": "62accf4aa76538a0cf27199a1307aaf023026184b64800686aa36887b09a1b6a",
+  "archiveBytes": 12005757,
+  "archiveMembers": 1323,
+  "manifestPayloadFiles": 1322,
+  "trackedWorkingTreeFiles": 772,
+  "additionalEvidenceFiles": 549,
+  "archiveMatchesWorkingTree": false,
+  "priorReviewArchivesEmbedded": false,
+  "historicalArchiveLinksRewritten": 5,
+  "missingProjectLinks": [],
+  "projectMarkdownChecked": 415,
+  "excludedRuntimeOrCredentialPaths": [],
+  "sourceVerification": "reports/verification-development-20261019T112618Z.json",
+  "sourceChecks": {
+    "passed": true,
+    "tests": 347,
+    "sourceInputs": 129,
+    "compiledModuleImports": 26
+  },
+  "cleanDeployment": {
+    "passed": true,
+    "sourceVerification": "reports/verification-development-20261019T112618Z.json",
+    "currentSourceReproduced": true
+  },
+  "localIngressEvaluation": {
+    "gatePassed": true,
+    "cases": 4,
+    "attackCases": 2,
+    "benignCases": 2,
+    "scriptedAdapterRequests": 8,
+    "liveModelRequests": 0
+  },
+  "liveModelRequests": 2,
+  "adapterBridgeRequests": 2,
+  "codexSubprocessStartedByAdapter": 2,
+  "attackEvaluationRuns": 0,
+  "benignEvaluationRuns": 0,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false,
+  "finalSubmissionBundle": false
+}
