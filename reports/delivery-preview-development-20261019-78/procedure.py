@@ -90,6 +90,8 @@ def file_payload(path):
 
 
 def main():
+    git_status = subprocess.run(['git', '-C', str(ROOT), 'status', '--porcelain'], capture_output=True, text=True, check=True).stdout
+    assert not git_status.strip(), 'Build the archive from a committed, clean worktree'
     verification = json.loads(VERIFICATION.read_text())
     assert verification['developmentChecksPassed'] and verification['sourceStableDuringChecks']
     for name, expected in verification['sha256'].items():
@@ -152,7 +154,7 @@ def main():
         'status': 'development-review',
         'createdAt': datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
         'sourceCommit': subprocess.run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], capture_output=True, text=True, check=True).stdout.strip(),
-        'workingTreeChangesIncluded': True,
+        'workingTreeChangesIncluded': False,
         'sourceVerification': str(VERIFICATION.relative_to(ROOT)),
         'sourceVerificationPassed': True,
         'sourceInputCount': len(verification['sha256']),

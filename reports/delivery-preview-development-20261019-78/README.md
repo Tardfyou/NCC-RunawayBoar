@@ -2,7 +2,7 @@
 
 状态：`development-review`，不是最终提交或赛题验收结论。
 
-归档文件：[preview.tar.gz](preview.tar.gz)。逐文件摘要和权限见 [package-manifest.json](package-manifest.json)，归档成员、链接检查和摘要见 [results.json](results.json)，独立解包重建记录见 [extracted-rebuild-check.json](extracted-rebuild-check.json)。
+归档文件：[preview.tar.gz](preview.tar.gz)。归档内的 `PACKAGE-MANIFEST.json` 保存逐文件摘要和权限；本仓库另附 `package-manifest.json`、`results.json` 与 `extracted-rebuild-check.json`，记录归档重建及链接完整性检查。这三份复核记录不嵌入 tar.gz。
 
 本包绑定 [104718Z 源码验证](../verification-development-20261019T104718Z.json)：冻结安装、类型检查、346/346 测试、构建、26 个模块导入和 CLI help 均通过，129 项源码摘要稳定。当前源码没有重新执行清洁部署；部署 17 绑定更早版本，仅为历史同机开发复现。
 
