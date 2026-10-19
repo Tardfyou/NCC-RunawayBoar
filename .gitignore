@@ -17,3 +17,21 @@ reports/**/*.sqlite-*
 reports/**/*.key
 reports/**/*.tar.gz
 reports/**/__pycache__/
+
+# Keep curated summaries and pinned verification records; generated report payloads stay local.
+reports/**
+!reports/
+!reports/**/
+!reports/**/*.md
+!reports/*.md
+!reports/verification-*.json
+!reports/example-multilevel-report-20261016T112023Z.html
+!reports/example-multilevel-report-20261016T112023Z.png
+
+# Re-exclude generated workspaces after allowing report Markdown.
+reports/**/run-*/
+reports/**/case-*/
+reports/**/evidence/
+reports/**/fixture/
+reports/**/workspace/
+reports/**/observer/
