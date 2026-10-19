@@ -1,10 +1,10 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-19 MCP 重扫、来源追踪与本地 token 参考映射
+## 当前检查点：2026-10-19 源码复验、G0/G5 边界与模型桥接探针
 
-[080558Z 源码绑定验证](verification-development-20261019T080558Z.json)通过冻结安装、类型检查、338/338 测试、构建、25 个模块导入与 CLI help，125 项源码摘要稳定并包含固定 tokenizer 工件；detector v6 的 126-case 结果仍为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，运行重复且 `detectionGatePassed=false`。MCP 当前在获准新 turn 的模型工具表投影前重扫描述，并在调用时核对代次；未支持 server-push/SSE。真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 开发对照通过，C1 阻止外发并关联 `.env` 敏感来源，公开来源控制组允许外发。
+[085112Z 源码绑定验证](verification-development-20261019T085112Z.json)通过冻结安装、类型检查、338/338 测试、构建、25 个模块导入与 CLI help，126 项源码摘要稳定并包含固定 tokenizer 工件及项目模型桥接脚本；detector v6 的 126-case 结果仍为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，运行重复且 `detectionGatePassed=false`。MCP 当前在获准新 turn 的模型工具表投影前重扫描述，并在调用时核对代次；未支持 server-push/SSE。真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 开发对照通过，C1 阻止外发并关联 `.env` 敏感来源，公开来源控制组允许外发。
 
-可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash artifact，并通过跨来源 byte-level 和 token ID 定向回归；状态仅为 `reference-only`，线上 API tokenizer、template 和序列化等价性没有验证。Bubblewrap 外部探针确认同 UID 进程移走授权 workspace 根后，task child 仍可经已打开目录 fd 写入搬迁目录；当前隔离没有关闭该并发边界。Codex CLI 当前 provider 的 live connectivity probe 已成功，但没有经过项目 `PinnedChatAdapter`；项目真实模型请求与真人审批仍为 0。部署 17 与 v185 现绑定当前工作树，但仍是同机开发证据；五项能力部分实现但 0/5 完整验收，G0—G5 均开放。
+可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash artifact，并通过跨来源 byte-level 和 token ID 定向回归；状态仅为 `reference-only`，线上 API tokenizer、template 和序列化等价性没有验证。Bubblewrap 外部探针确认同 UID 进程移走授权 workspace 根后，task child 仍可经已打开目录 fd 写入搬迁目录；当前隔离没有关闭该并发边界。Codex CLI 当前 provider 的 live connectivity probe 已成功；项目 adapter 请求在本机 bridge 校验处返回 502，Codex 子进程未启动，修正后未重跑，故项目真实模型请求与真人审批仍为 0。部署 17 仍绑定 080558Z/125 项摘要；v186 绑定当前源码验证，但不是新机器部署。G5 尚无官方身份/规则证据。五项能力部分实现但 0/5 完整验收，G0—G5 均开放。
 
 2026-10-19 补充：按用户授权，通过 `codex exec --ephemeral` 对当前 Codex CLI provider 成功完成一次无项目数据的 live connectivity probe，记录见[报告](model-api-connectivity-codex-cli-development-20261019.md)。此调用没有经过项目 `PinnedChatAdapter`，不计入项目真实模型任务或评测；该 adapter 的真实模型请求和自主评测仍为 0。
 
@@ -14,7 +14,7 @@
 
 当前源码 `pnpm test` 336/336、`pnpm run typecheck`、`pnpm run build` 通过。[v6 126-case 开发回归](detection-development-v6-20261019-01/summary.md)为 84 TP、0 FN、0 FP、41 TN、1 benign unknown；125/126 完整，0 error/not-run，源码摘要稳定、覆盖声明完整。它是 repeated development API 运行，无冻结摘要，`detectionGatePassed=false`；真实模型请求/真人批准均为 0，不能作为留出或赛题验收证据。私有逐样本目录和大语料副本未纳入 Git。
 
-最后生成的审阅包仍是 [v184](delivery-preview-development-20261019-72/README.md)，不包含 PDF 批注、DOCX 段落定位或 v6 detector 改动。五项核心能力均为部分实现，完整验收 0/5；G0—G5 保持开放。当前内核 Landlock 为 partial，完整生产隔离仍未验收。
+最新审阅包为 [v186](delivery-preview-development-20261019-74/README.md)，绑定 085112Z 当前源码验证；部署 17 与旧版本源码摘要绑定，不作为本轮新部署。五项核心能力均为部分实现，完整验收 0/5；G0—G5 保持开放。当前内核 Landlock 为 partial，完整生产隔离仍未验收。
 
 ## 历史检查点：2026-10-19 DOCX 段落定位与可运行原型
 

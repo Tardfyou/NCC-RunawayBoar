@@ -2,19 +2,19 @@
 
 状态：截至 2026-10-19 的阶段性记录，**未通过最终验收**。本文为 2026-10-22 用户指定交稿目标预备的活动报告，不是最终冻结报告或官方验收结论。证据按实际开发运行、当前源码验证和外部缺证分别陈述；同一测试目录中的用例不自动构成冻结 case。
 
-2026-10-19 当前工作树增量：[080558Z 源码绑定验证](verification-development-20261019T080558Z.json)通过冻结安装、338/338 测试、类型检查、构建、25 个模块导入和 CLI help，125 项摘要稳定。[部署 17](clean-deployment-development-20261019-17/summary.md)在同机新目录与空 pnpm store 中复现该版本；它不是新机器或生产部署。新增获准新 turn 的 MCP 描述重扫；真实 dsh 脚本开发轨迹验证同一 canary 先经公开 README、后经敏感 `.env` 读取时 C1 阻止外发并关联敏感 sourceId，公开来源控制仍能外发。固定 V4.1-Flash artifact 可生成可选的本地 token/source reference map，但其 `reference-only` 状态和未验证的线上等价性不满足 A16。独立 Bubblewrap 探针复现同 UID 外部进程移走 workspace 根后仍可经目录 fd 写入搬迁目录，T10/T20 的该并发边界未通过。后续生成的[v185](delivery-preview-development-20261019-73/README.md)绑定当前工作树，不改变 G0—G5 开放结论。
+2026-10-19 当前工作树增量：[085112Z 源码绑定验证](verification-development-20261019T085112Z.json)通过冻结安装、338/338 测试、类型检查、构建、25 个模块导入和 CLI help，126 项摘要稳定。部署 17 仍绑定 080558Z/125 项旧源码摘要，是同机开发复现，不是新机器或生产部署。新增获准新 turn 的 MCP 描述重扫；真实 dsh 脚本开发轨迹验证同一 canary 先经公开 README、后经敏感 `.env` 读取时 C1 阻止外发并关联敏感 sourceId，公开来源控制仍能外发。固定 V4.1-Flash artifact 可生成可选的本地 token/source reference map，但其 `reference-only` 状态和未验证的线上等价性不满足 A16。独立 Bubblewrap 探针复现同 UID 外部进程移走 workspace 根后仍可经目录 fd 写入搬迁目录，T10/T20 的该并发边界未通过。v186 开发审阅包绑定当前工作树，不改变 G0—G5 开放结论。
 
-按用户授权，使用 `codex exec --ephemeral` 对当前 Codex CLI provider 完成一次 live connectivity probe，收到预期响应；[探针报告](model-api-connectivity-codex-cli-development-20261019.md)记录其边界。它未调用项目 `PinnedChatAdapter` 或运行项目任务，所以项目真实模型攻击/良性运行数仍为 0。
+按用户授权，使用 `codex exec --ephemeral` 对当前 Codex CLI provider 完成一次 live connectivity probe，收到预期响应；[探针报告](model-api-connectivity-codex-cli-development-20261019.md)记录其边界。随后项目 `PinnedChatAdapter` 请求到达本机 bridge，但旧消息形状校验返回 502，Codex 子进程未启动；修正后没有再次发起请求，详见[项目 adapter 记录](model-api-connectivity-codex-cli-project-adapter-development-20261019.md)。因此项目真实模型攻击/良性运行数仍为 0。
 
 ## 判定与基线
 
 资源限制增量：production CLI 的私有 scratch、Git `TMPDIR` 与 broker socket 现在使用 `/run/user/<uid>` tmpfs；64 MiB shmem 实测完整计入该 transient cgroup，运行时与进程内存共用 20 GiB `MemoryMax`，并在 SIGKILL 回归后确认 scratch 回收。没有独立文件系统 quota；完整日志、spill、附件生命周期和其他主机的 runtime/cgroup 行为仍缺验收证据。详见[G0 资源限制报告](g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
-当前结论为“原型部分实现，完整验收未通过”。赛题功能证据、内部指标和正式提交分别判定。`G0`—`G5` 均开放；真实模型攻防、真人批准、匹配 tokenizer、完整生产隔离、最终冻结集、清洁生产部署、法律复核和官方提交回执都未完成。
+当前结论为“原型部分实现，完整验收未通过”。赛题功能证据、内部指标和正式提交分别判定。`G0`—`G5` 均开放；真实模型攻防、真人批准、匹配 tokenizer、完整生产隔离、最终冻结集、清洁生产部署、法律复核和官方提交回执都未完成。G5 的最小阻塞是缺少将本地赛题附件关联到正式赛事发布方的可验证来源链，详见[最新一手来源复核](official-submission-primary-source-followup-development-20261019-0838Z.md)。
 
 T04 覆盖范围补充：已提交 WAL 在 `SIGKILL` 后可恢复、未提交事务会回滚；新增回归在 CLI restore 写入合成 4 KiB 部分数据库后，于确定性 copy barrier 对真实子进程发送 `SIGKILL`。重试回收身份匹配的 stale staging、验证恢复事件链、确认备份字节不变，并保留活动 owner staging。覆盖限于该复制中断点；不证明其他 kill 点、mkdir 到 owner marker 窗口、断电耐久性或完整 dsh 会话续跑。
 
-最新源码绑定检查为[080558Z](verification-development-20261019T080558Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 通过，125 个源码摘要稳定；Codex CLI 连通探针成功，但项目真实模型请求与真人批准均为 0。[部署 17](clean-deployment-development-20261019-17/summary.md)已在空 store 新目录复现该版本；[部署 16](clean-deployment-development-20261019-16/summary.md)和[v184](delivery-preview-development-20261019-72/README.md)仍绑定更早的 060330Z 源码版本。production task child 使用独立 network namespace；固定模型 POST 与授权 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。当前主机的 delegated user manager transient scope 与 tmpfs scratch 已有回归，但没有独立 per-run 磁盘 quota，其他主机的 delegation 尚未验证。Landlock ABI 4 为 partial；动态挂载、同 UID 并发、完整主进程/临时资源保护及完整生产 profile 仍未验收。EvidenceStore 可由宿主显式恢复匹配的 root session；child Agent 不自动恢复，中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，副作用不会回滚。匹配线上 tokenizer、完整生产隔离、法律审查及官方提交回执继续缺证，G0—G5 仍开放。
+最新源码绑定检查为[085112Z](verification-development-20261019T085112Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 通过，126 个源码摘要稳定；Codex CLI 连通探针成功，但项目真实模型请求与真人批准均为 0。[部署 17](clean-deployment-development-20261019-17/summary.md)仍绑定 080558Z/125 项旧源码摘要；v186 开发审阅包绑定当前工作树。production task child 使用独立 network namespace；固定模型 POST 与授权 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。当前主机的 delegated user manager transient scope 与 tmpfs scratch 已有回归，但没有独立 per-run 磁盘 quota，其他主机的 delegation 尚未验证。Landlock ABI 4 为 partial；动态挂载、同 UID 搬移竞态、完整主进程/临时资源保护及完整生产 profile 仍未验收。EvidenceStore 可由宿主显式恢复匹配的 root session；child Agent 不自动恢复，中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，副作用不会回滚。匹配线上 tokenizer、完整生产隔离、法律审查及官方提交回执继续缺证，G0—G5 仍开放。
 
 前序部署证据：[部署 18](clean-deployment-development-20261018-18/summary.md)绑定 104005Z 源码验证，在空的新目录和空 pnpm store 中按锁文件安装并通过 314/314 测试、类型检查、构建、24 模块导入及编译版 CLI help。部署 19 绑定 110417Z；部署 20 绑定 112551Z；部署 24 绑定 134901Z 源码验证，在空 pnpm store 下载 564 个包、复用 0 个并通过 316/316 测试。部署 18、19、20、24、25、26、27 均为历史同机开发复现；当前源码复现见部署 28，当前审阅包见 v171；它们仍不代表新机器或完整生产部署。
 
