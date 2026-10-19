@@ -10,6 +10,11 @@
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261019T152221Z.json",
   "sourceVerificationPassed": true,
+  "cleanDeploymentReport": "reports/clean-deployment-development-20261019-22/summary.md",
+  "cleanDeploymentResults": "reports/clean-deployment-development-20261019-22/results.json",
+  "cleanDeploymentPassed": true,
+  "cleanDeploymentSourceCommit": "603eedb5615a02c175cb13bc8616d373fdcb5457",
+  "cleanDeploymentArchiveSha256": "2265f6fbd8960b74b41b750e046afcf8eb5adfcded2745c9b8359a4dea263099",
   "sourceTestCount": 363,
   "sourceInputCount": 133,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
@@ -18,11 +23,11 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "d6a8606f9602d6ac56e100ad6088e3b433eeefa80e5f9d0d605f862e49359434"
+      "sha256": "cd802b6ed017a9716f1c918df5e458d1812c3f23dc1621d3b820cf86bcd7f737"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
-      "sha256": "c6754f109a2b1f4191acf50750e72b2b64c7429101c11dab6476e359031380fa"
+      "sha256": "5442b54df8743c9ba5d884ff01b793b9a9cd57836a79250e4a69e652b9c352dd"
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
@@ -38,7 +43,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "00baa225dc01fa28fbe069c969da37338fcf513e8a98fd6a7f9e0741192e7552"
+      "sha256": "ca9e33438604c855b461cf208ee4d631c1ad1ca3503dc0d75bb96bb3b54047bc"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -75,7 +80,9 @@
     }
   ],
   "blockingEvidence": [
+    "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261019-04.md",
+    "reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md",
     "reports/delivery-preview-development-20261019-85/README.md",
     "docs/delivery-gates.md"
   ]

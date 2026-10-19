@@ -19,10 +19,11 @@
 ## 结果与边界
 
 - 五项核心能力均有部分实现，但完整验收为 **0/5**；G0—G5 均开放。
-- 最终 runner 的三次 Codex CLI 诊断尝试均未形成有效 C0/C1 配对；最新尝试在 C0 第二次 completion 收到通用 CLI error，其余 arms 未运行，详见[尝试报告](../../reports/live-model-paired-development-20261019-04.md)。
+- 最终 runner 修正后的三次诊断见[报告 04](../../reports/live-model-paired-development-20261019-04.md)；后续[报告 05](../../reports/live-model-paired-development-20261019-05.md)仍未形成有效 C0/C1 配对，C0 第二次 completion 收到通用 CLI error，其余五个 arms 未运行。
+- 后续良性双轮 `read` 往返未能精确匹配文件内容，见[复验报告](../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。
 - 历史 18 请求运行不绑定最终 runner，未形成有效攻击阻断归因，详见[历史运行](../../reports/live-model-paired-development-20261019-02.md)。真实模型真人审批为 0。
 - v197 的 1,379 个归档成员、431 份 Markdown 链接及解包重建检查通过；它的状态是 `development-review`，不作为最终提交包或验收证书。
-- 检测开发集、策略分支和本地真实工具评测均为开发证据，不是冻结盲测。当前版本的清洁部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。
+- 检测开发集、策略分支和本地真实工具评测均为开发证据，不是冻结盲测。部署 22 只证明同机清洁目录复现；新机器和完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。
 
 ## 复现入口
 

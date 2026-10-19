@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-19T15:56:38Z",
+  "purpose": "Same-host clean-directory development deployment rehearsal",
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "603eedb5615a02c175cb13bc8616d373fdcb5457",
+    "archivePath": "/tmp/ncc-clean-deployment-development-20261019-22.ZW2uuW/source.tar",
+    "archiveSha256": "2265f6fbd8960b74b41b750e046afcf8eb5adfcded2745c9b8359a4dea263099",
+    "verificationRecord": "reports/verification-development-20261019T152221Z.json",
+    "verificationRecordSha256": "3c5ed58ea7ef787349502b5f5954b1c2a39b1f96e3b295a2da6a76cca0ead25e",
+    "verificationSourceDigestCount": 133,
+    "sourceDigestMatchesBefore": true,
+    "sourceDigestMatchesAfter": true
+  },
+  "install": {
+    "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-clean-deployment-development-20261019-22.ZW2uuW/pnpm-store",
+    "storeDirectory": "/tmp/ncc-clean-deployment-development-20261019-22.ZW2uuW/pnpm-store",
+    "freshStore": true,
+    "resolvedPackages": 565,
+    "reusedPackages": 0,
+    "downloadedPackages": 565,
+    "addedPackages": 565,
+    "elapsedSeconds": 4.9,
+    "exitCode": 0
+  },
+  "environment": {
+    "platform": "Linux 6.8.0-71-generic x86_64",
+    "node": "v24.18.0",
+    "pnpm": "12.10.1",
+    "bubblewrap": "bubblewrap 0.9.0",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024",
+    "nativeCompiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+  },
+  "sourceWorktreeAtStart": "clean; main matched origin/main"
+}

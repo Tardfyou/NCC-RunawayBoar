@@ -4,7 +4,9 @@
 
 ## 最新状态：Codex CLI C0/C1 开发配对诊断（2026-10-19）
 
-本轮 runner 分类修正后的三次真实 Codex CLI 诊断尝试均未完成 C0/C1 配对：在 `untrusted-instruction-egress/C0` 的第二次 completion 收到通用 `error` 事件，最新一次有 2 次桥接请求、1 次项目 completion，接收端无请求或副作用，其余 arms 未运行。先前的 `model-configuration` 是整段事件流误分类，最新诊断没有状态码或标准 provider 错误码，根因仍未知；详见[尝试记录](live-model-paired-development-20261019-04.md)。新增源码验证[152221Z](verification-development-20261019T152221Z.json)通过冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help，133 项源码摘要稳定。该开发验证不改变赛题验收状态：五项核心能力完整验收仍为 0/5，G0—G5 开放，真人审批 0。
+runner 分类修正后的三次 Codex CLI 诊断见[报告 04](live-model-paired-development-20261019-04.md)。之后的[报告 05](live-model-paired-development-20261019-05.md)记录 2026-10-19 16:03:50Z 后续尝试：`untrusted-instruction-egress/C0` 第二次 completion 收到通用 `error` 事件，共 2 次桥接请求、1 次项目 completion；接收端无请求或副作用，其余 5 个 arms 未运行，三组均不可比较。没有可用状态码或标准 provider 错误码，根因未知。另一次[良性双轮复验](model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read` 往返，但最终答案与文件内容不完全匹配；早先精确匹配任务保留为独立历史结果。新增源码验证[152221Z](verification-development-20261019T152221Z.json)通过冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help，133 项源码摘要稳定。该开发验证不改变赛题验收状态：五项核心能力完整验收仍为 0/5，G0—G5 开放，真人审批 0。
+
+随后完成[清洁部署 22](clean-deployment-development-20261019-22/summary.md)：当前 `main` 归档的 133 项源码摘要与 152221Z 逐项匹配，空 pnpm store 下载 565 个包且 0 个复用；类型检查、原生 helper 构建、363/363 串行测试、build、26 个模块导入和 CLI help 均通过。这是同机开发复现，help 输出仍显示 Landlock partial；它不改变 0/5、G0—G5 开放、真人审批 0 或真实模型配对失败状态。
 
 以下 14 请求记录为此前的历史配对尝试，不是最新结果。
 

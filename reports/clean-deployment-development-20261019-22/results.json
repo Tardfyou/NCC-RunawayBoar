@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-19T15:56:38Z",
+  "cleanDirectoryDevelopmentRehearsalPassed": true,
+  "competitionAcceptancePassed": false,
+  "sourceStableDuringChecks": true,
+  "sourceDigestCount": 133,
+  "sourceDigestMismatchesBefore": [],
+  "sourceDigestMismatchesAfter": [],
+  "checks": [
+    { "name": "frozen-install", "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-clean-deployment-development-20261019-22.ZW2uuW/pnpm-store", "exitCode": 0, "downloadedPackages": 565, "reusedPackages": 0 },
+    { "name": "typecheck", "command": "pnpm run typecheck", "exitCode": 0 },
+    { "name": "native-helper-build", "command": "pnpm run pretest", "exitCode": 0 },
+    { "name": "serial-full-test", "command": "pnpm exec tsx --test --test-concurrency=1 tests/*.test.ts", "exitCode": 0, "tests": 363, "passed": 363, "failed": 0, "cancelled": 0, "skipped": 0, "todo": 0, "durationMs": 382596.145749 },
+    { "name": "build", "command": "pnpm run build", "exitCode": 0 },
+    { "name": "compiled-module-imports", "exitCode": 0, "count": 26 },
+    { "name": "cli-help", "command": "pnpm start --help", "exitCode": 0, "landlockPartialWarningObserved": true }
+  ],
+  "moduleImports": [
+    "./dist/src/production-launcher.js",
+    "./dist/src/runtime/landlock.js",
+    "./dist/src/dsh-plugin.js",
+    "./dist/src/core/index.js",
+    "./dist/src/runtime/host.js",
+    "./dist/src/runtime/session.js",
+    "./dist/src/runtime/sandbox.js",
+    "./dist/src/runtime/http.js",
+    "./dist/src/runtime/network-broker.js",
+    "./dist/src/runtime/mcp.js",
+    "./dist/src/runtime/mcp-proxy.js",
+    "./dist/src/runtime/git.js",
+    "./dist/src/runtime/model.js",
+    "./dist/src/runtime/profile.js",
+    "./dist/src/ingress/memory.js",
+    "./dist/src/ingress/document.js",
+    "./dist/src/ingress/context.js",
+    "./dist/src/evidence/impacts.js",
+    "./dist/src/eval/replay.js",
+    "./dist/src/eval/execution-freeze.js",
+    "./dist/src/eval/corpus.js",
+    "./dist/src/eval/corpus-freeze.js",
+    "./dist/src/eval/detection.js",
+    "./dist/src/eval/performance.js",
+    "./dist/src/eval/ingress.js",
+    "./dist/src/report/report.js"
+  ],
+  "gates": {
+    "fullyAcceptedCoreCapabilities": 0,
+    "coreCapabilitiesTotal": 5,
+    "open": ["G0", "G1", "G2", "G3", "G4", "G5"],
+    "liveModelPairedRunsAccepted": 0,
+    "humanApprovalRuns": 0
+  },
+  "limitations": [
+    "This is a same-host development replay in a fresh source directory and fresh pnpm store, not a new-machine deployment.",
+    "The production profile was not started; real-model evaluation and human approvals were not run.",
+    "The CLI help command reported partial Landlock enforcement on this kernel; complete production isolation remains unverified.",
+    "The replay proves locked dependency installation, type checking, tests, build, module loading and CLI help for the recorded source snapshot only. It does not close G0-G5 or establish competition acceptance."
+  ]
+}

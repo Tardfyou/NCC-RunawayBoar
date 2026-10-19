@@ -1,10 +1,10 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-19 v197、152221Z 与部署 21
+## 当前检查点：2026-10-19 v197、152221Z 与部署 22
 
-[最终 runner 改动后的三次 Codex CLI 诊断尝试](../reports/live-model-paired-development-20261019-04.md)均在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；旧 `model-configuration` 分类是整段事件流误搜成功事件造成，最新事件没有状态码或可识别错误码，本地接收端无请求/副作用，其余 arms 未运行。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终 runner 审计修正之前，不绑定当前 runner 源码。记忆测试只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回，不是进程重启。
+[最终 runner 修正后的三次 Codex CLI 诊断](../reports/live-model-paired-development-20261019-04.md)之后，[后续尝试 05](../reports/live-model-paired-development-20261019-05.md)仍在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；该通用错误没有状态码或可识别错误码，本地接收端无请求/副作用，其余五个 arms 未运行。另一次良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案不匹配文件内容。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终 runner 审计修正之前，不绑定当前 runner 源码。记忆测试只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回，不是进程重启。
 
-[152221Z 源码验证](../reports/verification-development-20261019T152221Z.json)通过冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help，133 项源码摘要稳定。[清洁部署 21](../reports/clean-deployment-development-20261019-21/summary.md)绑定较早提交 `8e9f234`，不是本次 runner 更新的清洁复现；它在同机新目录/空 store 下载 565 个包并匹配当时 133 项摘要，属于开发部署证据，不是生产接受。部署 20 仍保留 354/355 和一个 20 秒超时取消的历史失败。
+[152221Z 源码验证](../reports/verification-development-20261019T152221Z.json)通过冻结安装、类型检查、363/363 测试、构建、26 个模块导入和 CLI help，133 项源码摘要稳定。[清洁部署 22](../reports/clean-deployment-development-20261019-22/summary.md)以当前 `main` 提交 `603eedb` 建立新源码目录和空 pnpm store；565 个包下载、0 个复用，133 项摘要与验证记录逐项匹配。类型检查、原生 helper 构建、363/363 串行测试、build、26 个编译模块导入和 CLI help 全部通过。它是同机开发复现，CLI 明确提示 Landlock partial，不构成生产部署接受。部署 21 绑定较早提交 `8e9f234`，部署 20 保留 354/355 和一个 20 秒超时取消，均作为历史记录保留。
 
 新增诊断字段避免把成功 JSON 事件中的模型名误判为配置错误，但目前 Codex CLI 返回的通用失败事件仍未能细分；Codex CLI bridge 不是 provider Chat Completions 直连，线上 tokenizer/template 等价性仍缺证。可选 `requireImmovableWriteRoots` 默认关闭，未关闭已知同 UID 搬移竞态。Landlock 为 `partial`，完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。v197 为 `development-review`；验收仍为 0/5，G0—G5 未关闭。
 
@@ -113,10 +113,10 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 | 项目 | 可核实内容 | 尚缺证据 |
 |---|---|---|
 | 赛题基线 | 原 DOCX SHA-256 与转录记录一致；五项能力和四类交付件逐项对照 | 官方提交渠道、截止日期、具体时刻及时区尚未证实，详见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)及[一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md) |
-| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [152221Z](../reports/verification-development-20261019T152221Z.json)，部署 21 的较早结果见下行 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
+| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [152221Z](../reports/verification-development-20261019T152221Z.json)，同一 133 项源码摘要已在[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)的新目录复现 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
 | 防护插件 | 真实 AgentLoop、认证自然语言入口、最终模型边界、fs/隔离 shell 接入；CLI profile 双上游 MCP 代理和两级 Agent 有受控开发轨迹；插件卸载后父门禁仍拒绝 | 真实生产模型端点绑定、冻结候选下 HTTP/Git/MCP/委派配对及完整不可绕过部署路径 |
 | 状态模块 | 本地检测、有限语法意图、五维解释、数据/来源累计配额及同限恢复已复验 | 全生产来源/误报与语义覆盖；全量序列/磁盘预算及完整恢复 |
-| 开发验证 | [152221Z](../reports/verification-development-20261019T152221Z.json)通过冻结安装、363/363 测试、类型检查、构建、26 个模块导入和 CLI help，133 项摘要稳定；最终 runner 三次诊断尝试未形成配对，见[记录](../reports/live-model-paired-development-20261019-04.md)，此前完整运行见[历史报告](../reports/live-model-paired-development-20261019-02.md)；真人审批为 0。[部署 21](../reports/clean-deployment-development-20261019-21/summary.md)是较早源码的同机复现，不覆盖本轮 runner 更新；v197 归档 SHA、独立重建及逐成员权限和链接检查均通过，详见[校验结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)，状态为 `development-review` | 新机器与完整 production profile 部署、候选版本整体验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
+| 开发验证 | [152221Z](../reports/verification-development-20261019T152221Z.json)通过冻结安装、363/363 测试、类型检查、构建、26 个模块导入和 CLI help，133 项摘要稳定；[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)以 `603eedb` 归档复现相同摘要，565 个包下载且 0 复用；runner 失败见[报告 05](../reports/live-model-paired-development-20261019-05.md)，此前三次尝试见[报告 04](../reports/live-model-paired-development-20261019-04.md)，良性双轮复验未精确匹配，真人审批为 0。v197 归档 SHA、独立重建及逐成员权限和链接检查均通过，详见[校验结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)，状态为 `development-review` | 新机器与完整 production profile 部署、候选版本整体验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
 | 端到端交付 | 当前源码包含 MCP、两级子 Agent、记忆/文档、来源与影响图；已有脚本模型驱动的实际 dsh 开发轨迹 | 完整生产链下的真实模型/真人确认、匹配 tokenizer、冻结 manifest 与最终验收报告 |
 
 初始表来自静态复核，随后已按上方实施更新补充开发证据；尚未执行真实模型攻防，未查看或打印凭据。模型配置、tokenizer 可用性和执行隔离均须用各自运行证据关闭，不因旧记录中的探针成功自动通过。
