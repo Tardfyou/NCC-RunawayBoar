@@ -13,24 +13,24 @@
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261019T190001Z.json",
   "sourceVerificationPassed": true,
-  "cleanDeploymentReport": "reports/clean-deployment-development-20261019-22/summary.md",
-  "cleanDeploymentResults": "reports/clean-deployment-development-20261019-22/results.json",
+  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-01/summary.md",
+  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-01/results.json",
   "cleanDeploymentPassed": true,
-  "cleanDeploymentSourceCommit": "603eedb5615a02c175cb13bc8616d373fdcb5457",
-  "cleanDeploymentArchiveSha256": "2265f6fbd8960b74b41b750e046afcf8eb5adfcded2745c9b8359a4dea263099",
-  "sourceTestCount": 363,
-  "sourceInputCount": 136,
+  "cleanDeploymentSourceCommit": "6e8b8601dd78e661dbe467789c5b37b7359d838a",
+  "cleanDeploymentArchiveSha256": "c9cc08ca7e2be9a3d37e525db1e7b89e5290c031d7fe6daa47cc409d7d768970",
+  "sourceTestCount": 366,
+  "sourceInputCount": 137,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
   "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
   "manifestDigestNote": "candidateIndexFiles lists all section README digests; this manifest is bound by its Git commit and does not contain a self-digest.",
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "23ee3cd04d3661367134766751d99c7d726bab16f224bbe6e8fa0070100b2bc9"
+      "sha256": "30b419c56a8c7c0c8b456b9957356b5b9eda739a939bdec23bf7215ef2c967af"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
-      "sha256": "5442b54df8743c9ba5d884ff01b793b9a9cd57836a79250e4a69e652b9c352dd"
+      "sha256": "47d99bdc4a53ae9a8261dd9b9afe57cc09933619ebb5a943a0da11728fc658f2"
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "5cab44983c8d8b252758728efe00fa541da28dd45364235dcfb05e4f02618d10"
+      "sha256": "bd2ec2210b3800115abc3ea16aa2b24b316a626013da473c9ef41899223b49df"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,

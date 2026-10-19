@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "cleanDirectoryDevelopmentRehearsalPassed": true,
+  "competitionAcceptancePassed": false,
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "6e8b8601dd78e661dbe467789c5b37b7359d838a",
+    "archiveSha256": "c9cc08ca7e2be9a3d37e525db1e7b89e5290c031d7fe6daa47cc409d7d768970",
+    "verificationRecord": "reports/verification-development-20261019T190001Z.json"
+  },
+  "sourceVerificationInputs": 137,
+  "sourceDigestMatchesBefore": true,
+  "sourceDigestMatchesAfter": true,
+  "freshPnpmStore": true,
+  "resolvedPackages": 565,
+  "reusedPackages": 0,
+  "downloadedPackages": 565,
+  "checks": [
+    {
+      "name": "frozen-install",
+      "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-clean-deployment-development-20261020-01.DbWtAH/pnpm-store",
+      "exitCode": 0,
+      "downloadedPackages": 565,
+      "reusedPackages": 0
+    },
+    {
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "native-helper-build",
+      "command": "pnpm run pretest",
+      "exitCode": 0
+    },
+    {
+      "name": "parallel-full-test",
+      "command": "pnpm exec tsx --test --test-concurrency=4 tests/*.test.ts",
+      "exitCode": 0,
+      "tests": 366,
+      "passed": 366,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 175198.334841
+    },
+    {
+      "name": "build",
+      "command": "pnpm run build",
+      "exitCode": 0
+    },
+    {
+      "name": "compiled-module-imports",
+      "exitCode": 0,
+      "count": 26
+    },
+    {
+      "name": "cli-help",
+      "command": "pnpm start --help",
+      "exitCode": 0,
+      "landlockPartialWarningObserved": true
+    }
+  ],
+  "scope": [
+    "The standalone candidate archive was extracted into a new same-host directory and installed with an empty dedicated pnpm store; no source working-tree node_modules or dist directory was used",
+    "All 137 SHA-256 entries in the source verification record matched before and after installation, tests and build",
+    "CLI help reported partial Landlock enforcement on this host; this rehearsal does not establish production isolation or a successful production profile",
+    "No live model endpoint, real model evaluation, human approval or competition acceptance was exercised"
+  ]
+}

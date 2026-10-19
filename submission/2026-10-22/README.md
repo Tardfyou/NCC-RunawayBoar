@@ -8,6 +8,8 @@
 
 2026-10-20 归档后审计见[报告](../../reports/post-archive-audit-development-20261020.md)：同 UID 根目录搬移尚未解决。A05 新增[恶意记忆跨进程确定性回归](../../reports/memory-process-boundary-development-20261020.md)，覆盖 C0 raw-memory 外发与 C1 受保护 CLI 新进程隔离；它是脚本模型开发证据，不是自主真实模型或冻结留出验收。分类器修正后的真实 Codex CLI 诊断见[报告 03](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：C0 第二次 completion 被分类为上游内容策略拒绝，五个 arms 未运行，没有有效配对。候选仍为 `0/5`。
 
+最新清洁部署开发复现见[部署 01](../../reports/clean-deployment-development-20261020-01/summary.md)：从 SHA-256 为 `c9cc08ca7e2be9a3d37e525db1e7b89e5290c031d7fe6daa47cc409d7d768970` 的归档解包源码提交 `6e8b860`，空 pnpm store 下载 565 个包、366/366 测试通过、137 项摘要前后匹配。它是同机开发复现，Landlock 为 partial；当前刷新后的归档尚未重新部署。
+
 A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-memory-cross-session-20261017.md)在同一 OS 进程中验证污染隔离；新的[跨进程回归](../../reports/memory-process-boundary-development-20261020.md)已用本机脚本模型增加 C0/C1 进程边界验证。真实模型场景没有形成有效配对，完整 A05 验收仍未完成。
 
 候选版本为 `stage-1`，其历史 v197 源码基线为 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`；该字段不表示本候选归档的精确源码提交。归档精确提交见[归档结果](submission-archive-results.json)中的 `sourceCommit` 及包内 `PACKAGE-MANIFEST.json`。适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录见下方“复现入口”；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
@@ -31,7 +33,7 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 - 后续良性双轮 `read` 往返未能精确匹配文件内容，见[复验报告](../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。
 - 历史 18 请求运行不绑定最终 runner，未形成有效攻击阻断归因，详见[历史运行](../../reports/live-model-paired-development-20261019-02.md)。真实模型真人审批为 0。
 - v197 的 1,379 个归档成员、431 份 Markdown 链接及解包重建检查通过；它的状态是 `development-review`，不作为最终提交包或验收证书。
-- 检测开发集、策略分支和本地真实工具评测均为开发证据，不是冻结盲测。部署 22 只证明同机清洁目录复现；新机器和完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。
+- 检测开发集、策略分支和本地真实工具评测均为开发证据，不是冻结盲测。部署 01 只证明同机清洁目录复现，Landlock 为 partial；新机器和完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。
 
 ## 复现入口
 
