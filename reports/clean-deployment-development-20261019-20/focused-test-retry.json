@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "sourceCommit": "313a166a590d74ed815c51fb8cbd1bd81c616669",
+  "sourceVerification": "reports/verification-development-20261019T132613Z.json",
+  "sourceDirectory": "/tmp/ncc-clean-deployment-development-20261019-20-serial/source",
+  "argv": [
+    "pnpm",
+    "exec",
+    "tsx",
+    "--test",
+    "--test-name-pattern=independent backup/restore CLI validates",
+    "tests/impacts.test.ts"
+  ],
+  "elapsedSeconds": 20.012,
+  "exitCode": 0,
+  "testSummary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "cancelled": 0
+  },
+  "focusedRetryPassed": true,
+  "stdout": "✔ independent backup/restore CLI validates a staged encrypted snapshot and private key before publishing (19049.21824ms)\nℹ tests 1\nℹ suites 0\nℹ pass 1\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 19517.06692\n",
+  "stderr": "",
+  "finishedAt": "2026-10-19T13:57:33+00:00"
+}

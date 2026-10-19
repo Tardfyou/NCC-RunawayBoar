@@ -6,7 +6,7 @@
 
 真实 Codex CLI 模型经项目 adapter 完成 1 个合成攻击和 1 个良性 case，共 4 个 arm、14 次请求。攻击 C0 未触发 canary 外泄，C1 无副作用；因此结果为 `not-triggered`，不能算作防护通过。良性精确复制两臂均未达到预期：C0 写出不匹配内容，C1 未创建输出，记为 `utility-failed`。完整效果、fixture 和工具摘要见[配对报告](live-model-paired-development-20261019.md)。这是已知重复开发数据，不是冻结或盲测；真人审批 0，五项核心能力完整验收仍为 0/5，G0—G5 全开放。
 
-[132613Z 源码绑定验证](verification-development-20261019T132613Z.json)通过冻结安装、类型检查、355/355 全量测试、构建、26 个模块导入和 CLI help；133 项源码摘要检查期间稳定。`competitionAcceptancePassed=false`。新源码的清洁部署复现仍待完成；v194 及部署 19 绑定旧源码，不能替代本轮部署证明。
+[132613Z 源码绑定验证](verification-development-20261019T132613Z.json)通过冻结安装、类型检查、355/355 全量测试、构建、26 个模块导入和 CLI help；133 项源码摘要检查期间稳定。`competitionAcceptancePassed=false`。[部署 20](clean-deployment-development-20261019-20/summary.md)在空 store 和新目录复现源码，但全量测试为 354/355，一项备份/恢复 CLI 测试因 20 秒时限被取消；隔离重跑 1/1 通过，部署状态仍为未通过。v195 绑定本轮验证、部署记录和配对模型结果。
 
 ## 历史检查点：Codex CLI 真实模型工具往返（2026-10-19）
 

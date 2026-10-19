@@ -1,0 +1,9 @@
+# Same-Host Clean Directory Deployment 20
+
+Status: `developmentDeploymentPassed=false`; this is not a clean production deployment, a new-machine deployment, or competition acceptance.
+
+The rehearsal binds [132613Z source verification](../verification-development-20261019T132613Z.json) and source commit `313a166a590d74ed815c51fb8cbd1bd81c616669`. A Git archive of the committed tree was extracted into a new directory. Its SHA-256 is `c4470d9972ac1240985e9982cfef32f5128ffa4e32694ce1139e3f5ef5a16f3f` (241,827,840 bytes, 1,254 members). All 133 source files in the verification record matched after extraction and after the checks.
+
+Frozen installation used an initially empty explicit pnpm store, downloaded 565 packages, and reused 0. Type checking, build, 27 compiled-module imports, and compiled CLI help passed. The serial full suite reported 354 passed, 0 failed, and 1 cancelled: the existing backup/restore CLI test exceeded its fixed 20-second timeout by 1.8 ms. An isolated retry of that test passed 1/1 in 20.012 seconds wall time; see [focused retry record](focused-test-retry.json). The deployment remains `developmentDeploymentPassed=false` because the complete suite did not finish cleanly. Detailed commands and output are in [results.json](results.json); archive inputs are in [input.json](input.json). The archive and extracted dependency tree remain local under `/tmp/ncc-clean-deployment-development-20261019-20-serial` and are not part of Git.
+
+The install and checks ran on the same host and operating system. CLI help reports Landlock enforcement as `partial`. Project runtime model requests and human approval runs during deployment were 0. Full production isolation, other-host deployment, frozen model evaluation, legal review, and official submission evidence remain open.
