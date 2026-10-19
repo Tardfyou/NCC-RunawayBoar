@@ -420,7 +420,6 @@ def build() -> dict[str, object]:
         raise RuntimeError('latest live model diagnostic report is missing')
 
     payload, rewrites, redacted_links = collect_payload(tracked_paths())
-    sensitive_screening = scan_sensitive_payload(payload)
     package_readme = (
         '# NCC-RunawayBoar 2026-10-22 Submission Candidate\n\n'
         f'Source commit: `{source}`.\n\n'
@@ -431,6 +430,7 @@ def build() -> dict[str, object]:
         '[`docs/test-process.md`](docs/test-process.md), and [`PACKAGE-MANIFEST.json`](PACKAGE-MANIFEST.json).\n'
     ).encode('utf8')
     payload['PACKAGE-README.md'] = (package_readme, 0o644)
+    sensitive_screening = scan_sensitive_payload(payload)
 
     verification_path = candidate['sourceVerification']
     deployment_path = candidate['cleanDeploymentReport']

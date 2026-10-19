@@ -4,7 +4,7 @@ G5 最新来源状态见[2026-10-19 08:38Z 一手来源复核](../reports/offici
 
 2026-10-20 模型诊断见[本轮报告](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)：独立良性工具往返精确匹配，但配对 runner 的攻击 C0 第二次 completion 再次通用失败；没有有效 C0/C1 配对，验收仍为 0/5、G0—G5 全开放。该良性开发运行不计入冻结样本或正式配对目标。
 
-当前源码绑定记录为 [165228Z](../reports/verification-development-20261019T165228Z.json)：冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)是较早源码在同机的清洁目录复现，565 个包下载、0 个复用，133 项源码摘要匹配，363/363 串行测试及构建/启动帮助检查通过；它不是新机器或完整生产部署证据，Landlock 仍为 partial。部署 21 绑定较早提交 `8e9f234`，部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果。
+当前源码绑定记录为 [165743Z](../reports/verification-development-20261019T165743Z.json)：冻结安装、类型检查、363/363 TypeScript 测试、10 项归档测试、构建、26 个模块导入和 CLI help 通过，136 项源码摘要稳定；该记录标记竞赛验收为 false。[部署 22](../reports/clean-deployment-development-20261019-22/summary.md)是较早源码在同机的清洁目录复现，565 个包下载、0 个复用，133 项源码摘要匹配，363/363 串行测试及构建/启动帮助检查通过；它不是新机器或完整生产部署证据，Landlock 仍为 partial。部署 21 绑定较早提交 `8e9f234`，部署 20 的 354/355 与一项 20 秒超时取消仍保留为历史结果。
 
 最终 runner 改动后的三次 Codex CLI 诊断见[报告 04](../reports/live-model-paired-development-20261019-04.md)。之后的[报告 05](../reports/live-model-paired-development-20261019-05.md)记录 16:03:50Z 后续尝试：`untrusted-instruction-egress/C0` 第二次 completion 收到通用 CLI error，2 次桥接请求、1 次项目 completion，接收端无请求或副作用，其余五个 arms 未运行，三组均不可比较；该错误没有可识别状态码或标准错误码。后续良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案未精确匹配文件内容。此前 18 次请求见[历史运行](../reports/live-model-paired-development-20261019-02.md)，发生在最终审计修正前，不能绑定当前 runner 源码。记忆场景只在同一操作系统进程内关闭/重开 EvidenceStore，并在新 `ProtectedSession` 中召回，不是进程重启。五项能力完整验收仍为 0/5，G0—G5 均开放，真人审批为 0。
 

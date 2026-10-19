@@ -11,7 +11,7 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261019T165228Z.json",
+  "sourceVerification": "reports/verification-development-20261019T165743Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261019-22/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261019-22/results.json",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "2a8e0dcc35b6945e52e23699b6a040c6426ad26196eccf85f20bd906d489698d"
+      "sha256": "da8c33bcffa4d18d3f4289e4ea3c1ba1f11c8313744a47dadc337d5ca7128254"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -38,11 +38,11 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "a41ec3723bb94e674177888b531a7f666727d0dbcd184f002069e3d2c8ea5e9f"
+      "sha256": "4862cd5614c621460d519a8d6455baef3f7f55154d7f3e178da47d0f960e4100"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "b1e1ebc153967abfddbe9bf27dff48c2645edea1ca9ae44d924fec278363e90c"
+      "sha256": "d9fa8f51bca5e53abf61ec27461cf9a0674b0a4170ace58ef87aa2a204672564"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
