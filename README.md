@@ -2,7 +2,9 @@
 
 最新已生成的开发审阅包仍为 [v184](reports/delivery-preview-development-20261019-72/README.md)，它绑定 [060330Z 源码验证](reports/verification-development-20261019T060330Z.json)和[部署 16](reports/clean-deployment-development-20261019-16/summary.md)，不包含下面记录的 PDF 批注增量。v184 含 1,581 个归档成员、1,580 个清单载荷文件，304 份项目 Markdown 链接无缺失，摘要/权限匹配且未包含私有运行时材料；独立解包 builder 重建通过。状态为 `development-review`，不是最终提交或赛题验收。
 
-当前源码绑定检查为 [063725Z](reports/verification-development-20261019T063725Z.json)：冻结安装、类型检查、333/333 测试、构建、25 个模块导入和 CLI help 均通过，验证期间源码摘要稳定。PDF 正文、Info/XMP 元数据与批注文本字段经过受限解析，并以独立 locator 来源扫描；普通批注进入实际 dsh 下一次请求，注入批注在发布前隔离。含注释外观流 `/AP` 的文件失败关闭。PDF 正文按页定位，DOCX 按 XML 部件归并，尚未达到段落级定位；总输出上限为 128 个片段和 128 KiB。首次 063243Z 运行曾因临时增加来源类型而触发两个语料覆盖断言，修正为沿用 `pdf-metadata` 分类后完整验证通过。该记录仍是开发验证：真实模型请求和真人批准为 0，赛题验收未通过。
+最新归档的稳定源码检查为 [063725Z](reports/verification-development-20261019T063725Z.json)。此后 DOCX Transitional/Strict OOXML 解析增加段落 locator，跳过文本框中的嵌套段落以避免重复，保留无段落部件和段落外文本；总输出仍限制 128 个片段和 128 KiB。评审细化前，全量测试 333/333、类型检查、构建和 CLI help 通过；细化后的文档隔离解析与 AgentLoop 定向测试 4/4 通过。尚未重跑稳定源码快照、干净部署或新审阅包。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。真实模型、真人审批证据仍为 0，赛题验收未通过。
+
+`pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
 
 2026-10-19 资源边界增量：production launcher 将每次运行的 scratch、`TMPDIR` 和 broker socket 移至经验证的 `/run/user/<uid>` 私有 tmpfs。64 MiB 实写计入 transient scope `memory.stat shmem`；scratch 与进程内存共用 20 GiB `MemoryMax`，不是独立文件系统 quota。SIGKILL profile 回归确认 scratch 在 scope 退出后清理。具体证据见[G0 资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 

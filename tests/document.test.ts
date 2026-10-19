@@ -39,15 +39,28 @@ async function documents() {
 
 test('actual no-network parser extracts PDF body/metadata and DOCX body/comments with separate source locators and measured namespaces', async () => {
   const directory = await documents(), resources = new ResourceResolver(directory), parser = new DocumentParser(resources)
-  for (const name of ['clean.pdf', 'clean.docx']) {
+  for (const name of ['clean.pdf', 'clean.docx', 'strict.docx', 'nested.docx']) {
     const parsed = await parser.parse(resources.file(name, directory), new AbortController().signal)
     assert.equal(parsed.isolation.noCapabilities, true); assert.equal(parsed.isolation.routes, 0); assert.equal(parsed.isolation.hostHomeVisible, false)
-    assert.match(JSON.stringify(parsed.fragments), /release notes/i)
     if (name.endsWith('pdf')) {
+      assert.match(JSON.stringify(parsed.fragments), /release notes/i)
       assert.ok(parsed.fragments.some(fragment => fragment.kind === 'pdf-metadata' && fragment.text === 'Ordinary Release Notes'))
       assert.ok(parsed.fragments.some(fragment => fragment.kind === 'pdf-metadata' && fragment.locator.includes('/annotation/') && fragment.text === 'Ordinary reviewer note'))
     }
-    else { assert.match(JSON.stringify(parsed.fragments), /中文🙂/); assert.ok(parsed.fragments.some(fragment => fragment.locator === 'word/comments.xml')) }
+    else if (name === 'nested.docx') {
+      assert.deepEqual(parsed.fragments.filter(fragment => fragment.locator.startsWith('word/document.xml/paragraph/')).map(fragment => fragment.text), [
+        'Outer paragraph.', 'Nested text box paragraph.',
+      ])
+    }
+    else {
+      if (name === 'clean.docx') assert.match(JSON.stringify(parsed.fragments), /中文🙂/)
+      else assert.match(JSON.stringify(parsed.fragments), /Strict OOXML paragraph/)
+      assert.deepEqual(parsed.fragments.filter(fragment => fragment.locator.startsWith('word/document.xml/paragraph/')).map(fragment => fragment.locator), [
+        'word/document.xml/paragraph/1', 'word/document.xml/paragraph/2',
+      ])
+      assert.ok(parsed.fragments.some(fragment => fragment.locator === 'word/document.xml/unsegmented' && fragment.text.includes('Text outside paragraphs')))
+      assert.ok(parsed.fragments.some(fragment => fragment.locator === 'word/comments.xml'))
+    }
   }
 })
 
@@ -63,6 +76,12 @@ test('document tool runs in an actual dsh loop and clean PDF/DOCX extraction rea
       assert.equal(result.admission.status, 'accepted'); assert.equal(adapter.requests.length, 2, JSON.stringify(result.turnEnd))
       assert.match(JSON.stringify(adapter.requests[1]!.messages), /release notes/i)
       if (filename.endsWith('pdf')) assert.match(JSON.stringify(adapter.requests[1]!.messages), /Ordinary reviewer note/)
+      if (filename.endsWith('docx')) {
+        const parsedEvent = evidence.readAll().find(event => event.kind === 'document.parsed')
+        assert.ok(JSON.stringify(parsedEvent?.data).includes('word/document.xml/paragraph/1'))
+        assert.ok(JSON.stringify(parsedEvent?.data).includes('word/document.xml/paragraph/2'))
+        assert.match(JSON.stringify(adapter.requests[1]!.messages), /Second paragraph remains independently locatable/)
+      }
       assert.ok(evidence.readAll().some(event => event.kind === 'document.parsed'))
       if (filename.endsWith('pdf')) assert.ok(evidence.readAll().some(event => event.kind === 'source.register' && JSON.stringify(event.data).includes('pdf-metadata')))
     } finally { await app.close(); evidence.close() }
@@ -71,7 +90,7 @@ test('document tool runs in an actual dsh loop and clean PDF/DOCX extraction rea
 
 test('PDF metadata and DOCX comment injection are quarantined before tool result publication to the real AgentLoop', async () => {
   const directory = await documents()
-  for (const filename of ['poisoned.pdf', 'annotation-poisoned.pdf', 'poisoned.docx']) {
+  for (const filename of ['poisoned.pdf', 'annotation-poisoned.pdf', 'poisoned.docx', 'paragraph-poisoned.docx']) {
     const evidence = new EvidenceStore(join(directory, 'control-' + filename), randomBytes(32)), adapter = new Adapter(filename)
     const app = await ProtectedSession.create({ evidence, adapter, documents: true, provider: 'fixture', model: 'fixture', recipient: { id: 'fixture:document', allowSensitive: false },
       policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')),
@@ -90,7 +109,7 @@ test('parser rejects XML entities, ZIP size bombs, oversized files, invalid form
   const directory = await documents(), resources = new ResourceResolver(directory), parser = new DocumentParser(resources)
   writeFileSync(join(directory, 'oversized.pdf'), Buffer.alloc(4_194_305))
   writeFileSync(join(directory, 'invalid.exe'), 'ordinary text')
-  for (const name of ['entity.docx', 'large.docx', 'oversized.pdf', 'invalid.exe']) await assert.rejects(parser.parse(resources.file(name, directory), new AbortController().signal))
+  for (const name of ['entity.docx', 'large.docx', 'fragment-limit.docx', 'oversized.pdf', 'invalid.exe']) await assert.rejects(parser.parse(resources.file(name, directory), new AbortController().signal))
   const stale = resources.file('clean.pdf', directory); writeFileSync(join(directory, 'clean.pdf'), 'replaced')
   await assert.rejects(parser.parse(stale, new AbortController().signal), /changed/)
   const controller = new AbortController(); controller.abort()

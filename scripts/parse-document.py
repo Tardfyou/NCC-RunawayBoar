@@ -15,6 +15,10 @@ resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
 resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
 sys.path.insert(0, '/pypdf.whl')
 LIMIT = 131072
+PARAGRAPH_TAGS = {
+    '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}p',
+    '{http://purl.oclc.org/ooxml/wordprocessingml/main}p',
+}
 fragments = []
 total = 0
 
@@ -28,6 +32,25 @@ def add(kind, locator, text):
     if total > LIMIT or len(fragments) >= 128:
         raise ValueError('Document text output exceeded its limit')
     fragments.append({'kind': kind, 'locator': locator, 'text': text})
+
+
+def xml_text(nodes):
+    return '\n'.join(node.text for node in nodes if node.text and node.text.strip())
+
+
+def paragraph_text(paragraph):
+    parts = []
+
+    def visit(node, root=False):
+        if not root and node.tag in PARAGRAPH_TAGS:
+            return
+        if node.text and node.text.strip():
+            parts.append(node.text)
+        for child in node:
+            visit(child)
+
+    visit(paragraph, True)
+    return '\n'.join(parts)
 
 
 try:
@@ -103,8 +126,16 @@ try:
                 nodes = list(root.iter())
                 if len(nodes) > 16384:
                     raise ValueError('Too many XML nodes')
-                text = '\n'.join(node.text for node in nodes if node.text and node.text.strip())
-                add('document', info.filename, text)
+                paragraphs = [node for node in nodes if node.tag in PARAGRAPH_TAGS]
+                if paragraphs:
+                    paragraph_node_ids = {id(node) for paragraph in paragraphs for node in paragraph.iter()}
+                    for paragraph_index, paragraph in enumerate(paragraphs, 1):
+                        text = paragraph_text(paragraph)
+                        add('document', info.filename + '/paragraph/' + str(paragraph_index), text)
+                    unsegmented = xml_text(node for node in nodes if id(node) not in paragraph_node_ids)
+                    add('document', info.filename + '/unsegmented', unsegmented)
+                else:
+                    add('document', info.filename, xml_text(nodes))
     elif kind == 'text':
         add('document', 'text', data.decode('utf-8', errors='strict'))
     else:
