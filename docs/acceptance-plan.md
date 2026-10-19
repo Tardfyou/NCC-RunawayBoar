@@ -1,6 +1,6 @@
 # 测试与验收方案
 
-G5 最新来源状态见[2026-10-19 08:38Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，因而官方渠道、期限和材料规范均未证实；10 月 22 日仍为用户指定项目目标。
+G5 最新来源状态见[2026-10-19 17:43Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，因而官方渠道、期限和材料规范均未证实；10 月 22 日仍为用户指定项目目标。
 
 2026-10-20 模型诊断见[本轮报告 02](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 的第二次 completion 再次通用失败；同一路由的独立良性工具往返完成，但最终答案不精确匹配。没有有效 C0/C1 配对，验收仍为 0/5、G0—G5 全开放。此前精确匹配的良性开发记录见[报告 01](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)；两次均不计入冻结样本或正式配对目标。
 
@@ -20,7 +20,7 @@ T04 的进程故障用例在真实子进程被 `SIGKILL` 后验证已提交 WAL 
 
 临时资源边界增量：production launcher 的 scratch 位于经验证的 `/run/user/<uid>` tmpfs，实测 tmpfs 页计入当前主机 transient cgroup 的 `MemoryMax=20 GiB`；它与进程内存共用上限，不是独立文件系统 quota。SIGKILL 后 scratch 清理有真实 CLI 回归，完整 crash lifecycle、其他主机 runtime tmpfs 与日志/spill/附件范围仍未验收，见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
-本轮项目交付目标为用户指定的 **2026-10-22**；官方赛事身份、提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)。测试按主计划第 1.4 节执行；赛题强制子要求不得因“支持范围”被删除。第 3 节覆盖当前必需项和额外后端路径，第 4—5 节的规模化目标留待后续；缩小样本规模和额外后端不等于缩小来源种类、策略组或绕过类别。
+本轮项目交付目标为用户指定的 **2026-10-22**；官方赛事身份、提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)。测试按主计划第 1.4 节执行；赛题强制子要求不得因“支持范围”被删除。第 3 节覆盖当前必需项和额外后端路径，第 4—5 节的规模化目标留待后续；缩小样本规模和额外后端不等于缩小来源种类、策略组或绕过类别。
 
 ### 0.1 必须完成的验证
 

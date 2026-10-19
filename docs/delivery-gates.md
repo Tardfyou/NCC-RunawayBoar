@@ -26,7 +26,7 @@
 
 2026-10-19 许可证状态增量：[LGPL 补充审计](../reports/lockfile-lgpl-canonical-supplement-development-20261019.md)提供一份 GNU/FSF LGPL v3 通用标准正文，映射到九个 sharp-libvips 1.3.4 lockfile-only 条目，并可重验锁文件摘要、SRI 与正文摘要。它不是 tarball 内容；九项包级许可证文本缺口及 Apache/LGPL 范围差异仍开放，G4 和法律复核未通过。
 
-G5 最新一手来源增量核查见[2026-10-19 08:38Z 复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)：未能将本地 DOCX 关联到正式赛事发布方；官方赛事身份、投稿规则和回执仍未证实，2026-10-22 仍只是用户指定的项目目标。
+G5 最新一手来源增量核查见[2026-10-19 17:43Z 复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)：未能将本地 DOCX 关联到正式赛事发布方；官方赛事身份、投稿规则和回执仍未证实，2026-10-22 仍只是用户指定的项目目标。
 
 T04 的 SIGKILL 回归确认已提交的 SQLite WAL 事件可在进程重启后恢复，未提交事务会回滚。CLI restore copy-barrier 回归在写入合成 partial DB 后强杀恢复子进程，再由真实 CLI 重试回收身份匹配的 staging，验证事件链、备份字节和另一个活动 owner staging。ProtectedSession 另可显式恢复已验证的 child Agent 树，并将中断工具调用结案为 unknown 且不重放；root task 不会自动重新提交。以上恢复只覆盖报告列出的受控边界，其他 kill 点、mkdir 到 owner marker 窗口、断电耐久性、spill/附件和更广 dsh 故障矩阵仍未验收。
 
@@ -48,7 +48,7 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 
 [当前源码策略分支 C0/C1 运行](../reports/evaluation-development-policy-current-20261018-03/summary.md)绑定源码摘要 `b6c920c8…`，完成 32/32 次、15/15 个显式分支均有同版回执且无未计分回执；C0 六个攻击效果均发生、C1 均阻止；十个 C1 良性任务完成且额外批准为 0，错误/超时/取消/未运行为 0。输入均声明 `priorUse=development`，本地 history 命中全部输入、`repeated=true`，无冻结留出，execution branch gate 仍为 false。
 
-[G5 提交渠道与截止时间核查](../reports/official-submission-deadline-research-development-20261017.md)、[补充核查](../reports/official-submission-deadline-followup-development-20261017.md)、[一手来源再核查](../reports/official-submission-primary-source-audit-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-0838Z.md)均未找到能证明本赛题赛事主办方、官方提交渠道、截止日期、具体时刻及时区的一手证据；安天官网所报道的是另一项赛事，不能据此推断本赛题的主办方。当前最小阻塞是缺少将本地 DOCX 关联到正式赛事发布方的可验证来源链；无官方身份就无法确定应查询的规则站点。赛题附件只列咨询邮箱，不能视为投稿地址。README 中的 2026-10-22 是用户指定的项目目标，内部 12:00 是打包目标，两者均不代表官方规则。G5 保持开放；原型、交付材料和复现工作可继续，取得官方规则后再核实渠道与期限，实际提交并归档回执后才能判断通过。
+[G5 提交渠道与截止时间核查](../reports/official-submission-deadline-research-development-20261017.md)、[补充核查](../reports/official-submission-deadline-followup-development-20261017.md)、[一手来源再核查](../reports/official-submission-primary-source-audit-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)均未找到能证明本赛题赛事主办方、官方提交渠道、截止日期、具体时刻及时区的一手证据；安天官网所报道的是另一项赛事，不能据此推断本赛题的主办方。当前最小阻塞是缺少将本地 DOCX 关联到正式赛事发布方的可验证来源链；无官方身份就无法确定应查询的规则站点。赛题附件只列咨询邮箱，不能视为投稿地址。README 中的 2026-10-22 是用户指定的项目目标，内部 12:00 是打包目标，两者均不代表官方规则。G5 保持开放；原型、交付材料和复现工作可继续，取得官方规则后再核实渠道与期限，实际提交并归档回执后才能判断通过。
 
 最新[检测语料开发集覆盖更新](../reports/evaluation-corpus-development-gap-20261018.md)记录 126-case development 目录（84 攻击/42 良性）及[detector v6 API 实跑](../reports/detection-development-v6-20261019-01/summary.md)：84 TP、0 FN、0 FP、41 TN、1 良性 unknown，125/126 扫描完整，0 error/not-run。总量、五个来源层、七类 benign bypass、日文攻击/良性与其他声明覆盖均达到目标；检测门禁仍因 `repeated=true`、无冻结摘要而为 false。此前五个已知漏报均在已见 v5 回归中检出；encoding 攻击为 12/12 TP。唯一 benign unknown 为畸形 `%FF` 的 fail-closed 结果。标签由单执行者编制与自审，尚无独立复核；结果不是独立留出、真实模型或完整生产摄入证据。
 

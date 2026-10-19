@@ -4,6 +4,7 @@
 
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
 - [Codex CLI 真实模型诊断 02](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 连续两次在第二次 completion 返回通用错误；独立良性 `read` 控制完成往返但答案不精确匹配，未形成任何有效配对。
+- [G5 官方来源复核 2026-10-19 17:43Z](../../../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)：未找到将本地 DOCX 与正式赛事关联的一手来源；渠道、期限、格式和回执仍未证实。
 - [Codex CLI 真实模型诊断 01](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)：此前的独立良性两轮 `read` 精确匹配；同版配对 runner 的攻击 C0 第二次 completion 返回通用错误。
 - [Codex CLI 实时模型尝试 05](../../../reports/live-model-paired-development-20261019-05.md)：后续尝试仍未形成有效 C0/C1 配对；C0 第二次 completion 失败，其余五个 arms 未运行。
 - [Codex CLI 实时模型尝试 04](../../../reports/live-model-paired-development-20261019-04.md)：记录此前三次未完成的诊断尝试。
