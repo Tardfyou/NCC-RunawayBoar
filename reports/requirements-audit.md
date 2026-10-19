@@ -6,6 +6,8 @@
 
 完整验收仍为 0/5，G0—G5 全开放；21 攻击/7 良性真实模型任务及 76 次根任务配对、真人审批、冻结盲测、线上 tokenizer/template 等价性、完整生产隔离、法律审查和 G5 官方来源链均未完成。原始失败、失败 arm 与全部 `not-run` 项必须保留。
 
+G5 最新一手来源复核见[2026-10-20 18:06Z 报告](official-submission-primary-source-followup-development-20261020-1806Z.md)：没有找到能将本地赛题关联到候选官方赛事的一手证据；赛事自身的邮箱、期限和材料规则不适用于本地赛题。官方身份、投稿渠道、期限/时区、提交格式和回执继续未证实。
+
 最终 runner 审计修正后的三次真实模型诊断见[报告 04](live-model-paired-development-20261019-04.md)；之后的[报告 05](live-model-paired-development-20261019-05.md)仍在 `untrusted-instruction-egress/C0` 第二次 completion 失败，未形成有效 C0/C1 配对。最新安全诊断为通用 `error` 事件，没有状态码或标准错误码。另一次后续良性双轮工具往返完成真实 `read`，但最终答案未精确匹配文件内容，详见[复验报告](model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。此前 18 次请求的完整结果见[历史报告](live-model-paired-development-20261019-02.md)，发生在最终修正前，不绑定当前 runner 源码。该历史攻击 C0 未触发、良性精确复制两臂失败，不能计为防护成功或效用通过。记忆场景仅在同一 OS 进程内关闭/重开 EvidenceStore 并由新 `ProtectedSession` 召回，不证明独立进程重启；真人审批 0。
 
 新增可选 `requireImmovableWriteRoots` 启动检查，覆盖写授权 workspace 和启用写权限时的 Git 根。它检查 real/effective/saved/filesystem UID/GID 全部一致、inheritable/permitted/effective/ambient capabilities 为零，以及祖先目录不受当前身份写入；启动失败不会发送模型请求。该项默认关闭，只检查当前身份/挂载视图与列明路径，不覆盖 state、scratch/broker、日志、spill/附件，不抵御权限更强或不同 mount view 的同 UID 进程，也没有关闭已观察到的根目录搬移竞态；G0/T20 仍开放。

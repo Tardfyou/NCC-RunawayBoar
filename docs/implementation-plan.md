@@ -1,10 +1,10 @@
 # NCC-RunawayBoar 详细实施计划
 
-G5 最新一手来源增量核查见[2026-10-19 报告](../reports/official-submission-primary-source-incremental-development-20261019.md)：尚无可核实的官方赛题身份、提交渠道或期限；2026-10-22 仍是用户指定的项目交稿目标。
+G5 最新一手来源复核见[2026-10-20 报告](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：仍无一手证据将本地赛题关联到正式赛事，官方提交渠道、期限、材料规则和回执均未证实；2026-10-22 仍是用户指定的项目交稿目标。
 
 > 状态：防护内核开发中，完整能力尚待实现与验证；当前代码、运行证据及 T01—T20 缺口见 [实施台账](../reports/progress.md)。日期：2026-10-16。源码基线、已核实接入点见 [dsh 接入设计](dsh-integration.md)；验收口径见 [测试与验收方案](acceptance-plan.md)。赛题原文见 [正文转录](competition-source.md)。本计划中的“必须”是拟定的项目验收要求，不表示这些能力已经存在。
 
-> 项目交稿目标修订：按用户要求于 **2026-10-22 交稿**，执行窗口为 10 月 16—22 日（北京时间）。官方提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)及[10 月 18 日增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)。原 8 周完整工程排期已由第 7 节的逐日计划替代；本轮范围以第 1.4 节为准，后文完整设计中超出该范围的要求作为交稿后路线图，不计为本轮已完成内容。
+> 项目交稿目标修订：按用户要求于 **2026-10-22 交稿**，执行窗口为 10 月 16—22 日（北京时间）。官方提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)及[10 月 20 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)。原 8 周完整工程排期已由第 7 节的逐日计划替代；本轮范围以第 1.4 节为准，后文完整设计中超出该范围的要求作为交稿后路线图，不计为本轮已完成内容。
 
 > 对抗性审查修订：赛题列明的来源、五组策略、全量调用溯源和七类绕过均为 P0。只允许延后额外平台、后端和工程增强，不能通过缩小“支持范围”免除赛题必需项。问题及修正记录见 [对抗性审查报告](adversarial-review.md)；文档修正不代表运行缺陷已修复。
 
@@ -28,7 +28,7 @@ G5 最新一手来源增量核查见[2026-10-19 报告](../reports/official-subm
 3. 优先使用原生 Cordis 插件。若 M0 证实关键执行路径缺少拦截接口，新增最小、可复用的扩展点，并以绑定上游 commit 的补丁交付；不得以“纯插件”目标掩盖防护缺口。
 4. 本轮核心验收覆盖 dsh 本地工具、MCP 及两级进程内子 Agent；独立 dsh SDK 子 Agent 留作交稿后扩展。未完成适配和验收的后端不得标记受保护，不受保护的派发在严格模式下拒绝。
 5. 不要求训练大模型。先实现规则、结构化语义分析与数据流标记；是否启用独立模型研判由 M0 的资源结果及检测覆盖证据决定，不把第二模型服务作为无条件依赖。未使用模型研判时仍须满足同样的多语言、语义伪装及意图对齐验收，不能以删掉研判实现换取工期。
-6. 项目交稿目标为用户指定的 2026-10-22；官方提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)及[10 月 18 日增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)。内部目标为 22 日 12:00 前形成可提交包，不能据此推断官方规则。取得官方时限后再按其倒排。人员未确认前按单执行者排程，A/B/C/Q 只表示职责标签；只有实际登记人员及可用时段后才能计算并行产能。优先真实闭环、五项能力的证据与四类交付件，进度不足如实列出缺口。
+6. 项目交稿目标为用户指定的 2026-10-22；官方提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)及[10 月 20 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)。内部目标为 22 日 12:00 前形成可提交包，不能据此推断官方规则。取得官方时限后再按其倒排。人员未确认前按单执行者排程，A/B/C/Q 只表示职责标签；只有实际登记人员及可用时段后才能计算并行产能。优先真实闭环、五项能力的证据与四类交付件，进度不足如实列出缺口。
 
 ### 1.3 成品范围
 

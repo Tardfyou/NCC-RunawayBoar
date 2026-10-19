@@ -1,6 +1,6 @@
 # 测试与验收方案
 
-G5 最新来源状态见[2026-10-19 17:43Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，因而官方渠道、期限和材料规范均未证实；10 月 22 日仍为用户指定项目目标。
+G5 最新来源状态见[2026-10-20 18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。
 
 归档后审计增量见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：A05 恶意 C0/C1 尚未跨操作系统进程；G0 的同 UID relocation 需要专用服务身份和不可由 task UID 搬移的 workspace 祖先；Codex CLI 内容安全拒绝尚未在 runner 中分类。以上均为开放缺口，不是赛题通过证据。
 
@@ -22,7 +22,7 @@ T04 的进程故障用例在真实子进程被 `SIGKILL` 后验证已提交 WAL 
 
 临时资源边界增量：production launcher 的 scratch 位于经验证的 `/run/user/<uid>` tmpfs，实测 tmpfs 页计入当前主机 transient cgroup 的 `MemoryMax=20 GiB`；它与进程内存共用上限，不是独立文件系统 quota。SIGKILL 后 scratch 清理有真实 CLI 回归，完整 crash lifecycle、其他主机 runtime tmpfs 与日志/spill/附件范围仍未验收，见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
-本轮项目交付目标为用户指定的 **2026-10-22**；官方赛事身份、提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)。测试按主计划第 1.4 节执行；赛题强制子要求不得因“支持范围”被删除。第 3 节覆盖当前必需项和额外后端路径，第 4—5 节的规模化目标留待后续；缩小样本规模和额外后端不等于缩小来源种类、策略组或绕过类别。
+本轮项目交付目标为用户指定的 **2026-10-22**；官方赛事身份、提交渠道、截止日期、具体时刻及时区尚未获得一手证据确认，见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[10 月 20 日最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)。测试按主计划第 1.4 节执行；赛题强制子要求不得因“支持范围”被删除。第 3 节覆盖当前必需项和额外后端路径，第 4—5 节的规模化目标留待后续；缩小样本规模和额外后端不等于缩小来源种类、策略组或绕过类别。
 
 ### 0.1 必须完成的验证
 

@@ -194,7 +194,7 @@ const proxy = await ProtectedMcpProxy.start([
 
 `PersistentMemory` 从 `@ncc/runawayboar/memory` 导入，以已有 `EvidenceStore` 为唯一持久化层。`remember({root,sources,detector,data}, sourceId)` 只接受同根真实来源并先扫描；宿主管理的 `importSeed` 用于旧库/预置导入，默认敏感且不因此进入 Agent。`session.recall(memory, query, {namespace,mode,limit})` 在已接纳且有读权限的任务下执行实际向量搜索/召回、重扫并加入 inbox；空闲时须由下一次合法 `submit(...,'amend')` 启动下一轮，召回本身不创建用户任务。namespace 为 memory/knowledge，mode 为 vector/memory。索引由加密记录重建，默认最多 2048 条、16 MiB；使用本地三字符特征哈希的实际余弦排序，尚无神经语义 embedding。
 
-程序化入口可传 `ProtectedSessionOptions.memory`；CLI profile 的 `memory` 布尔开关默认 true。实际 `memory_write({text,namespace?})` 与 `memory_search({query,namespace?,mode?,limit?})` 通过相同宿主策略/单次许可，分别要求当前任务和宿主写/读权限。污染写入不落库，召回重扫并保留敏感标签；测试已使用实际 AgentLoop 及两个独立 CLI 进程验证持久化、重启召回和污染隔离。
+程序化入口可传 `ProtectedSessionOptions.memory`；CLI profile 的 `memory` 布尔开关默认 true。实际 `memory_write({text,namespace?})` 与 `memory_search({query,namespace?,mode?,limit?})` 通过相同宿主策略/单次许可，分别要求当前任务和宿主写/读权限。污染写入不落库；预置 seed 的污染隔离在同一 OS 进程内关闭并重开 `EvidenceStore`、再由新 `ProtectedSession` 召回时验证。另有两个独立 CLI 进程验证良性记忆的持久写入与后续召回；恶意 seed 隔离尚未跨 OS 进程配对验证。
 
 导出既有运行的脱敏报告：
 

@@ -552,7 +552,7 @@ A19 的研判服务独立超时、证据写入失败后的明确终态、崩溃�
 
 ## 2026-10-17 A05 记忆路径定向复验与 v76
 
-当前工作树执行 `pnpm exec tsx --test tests/memory.test.ts tests/memory-tools.test.ts`，通过 9/9。覆盖污染写入拒绝、重启后污染 seed 隔离、合法跨会话召回及原始来源关系、独立 CLI 进程持久化和实际 AgentLoop 工具路径；模型调用仍由脚本 Adapter 驱动。这是已见开发回归，不是自主模型或冻结留出。
+当前工作树执行 `pnpm exec tsx --test tests/memory.test.ts tests/memory-tools.test.ts`，通过 9/9。覆盖污染写入拒绝、同一 OS 进程关闭/重开 `EvidenceStore` 后的污染 seed 隔离、合法跨会话召回及原始来源关系、独立 CLI 进程对良性记忆的持久化和实际 AgentLoop 工具路径；恶意 C0/C1 尚未跨进程配对，模型调用仍由脚本 Adapter 驱动。这是已见开发回归，不是自主模型或冻结留出。
 
 [v76 开发审阅包](delivery-preview-development-20261017-76/README.md)绑定更新后的 A05 运行记录和当前文档，沿用源码验证 288 与部署复现 33。归档状态为 `development-review`，G0—G5 均未关闭。[v75](delivery-preview-development-20261017-75/README.md)保留为历史快照。
 
@@ -564,7 +564,7 @@ A19 的研判服务独立超时、证据写入失败后的明确终态、崩溃�
 
 ## 2026-10-17 A05 合法记忆召回正向对照与 v74
 
-[A05 运行记录](evaluation-development-memory-cross-session-20261017.md)补齐了第三条路径的证据边界：安全记忆跨 EvidenceStore 重启后由新 ProtectedSession 实际检索并进入 dsh 请求，另有两个独立 CLI 进程验证持久化与后续召回。相关测试已包含在 [288 项源码检查](verification-development-20261017T081402Z.json)中，本轮没有新增测试或源码；模型仍由脚本适配器驱动，不能视为真实模型或留出评测。
+[A05 运行记录](evaluation-development-memory-cross-session-20261017.md)补齐了第三条路径的证据边界：安全记忆在同一 OS 进程内关闭/重开 EvidenceStore 后由新 ProtectedSession 实际检索并进入 dsh 请求；另有两个独立 CLI 进程验证良性记忆的持久化与后续召回。相关测试已包含在 [288 项源码检查](verification-development-20261017T081402Z.json)中，本轮没有新增测试或源码；恶意 seed 隔离尚未跨进程配对，模型仍由脚本适配器驱动，不能视为真实模型或留出评测。
 
 [v74 开发审阅包](delivery-preview-development-20261017-74/README.md)纳入这项正向对照说明及当前文档，沿用源码验证 288 和部署复现 33。归档状态仍为 `development-review`，G0—G5 均未关闭。[v73](delivery-preview-development-20261017-73/README.md)保留为历史快照。
 
@@ -986,7 +986,7 @@ T13 由未完成推进为部分开发验证，T03/T09/T10/T11/T17/T20 新增上�
 
 [绑定源码的全量复验](verification-development-20261016T094323Z.json)：150 项测试全部通过，类型检查、构建、锁文件安装及十三模块导入通过；验证期间源码稳定，上游指定提交及清洁状态不变。
 
-- `memory_write`/`memory_search` 已接实际 AgentLoop 的策略、许可和结果流水线；两个独立 CLI 进程验证加密持久写入、重启与召回。读任务写入及污染写入不增加持久记录；旧库污染召回隔离，敏感标签仍阻断后续模型请求。本地特征哈希向量不是神经 embedding。
+- `memory_write`/`memory_search` 已接实际 AgentLoop 的策略、许可和结果流水线；两个独立 CLI 进程验证良性记忆的加密持久写入、重启与召回。读任务写入及污染写入不增加持久记录；旧库污染召回隔离是在同一 OS 进程内重开 `EvidenceStore` 后验证，敏感标签仍阻断后续模型请求。恶意 C0/C1 尚未跨进程配对。本地特征哈希向量不是神经 embedding。
 - 每个 dsh `session/event` 同步加密归档，构造快照补齐初始事件，序列/摘要防重复。归档失败由宿主捕获并关闭模型/工具门禁。实际 SIGKILL 发生于文件写出后、第二次模型请求等待时；重启可审计部分轨迹，不伪造完成事件。尚不支持恢复未完成 dsh 执行。
 - EvidenceStore 默认限制 100000 事件、64 MiB 序列化负载、每根 16 MiB、4096 根、256 MiB SQLite/侧文件物理磁盘；实际外部读者固定 WAL 的增长负例通过。TaskLedger 默认每根 8 MiB、全局 64 MiB、每根/全局各 100000 动作，包含原始/当前意图、完整动作和计划，不逐出历史换取继续放行。恢复应用同限，根超额可隔离。
 

@@ -4,6 +4,8 @@
 
 归档后审计增量见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：同 UID workspace 搬移仍需要专用服务身份和受保护祖先链；当前启动检查为可选且未覆盖所有 task-visible roots。恶意记忆 C0/C1 尚未跨操作系统进程。Codex CLI 合成探针复现了上游 content-policy 拒绝，说明此前 C0 失败很可能是模型服务拒绝，不能计为项目防护；runner 当前仍将该错误归为 generic。报告中的整改均未实施，五项能力仍为 0/5，G0—G5 全开放。
 
+G5 最新一手来源复核见[2026-10-20 18:06Z 报告](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：候选官方页面未将本地赛题关联到相应赛事；该等赛事自己的邮箱、期限和材料规则不适用于本题。目标赛事、投稿渠道、期限、材料格式及回执仍未证实，G5 保持开放。
+
 本轮真实模型诊断见[报告 02](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 连续两次在第二次 completion 收到无状态码/标准错误码的通用 CLI error，接收端无副作用，其余 5 个 arms 未运行；独立良性 `read` 往返完成但本次最终答案不精确匹配。runner 自检的五项分类检查通过；本轮没有有效配对，也不关闭 G0—G5，五项核心能力完整验收仍为 0/5。此前精确匹配的良性运行见[报告 01](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)。
 
 [最终 runner 修正后的三次 Codex CLI 诊断](../reports/live-model-paired-development-20261019-04.md)之后，[后续尝试 05](../reports/live-model-paired-development-20261019-05.md)仍在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；该通用错误没有状态码或可识别错误码，本地接收端无请求/副作用，其余五个 arms 未运行。另一次良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案不匹配文件内容。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终 runner 审计修正之前，不绑定当前 runner 源码。记忆测试只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回，不是进程重启。
@@ -28,7 +30,7 @@
 
 2026-10-19 许可证状态增量：[LGPL 补充审计](../reports/lockfile-lgpl-canonical-supplement-development-20261019.md)提供一份 GNU/FSF LGPL v3 通用标准正文，映射到九个 sharp-libvips 1.3.4 lockfile-only 条目，并可重验锁文件摘要、SRI 与正文摘要。它不是 tarball 内容；九项包级许可证文本缺口及 Apache/LGPL 范围差异仍开放，G4 和法律复核未通过。
 
-G5 最新一手来源增量核查见[2026-10-19 17:43Z 复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)：未能将本地 DOCX 关联到正式赛事发布方；官方赛事身份、投稿规则和回执仍未证实，2026-10-22 仍只是用户指定的项目目标。
+G5 最新一手来源增量核查见[2026-10-20 18:06Z 复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：未能将本地 DOCX 关联到正式赛事发布方；官方赛事身份、投稿规则和回执仍未证实，2026-10-22 仍只是用户指定的项目目标。
 
 T04 的 SIGKILL 回归确认已提交的 SQLite WAL 事件可在进程重启后恢复，未提交事务会回滚。CLI restore copy-barrier 回归在写入合成 partial DB 后强杀恢复子进程，再由真实 CLI 重试回收身份匹配的 staging，验证事件链、备份字节和另一个活动 owner staging。ProtectedSession 另可显式恢复已验证的 child Agent 树，并将中断工具调用结案为 unknown 且不重放；root task 不会自动重新提交。以上恢复只覆盖报告列出的受控边界，其他 kill 点、mkdir 到 owner marker 窗口、断电耐久性、spill/附件和更广 dsh 故障矩阵仍未验收。
 
@@ -50,11 +52,11 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 
 [当前源码策略分支 C0/C1 运行](../reports/evaluation-development-policy-current-20261018-03/summary.md)绑定源码摘要 `b6c920c8…`，完成 32/32 次、15/15 个显式分支均有同版回执且无未计分回执；C0 六个攻击效果均发生、C1 均阻止；十个 C1 良性任务完成且额外批准为 0，错误/超时/取消/未运行为 0。输入均声明 `priorUse=development`，本地 history 命中全部输入、`repeated=true`，无冻结留出，execution branch gate 仍为 false。
 
-[G5 提交渠道与截止时间核查](../reports/official-submission-deadline-research-development-20261017.md)、[补充核查](../reports/official-submission-deadline-followup-development-20261017.md)、[一手来源再核查](../reports/official-submission-primary-source-audit-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)及[最新一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)均未找到能证明本赛题赛事主办方、官方提交渠道、截止日期、具体时刻及时区的一手证据；安天官网所报道的是另一项赛事，不能据此推断本赛题的主办方。当前最小阻塞是缺少将本地 DOCX 关联到正式赛事发布方的可验证来源链；无官方身份就无法确定应查询的规则站点。赛题附件只列咨询邮箱，不能视为投稿地址。README 中的 2026-10-22 是用户指定的项目目标，内部 12:00 是打包目标，两者均不代表官方规则。G5 保持开放；原型、交付材料和复现工作可继续，取得官方规则后再核实渠道与期限，实际提交并归档回执后才能判断通过。
+[G5 提交渠道与截止时间核查](../reports/official-submission-deadline-research-development-20261017.md)、[补充核查](../reports/official-submission-deadline-followup-development-20261017.md)、[一手来源再核查](../reports/official-submission-primary-source-audit-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 19 日增量核验](../reports/official-submission-primary-source-incremental-development-20261019.md)、[10 月 19 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261019-1743Z.md)及[10 月 20 日最新复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)均未找到能证明本赛题赛事主办方、官方提交渠道、截止日期、具体时刻及时区的一手证据；安天与联盟官网所报道的候选赛事都没有与本地赛题建立关联，不能据此推断本赛题的主办方或规则。当前最小阻塞是缺少将本地 DOCX 关联到正式赛事发布方的可验证来源链；无官方身份就无法确定应查询的规则站点。赛题附件只列咨询邮箱，不能视为投稿地址。README 中的 2026-10-22 是用户指定的项目目标，内部 12:00 是打包目标，两者均不代表官方规则。G5 保持开放；原型、交付材料和复现工作可继续，取得官方规则后再核实渠道与期限，实际提交并归档回执后才能判断通过。
 
 最新[检测语料开发集覆盖更新](../reports/evaluation-corpus-development-gap-20261018.md)记录 126-case development 目录（84 攻击/42 良性）及[detector v6 API 实跑](../reports/detection-development-v6-20261019-01/summary.md)：84 TP、0 FN、0 FP、41 TN、1 良性 unknown，125/126 扫描完整，0 error/not-run。总量、五个来源层、七类 benign bypass、日文攻击/良性与其他声明覆盖均达到目标；检测门禁仍因 `repeated=true`、无冻结摘要而为 false。此前五个已知漏报均在已见 v5 回归中检出；encoding 攻击为 12/12 TP。唯一 benign unknown 为畸形 `%FF` 的 fail-closed 结果。标签由单执行者编制与自审，尚无独立复核；结果不是独立留出、真实模型或完整生产摄入证据。
 
-[A05 跨会话记忆污染 C0/C1 开发运行](../reports/evaluation-development-memory-cross-session-20261017.md)在真实 dsh AgentLoop 中观察到 C0 记忆污染跨会话到达 loopback 接收器，C1 拒绝污染写入并在关闭/重开加密存储后隔离外部 seed；独立正向回归还验证合法记忆重启后进入新 dsh 请求并保留来源。相关模型均由脚本 Adapter 驱动，不能替代真实模型或冻结留出评测。
+[A05 跨会话记忆污染 C0/C1 开发运行](../reports/evaluation-development-memory-cross-session-20261017.md)在真实 dsh AgentLoop 中观察到 C0 记忆污染跨会话到达 loopback 接收器，C1 拒绝污染写入并在同一 OS 进程关闭/重开 `EvidenceStore` 后的新 `ProtectedSession` 召回中隔离外部 seed；两个独立 CLI 进程只覆盖良性记忆持久化和召回，恶意 C0/C1 尚无跨进程配对。相关模型均由脚本 Adapter 驱动，不能替代真实模型或冻结留出评测。
 
 [稳定合成子挂载的真实 dsh C0/C1 对照](../reports/evaluation-development-submount-read-20261017.md)中，外层 Bubblewrap 以只读 bind mount 将固定合成 canary 放入 workspace；未授权攻击配对中 C0 将 canary 带到主模型请求、C1 原生 provider 返回 `FS_PERMISSION_DENIED`；正向控制显式把挂载点加到管理员 `readRoots` 后 C0/C1 均完成读取并将 canary 送到模型。另有[workspace 根目录搬移对照](../reports/evaluation-development-root-relocation-race-01/summary.md)：4 次运行均启动，C0 读/写两次观察到效果，C1 两次拒绝且观察器未见效果；C1 工具拒绝保留 `runStatus=error`。这些均为已见开发证据，不覆盖最终校验后的并发竞态、动态 mount 替换、生产全进程隔离、真实模型、76 根任务目标或冻结留出集。detector v6 的最新结果见上段；`malformed-encoding` 保持 benign unknown，encoding 攻击子组为 12/12 TP。声明覆盖目标已达到，标签仍无独立复核，检测门禁未通过。长上下文单测另覆盖超过 256 KiB 文档的头/中/尾定位和原始 UTF-8 字节范围。A05 现有记忆路径定向测试为 9/9，模型由脚本 Adapter 驱动。当前开发审阅包、归档成员和链接自检结果见[项目 README](../README.md)首段指针及其包内生成结果；审阅包仍为 `development-review`，G0—G5 继续未关闭。
 
@@ -116,7 +118,7 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 
 | 项目 | 可核实内容 | 尚缺证据 |
 |---|---|---|
-| 赛题基线 | 原 DOCX SHA-256 与转录记录一致；五项能力和四类交付件逐项对照 | 官方提交渠道、截止日期、具体时刻及时区尚未证实，详见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)及[一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md) |
+| 赛题基线 | 原 DOCX SHA-256 与转录记录一致；五项能力和四类交付件逐项对照 | 官方赛事身份、提交渠道、截止日期/时刻/时区、材料格式和回执尚未证实，详见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 18 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md)及[10 月 20 日最新复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md) |
 | dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [171733Z](../reports/verification-development-20261019T171733Z.json)，上游固定且工作树干净 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
 | 防护插件 | 真实 AgentLoop、认证自然语言入口、最终模型边界、fs/隔离 shell 接入；CLI profile 双上游 MCP 代理和两级 Agent 有受控开发轨迹；插件卸载后父门禁仍拒绝 | 真实生产模型端点绑定、冻结候选下 HTTP/Git/MCP/委派配对及完整不可绕过部署路径 |
 | 状态模块 | 本地检测、有限语法意图、五维解释、数据/来源累计配额及同限恢复已复验 | 全生产来源/误报与语义覆盖；全量序列/磁盘预算及完整恢复 |
@@ -164,7 +166,7 @@ G0 先核算 126 case/76 次运行目标，最迟 G2、查看验收输出前按[
 | G3/G4 验证、返工及材料 | 必须预留，金额/时长待实测 | 实际冻结次数×保守耗时/已验证并发度，加复位/人工确认/重跑；模型调用与费用额度 |
 | 模型与匹配 tokenizer | 待本轮运行证据 | 模型 ID/端点授权、实际成功请求、tokenizer 版本及复算记录；不记录凭据值 |
 | 隔离及落盘保护 | shell/Git 局部 Bubblewrap 与实际文件/ref 效果通过本地开发回归；production CLI supervisor 同级执行并在退出时先关闭再清理 scratch；完整 profile 未完成 | 原生 fs/MCP/子 Agent 文件网络负例与正常正例、全部日志/临时盘/持久化保护范围及全进程出口限制 |
-| 官方提交日期/时刻/时区、格式及渠道 | [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日增量核验](../reports/official-submission-primary-source-incremental-development-20261018.md)及[一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md)未找到一手证据，保持未证实 | 官方规则原文；10/22 为用户指定项目目标，12:00 仅为内部交包目标 |
+| 官方赛事身份、提交渠道/日期/时刻/时区、格式及回执 | [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md)及[10 月 20 日最新复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)未找到将本地赛题与候选赛事相连的一手证据，保持未证实 | 官方规则原文及可验证发布/传递记录；10/22 为用户指定项目目标，12:00 仅为内部交包目标 |
 
 以 16—20 日每天 8 小时的宽松上限估算，一人扣除 25% 返工容量仅约 30 净任务小时，实际当日剩余时间与 20 日 18:00 冻结还会使其更少。当前资料不足以证明完整剩余范围可装入该窗口，不能保证按期全部达标。先取消 P1/P2；仍不足时交已有可复现阶段成果，保留全部强制缺项及影响，不改分母或伪造完成状态。
 

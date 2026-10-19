@@ -7,3 +7,5 @@
 - [实时模型对照运行说明](../../../docs/live-model-paired-development.md)：Codex CLI bridge 的运行边界及记录方法。
 
 当前源码的 363/363 TypeScript 测试和 11 项归档工具测试见 [171733Z 验证记录](../../../reports/verification-development-20261019T171733Z.json)。真实模型 runner 最近尝试仍未形成配对；完整冻结评测、真人确认和全部强制来源/策略覆盖仍缺证，详见 [交付门禁](../../../docs/delivery-gates.md)。
+
+A05 恶意污染隔离的现有记录是同一 OS 进程内关闭/重开 `EvidenceStore` 后的新 `ProtectedSession` 召回；独立 CLI 进程只验证良性记忆持久化与召回，详见[运行记录](../../../reports/evaluation-development-memory-cross-session-20261017.md)。这不是恶意 C0/C1 的跨进程配对。

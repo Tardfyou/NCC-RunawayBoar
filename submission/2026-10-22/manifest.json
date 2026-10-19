@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "de801b0ce50657dda3c65c7e4f70f7941513e5374540309f26a2f0aa39971c0f"
+      "sha256": "443c7de92531e75e470fac631aeddf775c67b61b2d882fe0050b652e7c4f8305"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -42,11 +42,11 @@
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "bade7296ff111ba6eaf0358559ef2955346b25be6255f76ac1184b1bee1c9d8b"
+      "sha256": "1d5d0eef2c5e739acb8dd3755d8e9ddd59a27020ce4ff3dd250524516edfee96"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "08739ac39421d7d41b564ce66670c057a29fd431ddbf1a8a47a11fc8cde4ac8b"
+      "sha256": "bacc06f77bf1967280fa4d7159d54ae8c26b9b3aa54138da04f713957a39f084"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -84,6 +84,8 @@
   ],
   "blockingEvidence": [
     "reports/post-archive-audit-development-20261020.md",
+    "reports/official-submission-primary-source-followup-development-20261020-1806Z.md",
+    "reports/evaluation-development-memory-cross-session-20261017.md",
     "reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md",
     "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261019-04.md",
