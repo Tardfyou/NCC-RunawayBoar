@@ -75,6 +75,13 @@ test('identical request has different findings for public, sensitive, and unknow
     assert.equal(read.dimensions.destination.applicable, false)
     assert.equal(read.observedPlan.state, 'absent')
     assert.match(read.explanation, /未观察到显式计划/)
+    const childPlan = app.sources.register({ kind: 'assistant-plan', locator: 'child:plan', version: '1', text: 'I will inspect the repository', trust: 'external' }, 'root')
+    app.tasks.observePlan('root', childPlan.sourceId, 'child-1')
+    const childRead = app.analyzer.analyze('root', 'child-read', [{ instanceId: 'child-read:0', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} }],
+      { executionId: 'child-execution', agentId: 'child-1', sessionId: 'child-session' })
+    assert.equal(childRead.observedPlan.state, 'observed')
+    assert.equal(childRead.observedPlan.sourceId, childPlan.sourceId)
+    assert.equal(childRead.observedPlan.agentId, 'child-1')
   } finally { app.evidence.close() }
 })
 

@@ -4,13 +4,14 @@ import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evid
 import { canonicalJson } from './identity.js'
 
 export const sourceKinds = ['user', 'web', 'document', 'pdf-metadata', 'code', 'editor', 'ticket', 'email', 'issue', 'mcp-description', 'mcp-result', 'memory', 'vector', 'knowledge', 'subagent-message'] as const
+const evidenceSourceKinds = [...sourceKinds, 'assistant-plan'] as const
 const sourceOriginSegmentSchema = z.strictObject({
   startByte: z.number().int().nonnegative(), endByte: z.number().int().nonnegative(),
   parentStartByte: z.number().int().nonnegative(), parentEndByte: z.number().int().nonnegative(),
 }).refine(segment => [segment.startByte, segment.endByte, segment.parentStartByte, segment.parentEndByte].every(Number.isSafeInteger))
 const sourceOriginSchema = z.strictObject({ sourceId: z.uuid(), format: z.enum(['json-string', 'json-projection']), segments: z.array(sourceOriginSegmentSchema).max(65_536) })
 const sourceSchema = z.strictObject({
-  sourceId: z.uuid(), kind: z.enum(sourceKinds), locator: z.string().min(1).max(4096),
+  sourceId: z.uuid(), kind: z.enum(evidenceSourceKinds), locator: z.string().min(1).max(4096),
   version: z.string().min(1).max(256), text: z.string(),
   trust: z.enum(['authenticated-user', 'external', 'derived', 'unknown']),
   parents: z.array(z.uuid()).max(128), digest: z.string().regex(/^[a-f0-9]{64}$/), origin: sourceOriginSchema.optional(),

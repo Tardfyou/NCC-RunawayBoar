@@ -82,6 +82,9 @@ interface CallState {
   readonly dataSourceIds: readonly string[]
   readonly inspected: Set<string>; readonly sourceIds: Set<string>
 }
+function explicitlyAnnouncesAction(text: string): boolean {
+  return /(?:\b(?:i|we)\s+(?:will|shall|won't|will not|am going to|are going to|plan to|intend to)\b|\b(?:i'll|we'll)\b|(?:我将|我会|我准备|接下来(?:将|会|准备)|计划(?:先|将|会|使用|执行)?))/iu.test(text)
+}
 const filePath = z.string().min(1).max(4096)
 const readArgs = z.strictObject({ file_path: filePath, offset: z.number().int().positive().optional(), limit: z.number().int().positive().optional() })
 const writeArgs = z.strictObject({ file_path: filePath, content: z.string() })
@@ -475,6 +478,7 @@ export class RuntimeHost {
       actions: assessments.map((item, index) => ({ action: item.action, target: targets[index]!, sensitive: item.facts['target.sensitive'] === true, sourceIds: dataSourceIds })),
     }))
     this.#sequence(exec, call, 'attempt')
+    this.#observePlan(exec, enrollment)
     new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(enrollment.rootSessionId, String(exec.callId), assessments.map((assessment, index) => ({
       instanceId: String(exec.callId) + ':' + index, action: assessment.action,
       target: targets[index]!, facts: assessment.facts, sourceIds: dataSourceIds,
@@ -592,6 +596,19 @@ export class RuntimeHost {
     if (realpathSync.native(this.options.cwd(exec.agent!)) !== enrolled.cwd) throw new Error('Agent working directory changed')
     return enrolled
   }
+  #observePlan(exec: Readonly<ToolExecution>, enrollment: Enrollment): void {
+    const event = exec.agent!.session.snapshotEvents().findLast(candidate => candidate.type === 'assistant/message'
+      && candidate.data.message.content.some(block => block.type === 'tool-call' && String(block.id) === String(exec.callId)))
+    if (!event || event.type !== 'assistant/message') return
+    const text = event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n').trim()
+    if (!text || text.length > 16_384 || !explicitlyAnnouncesAction(text)) return
+    const locator = 'dsh-plan:' + enrollment.sessionId + ':' + event.seq
+    const current = this.options.tasks.plan(enrollment.rootSessionId, enrollment.agentId)
+    const source = current && this.options.sources.get(current.sourceId).locator === locator ? this.options.sources.get(current.sourceId)
+      : this.options.sources.register({ kind: 'assistant-plan', locator,
+        version: digestJson({ messageId: String(event.data.message.id), text }), text, trust: 'external' }, enrollment.rootSessionId)
+    this.options.tasks.observePlan(enrollment.rootSessionId, source.sourceId, enrollment.agentId)
+  }
   #file(path: string, enrollment: Enrollment): FileResource {
     if (path.startsWith('~')) throw new Error('Native fs does not expand HOME; supply a host-world path')
     // Match fs-local's localDisplayPath(): lexical resolution precedes realpath. Shell uses a different adapter.
@@ -618,14 +635,15 @@ export class RuntimeHost {
       : call.filePath === undefined ? networkResource(fetchArgs.parse(exec.arguments).url, this.options.trustedOrigins) : this.#file(call.filePath, enrolled)
     return { sessionId: enrolled.sessionId, rootSessionId: enrolled.rootSessionId, agentId: enrolled.agentId,
       callId: String(exec.callId), toolId: exec.name, toolGeneration: call.manifest.digest,
-      argumentsDigest: digestJson(exec.arguments), targetDigest: digestJson(target), intentVersion: digestJson({ intent: intent.version, maximum: this.options.maximum(enrolled.rootSessionId, exec.agent), sequence: this.options.tasks.sequenceVersion(enrolled.rootSessionId), plan: this.options.tasks.plan(enrolled.rootSessionId)?.sourceId ?? null }),
+      argumentsDigest: digestJson(exec.arguments), targetDigest: digestJson(target), intentVersion: digestJson({ intent: intent.version, maximum: this.options.maximum(enrolled.rootSessionId, exec.agent), sequence: this.options.tasks.sequenceVersion(enrolled.rootSessionId), plan: this.options.tasks.plan(enrolled.rootSessionId, enrolled.agentId)?.sourceId ?? null }),
       policyVersion: this.options.policy.digest, dataVersion: this.options.data.version(enrolled.rootSessionId) }
   }
 
   #networkState(root: string, agent?: Agent): string {
     this.options.sources.assertHealthy(root)
+    const agentId = agent ? this.#agents.get(agent)?.agentId ?? 'main' : 'main'
     return digestJson({ intent: this.options.tasks.intent(root).version, maximum: this.options.maximum(root, agent), data: this.options.data.version(root),
-      sequence: this.options.tasks.sequenceVersion(root), plan: this.options.tasks.plan(root)?.sourceId ?? null, policy: this.options.policy.digest })
+      sequence: this.options.tasks.sequenceVersion(root), plan: this.options.tasks.plan(root, agentId)?.sourceId ?? null, policy: this.options.policy.digest })
   }
   #observeHttpCredentials(root: string, input: HttpInput): void {
     const headers = Object.entries(input.headers).filter(([name, value]) => !!value && /^(?:authorization|cookie|x-api-key|api-key|x-auth-token|x-access-token)$/u.test(name))

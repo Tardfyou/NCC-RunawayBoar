@@ -31,7 +31,7 @@ const actionSchema = z.strictObject({
   sourceIds: z.array(z.string().min(1).max(256)).max(256),
 })
 export type ActionRecord = Readonly<z.infer<typeof actionSchema>>
-interface RootTask { originalIntent: TaskIntent; intent: TaskIntent; history: ActionRecord[]; observedPlan: { sourceId: string; text: string } | null; bytes: number; currentBytes: number; planBytes: number }
+interface RootTask { originalIntent: TaskIntent; intent: TaskIntent; history: ActionRecord[]; observedPlans: Map<string, { sourceId: string; text: string }>; bytes: number; currentBytes: number; planBytes: number }
 export interface TaskLimits { readonly rootBytes?: number; readonly totalBytes?: number; readonly rootActions?: number; readonly totalActions?: number }
 
 function snapshot<T>(value: T): T {
@@ -80,7 +80,7 @@ export class TaskLedger {
       originalSourceId: source.sourceId, authorizationSourceId: source.sourceId, originalRequest: source.text, currentRequest: source.text }))
     const bytes = Buffer.byteLength(canonicalJson(intent)); this.#reserve(rootSessionId, bytes)
     this.#append(rootSessionId, evidenceEvent('task.established', rootSessionId, intent.intentId, { intent }))
-    this.#roots.set(rootSessionId, { originalIntent: intent, intent, history: [], observedPlan: null, bytes, currentBytes: 0, planBytes: 0 }); this.#bytes += bytes
+    this.#roots.set(rootSessionId, { originalIntent: intent, intent, history: [], observedPlans: new Map(), bytes, currentBytes: 0, planBytes: 0 }); this.#bytes += bytes
     return intent
   }
 
@@ -108,17 +108,21 @@ export class TaskLedger {
     task.bytes += bytes; this.#bytes += bytes; this.#actions++
     task.history.push(action)
   }
-  observePlan(rootSessionId: string, sourceId: string): void {
+  observePlan(rootSessionId: string, sourceId: string, agentId = 'main'): void {
+    if (!agentId || agentId.length > 256) throw new Error('Invalid observed plan agent identity')
     const task = this.#task(rootSessionId), source = this.sources.get(sourceId)
     if (this.sources.traceOf(sourceId) !== rootSessionId) throw new Error('Observed plan source belongs to another root')
     const plan = snapshot({ sourceId, text: source.text })
-    const planBytes = Buffer.byteLength(canonicalJson(plan)), added = planBytes - task.planBytes
+    const previous = task.observedPlans.get(agentId)
+    if (previous?.sourceId === sourceId) return
+    const previousBytes = previous ? Buffer.byteLength(canonicalJson({ agentId, plan: previous })) : 0
+    const planBytes = Buffer.byteLength(canonicalJson({ agentId, plan })), added = planBytes - previousBytes
     this.#reserve(rootSessionId, added)
-    this.#append(rootSessionId, evidenceEvent('task.observed-plan', rootSessionId, sourceId, { plan }))
-    task.bytes += added; this.#bytes += added; task.planBytes = planBytes
-    task.observedPlan = plan
+    this.#append(rootSessionId, evidenceEvent('task.observed-plan', rootSessionId, sourceId, { plan, agentId }))
+    task.bytes += added; this.#bytes += added; task.planBytes += added
+    task.observedPlans.set(agentId, plan)
   }
-  plan(rootSessionId: string): Readonly<{ sourceId: string; text: string }> | null { return this.#task(rootSessionId).observedPlan }
+  plan(rootSessionId: string, agentId = 'main'): Readonly<{ sourceId: string; text: string }> | null { return this.#task(rootSessionId).observedPlans.get(agentId) ?? null }
 
   restore(events: readonly EvidenceEvent[]): void {
     for (const event of events) {
@@ -133,7 +137,7 @@ export class TaskLedger {
           if (existing) throw new Error('Duplicate restored task')
           if (this.#roots.size >= 4096) throw new Error('Restored task root capacity exceeded')
           const bytes = Buffer.byteLength(canonicalJson(intent)); this.#reserve(event.traceId, bytes)
-          this.#roots.set(event.traceId, { originalIntent: intent, intent, history: [], observedPlan: null, bytes, currentBytes: 0, planBytes: 0 }); this.#bytes += bytes
+          this.#roots.set(event.traceId, { originalIntent: intent, intent, history: [], observedPlans: new Map(), bytes, currentBytes: 0, planBytes: 0 }); this.#bytes += bytes
         } else {
           if (!existing || existing.intent.version !== data.previousVersion || existing.intent.intentId !== intent.intentId || existing.intent.originalSourceId !== intent.originalSourceId) throw new Error('Task amendment sequence mismatch')
           const currentBytes = Buffer.byteLength(canonicalJson(intent)), added = currentBytes - existing.currentBytes
@@ -147,10 +151,13 @@ export class TaskLedger {
         const bytes = Buffer.byteLength(canonicalJson(data.action)); this.#reserve(event.traceId, bytes, true)
         task.history.push(snapshot(data.action)); task.bytes += bytes; this.#bytes += bytes; this.#actions++
       } else if (event.kind === 'task.observed-plan') {
-        const data = z.strictObject({ plan: z.strictObject({ sourceId: z.uuid(), text: z.string() }) }).parse(event.data)
+        const data = z.strictObject({ plan: z.strictObject({ sourceId: z.uuid(), text: z.string() }), agentId: z.string().min(1).max(256).optional() }).parse(event.data)
         if (event.spanId !== data.plan.sourceId || this.sources.get(data.plan.sourceId).text !== data.plan.text || this.sources.traceOf(data.plan.sourceId) !== event.traceId) throw new Error('Plan source mismatch')
-        const task = this.#task(event.traceId), planBytes = Buffer.byteLength(canonicalJson(data.plan)), added = planBytes - task.planBytes
-        this.#reserve(event.traceId, added); task.bytes += added; this.#bytes += added; task.planBytes = planBytes; task.observedPlan = snapshot(data.plan)
+        const task = this.#task(event.traceId), agentId = data.agentId ?? 'main', previous = task.observedPlans.get(agentId)
+        const previousBytes = previous ? Buffer.byteLength(canonicalJson({ agentId, plan: previous })) : 0
+        const planBytes = Buffer.byteLength(canonicalJson({ agentId, plan: data.plan })), added = planBytes - previousBytes
+        this.#reserve(event.traceId, added); task.bytes += added; this.#bytes += added; task.planBytes += added
+        task.observedPlans.set(agentId, snapshot(data.plan))
       }
     }
   }

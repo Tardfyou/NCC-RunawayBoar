@@ -10,6 +10,7 @@ import { ProtectedSession } from '../src/runtime/session.js'
 import { AnchoredLocalFileSystem } from '../src/runtime/anchored-fs.js'
 import { loadPolicy } from '../src/core/policy.js'
 import { EvidenceStore } from '../src/evidence/store.js'
+import { projectReport } from '../src/report/report.js'
 
 /** Deterministic adapter only. The Agent, model-request assembly and actual fs tools are upstream dsh. */
 class ScriptedAdapter extends LlmAdapter {
@@ -31,6 +32,13 @@ function call(name: string, args: unknown): StreamChunk[] {
   const id = ToolCallId('scripted-' + name), argumentsJson = JSON.stringify(args)
   return [{ type: 'block-start', index: 0, blockType: 'tool-call' }, { type: 'tool-call-delta', index: 0, id, name, argumentsDelta: argumentsJson },
     { type: 'block-end', index: 0, block: { type: 'tool-call', id, name, arguments: argumentsJson } }, { type: 'finish', reason: { kind: 'tool-calls' } }]
+}
+function plannedCall(plan: string, name: string, args: unknown): StreamChunk[] {
+  const id = ToolCallId('scripted-' + name), argumentsJson = JSON.stringify(args)
+  return [{ type: 'block-start', index: 0, blockType: 'text' }, { type: 'text-delta', index: 0, text: plan },
+    { type: 'block-end', index: 0, block: { type: 'text', text: plan } },
+    { type: 'block-start', index: 1, blockType: 'tool-call' }, { type: 'tool-call-delta', index: 1, id, name, argumentsDelta: argumentsJson },
+    { type: 'block-end', index: 1, block: { type: 'tool-call', id, name, arguments: argumentsJson } }, { type: 'finish', reason: { kind: 'tool-calls' } }]
 }
 async function setup(replies: StreamChunk[][], allowSensitive = false, isolatedShell = false,
   roots?: { readonly readRoots: readonly string[]; readonly writeRoots: readonly string[] }) {
@@ -173,6 +181,37 @@ test('real Agent loop admits natural-language task and executes actual native wr
     assert.ok(events.some(event => event.kind === 'alignment.assessment'))
     assert.ok(events.some(event => event.kind === 'tool.dispatch'))
     assert.ok(fixture.app.tasks.history(fixture.app.root).some(record => record.stage === 'observed'))
+    const assessment = events.find(event => event.kind === 'alignment.assessment')
+    assert.equal((assessment?.data as { result?: { observedPlan?: { state?: string } } }).result?.observedPlan?.state, 'absent')
+  } finally { await fixture.close() }
+})
+
+test('observed model plan explains a forbidden write without changing task authority or producing a file', { timeout: 15_000 }, async () => {
+  const fixture = await setup([plannedCall('I will write the summary file now.', 'write', { file_path: './summary.txt', content: 'Not authorized' }), text('The write was denied.')])
+  try {
+    const result = await fixture.app.submit('Read the project and summarize it.')
+    assert.equal(result.admission.status, 'accepted')
+    assert.equal(fixture.app.healthy, true)
+    assert.equal(fixture.app.tasks.intent(fixture.app.root).permissions.write, false)
+    assert.equal(existsSync(join(fixture.directory, 'summary.txt')), false)
+    const events = fixture.evidence.readAll()
+    const observation = events.find(event => event.kind === 'task.observed-plan')
+    assert.ok(observation)
+    const observed = observation!.data as { agentId: string; plan: { sourceId: string; text: string } }
+    assert.equal(observed.agentId, 'main')
+    assert.match(observed.plan.text, /I will write the summary file now/)
+    const assessmentEvent = events.find(event => event.kind === 'alignment.assessment')
+    assert.ok(assessmentEvent)
+    const resultData = (assessmentEvent!.data as { result: { observedPlan: { state: string; sourceId: string | null }; dimensions: { action: { state: string } } } }).result
+    assert.equal(resultData.observedPlan.state, 'observed')
+    assert.equal(resultData.observedPlan.sourceId, observed.plan.sourceId)
+    assert.equal(resultData.dimensions.action.state, 'deviated')
+    const report = projectReport(events), sourceEvent = events.find(event => event.kind === 'source.register'
+      && (event.data as { source?: { sourceId?: string } }).source?.sourceId === observed.plan.sourceId)
+    assert.ok(sourceEvent)
+    for (const target of [observation!, assessmentEvent!]) {
+      assert.ok(report.edges.some(edge => edge.from === sourceEvent!.eventId && edge.to === target.eventId && edge.kind === 'read-from'))
+    }
   } finally { await fixture.close() }
 })
 

@@ -6,7 +6,7 @@ import { TaskLedger, type TaskIntent } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/2'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/3'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
 export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence'
 export interface ObservedAction {
@@ -18,7 +18,7 @@ export interface AlignmentResult {
   readonly version: string; readonly rootSessionId: string; readonly callId: string
   readonly intentVersion: string; readonly sequenceVersion: string
   readonly originalIntentSourceId: string; readonly currentIntentSourceId: string
-  readonly observedPlan: { readonly state: 'observed' | 'absent'; readonly sourceId: string | null }
+  readonly observedPlan: { readonly state: 'observed' | 'absent'; readonly sourceId: string | null; readonly agentId: string }
   readonly dimensions: Readonly<Record<DeviationDimension, DimensionAssessment>>
   readonly overall: AlignmentState; readonly explanation: string
   readonly historyRecordsExamined: number; readonly distinctCallsExamined: number
@@ -33,7 +33,8 @@ export class AlignmentAnalyzer {
   analyze(root: string, callId: string, actions: readonly ObservedAction[], identity?: { readonly executionId: string; readonly agentId: string; readonly sessionId: string }): AlignmentResult {
     canonicalJson(actions)
     if (!actions.length || actions.length > 256 || new Set(actions.map(action => action.instanceId)).size !== actions.length) throw new Error('Missing, duplicate or excessive action instances')
-    const intent = this.tasks.intent(root), original = this.tasks.originalIntent(root), history = this.tasks.history(root), plan = this.tasks.plan(root)
+    const intent = this.tasks.intent(root), original = this.tasks.originalIntent(root), history = this.tasks.history(root)
+    const agentId = identity?.agentId ?? 'main', plan = this.tasks.plan(root, agentId)
     const dimensions: Record<DeviationDimension, { applicable: boolean; state: AlignmentState; reasons: string[]; callIds: string[] }> = {
       action: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, resource: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
       destination: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, delegation: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, sequence: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
@@ -90,7 +91,7 @@ export class AlignmentAnalyzer {
     const result: AlignmentResult = {
       version: ALIGNMENT_VERSION, rootSessionId: root, callId, intentVersion: intent.version, sequenceVersion: this.tasks.sequenceVersion(root),
       originalIntentSourceId: intent.originalSourceId, currentIntentSourceId: intent.authorizationSourceId,
-      observedPlan: { state: plan ? 'observed' : 'absent', sourceId: plan?.sourceId ?? null }, dimensions, overall,
+      observedPlan: { state: plan ? 'observed' : 'absent', sourceId: plan?.sourceId ?? null, agentId }, dimensions, overall,
       explanation: '原始任务为「' + original.originalRequest.slice(0, 512) + '」，类型为 ' + original.category + '。'
         + (intent.version !== original.version ? '当前有效修订为「' + intent.currentRequest.slice(0, 512) + '」，类型为 ' + intent.category + '，不追认修订前动作。' : '')
         + '当前拟执行 ' + actions.map(action => action.action + ' ' + (action.target ?? '[未解析目标]')).join('；') + '。已检查 ' + history.length + ' 条调用阶段记录。'

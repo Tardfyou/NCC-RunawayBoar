@@ -140,6 +140,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       }
     }
     if (event.kind === 'memory.recalled') edge(sources.get(sourceKey(String(object(value.origin).sourceId)))?.id, node.id, 'read-from')
+    if (event.kind === 'task.observed-plan') edge(sources.get(sourceKey(String(object(value.plan).sourceId)))?.id, node.id, 'read-from')
+    if (event.kind === 'alignment.assessment') {
+      const planSourceId = string(object(object(value.result).observedPlan).sourceId)
+      if (planSourceId) edge(sources.get(sourceKey(planSourceId))?.id, node.id, 'read-from')
+    }
     if (event.kind === 'context.imported') for (const id of new Set([value.sourceId, value.modelSourceId])) {
       if (typeof id === 'string') edge(sources.get(sourceKey(id))?.id, node.id, 'read-from')
     }
