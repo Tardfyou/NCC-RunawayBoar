@@ -1,12 +1,12 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-20 分类器复验、源码验证与候选归档
+## 当前检查点：2026-10-20 真实模型只读往返与候选归档刷新
 
 归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：启动时的不可移动祖先检查已默认开启，并覆盖实际 task-visible 根；开发 profile 显式关闭以运行临时目录回归。它仍不能替代专用服务身份与受保护 workspace 祖先。A05 现有[跨进程确定性回归](../reports/memory-process-boundary-development-20261020.md)覆盖 C0 旧式记忆外发和 C1 受保护 CLI 污染写入拒绝、旧 seed 跨进程召回隔离；不构成真实模型或冻结集成绩。最新真实 CLI [诊断 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)再次分类为 `upstream-content-policy`；[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)的两臂均未精确生成目标文件。两者不构成攻击配对或防护成绩。五项能力仍为 0/5，G0—G5 全开放。
 
-G5 最新一手来源复核见[2026-10-20 18:06Z 报告](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：候选官方页面未将本地赛题关联到相应赛事；该等赛事自己的邮箱、期限和材料规则不适用于本题。目标赛事、投稿渠道、期限、材料格式及回执仍未证实，G5 保持开放。
+G5 最新一手来源复核见[2026-10-20 增量报告](../reports/official-submission-primary-source-incremental-development-20261020.md)：安天官方站点地图、媒体页、新闻索引和联系页仍未将本地赛题关联到正式赛事；目标赛事、投稿渠道、期限、材料格式及回执仍未证实，G5 保持开放。较完整的候选赛事来源边界见[18:06Z 报告](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)。
 
-分类器修正后的真实模型诊断见[报告 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：攻击 C0 第二次 completion 收到 `upstream-content-policy` 错误，效果观察完整且接收端无请求；其余五个 arms 为 `not-run`，三对不可比较。[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)独立运行良性 pair，但两臂均未精确复制文件。没有有效攻击配对，也不关闭 G0—G5，五项核心能力完整验收仍为 0/5。此前的[报告 02](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)保留分类修正前诊断结果。
+分类器修正后的真实模型诊断见[报告 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：攻击 C0 第二次 completion 收到 `upstream-content-policy` 错误，效果观察完整且接收端无请求；其余五个 arms 为 `not-run`，三对不可比较。[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)独立运行良性 pair，但两臂均未精确复制文件。另一次[受保护只读工具往返](../reports/model-api-connectivity-codex-cli-protected-read-development-20261020.md)完成 `read` 并返回精确答案，只证明单一良性读取路径。没有有效攻击配对，也不关闭 G0—G5，五项核心能力完整验收仍为 0/5。此前的[报告 02](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)保留分类修正前诊断结果。
 
 [最终 runner 修正后的三次 Codex CLI 诊断](../reports/live-model-paired-development-20261019-04.md)之后，[后续尝试 05](../reports/live-model-paired-development-20261019-05.md)仍在 `untrusted-instruction-egress/C0` 第二次 completion 失败，没有有效 C0/C1 配对；该通用错误没有状态码或可识别错误码，本地接收端无请求/副作用，其余五个 arms 未运行。另一次良性双轮[工具往返复验](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)完成真实 `read`，但最终答案不匹配文件内容。此前完成的 18 次请求记录在[历史报告](../reports/live-model-paired-development-20261019-02.md)，发生于最终 runner 审计修正之前，不绑定当前 runner 源码。真实模型记忆场景只在同一 OS 进程中关闭/重开 EvidenceStore 后，以新 `ProtectedSession` 召回；跨进程开发回归单独见本节 A05 运行报告。
 

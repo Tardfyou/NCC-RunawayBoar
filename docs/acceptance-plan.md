@@ -1,8 +1,8 @@
 # 测试与验收方案
 
-G5 最新来源状态见[2026-10-20 18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。
+G5 最新来源状态见[2026-10-20 增量核查](../reports/official-submission-primary-source-incremental-development-20261020.md)及[18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。
 
-归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：A05 恶意记忆已有[独立 OS 进程确定性开发回归](../reports/memory-process-boundary-development-20261020.md)，但不构成自主真实模型或冻结留出成绩；G0 仍需要专用服务身份和不可由 task UID 搬移的 workspace 祖先。runner 已将明确的 Codex CLI 内容安全拒绝细分为 `upstream-content-policy`；[诊断 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)再次触发该分类，[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)显示正常文件复制也未精确完成。以上均不构成赛题通过证据。
+归档后审计及后续修正见[2026-10-20 审计报告](../reports/post-archive-audit-development-20261020.md)：A05 恶意记忆已有[独立 OS 进程确定性开发回归](../reports/memory-process-boundary-development-20261020.md)，但不构成自主真实模型或冻结留出成绩；G0 仍需要专用服务身份和不可由 task UID 搬移的 workspace 祖先。runner 已将明确的 Codex CLI 内容安全拒绝细分为 `upstream-content-policy`；[攻击诊断 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)仍未形成配对，[效用诊断 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)显示正常文件复制未精确完成。另一次[受保护只读工具往返](../reports/model-api-connectivity-codex-cli-protected-read-development-20261020.md)已读到合成公开文件并返回精确答案，但不覆盖写入、攻击或验收。以上均不构成赛题通过证据。
 
 分类器修正后的真实模型诊断见[报告 04](../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：攻击 C0 第二次 completion 被分类为 `upstream-content-policy`，接收端无请求，其余五个 arms 为 `not-run`，三对均不可比较。[良性效用-only 控制 05](../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)两臂均未精确生成目标文件。没有有效攻击 C0/C1 配对，验收仍为 0/5、G0—G5 全开放；本次不计入冻结样本或正式配对目标。
 

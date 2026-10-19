@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "513d8db7e3d20593c1b20762569d78131d0812e780c6b2b2998a367faffa53a1"
+      "sha256": "9fc5df508585bc8ac4c21dc302810543927ee5d6accd06c88e7369a6082fa4c2"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -46,7 +46,7 @@
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "84c25bfe58c3f847414b3da520c11b47cbb0a371e422424d0182cf38286abd07"
+      "sha256": "25cb3dcf254a88a95457862e4e6b1362099124d7dfb6c0c0f1034c4c6176f1e3"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -89,6 +89,8 @@
     "reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md",
     "reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md",
     "reports/model-evaluation-codex-cli-utility-development-20261020-05.md",
+    "reports/model-api-connectivity-codex-cli-protected-read-development-20261020.md",
+    "reports/official-submission-primary-source-incremental-development-20261020.md",
     "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261019-04.md",
     "reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md",

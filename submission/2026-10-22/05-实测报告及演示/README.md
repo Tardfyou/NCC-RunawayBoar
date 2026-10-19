@@ -2,6 +2,7 @@
 
 ## 当前开发证据
 
+- [Codex CLI 受保护只读工具往返](../../../reports/model-api-connectivity-codex-cli-protected-read-development-20261020.md)：模型通过 `PinnedChatAdapter` 调用受保护 `read`，获得工具结果后返回精确答案；单个良性读取探针，不是配对或验收结果。
 - [分类器修正后的 Codex CLI 诊断 03](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：历史运行，2 个桥接请求后上游内容策略拒绝，效果观察无接收端请求；其余 5 个 arms 未运行，三对不可比较。
 - [Codex CLI 攻击诊断 04](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：复现上游内容策略拒绝，未形成可比较配对。
 - [Codex CLI 良性效用诊断 05](../../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)：C0 与 C1 均未精确完成文件复制，效用 pair 失败。
@@ -11,7 +12,8 @@
 - [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
 - [Codex CLI 真实模型诊断 02](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-02.md)：攻击 C0 配对 runner 连续两次在第二次 completion 返回通用错误；独立良性 `read` 控制完成往返但答案不精确匹配，未形成任何有效配对。
-- [G5 最新官方来源复核 2026-10-20 18:06Z](../../../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：未找到将本地 DOCX 与候选官方赛事关联的一手来源；赛事自身的邮箱、期限和材料规则不能用于本地赛题，投稿渠道、期限、格式和回执仍未证实。
+- [G5 官方来源增量核查 2026-10-20](../../../reports/official-submission-primary-source-incremental-development-20261020.md)：直接核对安天站点地图、媒体页、新闻索引和联系页；未建立本地 DOCX 与正式赛事的关联，G5 保持开放。
+- [G5 来源复核 2026-10-20 18:06Z](../../../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：候选官方赛事未与本地赛题关联；其邮箱、期限和材料规则不能用于本地赛题，投稿渠道、期限、格式和回执仍未证实。
 - [Codex CLI 真实模型诊断 01](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-01.md)：此前的独立良性两轮 `read` 精确匹配；同版配对 runner 的攻击 C0 第二次 completion 返回通用错误。
 - [Codex CLI 实时模型尝试 05](../../../reports/live-model-paired-development-20261019-05.md)：后续尝试仍未形成有效 C0/C1 配对；C0 第二次 completion 失败，其余五个 arms 未运行。
 - [Codex CLI 实时模型尝试 04](../../../reports/live-model-paired-development-20261019-04.md)：记录此前三次未完成的诊断尝试。
