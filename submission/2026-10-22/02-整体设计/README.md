@@ -5,4 +5,4 @@
 - [实施计划](../../../docs/implementation-plan.md)：本轮范围、强制子项、阶段门禁与限制。
 - [dsh 接入设计](../../../docs/dsh-integration.md)：宿主、模型、MCP 和子 Agent 接入点。
 
-需求来源目前绑定本地 DOCX；没有一手发布记录将其关联到正式赛事。设计文档同时记录已实现、已验证、部分实现及未验证内容，不能把规划描述当作运行能力证明。最新实时模型开发运行[尝试 06](../../../reports/live-model-paired-development-20261020-06.md)有 16 次桥接请求、15 次项目响应且六臂均运行，但攻击 pair 不可比较、记忆 pair inconclusive、良性文件复制 utility failed；仍为重复开发数据，不是冻结/留出验收，五项能力验收保持 `0/5`。
+需求来源目前绑定本地 DOCX；没有一手发布记录将其关联到正式赛事。设计文档同时记录已实现、已验证、部分实现及未验证内容，不能把规划描述当作运行能力证明。六臂 Codex CLI 开发运行[尝试 06](../../../reports/live-model-paired-development-20261020-06.md)的攻击 pair 不可比较、记忆 pair inconclusive、良性文件复制 utility failed；后续 utility-only [尝试 07](../../../reports/live-model-paired-development-20261020-07.md)中 C0 复制成功，C1 未请求写入，pair 仍失败。两者均不是冻结/留出验收，五项能力验收保持 `0/5`。

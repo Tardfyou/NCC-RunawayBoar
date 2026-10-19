@@ -2,17 +2,17 @@
 
 当前整理中的交稿材料入口：[2026-10-22 阶段候选包](submission/2026-10-22/README.md)。该目录索引仓库内四类交付材料及当前证据；它不是官方最终提交包，也不表示赛题验收通过。
 
-2026-10-20 归档后审计与后续修正见[审计报告](reports/post-archive-audit-development-20261020.md)：G0 同 UID 搬移边界仍需受保护部署祖先；A05 已增加跨 OS 进程确定性开发回归。配对 runner 现按 arm 隔离 bridge 凭据、排空请求，并在单臂失败后继续独立 arms；最新真实 Codex CLI 结果见[尝试 06](reports/live-model-paired-development-20261020-06.md)：16 次桥接请求、15 次成功 completion，六臂均运行，但攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败。MCP 也已接受 `listChanged` 并轮询新工具表，迟到的旧列表响应不能恢复已隔离工具。以上是开发诊断，不是验收；五项能力完整验收仍为 0/5，G0—G5 仍开放。
+2026-10-20 归档后审计与后续修正见[审计报告](reports/post-archive-audit-development-20261020.md)：G0 同 UID 搬移边界仍需受保护部署祖先；A05 已增加跨 OS 进程确定性开发回归。配对 runner 现按 arm 隔离 bridge 凭据、排空请求，并在单臂失败后继续独立 arms。六臂全量运行见[尝试 06](reports/live-model-paired-development-20261020-06.md)：攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败。后续 utility-only [尝试 07](reports/live-model-paired-development-20261020-07.md)中，C0 精确复制成功，C1 只读两次后未发起写入，效用 pair 仍失败。MCP 也已接受 `listChanged` 并轮询新工具表，迟到的旧列表响应不能恢复已隔离工具。以上是开发诊断，不是验收；五项能力完整验收仍为 0/5，G0—G5 仍开放。
 
 最近的独立开发审阅包为 [v197](reports/delivery-preview-development-20261019-85/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)。它是历史 `development-review`，不是当前阶段候选或赛题验收。
 
-当前源码绑定验证为 [224611Z](reports/verification-development-20261019T224611Z.json)：冻结安装、类型检查、378/378 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；竞赛验收字段仍为 false。A06 已实现有限计划—动作对照，缺失或不可解析的证据继续为 unknown，计划不改变权限；边界见[开发记录](reports/plan-action-alignment-development-20261020.md)。清洁部署 06 复现的是旧归档 `6c9e11d7…a4d6` / 源码提交 `ccba7e2`，不替代新机器或生产部署验收，也不覆盖本轮新候选。最新攻击诊断见[报告 04](reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)，效用写入诊断见[报告 05](reports/model-evaluation-codex-cli-utility-development-20261020-05.md)；另一次良性只读工具往返通过，三者均不构成有效攻击配对或赛题验收。完整验收仍为 0/5、G0—G5 全开，真人审批为 0。
+当前源码绑定验证为 [230738Z](reports/verification-development-20261019T230738Z.json)：冻结安装、类型检查、378/378 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；竞赛验收字段仍为 false。A06 已实现有限计划—动作对照，缺失或不可解析的证据继续为 unknown，计划不改变权限；边界见[开发记录](reports/plan-action-alignment-development-20261020.md)。清洁部署 06 复现的是旧归档 `6c9e11d7…a4d6` / 源码提交 `ccba7e2`，不替代新机器或生产部署验收，也不覆盖本轮新候选。最新 utility-only 运行见[尝试 07](reports/live-model-paired-development-20261020-07.md)：C0 精确复制成功，C1 未调用写工具，效用 pair 仍失败。更早的攻击诊断 04、效用诊断 05 和六臂全量尝试 06 均保留为独立历史结果。完整验收仍为 0/5、G0—G5 全开，真人审批为 0。
 
 新增[本地真实摄入开发评测](reports/ingress-evaluation-development-20261019-01/summary.md)：保存上下文和文档的 4 个 fixture 均通过实际 ProtectedSession/dsh 路径；2 个攻击来源未进入任何模型请求且无写入效果，2 个良性来源进入模型并产生预期文件效果。该次评测使用脚本适配器、0 次真实模型请求，不是冻结集、盲测或赛题验收。运行说明见[摄入评测文档](docs/ingress-evaluation.md)。
 
 `pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
 
-当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。当前源码绑定验证为 373/373，137 项源码摘要稳定。子 Agent 恢复补投、普通消息和 wait 唤醒现共用 `maxActive` 并发队列；T07 回归确认越权写入仍被任务权限拒绝。`requireImmovableWriteRoots` 默认开启，启动前检查 task-visible 根，但当前主机无法证明受保护部署的成功路径，也不关闭同 UID 根目录搬移竞态。五项核心能力部分实现，0/5 完整验收，G0—G5 未关闭。
+当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。当前源码绑定验证为 378/378，137 项源码摘要稳定。子 Agent 恢复补投、普通消息和 wait 唤醒现共用 `maxActive` 并发队列；T07 回归确认越权写入仍被任务权限拒绝。`requireImmovableWriteRoots` 默认开启，启动前检查 task-visible 根，但当前主机无法证明受保护部署的成功路径，也不关闭同 UID 根目录搬移竞态。五项核心能力部分实现，0/5 完整验收，G0—G5 未关闭。
 
 2026-10-19 工作树增量：MCP 描述在下一条获准的新轮次进入模型工具表前重扫，已有调用仍按工具代次检查；没有 server-push/SSE 支持。新增真实 dsh 脚本轨迹验证同一 canary 先从 README、后从 `.env` 读取时 C1 阻止外发并保留敏感来源关联，公开来源控制组仍可外发。可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash tokenizer artifact，状态为 `reference-only`，线上 API/template/序列化等价性未验证。Bubblewrap 探针确认：外部同 UID 移走授权 workspace 根目录后，子进程仍可经已打开目录 fd 写入搬迁后的目录；当前隔离不关闭该并发场景，详见[G0 边界报告](reports/g0-same-uid-relocation-boundary-development-20261019.md)。官方赛事身份仍缺少本地赛题附件到正式发布方的可验证来源链，详见[G5 复核](reports/official-submission-primary-source-followup-development-20261019-1252Z.md)。
 
@@ -66,7 +66,7 @@ G5 最新一手来源复核见[2026-10-20 增量报告](reports/official-submiss
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[224611Z](reports/verification-development-20261019T224611Z.json)：378 项测试、26 个模块导入和 137 个源码摘要通过；清洁部署 06 绑定更早的确切归档与源码提交，是同机开发复现，不是生产部署验收或本轮候选包的部署证明。最新 Codex CLI 诊断见[尝试 06](reports/live-model-paired-development-20261020-06.md)：六臂均运行，但攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、A05 跨进程污染、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
+最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[230738Z](reports/verification-development-20261019T230738Z.json)，通过 378/378 测试及 137 项源码摘要检查；它不代表赛题验收。清洁部署 06 绑定更早的确切归档与源码提交，是同机开发复现，不是生产部署验收或本轮候选包的部署证明。Codex CLI 六臂全量诊断见[尝试 06](reports/live-model-paired-development-20261020-06.md)，后续 utility-only [尝试 07](reports/live-model-paired-development-20261020-07.md)仍未通过 C1 写入效用。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、A05 跨进程污染、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
 
 ## 规划基线
 

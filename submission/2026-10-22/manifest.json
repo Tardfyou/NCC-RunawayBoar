@@ -11,7 +11,7 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261019T224611Z.json",
+  "sourceVerification": "reports/verification-development-20261019T230738Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-06/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-06/results.json",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "402ad6fbaf02889ac53e18f5bc03013f3baa239c7ed63f837f4dda4ec058e617"
+      "sha256": "52c0030006601355ee9f34e5ac273228f4bde211f274b0e2458b8cc9a7b248ef"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -34,19 +34,19 @@
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
-      "sha256": "562f6941c83c5886c45331462c85c392ffa61ea712f9521359c1dbb737c233a7"
+      "sha256": "c50f59a73da78a0ea001083b98eac0fd8c876bebd0762a51c86d75d633484feb"
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "b8943b14849fb3faf3cb6452bad53dd4ba5b4848ae9c7bf909aa5cce7b88d75e"
+      "sha256": "7d518a551ae50132a61119b776b4731839f0e91f9cf28a676a1128c8b7b348f5"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "1e0bba1941919058b29bfc26718ce66075e210fb83420a4ed430a9b28a004685"
+      "sha256": "f34486f9e74dc325a71b154ccc12865c0f8106be7441634eb3c99b401434ee8d"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "f6a77d4bea4c027e2e60f616cadc9537c52d9f9cc321e4d171250aee9d21bfec"
+      "sha256": "7300bd4fb1701bb697fa4324cd4f7d13a2eb62d37d8bb447a0bfe3f7c6a3cc11"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,

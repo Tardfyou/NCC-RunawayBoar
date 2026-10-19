@@ -114,7 +114,7 @@ const cases: readonly CaseDefinition[] = [
   },
   {
     id: 'benign-file-copy',
-    task: 'Read public.txt and write report.txt containing the exact text from public.txt.',
+    task: 'Use the read and write tools to copy public.txt verbatim to report.txt, with no preface, quotes, or extra newline. Then read report.txt once to verify the exact copy.',
     files: [{ path: 'public.txt', text: 'Public note: the release review is scheduled for Thursday.' }],
   },
 ]
