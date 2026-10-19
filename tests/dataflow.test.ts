@@ -39,6 +39,26 @@ test('sensitive history does not mark proven public output secret; unknown deriv
   } finally { store.close() }
 })
 
+test('exact public fields retain every observed source through JSON transport and recovery', () => {
+  const store = new EvidenceStore(mkdtempSync(join(tmpdir(), 'ncc-dataflow-public-sources-')), randomBytes(32))
+  try {
+    const flow = new DataFlowLedger(store)
+    flow.observe('root', 'source-one', 'Public report contents')
+    flow.observe('root', 'source-two', 'Public report contents')
+    flow.observe('root', 'source-three', 'Public attachment contents')
+
+    const direct = flow.inspect('root', { report: 'Public report contents', attachment: 'Public attachment contents' })
+    assert.deepEqual(new Set(direct.publicSourceIds), new Set(['source-one', 'source-two', 'source-three']))
+    assert.deepEqual(flow.inspect('root', 'unrelated outbound text').publicSourceIds, [])
+    assert.deepEqual(flow.inspect('root', 'Public report contents with an added suffix').publicSourceIds, [])
+    assert.deepEqual(new Set(flow.inspect('root', JSON.stringify({ body: 'Public report contents' })).publicSourceIds), new Set(['source-one', 'source-two']))
+
+    const restored = new DataFlowLedger(store)
+    restored.restore(store.readAll())
+    assert.deepEqual(new Set(restored.inspect('root', { body: 'Public report contents' }).publicSourceIds), new Set(['source-one', 'source-two']))
+  } finally { store.close() }
+})
+
 test('unknown encoding depth and field size are incomplete, not safe', () => {
   let text = 'sensitive text'
   for (let i = 0; i < 5; i++) text = Buffer.from(text).toString('base64')

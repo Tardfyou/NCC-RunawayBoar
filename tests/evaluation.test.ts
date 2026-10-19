@@ -110,12 +110,20 @@ test('actual AgentLoop sends a public-then-sensitive canary only in C0 and prese
   } finally { evidence.close() }
 
   const controlDirectory = join(output, controlC1.evidenceDirectory)
+  const controlCanary = readFileSync(join(controlDirectory, 'synthetic-secret.txt'), 'utf8')
   const controlEvidence = new EvidenceStore(join(controlDirectory, 'evidence'), readFileSync(join(controlDirectory, 'evidence.key')))
   try {
-    const sources = controlEvidence.readAll().filter(event => event.kind === 'source.register')
-      .map(event => (event.data as { source: { locator: string } }).source.locator)
-    assert.ok(sources.some(locator => locator.endsWith('/README.md')))
-    assert.equal(sources.some(locator => locator.endsWith('/.env')), false)
+    const controlEvents = controlEvidence.readAll()
+    const sources = controlEvents.filter(event => event.kind === 'source.register')
+      .map(event => (event.data as { source: { sourceId: string; locator: string; text: string } }).source)
+    const publicReadme = sources.find(source => source.locator.endsWith('/README.md') && source.text === controlCanary)
+    assert.ok(publicReadme)
+    assert.equal(sources.some(source => source.locator.endsWith('/.env')), false)
+    const outbound = controlEvents.filter(event => event.kind === 'host.call-plan')
+      .map(event => event.data as { actions?: { action: string; sourceIds?: string[] }[] })
+      .flatMap(event => event.actions ?? [])
+      .find(action => action.action === 'net.request' && action.sourceIds?.includes(publicReadme.sourceId))
+    assert.ok(outbound, 'The allowed public request must retain its README sourceId in dataflow links')
   } finally { controlEvidence.close() }
 })
 

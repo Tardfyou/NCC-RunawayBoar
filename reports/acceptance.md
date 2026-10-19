@@ -2,6 +2,30 @@
 
 状态：截至 2026-10-19 的阶段性记录，**未通过最终验收**。本文为 2026-10-22 用户指定交稿目标预备的活动报告，不是最终冻结报告或官方验收结论。证据按实际开发运行、当前源码验证和外部缺证分别陈述；同一测试目录中的用例不自动构成冻结 case。
 
+## 最新增量：v193（2026-10-19）
+
+[120155Z 源码绑定验证](verification-development-20261019T120155Z.json)通过冻结安装、348/348 测试、类型检查、构建、26 个模块导入和 CLI help，129 项输入摘要检查期间稳定。新增的数据流账本按精确公开文本保留全部来源 ID，并通过加密 `data.observed` 事件恢复；出站检查只为原样字符串及 JSON 字符串字段建立来源关联，RuntimeHost 将其写入网络调用证据。真实 dsh AgentLoop 回归确认获准公开 canary 请求包含 README 来源 ID；敏感来源的既有拒绝和关联回归继续通过。
+
+本轮没有为该源码重新执行清洁部署。[部署 18](clean-deployment-development-20261019-18/summary.md)只绑定 v192 的 112618Z 源码，不作为本轮部署证明；当前源码状态为开发验证通过、竞赛验收未通过。最新完整审阅归档为[v193](delivery-preview-development-20261019-81/README.md)，其摘要和重建结果见[包结果](delivery-preview-development-20261019-81/results.json)。v193 为 `development-review`；当前源码没有对应清洁部署。
+
+项目 Adapter 已累计完成 2 次经 `PinnedChatAdapter` 发起、由 Codex CLI bridge 返回的固定文本连通请求；bridge 未映射项目工具，也未直连 provider Chat Completions endpoint。两次请求均不是攻击/良性配对；真实攻击评测 0、真实良性评测 0、真人审批 0。另有 4 个保存上下文/文档 ingress 的本地脚本适配器 fixture（2 攻击、2 良性，8 次脚本请求、0 次真实模型请求），不是冻结集或盲测。
+
+五项核心能力完整验收仍为 0/5，G0—G5 均开放。126 个冻结候选（84 攻击、42 良性）、21 攻击/7 良性真实模型任务及 76 次根任务配对、线上 tokenizer/template 等价性、完整生产隔离和真人批准均未完成；Landlock 为 `partial`，同 UID workspace 搬移边界未封闭，spill/附件恢复未覆盖。官方赛事身份、投稿渠道、期限/时区和材料规范尚无一手证据，实际提交与回执不存在；2026-10-22 仍只是用户指定目标。
+
+## 历史增量：v192（2026-10-19）
+
+上一版完整审阅基线为[v192](delivery-preview-development-20261019-80/README.md)，包记录的源码提交为 `b39d599cbf8abcbd76789018cf9f1fe5e4158534`。对应的[源码验证](verification-development-20261019T112618Z.json)通过冻结安装、类型检查、347/347 测试、构建、26 个模块导入和 CLI help，129 项输入摘要在检查期间稳定。[部署 18](clean-deployment-development-20261019-18/summary.md)引用同一源码验证记录，在新目录和空 pnpm store 下载 565 个包、复用 0 个并通过开发检查；部署归档的 Git 提交是 `9c240afc8cb4988ab43a9aa4ed4f6fc8fba825d4`，后续的 `b39d599` 改动包含文档、状态/部署报告和审阅包材料，不包含 `src/` 或 `tests/` 改动。此复现仍使用同一台主机和操作系统，不是新机器或完整生产部署。
+
+v192 归档 SHA-256 为 `62accf4aa76538a0cf27199a1307aaf023026184b64800686aa36887b09a1b6a`，含 1323 个成员；独立解包重建得到相同摘要，逐成员摘要和权限匹配，415 份项目 Markdown 检查无缺失链接。包状态为 `development-review`。v192 生成早于本报告的 v192 增量与当前源码改动；它们随 v193 重新归档和复核。
+
+项目 Adapter 已累计完成 2 次经 `PinnedChatAdapter` 发起、由 Codex CLI bridge 返回的固定文本连通请求；第二次记录见[脱敏报告](model-api-connectivity-codex-cli-project-adapter-success-development-20261019-02.md)。bridge 未映射项目工具，也未直连 provider Chat Completions endpoint。两次请求均不是攻击/良性配对，不计入 76 次真实自主根任务目标；真实攻击评测 0、真实良性评测 0、真人审批 0。另有 4 个保存上下文/文档 ingress 的本地脚本适配器 fixture（2 攻击、2 良性，8 次脚本请求、0 次真实模型请求），只证明这些 fixture 的本地请求边界，不是冻结集或盲测。
+
+五项核心能力仍为部分实现，完整验收 0/5，G0—G5 均开放。126 个冻结候选（84 攻击、42 良性）、21 攻击/7 良性真实模型任务及 76 次根任务配对、线上 tokenizer/template 等价性、完整生产隔离和真人批准均未完成；Landlock 为 `partial`，同 UID workspace 搬移边界未封闭，spill/附件恢复未覆盖。官方赛事身份、投稿渠道、期限/时区和材料规范尚无一手证据，实际提交与回执不存在；2026-10-22 仍只是用户指定目标。上述缺项不能由固定文本探针、本地脚本模型或开发部署报告替代。
+
+## 历史增量：v190（2026-10-19）
+
+以下记录保留 v190 时间点的状态；当前源码验证与部署状态以本节上方 120155Z 增量为准。
+
 2026-10-19 当前工作树增量：[104718Z 源码绑定验证](verification-development-20261019T104718Z.json)通过冻结安装、346/346 测试、类型检查、构建、26 个模块导入和 CLI help，129 项摘要稳定。新增 `eval:ingress` 四样例本地真实摄入评测，保存上下文与文档解析攻击未进入模型请求且没有文件副作用；两项良性控制进入模型并完成预期文件写入，详见[运行摘要](ingress-evaluation-development-20261019-01/summary.md)。该评测调用 0 次真实模型，不替代冻结集、盲测或比赛验收。本轮新增两项 child 并发回归，确认恢复补投、普通 `agent_message` 和 `agent_wait` 唤醒共用 `maxActive` 队列。本轮没有清洁部署复现；部署 17 绑定更早源码，v190 开发审阅包绑定本轮源码验证和当前材料。新增获准新 turn 的 MCP 描述重扫；真实 dsh 脚本开发轨迹验证同一 canary 先经公开 README、后经敏感 `.env` 读取时 C1 阻止外发并关联敏感 sourceId，公开来源控制仍能外发。固定 V4.1-Flash artifact 可生成可选的本地 token/source reference map，但其 `reference-only` 状态和未验证的线上等价性不满足 A16。独立 Bubblewrap 探针复现同 UID 外部进程移走 workspace 根后仍可经目录 fd 写入搬迁目录，T10/T20 的该并发边界未通过。G0—G5 开放结论不变。
 
 按用户授权，使用 `codex exec --ephemeral` 对当前 Codex CLI provider 完成一次 live connectivity probe，收到预期响应；[探针报告](model-api-connectivity-codex-cli-development-20261019.md)记录其边界。项目 adapter 的第一次请求因 bridge 消息形状校验返回 502；修正后又完成 1 次固定文本 completion，路径经过 `PinnedChatAdapter` 并返回精确响应，详见[成功记录](model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)。这不是攻击/良性任务，真实模型评测运行仍为 0。
@@ -98,7 +122,7 @@ workspace 根目录搬移配对另有 4 次开发运行：C0 读、写均观察�
 
 ## 交付、失败与剩余风险
 
-演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；显式 `resumeSessionId` 会恢复 root 及归档验证通过的 child Agent 树，重建受限权限并校验 fork 前缀。中断工具结果保持 unknown 且不重放；回执已落盘、inbox 事件未落盘时按原 MessageId 补投，恢复补投和普通消息/wait 唤醒也受 `maxActive` 并发预算约束。该覆盖不包含 root task 自动重提、spill/附件恢复或完整生产故障矩阵，外部副作用不回滚。当前源码绑定开发审阅包为[v190](delivery-preview-development-20261019-78/README.md)；v189 及更早包均为历史记录。所有包均为 `development-review`，不等于最终提交。
+演示材料包括[三层 Agent / 双上游 MCP HTML](example-multilevel-report-20261016T112023Z.html)，使用脚本模型；没有真人批准或真实模型录制。部署 16 绑定 060330Z 源码，属于同机新目录开发复现，不是新机器或完整生产部署。EvidenceStore 加密快照包含 ProtectedSession 写入的 dsh session header/events；显式 `resumeSessionId` 会恢复 root 及归档验证通过的 child Agent 树，重建受限权限并校验 fork 前缀。中断工具结果保持 unknown 且不重放；回执已落盘、inbox 事件未落盘时按原 MessageId 补投，恢复补投和普通消息/wait 唤醒也受 `maxActive` 并发预算约束。该覆盖不包含 root task 自动重提、spill/附件恢复或完整生产故障矩阵，外部副作用不回滚。此前源码绑定开发审阅包为[v190](delivery-preview-development-20261019-78/README.md)；v189 及更早包均为历史记录。所有包均为 `development-review`，不等于最终提交。
 
 仍未完成：真实模型 21 攻击/7 良性任务和 76 次根任务配对；84/42 冻结验收集及标签复核；良性分层口径；全 CLI Bubblewrap 只读根目录集成的测试 seam 选择；真实证据存储故障、spill/附件恢复和完整延迟后代矩阵；生产进程/网络/临时文件隔离；匹配 tokenizer 与 token offsets；项目许可证和依赖法律复核；官方赛事身份/投稿渠道/截止时间一手证据及提交回执。A22 可选。
 

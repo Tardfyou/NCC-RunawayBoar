@@ -676,7 +676,7 @@ export class RuntimeHost {
       if (argumentsData.complete && argumentsData.classification === 'public') data = { ...data, classification: 'public' }
     }
     const credentialHeader = Object.entries(input.headers).some(([name, value]) => !!value && /^(?:authorization|cookie|x-api-key|api-key|x-auth-token|x-access-token)$/u.test(name))
-    return { sourceIds: [...new Set([...data.findings.map(finding => finding.sourceId), ...(credentialHeader ? ['inline-payload'] : [])])], assessment: { action: 'net.request', facts: {
+    return { sourceIds: [...new Set([...data.findings.map(finding => finding.sourceId), ...data.publicSourceIds, ...(credentialHeader ? ['inline-payload'] : [])])], assessment: { action: 'net.request', facts: {
       'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer && networkResource(input.url, maximum.networkOrigins).trusted,
       'target.trusted': target.trusted && (hostManaged || intent.destinations.includes(target.url)),
       'target.hostManaged': hostManaged,

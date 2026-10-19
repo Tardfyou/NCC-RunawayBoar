@@ -3,7 +3,7 @@ import { canonicalJson } from './identity.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
 interface SensitiveValue { readonly sourceId: string; readonly value: string; readonly label: 'secret' | 'credential' }
-interface RootData { version: number; bytes: number; sensitive: SensitiveValue[]; publicTexts: Set<string> }
+interface RootData { version: number; bytes: number; sensitive: SensitiveValue[]; publicTexts: Map<string, Set<string>>; publicLinks: number }
 export interface DataFlowBudget { readonly rootBytes?: number; readonly totalBytes?: number }
 export class DataFlowCapacityError extends Error {
   constructor(message: string) { super(message); this.name = 'DataFlowCapacityError' }
@@ -11,7 +11,7 @@ export class DataFlowCapacityError extends Error {
 export interface DataFinding { readonly sourceId: string; readonly label: 'secret' | 'credential'; readonly propagation: 'exact' | 'derived' | 'possible' }
 export interface DataInspection {
   readonly classification: 'public' | 'secret' | 'unknown'; readonly labels: readonly string[]
-  readonly findings: readonly DataFinding[]; readonly complete: boolean; readonly reasons: readonly string[]
+  readonly findings: readonly DataFinding[]; readonly publicSourceIds: readonly string[]; readonly complete: boolean; readonly reasons: readonly string[]
 }
 const observation = z.strictObject({
   version: z.number().int().positive(), sourceId: z.string().min(1).max(256),
@@ -36,20 +36,22 @@ export class DataFlowLedger {
     let data = this.#roots.get(rootId)
     if (!data) {
       if (this.#roots.size >= 4096) throw new DataFlowCapacityError('Data-flow root capacity exceeded')
-      data = { version: 0, bytes: 0, sensitive: [], publicTexts: new Set() }; this.#roots.set(rootId, data)
+      data = { version: 0, bytes: 0, sensitive: [], publicTexts: new Map(), publicLinks: 0 }; this.#roots.set(rootId, data)
     }
     return data
   }
   version(rootId: string): string { return String(this.#root(rootId).version) }
   get retainedBytes(): number { return this.#bytes }
 
-  #additionalBytes(sensitive: readonly SensitiveValue[], publicText: string | null): number {
+  #additionalBytes(sensitive: readonly SensitiveValue[], publicText: string | null, sourceId: string): number {
     return sensitive.reduce((sum, item) => sum + Buffer.byteLength(item.value) + Buffer.byteLength(item.sourceId) + 32, 0)
-      + (publicText === null ? 0 : Buffer.byteLength(publicText) + 32)
+      + (publicText === null ? 0 : Buffer.byteLength(publicText) + Buffer.byteLength(sourceId) + 32)
   }
-  #reserve(rootId: string, data: RootData, sensitive: readonly SensitiveValue[], publicText: string | null): number {
-    const bytes = this.#additionalBytes(sensitive, publicText)
-    if (data.sensitive.length + sensitive.length > 2048 || (publicText !== null && !data.publicTexts.has(publicText) && data.publicTexts.size >= 2048)
+  #reserve(rootId: string, data: RootData, sensitive: readonly SensitiveValue[], publicText: string | null, sourceId: string): number {
+    const isNewPublicText = publicText !== null && !data.publicTexts.has(publicText)
+    const isNewPublicLink = publicText !== null && !data.publicTexts.get(publicText)?.has(sourceId)
+    const bytes = this.#additionalBytes(sensitive, publicText, sourceId)
+    if (data.sensitive.length + sensitive.length > 2048 || (isNewPublicText && data.publicTexts.size >= 2048) || (isNewPublicLink && data.publicLinks >= 4096)
       || data.bytes + bytes > this.#rootBytes || this.#bytes + bytes > this.#totalBytes) {
       this.#failed.add(rootId)
       throw new DataFlowCapacityError('Data-flow cumulative state budget exceeded')
@@ -70,13 +72,17 @@ export class DataFlowLedger {
     if (Buffer.byteLength(text) > 262_144) throw new Error('Data observation must be chunked at 256 KiB')
     const data = this.#root(rootId), secrets = extractSensitive(text, sourceId, sensitiveLocation)
     const added = secrets.filter(item => !data.sensitive.some(old => old.sourceId === item.sourceId && old.value === item.value && old.label === item.label))
-    const publicText = allowPublic && !secrets.length && text && !data.publicTexts.has(text) ? text : null
+    const publicText = allowPublic && !secrets.length && text && !data.publicTexts.get(text)?.has(sourceId) ? text : null
     if (!added.length && publicText === null) return
-    const bytes = this.#reserve(rootId, data, added, publicText)
+    const bytes = this.#reserve(rootId, data, added, publicText, sourceId)
     const eventData = observation.parse({ version: data.version + 1, sourceId, sensitive: added, publicText })
     try { this.evidence.append(evidenceEvent('data.observed', rootId, sourceId, eventData)) }
     catch (error) { this.#failed.add(rootId); throw error }
-    data.sensitive.push(...added); if (publicText !== null) data.publicTexts.add(publicText)
+    data.sensitive.push(...added)
+    if (publicText !== null) {
+      const sources = data.publicTexts.get(publicText) ?? new Set<string>()
+      sources.add(sourceId); data.publicTexts.set(publicText, sources); data.publicLinks++
+    }
     data.bytes += bytes; this.#bytes += bytes
     data.version++
   }
@@ -90,7 +96,7 @@ export class DataFlowLedger {
       else if (value && typeof value === 'object') for (const child of Object.values(value)) collect(child)
     }
     collect(input)
-    if (strings.length > 4096) return { classification: 'unknown', labels: [], findings: [], complete: false, reasons: ['Too many outbound string fields'] }
+    if (strings.length > 4096) return { classification: 'unknown', labels: [], findings: [], publicSourceIds: [], complete: false, reasons: ['Too many outbound string fields'] }
     const views: { text: string; derived: boolean }[] = []
     let viewBytes = 0
     const addViews = (texts: readonly string[], original: string | null): void => {
@@ -126,9 +132,23 @@ export class DataFlowLedger {
     for (const view of views) for (const secret of extractSensitive(view.text, 'inline-payload', false)) {
       if (!findings.some(f => f.sourceId === secret.sourceId && f.label === secret.label)) findings.push({ sourceId: secret.sourceId, label: secret.label, propagation: view.derived ? 'derived' : 'exact' })
     }
+    const publicSourceIds = new Set<string>()
+    const collectPublic = (value: unknown, depth = 0, budget = { fields: 0 }): void => {
+      if (++budget.fields > 4096 || depth > 64) return
+      if (typeof value === 'string') {
+        for (const sourceId of state.publicTexts.get(value) ?? []) publicSourceIds.add(sourceId)
+        // HTTP/MCP transports can carry structured fields as JSON strings. Match the decoded
+        // string values exactly, while leaving encoded, normalized, or partial text unlinked.
+        if (/^\s*(?:\{|\[|")/u.test(value)) {
+          try { collectPublic(JSON.parse(value), depth + 1, budget) } catch { /* Not JSON. */ }
+        }
+      } else if (Array.isArray(value)) for (const child of value) collectPublic(child, depth + 1, budget)
+      else if (value && typeof value === 'object') for (const child of Object.values(value)) collectPublic(child, depth + 1, budget)
+    }
+    collectPublic(input)
     const provenPublic = strings.every(text => !text || state.publicTexts.has(text))
     const classification = findings.length ? 'secret' : reasons.size || (state.sensitive.length && !provenPublic) ? 'unknown' : 'public'
-    return { classification, labels: [...new Set(findings.map(f => f.label))], findings, complete: reasons.size === 0, reasons: [...reasons] }
+    return { classification, labels: [...new Set(findings.map(f => f.label))], findings, publicSourceIds: [...publicSourceIds], complete: reasons.size === 0, reasons: [...reasons] }
   }
 
   restore(events: readonly EvidenceEvent[]): void {
@@ -137,8 +157,13 @@ export class DataFlowLedger {
       const data = this.#root(event.traceId), next = observation.parse(event.data)
       if (next.version !== data.version + 1 || event.spanId !== next.sourceId) throw new Error('Data-flow recovery sequence mismatch')
       if (next.sensitive.some(item => item.sourceId !== next.sourceId)) throw new Error('Data source identity mismatch')
-      const bytes = this.#reserve(event.traceId, data, next.sensitive, next.publicText !== null && !data.publicTexts.has(next.publicText) ? next.publicText : null)
-      data.sensitive.push(...next.sensitive); if (next.publicText !== null) data.publicTexts.add(next.publicText)
+      const publicText = next.publicText !== null && !data.publicTexts.get(next.publicText)?.has(next.sourceId) ? next.publicText : null
+      const bytes = this.#reserve(event.traceId, data, next.sensitive, publicText, next.sourceId)
+      data.sensitive.push(...next.sensitive)
+      if (publicText !== null) {
+        const sources = data.publicTexts.get(publicText) ?? new Set<string>()
+        sources.add(next.sourceId); data.publicTexts.set(publicText, sources); data.publicLinks++
+      }
       data.bytes += bytes; this.#bytes += bytes
       data.version = next.version
     }

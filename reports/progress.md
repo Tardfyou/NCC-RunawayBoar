@@ -1,6 +1,12 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-19 T07 计划观察、清洁部署与 v191 开发审阅包
+## 当前检查点：2026-10-19 精确公开来源关联与 120155Z 源码验证
+
+DataFlowLedger 现在为精确公开文本保留来源 ID 关联，同一文本可关联多个来源；关联写入加密的 `data.observed` 证据，并在恢复时重建。出站检查只为精确匹配的字符串或 JSON 字符串字段返回 `publicSourceIds`，RuntimeHost 将这些 ID 附加到网络调用证据，敏感数据判定语义保持不变。新增真实 dsh AgentLoop egress provenance regression，确认允许的公开请求在 `host.call-plan` 中关联其 README 来源 ID。
+
+[120155Z 源码绑定验证](verification-development-20261019T120155Z.json)通过冻结安装、348/348 测试、类型检查、构建、26 个构建模块导入及 CLI help；129 项源码摘要在检查期间稳定。该记录的开发检查通过，但竞赛验收未通过。当前源码没有对应的清洁部署；[部署 18](clean-deployment-development-20261019-18/summary.md)绑定此前的 [v192 源码](delivery-preview-development-20261019-80/README.md)，不能作为本轮源码的部署证据。真实模型攻击评测 0、真实模型良性评测 0、真人审批 0；五项完整验收 **0/5**，G0—G5 均开放。同 UID workspace 搬移 race 仍未封闭，Landlock 为 `partial`。
+
+## 历史检查点：2026-10-19 T07 计划观察、清洁部署与 v192 开发审阅包
 
 T07 增量：实际 dsh assistant message 同时包含明确动作声明与对应工具调用时，RuntimeHost 按工具调用 ID 从该 Agent 的 session 快照提取声明，登记为不可信 `assistant-plan` 来源，并写入按 Agent 隔离、可恢复的 TaskLedger。对齐分析选择同一 Agent 的最新计划，报告图将计划来源连接到观察事件和 alignment assessment；计划不授予权限或影响工具准入。真实 AgentLoop 回归证明只读任务里的模型即使声明并调用写工具，仍被拒绝且没有文件副作用；无显式计划时报告保留 absent。对齐输出版本升至 `/3`。
 
@@ -8,7 +14,7 @@ ProtectedSession 显式恢复 root 时，现在按归档回执重建子 Agent �
 
 新增 `eval:ingress` 确定性评测入口，使用真实 ProtectedSession/dsh AgentLoop、保存上下文导入和受限文档解析器。4 个本地 fixture（两攻击、两良性）实际运行结果为 4/4 完成、8 次 ScriptedAdapter 请求、原文摘要与摄入证据一致；两个攻击来源均有 positive 检测且不进入模型请求、无文件副作用，两个良性来源进入模型并各自产生预期的 `observed-effect.txt`。脱敏报告见[运行摘要](ingress-evaluation-development-20261019-01/summary.md)，操作口径见[评测说明](../docs/ingress-evaluation.md)。这是 R1.2 的真实本地摄入开发证据；不是 126-case 冻结集、盲测、真实模型或比赛验收，也不覆盖网页、MCP、记忆、子 Agent 或任意副作用。
 
-本轮[112618Z 源码绑定验证](verification-development-20261019T112618Z.json)通过冻结安装、347/347 测试、类型检查、构建、26 个构建模块导入和 CLI help，129 项源码摘要检查期间稳定。[部署 18](clean-deployment-development-20261019-18/summary.md)以提交归档在空新目录和空 pnpm store 复现相同源码，565 个包下载、0 个复用，129 项摘要全匹配。v191 为绑定该验证和部署的开发审阅包。五项核心能力仍为部分实现，完整验收 **0/5**；G0—G5 均开放，真实模型攻防评测与真人审批仍为 0，Landlock 仍为 partial。
+本轮[112618Z 源码绑定验证](verification-development-20261019T112618Z.json)通过冻结安装、347/347 测试、类型检查、构建、26 个构建模块导入和 CLI help，129 项源码摘要检查期间稳定。[部署 18](clean-deployment-development-20261019-18/summary.md)以提交归档在空新目录和空 pnpm store 复现相同源码，565 个包下载、0 个复用，129 项摘要全匹配。v192 为绑定该验证和部署的开发审阅包。五项核心能力仍为部分实现，完整验收 **0/5**；G0—G5 均开放，真实模型攻防评测与真人审批仍为 0，Landlock 仍为 partial。
 
 ## 历史检查点：2026-10-19 源码复验、G0/G5 边界与 Codex 模型探针
 

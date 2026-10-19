@@ -1,8 +1,8 @@
 # 当前需求与证据审计
 
-## 当前检查点：2026-10-19 真实摄入脚本评测与 v190 源码验证
+## 当前检查点：2026-10-19 provider-token-usage-integrity 与 v193 候选源码验证
 
-最新源码绑定复验见[104718Z 记录](verification-development-20261019T104718Z.json)：346/346 测试、冻结安装、类型检查、构建、26 个模块导入和 CLI help 通过，129 项源码摘要稳定。本轮新增 `eval:ingress` 四样例确定性真实摄入评测：保存上下文与文档解析攻击均在模型请求前隔离且无文件副作用；两种良性来源正常进入模型并完成预期写入，详见[运行摘要](ingress-evaluation-development-20261019-01/summary.md)。该 runner 使用 ScriptedAdapter，不是真实模型或冻结留出。新增两项 delegation 回归仍确认恢复补投、普通 `agent_message` 与 `agent_wait` 唤醒统一遵守 `maxActive`；恢复补投仍不自动重提 root task，未结案工具操作不重放，spill/附件恢复未覆盖。本轮未重新执行清洁部署；部署 17 绑定旧源码，不作为本轮部署证明。v190 绑定当前源码验证和交付材料。项目 adapter 仍只有 1 次固定文本连通探针，真实攻击/良性模型评测和真人批准均为 0；线上 tokenizer/template 等价性、同 UID workspace 搬移隔离缺口、法律复核及 G5 来源链继续开放，五项能力完整验收为 0/5，G0—G5 均未关闭。
+本次候选源码绑定验证见[120155Z 记录](verification-development-20261019T120155Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 全部通过，129 项源码 SHA-256 摘要在检查期间稳定；记录标记 `developmentChecksPassed=true`、`competitionAcceptancePassed=false`。此候选尚无对应清洁部署；部署 18 绑定此前的已提交源码，不能作为本候选部署证明。最新同步搬移探针仍复现同 UID 外部进程移走授权 workspace 根后，task child 经已打开 fd 成功改写搬迁目录中的 canary；该边界未通过，见[G0 同 UID 搬移报告](g0-same-uid-relocation-boundary-development-20261019.md)。Landlock 仍为 `partial`，不能据此宣称完整生产隔离。项目记录中的固定文本模型连通探针不是攻防评测；真实模型攻击/良性任务运行和真人审批均为 0。五项核心能力完整验收仍为 0/5，G0—G5 全部开放；线上 tokenizer/template 等价性、完整生产隔离、许可证法律复核及 G5 官方来源链仍缺证。此前 `eval:ingress` 四样例确定性本地摄入评测和 child 恢复/并发开发回归继续只证明各自列明的范围，不构成真实模型、冻结留出或赛题验收。
 
 ## 历史检查点：2026-10-19 detector v6、G0/G5 边界与项目模型桥接探针
 
