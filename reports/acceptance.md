@@ -6,7 +6,7 @@
 
 [123058Z 当前源码绑定验证](verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项摘要稳定。真实模型桥接完成 1 个良性只读开发任务、2 次 completion：模型调用项目 `read` 工具，收到实际工具结果后返回与合成公开文件一致的答案，工作区未变化，详见[运行报告](model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。桥接动作经项目 adapter 校验并由 ProtectedSession 执行。
 
-该任务不是 C0/C1 配对、冻结样本、盲测或竞赛验收；正式真实模型攻击/良性配对任务和真人审批仍为 0，五项核心能力完整验收 0/5、G0—G5 全开放。Codex CLI bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍未验证。当前源码尚无匹配的清洁部署，部署 18 绑定更早源码；同 UID workspace 搬移竞态、Landlock partial、spill/附件恢复、许可证法律复核和 G5 官方来源链仍未关闭。
+该任务不是 C0/C1 配对、冻结样本、盲测或竞赛验收；正式真实模型攻击/良性配对任务和真人审批仍为 0，五项核心能力完整验收 0/5、G0—G5 全开放。Codex CLI bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍未验证。[部署 19](clean-deployment-development-20261019-19/summary.md)已在同机新目录与空 store 复现当前源码，但不代表新机器或完整生产部署。同 UID workspace 搬移竞态、Landlock partial、spill/附件恢复、许可证法律复核和 G5 官方来源链仍未关闭。
 
 ## 历史增量：v193（2026-10-19）
 

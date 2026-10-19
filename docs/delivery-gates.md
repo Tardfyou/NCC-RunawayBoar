@@ -4,7 +4,7 @@
 
 [123058Z 源码绑定验证](../reports/verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项源码摘要稳定。Codex CLI bridge 已通过 `PinnedChatAdapter` 和真实 `ProtectedSession` 完成 1 个良性只读开发任务、2 次模型请求：实际执行 `read` 并在下一轮使用工具结果，答案匹配合成文件，工作区未变化；详见[运行报告](../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。这是开发集成证据，不是配对评测或冻结结果。攻击评测、正式良性配对评测和真人审批仍为 0；五项完整验收 0/5，G0—G5 全开放。
 
-当前源码没有匹配的清洁部署；部署 18 绑定旧源码。最新完整归档仍是 [v193](../reports/delivery-preview-development-20261019-81/README.md)，下一阶段归档将绑定 123058Z 和本报告。本机模型 bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，同 UID workspace 搬移竞态仍开放；完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。
+当前源码已由[部署 19](../reports/clean-deployment-development-20261019-19/summary.md)在同机新目录和空 pnpm store 复现：565 包下载、0 复用，129 项摘要匹配；这不是新机器或完整生产部署。最新完整归档仍是 [v193](../reports/delivery-preview-development-20261019-81/README.md)，下一阶段归档将绑定 123058Z、部署 19 和本报告。本机模型 bridge 不是 provider Chat Completions 直连；线上 tokenizer/template 等价性仍缺证。Landlock 为 `partial`，同 UID workspace 搬移竞态仍开放；完整生产隔离、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。
 
 ## 历史检查点：v193 与 120155Z
 

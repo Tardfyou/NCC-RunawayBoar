@@ -4,7 +4,7 @@
 
 归档文件：[preview.tar.gz](preview.tar.gz)。归档内的 `PACKAGE-MANIFEST.json` 保存逐文件摘要和权限；本仓库另附 `package-manifest.json`、`results.json` 与 `extracted-rebuild-check.json`，记录归档重建及链接完整性检查。
 
-本包绑定 [123058Z 源码验证](../verification-development-20261019T123058Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 均通过，129 项源码摘要稳定。当前源码没有匹配的清洁部署；[部署 18](../clean-deployment-development-20261019-18/summary.md)绑定较早的 v192 源码，不作为本包源码的部署证据。
+本包绑定 [123058Z 源码验证](../verification-development-20261019T123058Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 均通过，129 项源码摘要稳定。[部署 19](../clean-deployment-development-20261019-19/summary.md)在同机新目录和空 pnpm store 复现同一源码，565 包下载、0 复用，129 项摘要匹配；这不是新机器或完整生产部署，Landlock 仍为 `partial`。
 
 本轮 Codex CLI bridge 经 `PinnedChatAdapter` 完成 1 个良性只读开发任务、2 次模型 completion：实际 `read` 工具调用返回给 ProtectedSession 执行，第二轮收到工具结果后完成任务，答案与合成公开文件一致且工作区未改变。详见[运行报告](../model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。此前 2 次固定文本连通 completion 单独计数。该 bridge 是本机 Codex CLI 转接，不是 provider Chat Completions 直连。
 

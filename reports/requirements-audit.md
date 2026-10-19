@@ -4,7 +4,7 @@
 
 Codex CLI bridge 已从固定文本回复扩展为受限 JSON 动作回传。一个真实模型驱动的良性只读开发任务经过 `PinnedChatAdapter -> Codex CLI -> ProtectedSession` 完成两轮请求：实际调用 `read(public.txt)`，收到工具结果后返回精确内容，工作区保持不变，详见[运行报告](model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。此前两次固定文本连通完成仍单独计数；这一个开发任务不属于预先冻结的 C0/C1 或盲测。真实攻击评测、正式良性配对评测和真人审批仍为 0。
 
-[123058Z 当前源码绑定验证](verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项源码 SHA-256 摘要检查期间稳定。该验证标记 `developmentChecksPassed=true`、`competitionAcceptancePassed=false`。当前源码尚无匹配的清洁部署；部署 18 仍绑定较早源码。五项核心能力完整验收仍为 0/5，G0—G5 全部开放。Landlock 仍为 `partial`；同 UID workspace 搬移竞态、线上 tokenizer/template 等价性、spill/附件恢复、许可证法律复核及 G5 官方来源链仍缺证。
+[123058Z 当前源码绑定验证](verification-development-20261019T123058Z.json)通过冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help，129 项源码 SHA-256 摘要检查期间稳定；该验证标记 `developmentChecksPassed=true`、`competitionAcceptancePassed=false`。[部署 19](clean-deployment-development-20261019-19/summary.md)绑定同一验证，在同机新目录/空 store 下载 565 包、复用 0 包并匹配全部 129 项摘要；它不是新机器或完整生产部署。五项核心能力完整验收仍为 0/5，G0—G5 全部开放。Landlock 仍为 `partial`；同 UID workspace 搬移竞态、线上 tokenizer/template 等价性、spill/附件恢复、许可证法律复核及 G5 官方来源链仍缺证。
 
 ## 历史检查点：2026-10-19 provider-token-usage-integrity 与 v193 候选源码验证
 

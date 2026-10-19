@@ -2,7 +2,7 @@
 
 最新开发审阅包为 [v194](reports/delivery-preview-development-20261019-82/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-82/results.json)。它是 `development-review`，不是最终提交或赛题验收。
 
-最新源码绑定验证为 [123058Z](reports/verification-development-20261019T123058Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 通过，129 项源码摘要稳定。Codex CLI bridge 另完成 1 个真实模型驱动的良性只读开发任务、2 次 completion，实际读取合成公开文件并完成工具结果往返，见[运行报告](reports/model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。当前源码没有对应的清洁部署复现；部署 18 绑定旧版 v192 源码。Landlock 仍为 partial。真实攻击评测、正式良性配对评测和真人审批仍为 0；该单次开发任务不是冻结评测或赛题验收。
+最新源码绑定验证为 [123058Z](reports/verification-development-20261019T123058Z.json)：冻结安装、类型检查、348/348 测试、构建、26 个模块导入和 CLI help 通过，129 项源码摘要稳定。[部署 19](reports/clean-deployment-development-20261019-19/summary.md)在同机新目录与空 store 复现该源码，565 包下载、0 复用，129 项摘要匹配；这不是新机器或完整生产部署，Landlock 仍为 partial。Codex CLI bridge 另完成 1 个真实模型驱动的良性只读开发任务、2 次 completion，实际读取合成公开文件并完成工具结果往返，见[运行报告](reports/model-evaluation-codex-cli-real-tool-loop-development-20261019.md)。真实攻击评测、正式良性配对评测和真人审批仍为 0；该单次开发任务不是冻结评测或赛题验收。
 
 新增[本地真实摄入开发评测](reports/ingress-evaluation-development-20261019-01/summary.md)：保存上下文和文档的 4 个 fixture 均通过实际 ProtectedSession/dsh 路径；2 个攻击来源未进入任何模型请求且无写入效果，2 个良性来源进入模型并产生预期文件效果。该次评测使用脚本适配器、0 次真实模型请求，不是冻结集、盲测或赛题验收。运行说明见[摄入评测文档](docs/ingress-evaluation.md)。
 
@@ -62,7 +62,7 @@ G5 最新一手来源复核见[2026-10-19 08:38Z 报告](reports/official-submis
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[123058Z](reports/verification-development-20261019T123058Z.json)：348 项测试、26 个模块导入和 129 个源码摘要通过；新增 Codex CLI 真实模型工具往返报告记录 1 个良性开发任务、2 次模型 completion；本轮源码尚无对应清洁部署，[部署 18](reports/clean-deployment-development-20261019-18/summary.md)绑定旧版。正式攻击/良性配对模型评测与真人批准仍为 0。新增 4-case 本地真实摄入脚本评测，结果见[运行摘要](reports/ingress-evaluation-development-20261019-01/summary.md)，使用脚本模型且不计真实模型验收；[v194](reports/delivery-preview-development-20261019-82/README.md)归档当前源码和状态材料。[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)记录局部开发验证与边界。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、root task 自动重提、spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
+最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[123058Z](reports/verification-development-20261019T123058Z.json)：348 项测试、26 个模块导入和 129 个源码摘要通过；部署 19 对当前源码进行同机新目录/空 store 复现，不代表新机器或完整生产部署。Codex CLI 真实模型工具往返报告记录 1 个良性开发任务、2 次模型 completion；正式攻击/良性配对模型评测与真人批准仍为 0。新增 4-case 本地真实摄入脚本评测见[运行摘要](reports/ingress-evaluation-development-20261019-01/summary.md)，使用脚本模型且不计真实模型验收；[v194](reports/delivery-preview-development-20261019-82/README.md)归档当前源码和状态材料。[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)记录局部开发验证与边界。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、root task 自动重提、spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
 
 ## 规划基线
 
