@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Same-host clean-directory development deployment rehearsal from the exact standalone candidate archive",
+  "recordedAt": "2026-10-20T05:28:48+08:00",
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "ccba7e29994e08a372e2a1a01a2e7608621fba7b",
+    "archivePath": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz",
+    "archiveSha256": "6c9e11d76defa439184cf26de7a0d7afa2b2c4e2724a86ff1545314dab54a4d6",
+    "archiveBytes": 9227864,
+    "archiveMembers": 878,
+    "verificationRecord": "reports/verification-development-20261019T211337Z.json",
+    "verificationRecordSha256": "a8b7de78ad6377dfe963de682b5e2f9ff21fdf9cf86aec72891817c261d43e8e",
+    "verificationSourceDigestCount": 137
+  },
+  "cleanDirectory": "/tmp/ncc-clean-deployment-development-20261020-06.9blEko",
+  "install": {
+    "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-pnpm-store-development-20261020-06.s7OYfZ --reporter=append-only",
+    "storeDirectory": "/tmp/ncc-pnpm-store-development-20261020-06.s7OYfZ",
+    "freshStore": true,
+    "resolvedPackages": 565,
+    "reusedPackages": 0,
+    "downloadedPackages": 565,
+    "addedPackages": 565,
+    "elapsedSeconds": 5.6,
+    "exitCode": 0
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "cleanDirectoryDevelopmentRehearsalPassed": true,
+  "competitionAcceptancePassed": false,
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "ccba7e29994e08a372e2a1a01a2e7608621fba7b",
+    "archivePath": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz",
+    "archiveSha256": "6c9e11d76defa439184cf26de7a0d7afa2b2c4e2724a86ff1545314dab54a4d6",
+    "archiveBytes": 9227864,
+    "archiveMembers": 878,
+    "verificationRecord": "reports/verification-development-20261019T211337Z.json",
+    "verificationRecordSha256": "a8b7de78ad6377dfe963de682b5e2f9ff21fdf9cf86aec72891817c261d43e8e"
+  },
+  "environment": {
+    "platform": "Linux ai-census 6.8.0-71-generic #71-Ubuntu SMP PREEMPT_DYNAMIC Tue Jul 22 16:52:38 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux",
+    "node": "v24.18.0",
+    "pnpm": "12.10.1",
+    "bubblewrap": "bubblewrap 0.9.0",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024",
+    "nativeCompiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0"
+  },
+  "freshPnpmStore": true,
+  "resolvedPackages": 565,
+  "downloadedPackages": 565,
+  "reusedPackages": 0,
+  "sourceDigestMatchesBefore": true,
+  "sourceDigestMatchesAfter": true,
+  "sourceVerificationInputs": 137,
+  "checks": [
+    {
+      "name": "frozen-install",
+      "command": "pnpm install --frozen-lockfile --store-dir=<fresh-store> --reporter=append-only",
+      "exitCode": 0,
+      "downloadedPackages": 565,
+      "reusedPackages": 0,
+      "elapsedSeconds": 5.6
+    },
+    {
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "native-helper-build",
+      "command": "pnpm run pretest",
+      "exitCode": 0
+    },
+    {
+      "name": "parallel-full-test",
+      "command": "pnpm test",
+      "exitCode": 0,
+      "tests": 369,
+      "passed": 369,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 174492.14659
+    },
+    {
+      "name": "submission-archive-tests",
+      "command": "python3 -B -m unittest discover -s tests -p test_submission_archive.py",
+      "exitCode": 0,
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "name": "build",
+      "command": "pnpm run build",
+      "exitCode": 0
+    },
+    {
+      "name": "compiled-module-imports",
+      "exitCode": 0,
+      "count": 26
+    },
+    {
+      "name": "cli-help",
+      "command": "pnpm start --help",
+      "exitCode": 0,
+      "landlockPartialWarningObserved": true
+    }
+  ],
+  "scope": [
+    "Archive was extracted into a new directory with a dedicated empty pnpm store.",
+    "The run verifies a same-host development rehearsal only; it is not a new-host or full production-profile deployment.",
+    "CLI help reported partial Landlock enforcement on this kernel."
+  ]
+}
