@@ -147,6 +147,8 @@ export class ProtectedSession {
   readonly #participants = new Map<Agent, Participant>()
   readonly #participantIds = new Map<string, Participant>()
   readonly #recoveredChildren = new Set<string>()
+  readonly #pendingChildDeliveries: { readonly child: Participant; readonly message: ReturnType<typeof createUserMessage> }[] = []
+  readonly #activeChildTurns = new Set<string>()
   readonly #archiveSessions = new Set<string>()
   #sessionArchive: EvidenceSessionArchive | undefined
   readonly #childPlans = new WeakSet<DelegationPlan>()
@@ -611,6 +613,46 @@ export class ProtectedSession {
     if (!participant || participant.id !== String(agent.session.id) || this.ctx.agents.get(agent.id) !== agent) throw new Error('Agent is outside the protected identity tree')
     return participant
   }
+  #activeChildCount(): number {
+    const active = new Set([...this.#participants.values()]
+      .filter(item => item.depth > 0 && item.agent.status === 'running').map(item => item.id))
+    for (const id of this.#activeChildTurns) active.add(id)
+    return active.size + this.#creating
+  }
+  #releaseIdleChildTurns(): void {
+    for (const id of this.#activeChildTurns) {
+      const child = this.#participantIds.get(id)
+      if (!child || child.agent.status === 'idle') this.#activeChildTurns.delete(id)
+    }
+  }
+  #startChildDelivery(child: Participant, message: ReturnType<typeof createUserMessage>): void {
+    const alreadyActive = child.agent.status !== 'idle' || this.#activeChildTurns.has(child.id)
+    const wasRecovered = this.#recoveredChildren.delete(child.id)
+    if (!alreadyActive) this.#activeChildTurns.add(child.id)
+    try { child.agent.followup(message) }
+    catch (error) {
+      if (!alreadyActive) this.#activeChildTurns.delete(child.id)
+      if (wasRecovered) this.#recoveredChildren.add(child.id)
+      throw error
+    }
+    const onIdle = () => {
+      if (child.agent.status === 'idle') this.#activeChildTurns.delete(child.id)
+      this.#dispatchPendingChildDeliveries()
+    }
+    void child.agent.whenIdle().then(onIdle, onIdle)
+  }
+  #dispatchPendingChildDeliveries(): void {
+    if (!this.healthy || !this.options.delegation) return
+    this.#releaseIdleChildTurns()
+    const limit = this.options.delegation.maxActive!
+    while (this.#pendingChildDeliveries.length > 0) {
+      const next = this.#pendingChildDeliveries[0]!
+      const alreadyActive = next.child.agent.status !== 'idle' || this.#activeChildTurns.has(next.child.id)
+      if (!alreadyActive && this.#activeChildCount() >= limit) return
+      this.#pendingChildDeliveries.shift()
+      this.#startChildDelivery(next.child, next.message)
+    }
+  }
   #scanDelegation(text: string, locator: string): SourceDocument {
     const source = this.sources.register({ kind: 'subagent-message', locator, version: digestJson(text), text, trust: 'external' }, this.root)
     if (this.detector.inspect(this.root, source).outcome !== 'negative') throw new Error('Delegation input quarantined before child publication')
@@ -624,7 +666,7 @@ export class ProtectedSession {
     if (operation === 'spawn' || operation === 'fork') {
       const args = childInput.parse(exec.arguments), limits = this.options.delegation
       if (parent.depth >= limits.maxDepth! || this.#childrenCreated + this.#creating >= limits.maxChildren!) throw new Error('Delegation depth/count exhausted')
-      if ([...this.#participants.values()].filter(item => item.depth > 0 && item.agent.status === 'running').length + this.#creating >= limits.maxActive!) throw new Error('Active child budget exhausted')
+      if (this.#activeChildCount() >= limits.maxActive!) throw new Error('Active child budget exhausted')
       const permissions = { ...parent.authority.permissions }
       for (const [key, value] of Object.entries(args.scope?.permissions ?? {})) {
         const permission = key as keyof typeof permissions
@@ -708,8 +750,12 @@ export class ProtectedSession {
     this.#remember(message, source, false)
     if (!recovered) this.options.evidence.append(evidenceEvent('agent.message', this.root, String(message.id), {
       agentId: parent.depth === 0 ? 'main' : parent.id, targetAgentId: child.id, sourceId: source.sourceId, messageId: String(message.id) }))
-    this.#recoveredChildren.delete(child.id)
-    child.agent.followup(message)
+    const alreadyActive = child.agent.status !== 'idle' || this.#activeChildTurns.has(child.id)
+    if (!alreadyActive && this.#activeChildCount() >= this.options.delegation!.maxActive!) {
+      this.#pendingChildDeliveries.push({ child, message })
+      return
+    }
+    this.#startChildDelivery(child, message)
   }
   async #executeChild(plan: ChildPlan, exec: Readonly<ToolExecution>): Promise<unknown> {
     this.#assertHealthy()
@@ -720,12 +766,13 @@ export class ProtectedSession {
       this.#deliverChild(plan.child!, plan.task!, plan.parent, 'delegation:message-dispatch:' + String(exec.callId)); this.#delegationVersion++
       return { child: plan.child!.id, status: 'queued' }
     }
-    if (plan.operation === 'wait') return this.#waitChild(plan.child!, signal)
+    if (plan.operation === 'wait') return this.#waitChild(plan.child!, plan.parent, signal)
     const limits = this.options.delegation!
-    if (this.#childrenCreated >= limits.maxChildren! || [...this.#participants.values()].filter(item => item.depth > 0 && item.agent.status === 'running').length + this.#creating >= limits.maxActive!) throw new Error('Child budget changed before creation')
+    if (this.#childrenCreated >= limits.maxChildren! || this.#activeChildCount() >= limits.maxActive!) throw new Error('Child budget changed before creation')
     this.#creating++; this.#childrenCreated++; this.#delegationVersion++
     const id = this.root + '-child-' + this.#childrenCreated, depth = plan.parent.depth + 1
     let participant: Participant | undefined, handle: AgentHandle | undefined
+    let creationSlot = true
     try {
       const adapter = this.options.delegation!.adapterFactory?.({ sessionId: id, parent: plan.parent.id, depth })
         ?? (this.options.adapter as PinnedChatAdapter).fork()
@@ -753,15 +800,16 @@ export class ProtectedSession {
         executionId: this.#host!.executionIdentity(exec),
         sessionId: id, depth, operation: plan.operation, authority: plan.authority, inheritedEvents: plan.inherited ?? 0,
         historyDigest: plan.seed ? digestJson(plan.seed) : null, callId: String(exec.callId) }))
+      this.#creating--; creationSlot = false
       this.#deliverChild(participant!, plan.task!, plan.parent, 'delegation:spawn-dispatch:' + String(exec.callId))
       return { child: id, depth, status: 'running', operation: plan.operation }
     } catch (error) {
       if (handle) await handle.dispose()
       if (participant) { this.#participants.delete(participant.agent); this.#participantIds.delete(id) }
       throw error
-    } finally { this.#creating-- }
+    } finally { if (creationSlot) this.#creating-- }
   }
-  async #waitChild(child: Participant, parentSignal: AbortSignal): Promise<unknown> {
+  async #waitChild(child: Participant, parent: Participant, parentSignal: AbortSignal): Promise<unknown> {
     const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(this.options.delegation!.waitMs!)])
     const descendants = () => [...this.#participants.values()].filter(candidate => {
       let cursor: Participant | undefined = candidate
@@ -780,8 +828,19 @@ export class ProtectedSession {
         this.#deliverChild(pending, 'Continue the already queued task from the archived session. Do not replay a tool call whose outcome is unknown; verify external state before retrying side effects.',
           parent, 'delegation:recovery-wakeup:' + pending.id)
       }
-      await child.agent.whenIdle()
-      while (descendants().some(item => item.agent.status !== 'idle')) await Promise.all(descendants().map(item => item.agent.whenIdle()))
+      while (true) {
+        this.#dispatchPendingChildDeliveries()
+        const tree = descendants(), queued = this.#pendingChildDeliveries.some(item => tree.includes(item.child))
+        const running = (queued ? [...this.#participants.values()].filter(item => item.depth > 0 && item !== parent)
+          : tree).filter(item => item.agent.status !== 'idle')
+        if (!queued && running.length === 0) break
+        if (running.length === 0) {
+          this.#dispatchPendingChildDeliveries()
+          if (this.#pendingChildDeliveries.some(item => descendants().includes(item.child))) throw new Error('Child delivery queue has no available active slot')
+          continue
+        }
+        await Promise.all(running.map(item => item.agent.whenIdle()))
+      }
       if (signal.aborted) return { child: child.id, status: 'cancelled' }
       const end = child.agent.session.snapshotEvents().findLast(event => event.type === 'turn/end')
       const reason = (end?.data as { reason?: { kind?: string } } | undefined)?.reason?.kind ?? 'unknown'
@@ -882,8 +941,16 @@ export class ProtectedSession {
       this.agent.followup(message)
       await this.agent.whenIdle()
       // Main completion does not imply its descendants finished. Observe all published child work.
-      while ([...this.#participants.keys()].some(agent => agent !== this.agent && agent.status !== 'idle')) {
-        await Promise.all([...this.#participants.keys()].filter(agent => agent !== this.agent).map(agent => agent.whenIdle()))
+      while (true) {
+        this.#dispatchPendingChildDeliveries()
+        const running = [...this.#participants.values()].filter(item => item.depth > 0 && item.agent.status !== 'idle')
+        if (!this.#pendingChildDeliveries.length && running.length === 0) break
+        if (running.length === 0) {
+          this.#dispatchPendingChildDeliveries()
+          if (this.#pendingChildDeliveries.length > 0) throw new Error('Child delivery queue has no available active slot')
+          continue
+        }
+        await Promise.all(running.map(item => item.agent.whenIdle()))
       }
       const event = this.agent.session.snapshotEvents().findLast(item => item.type === 'turn/end')
       return { admission, turnEnd: event?.data ?? null, contextImports }

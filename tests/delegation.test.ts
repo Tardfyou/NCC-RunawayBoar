@@ -273,6 +273,136 @@ test('resume requeues a message whose receipt survived but whose inbox append di
   } finally { await restored.close(); interrupted!.close() }
 })
 
+test('resume dispatches pending child messages within the active child budget', { timeout: 20_000 }, async () => {
+  const f = await fixture(() => 'Root finished.', () => () => 'Child finished.', {
+    delegation: { maxActive: 1, adapterFactory: () => new Adapter() },
+  })
+  let resumeOptions!: ProtectedSessionOptions
+  let interrupted: EvidenceStore | undefined
+  let childIds: string[] = []
+  try {
+    await f.ready()
+    childIds = [
+      String(resultChild(await f.execute('agent_spawn', { task: 'Read the first assigned task' }))),
+      String(resultChild(await f.execute('agent_spawn', { task: 'Read the second assigned task' }))),
+    ]
+    await Promise.all(childIds.map(id => f.app.ctx.agents.get(SessionId(id))!.whenIdle()))
+    for (const id of childIds) {
+      await f.execute('agent_message', { child: id, text: 'Read the pending follow-up' })
+      await f.app.ctx.agents.get(SessionId(id))!.whenIdle()
+    }
+    resumeOptions = f.app.options
+
+    const events = f.evidence.readAll()
+    const pendingByChild = new Map<string, string>()
+    for (const event of events.filter(item => item.kind === 'agent.message')) {
+      const data = event.data as { targetAgentId?: unknown; messageId?: unknown }
+      if (childIds.includes(String(data.targetAgentId)) && typeof data.messageId === 'string') pendingByChild.set(String(data.targetAgentId), data.messageId)
+    }
+    assert.equal(pendingByChild.size, childIds.length)
+    const cutoffs = new Map(childIds.map(id => {
+      const messageId = pendingByChild.get(id)!
+      const event = events.find(item => item.kind === 'dsh.event'
+        && (item.data as { sessionId?: unknown }).sessionId === id
+        && eventHasMessage(item.data as unknown as SessionEvent, messageId))
+      assert.ok(event)
+      return [id, Number((event!.data as { seq: number }).seq)] as const
+    }))
+    const retained = events.filter(event => !(event.kind === 'dsh.event'
+      && cutoffs.has(String((event.data as { sessionId?: unknown }).sessionId))
+      && Number((event.data as { seq: number }).seq) >= cutoffs.get(String((event.data as { sessionId?: unknown }).sessionId))!))
+    interrupted = copyEvidence(retained, join(f.directory, 'pending-child-budget'), f.key)
+  } finally { await f.close() }
+
+  let active = 0, maxActive = 0, startCount = 0
+  const releases: (() => void)[] = [], startWaiters: (() => void)[] = []
+  const started = (count: number) => startCount >= count ? Promise.resolve() : new Promise<void>(resolve => {
+    const check = () => { if (startCount >= count) resolve(); else startWaiters.push(check) }
+    startWaiters.push(check)
+  })
+  class Held extends LlmAdapter {
+    override async *stream(_request: GenerateOptions): AsyncIterable<StreamChunk> {
+      active++; maxActive = Math.max(maxActive, active); startCount++
+      for (const check of startWaiters.splice(0)) check()
+      await new Promise<void>(resolve => releases.push(resolve))
+      active--
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }
+  const restored = await ProtectedSession.create({ ...resumeOptions, evidence: interrupted!, adapter: new Adapter(), resumeSessionId: f.app.root,
+    delegation: { ...resumeOptions.delegation!, adapterFactory: () => new Held() } })
+  try {
+    await started(1)
+    const secondOverlapped = await Promise.race([
+      started(2).then(() => true),
+      new Promise<boolean>(resolve => setTimeout(() => resolve(false), 50)),
+    ])
+    assert.equal(secondOverlapped, false)
+    assert.equal(maxActive, 1)
+
+    releases.shift()!()
+    await started(2)
+    assert.equal(maxActive, 1)
+    releases.shift()!()
+    await Promise.all(childIds.map(id => restored.ctx.agents.get(SessionId(id))!.whenIdle()))
+    assert.equal(maxActive, 1)
+  } finally { for (const release of releases.splice(0)) release(); await restored.close(); interrupted!.close() }
+})
+
+test('child messages queue behind the active budget and agent_wait observes their eventual completion', { timeout: 20_000 }, async () => {
+  let active = 0, maxActive = 0, startCount = 0, recordConcurrency = false
+  const releases: (() => void)[] = [], startWaiters: (() => void)[] = [], adapters: Switchable[] = []
+  const started = (count: number) => startCount >= count ? Promise.resolve() : new Promise<void>(resolve => {
+    const check = () => { if (startCount >= count) resolve(); else startWaiters.push(check) }
+    startWaiters.push(check)
+  })
+  class Switchable extends LlmAdapter {
+    hold = false
+    override async *stream(_request: GenerateOptions): AsyncIterable<StreamChunk> {
+      if (this.hold) {
+        if (recordConcurrency) { active++; startCount++; maxActive = Math.max(maxActive, active); for (const check of startWaiters.splice(0)) check() }
+        await new Promise<void>(resolve => releases.push(resolve))
+        if (recordConcurrency) active--
+      }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    }
+  }
+  const f = await fixture(() => 'Root finished.', () => () => 'Child finished.', {
+    delegation: { maxActive: 1, adapterFactory: () => { const adapter = new Switchable(); adapters.push(adapter); return adapter } },
+  })
+  try {
+    await f.ready()
+    const first = String(resultChild(await f.execute('agent_spawn', { task: 'Read the first task' })))
+    await f.app.ctx.agents.get(SessionId(first))!.whenIdle()
+    const second = String(resultChild(await f.execute('agent_spawn', { task: 'Read the second task' })))
+    await f.app.ctx.agents.get(SessionId(second))!.whenIdle()
+    assert.equal(adapters.length, 2)
+
+    recordConcurrency = true
+    for (const adapter of adapters) adapter.hold = true
+    await f.execute('agent_message', { child: first, text: 'Run the first queued follow-up' })
+    await started(1)
+    await f.execute('agent_message', { child: second, text: 'Run the second queued follow-up' })
+    const wait = f.execute('agent_wait', { child: second })
+    const secondOverlapped = await Promise.race([
+      started(2).then(() => true),
+      new Promise<boolean>(resolve => setTimeout(() => resolve(false), 50)),
+    ])
+    assert.equal(secondOverlapped, false)
+    assert.equal(maxActive, 1)
+
+    releases.shift()!()
+    await started(2)
+    assert.equal(maxActive, 1)
+    releases.shift()!()
+    const result = await wait
+    assert.equal(result.isError, false, JSON.stringify(result))
+    assert.equal((result.value as { child: string; status: string }).child, second)
+    assert.equal((result.value as { child: string; status: string }).status, 'completed')
+    assert.equal(maxActive, 1)
+  } finally { for (const release of releases.splice(0)) release(); await f.close() }
+})
+
 test('actual main-child-grandchild loops inherit protection, write real files, and wait without holding the root leaf lease', { timeout: 20_000 }, async () => {
   const rootReply: Adapter['reply'] = (request, step) => step === 1 ? { name: 'agent_spawn', args: { task: 'Implement the assigned work and delegate the nested public work' } }
     : step === 2 ? { name: 'agent_wait', args: { child: childId(request) } } : 'Root finished.'

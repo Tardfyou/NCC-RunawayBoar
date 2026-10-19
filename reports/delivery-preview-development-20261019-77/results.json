@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "package": "v189",
+  "status": "development-review",
+  "createdAt": "2026-10-19",
+  "archiveSha256": "d9201be6765732bd13b87f222ff3a71d1ee4de793e2cf1f7f965b415d4f29c8b",
+  "archiveBytes": 11653603,
+  "archiveMembers": 1291,
+  "manifestPayloadFiles": 1290,
+  "trackedWorkingTreeFiles": 735,
+  "additionalEvidenceFiles": 554,
+  "archiveMatchesWorkingTree": false,
+  "priorReviewArchivesEmbedded": false,
+  "historicalArchiveLinksRewritten": 2,
+  "missingProjectLinks": [],
+  "projectMarkdownChecked": 408,
+  "excludedRuntimeOrCredentialPaths": [],
+  "sourceVerification": "reports/verification-development-20261019T102410Z.json",
+  "sourceChecks": {
+    "passed": true,
+    "tests": 345,
+    "sourceInputs": 126,
+    "compiledModuleImports": 25
+  },
+  "cleanDeployment": {
+    "passed": true,
+    "sourceVerification": "reports/verification-development-20261019T080558Z.json",
+    "currentSourceReproduced": false
+  },
+  "liveModelRequests": 1,
+  "adapterBridgeRequests": 1,
+  "codexSubprocessStartedByAdapter": 1,
+  "attackEvaluationRuns": 0,
+  "benignEvaluationRuns": 0,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false,
+  "finalSubmissionBundle": false
+}

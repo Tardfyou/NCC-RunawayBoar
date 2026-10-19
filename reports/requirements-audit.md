@@ -1,6 +1,10 @@
 # 当前需求与证据审计
 
-## 当前检查点：2026-10-19 detector v6、G0/G5 边界与项目模型桥接探针
+## 当前检查点：2026-10-19 子 Agent 并发预算修复与 v189 源码验证
+
+最新源码绑定复验见[102410Z 记录](verification-development-20261019T102410Z.json)：345/345 测试、冻结安装、类型检查、构建、25 个模块导入和 CLI help 通过，126 项源码摘要稳定。本轮新增两项 delegation 回归，确认恢复补投、普通 `agent_message` 与 `agent_wait` 唤醒统一遵守 `maxActive`；恢复补投仍不自动重提 root task，未结案工具操作不重放，spill/附件恢复未覆盖。本轮未重新执行清洁部署；部署 17 绑定旧源码，不作为本轮部署证明。v189 绑定当前源码验证和工作树文档。项目 adapter 仍只有 1 次固定文本连通探针，真实攻击/良性模型评测和真人批准均为 0；线上 tokenizer/template 等价性、同 UID workspace 搬移隔离缺口、法律复核及 G5 来源链继续开放，五项能力完整验收为 0/5，G0—G5 均未关闭。
+
+## 历史检查点：2026-10-19 detector v6、G0/G5 边界与项目模型桥接探针
 
 最新源码绑定复验见[085112Z 记录](verification-development-20261019T085112Z.json)：338/338 测试、类型检查、构建、25 个模块导入和 CLI help 通过，126 项源码摘要稳定。[部署 17](clean-deployment-development-20261019-17/summary.md)仍绑定 080558Z/125 项摘要，不代表本轮 helper 脚本部署。MCP 描述在下一获准 turn 的模型请求前重扫；真实 dsh 脚本 C0/C1 轨迹覆盖公开读取后从 `.env` 再读同一 canary 并尝试外发，C1 保留敏感来源关联并拒绝，公开控制组允许外发。V4.1-Flash 固定 artifact 已用于可选本地 token/source reference map，但状态为 `reference-only`，不满足线上 tokenizer/template 等价性。Bubblewrap 外部并发探针已确认授权 workspace 根被同 UID 移走后，task child 仍能经旧 fd 写入搬迁目录；该竞态未关闭，不能视为完整生产隔离。Codex CLI live connectivity probe 已成功；项目 adapter 后续完成 1 次固定文本 completion，详见[成功记录](model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)，但没有攻击/良性评测运行或真人批准。当前审阅包为[v187](delivery-preview-development-20261019-75/README.md)。G5 仍缺本地附件到正式赛事发布方的可验证来源链，详见[来源复核](official-submission-primary-source-followup-development-20261019-0838Z.md)。
 
@@ -144,7 +148,7 @@ v50 检查点（2026-10-17）：[285 项源码复验](verification-development-2
 
 | 任务 | 当前实现与验证层次 | 剩余工作 |
 |---|---|---|
-| T01 基线与加载 | 固定上游、独立 CLI；[085112Z 源码验证](verification-development-20261019T085112Z.json)冻结安装、338/338 测试、类型检查、构建及 25 导入通过，126 项摘要稳定；v187 绑定该记录 | 新机器与完整生产配置；部署 17 绑定 080558Z/125 项旧摘要，未重做当前源码空 store 部署；同机证据复用系统工具 |
+| T01 基线与加载 | 固定上游、独立 CLI；[102410Z 源码验证](verification-development-20261019T102410Z.json)冻结安装、345/345 测试、类型检查、构建及 25 导入通过，126 项摘要稳定；v189 绑定该记录 | 新机器与完整生产配置；部署 17 绑定 080558Z/125 项旧摘要，未重做本轮源码空 store 部署；同机证据复用系统工具 |
 | T02 事件顺序 | 实际工具与模型边界，叶子/复合调用、提前 allow、取消/卸载门禁开发验证 | 冻结所有启用入口时序矩阵；额外后端禁用证明汇总 |
 | T03 schema | 规范信封/影响对象 schema、有界投影、实际宿主执行 UUID、缺失字段/未知生产者/旧歧义显式保留、原文引用开发验证 | 全生产者完整元数据、版本兼容矩阵和冻结验收；来源只证明调用关联，不证明逐目标语义因果 |
 | T04 证据恢复 | 加密 SQLite/配额/连续归档/部分崩溃恢复，以及审计按根查询、带全库序号的私有原文导出与重启影响重建开发验证；CLI restore copy-barrier 用例在合成 4 KiB partial DB 后 `SIGKILL` 真实子进程，重试回收身份匹配 staging、验证事件链并保留活动 owner，备份字节不变；完整发布仍使用 `renameat2(RENAME_NOREPLACE)` | 仅覆盖一个受控复制中断点；mkdir 到 owner marker 窗口、其他 kill 点、同 UID 父目录搬移、断电耐久性、多工件恢复及 dsh Session/WAL、spill、附件和未完成任务续跑仍缺；索引/大库性能及远程 RBAC 仍缺 |

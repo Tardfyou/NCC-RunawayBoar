@@ -1,12 +1,12 @@
 # NCC-RunawayBoar
 
-最新开发审阅包为 [v187](reports/delivery-preview-development-20261019-75/README.md)，归档与解包重建记录见包内清单及结果。它是 `development-review`，不是最终提交或赛题验收。
+最新开发审阅包为 [v189](reports/delivery-preview-development-20261019-77/README.md)，归档与解包重建记录见包内清单及结果。它是 `development-review`，不是最终提交或赛题验收。
 
-最新源码绑定验证为 [085112Z](reports/verification-development-20261019T085112Z.json)：冻结安装、类型检查、338/338 测试、构建、25 个模块导入和 CLI help 通过，126 项源码摘要稳定。部署 17 仍绑定 080558Z/125 项摘要；它是同机开发证据，Landlock 仍为 partial，不是本轮新部署。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。Codex CLI provider 独立连通探针成功，项目 adapter 随后完成 1 次固定文本请求；它不是攻击/良性评测，见[成功记录](reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)。
+最新源码绑定验证为 [102410Z](reports/verification-development-20261019T102410Z.json)：冻结安装、类型检查、345/345 测试、构建、25 个模块导入和 CLI help 通过，126 项源码摘要稳定。本轮没有为该源码重新执行清洁部署；部署 17 绑定更早版本，不能作为本轮部署证据。Landlock 仍为 partial，也不代表完整生产部署。PDF 正文按页定位，Info/XMP 元数据与批注文本字段单独扫描；含注释外观流 `/AP` 的文件失败关闭。Codex CLI provider 独立连通探针成功，项目 adapter 随后完成 1 次固定文本请求；它不是攻击/良性评测，见[成功记录](reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)。
 
 `pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
 
-当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。最新全量源码验证为 338/338，126 项源码摘要稳定。项目 adapter 真实模型请求累计 1 次固定连通探针，攻击/良性模型评测仍为 0 次，真人审批为 0。五项核心能力均有部分实现，0/5 完整验收，G0—G5 未关闭。v187 是当前工作树的开发审阅快照，完整验收仍未通过。
+当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。最新全量源码验证为 345/345，126 项源码摘要稳定。子 Agent 恢复补投、普通消息和 wait 唤醒现共用 `maxActive` 并发队列，有两项新回归。项目 adapter 真实模型请求累计 1 次固定连通探针，攻击/良性模型评测仍为 0 次，真人审批为 0。五项核心能力均有部分实现，0/5 完整验收，G0—G5 未关闭。v189 是当前工作树的开发审阅快照，完整验收仍未通过。
 
 2026-10-19 工作树增量：MCP 描述在下一条获准的新轮次进入模型工具表前重扫，已有调用仍按工具代次检查；没有 server-push/SSE 支持。新增真实 dsh 脚本轨迹验证同一 canary 先从 README、后从 `.env` 读取时 C1 阻止外发并保留敏感来源关联，公开来源控制组仍可外发。可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash tokenizer artifact，状态为 `reference-only`，线上 API/template/序列化等价性未验证。Bubblewrap 探针确认：外部同 UID 移走授权 workspace 根目录后，子进程仍可经已打开目录 fd 写入搬迁后的目录；当前隔离不关闭该并发场景，详见[G0 边界报告](reports/g0-same-uid-relocation-boundary-development-20261019.md)。官方赛事身份仍缺少本地赛题附件到正式发布方的可验证来源链，详见[G5 复核](reports/official-submission-primary-source-followup-development-20261019-0838Z.md)。
 
@@ -16,7 +16,7 @@
 
 当前阶段性验收记录见[报告](reports/acceptance.md)：截至 2026-10-19 仍为部分实现，未通过最终验收，不是 10 月 22 日最终交稿版。
 
-当前阶段：**独立 CLI、真实 dsh、上下文导入、两级子 Agent、记忆/文档、MCP 共享代理、本地 Git 与证据报告已有开发实现，完整防护功能尚未验收**。PDF/DOCX 文档路径会隔离解析正文，PDF 元数据/批注及 DOCX 批注分别扫描。生产 task child 使用 Bubblewrap 只读根挂载和独立 mount/user/PID/network namespace；固定模型 POST 与 profile 授权的 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。T20 回归拒绝 13 类未授权文件/目录/元数据修改，子进程不能再创建 mount namespace。恢复 staging owner marker v2 绑定 PID、start time 和 PID namespace 身份；可信 host launcher 可通过 `/proc` 解析 foreign owner，未知身份保留不清理。T04 另有 copy barrier 中断回归：CLI restore 写入合成部分数据库后被 `SIGKILL`，重试回收身份匹配的 staging、验证恢复链并保留活动 owner；这只覆盖一个受控中断点。Landlock ABI 4 为 partial，完整生产隔离未验收。ProtectedSession 可由可信宿主显式恢复匹配 root session，不自动恢复 child Agent；中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放。真实模型攻防评测、真人批准、匹配 tokenizer、完整生产隔离、许可证法律复核和官方提交证据仍未完成；G0—G5 保持开放。证据见[需求审计](reports/requirements-audit.md)、[测试流程](docs/test-process.md)和[交稿门禁](docs/delivery-gates.md)。
+当前阶段：**独立 CLI、真实 dsh、上下文导入、两级子 Agent、记忆/文档、MCP 共享代理、本地 Git 与证据报告已有开发实现，完整防护功能尚未验收**。PDF/DOCX 文档路径会隔离解析正文，PDF 元数据/批注及 DOCX 批注分别扫描。生产 task child 使用 Bubblewrap 只读根挂载和独立 mount/user/PID/network namespace；固定模型 POST 与 profile 授权的 HTTP/远端 MCP 经宿主 broker，本地 MCP proxy 使用 namespace 内 loopback。T20 回归拒绝 13 类未授权文件/目录/元数据修改，子进程不能再创建 mount namespace。恢复 staging owner marker v2 绑定 PID、start time 和 PID namespace 身份；可信 host launcher 可通过 `/proc` 解析 foreign owner，未知身份保留不清理。T04 另有 copy barrier 中断回归：CLI restore 写入合成部分数据库后被 `SIGKILL`，重试回收身份匹配的 staging、验证恢复链并保留活动 owner；这只覆盖一个受控中断点。Landlock ABI 4 为 partial，完整生产隔离未验收。ProtectedSession 可由可信宿主显式恢复匹配 root session，并恢复已归档且通过回执、父子关系、权限和 fork 前缀校验的 child Agent 树；不会自动重新提交 root 任务。中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放，spill/附件恢复尚未覆盖。真实模型攻防评测、真人批准、匹配 tokenizer、完整生产隔离、许可证法律复核和官方提交证据仍未完成；G0—G5 保持开放。证据见[需求审计](reports/requirements-audit.md)、[测试流程](docs/test-process.md)和[交稿门禁](docs/delivery-gates.md)。
 
 [当前源码策略矩阵 03](reports/evaluation-development-policy-current-20261018-03/summary.md)完成 32/32 次运行，15/15 个分支均有同版回执、未计分回执为 0，错误/超时/取消/未运行均为 0；六个 C0 攻击效果均发生且六个 C1 均阻止，十个 C1 良性任务全部完成且额外批准为 0。该矩阵绑定稳定源码摘要 `b6c920c8…`。所有输入均声明为 `development` 且重复历史命中，不构成留出或首次暴露证明；`executionBranchGatePassed=false`，也没有真实模型或真人批准证据。
 
@@ -59,7 +59,7 @@ G5 最新一手来源复核见[2026-10-19 08:38Z 报告](reports/official-submis
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[085112Z](reports/verification-development-20261019T085112Z.json)：338 项测试、25 个模块导入和 126 个源码摘要通过；项目 adapter 完成 1 次固定连通探针，但没有攻击/良性模型评测。部署 17 绑定较早的 080558Z/125 项摘要，v187 绑定当前源码验证。[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)记录局部开发验证与边界。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、child/spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
+最新审查将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。当前源码绑定验证为[102410Z](reports/verification-development-20261019T102410Z.json)：345 项测试、25 个模块导入和 126 个源码摘要通过；项目 adapter 完成 1 次固定连通探针，但没有攻击/良性模型评测。部署 17 绑定更早源码，未作为当前源码清洁部署证据；v189 绑定本轮验证与当前文档。[T20 变异矩阵](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[只读根挂载](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker](reports/g0-network-namespace-broker-development-20261019.md)和[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)记录局部开发验证与边界。同机部署不是新机器或完整生产部署；scratch 计入 20 GiB cgroup 内存上限但没有独立磁盘 quota。授权根可被同 UID 移走后的写入、断电耐久性、root task 自动重提、spill/附件恢复、线上匹配 tokenizer、冻结评测和完整生产交付仍缺证，G0—G5 继续开放。
 
 ## 规划基线
 

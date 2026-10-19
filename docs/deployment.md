@@ -2,7 +2,7 @@
 
 许可证材料增量：[LGPL 标准文本补充](../reports/lockfile-lgpl-canonical-supplement-development-20261019.md)将 GNU/FSF LGPL v3 正文作为独立通用参考收录，并链接到九个 sharp-libvips 锁文件条目的结构化映射。它不计作 npm tarball 中的通知，也不解决包范围、仓库 Apache 文本与包级 LGPL 标识的差异；G4 和法律复核仍开放。
 
-最新源码绑定检查：[085112Z](../reports/verification-development-20261019T085112Z.json)通过冻结安装、338/338 测试、类型检查、构建、25 个模块导入和 CLI help，126 个输入摘要稳定。部署 17 仍绑定 080558Z/125 项源码摘要，是同机开发复现且 Landlock 为 partial；v187 为当前工作树审阅包。Codex CLI provider 连通探针成功，项目 adapter 后续通过 `PinnedChatAdapter` 完成 1 次固定文本请求；桥接未映射项目工具，不构成攻击/良性模型任务。[运行记录](../reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)详述范围。[G0 network namespace/broker 报告](../reports/g0-network-namespace-broker-development-20261019.md)记录独立 network namespace、per-run broker key、`network.maximumOrigins` 硬上限及真实子进程回归；[运行时资源限制复验](../reports/g0-runtime-resource-limits-development-20261019.md)记录 production Node 的继承 rlimit、user-manager delegated cgroup 配额及其边界。本地 MCP proxy 仍使用 namespace 内 loopback。此证据不表示真人批准或完整生产隔离已验收。
+最新源码绑定检查：[102410Z](../reports/verification-development-20261019T102410Z.json)通过冻结安装、345/345 测试、类型检查、构建、25 个模块导入和 CLI help，126 个输入摘要稳定。本轮没有重新执行清洁部署；部署 17 绑定更早源码，不作为当前版本的部署证据；v189 为当前开发审阅包。Landlock 仍为 partial，不是完整生产部署。Codex CLI provider 连通探针成功，项目 adapter 后续通过 `PinnedChatAdapter` 完成 1 次固定文本请求；桥接未映射项目工具，不构成攻击/良性模型任务。[运行记录](../reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)详述范围。[G0 network namespace/broker 报告](../reports/g0-network-namespace-broker-development-20261019.md)记录独立 network namespace、per-run broker key、`network.maximumOrigins` 硬上限及真实子进程回归；[运行时资源限制复验](../reports/g0-runtime-resource-limits-development-20261019.md)记录 production Node 的继承 rlimit、user-manager delegated cgroup 配额及其边界。本地 MCP proxy 仍使用 namespace 内 loopback。此证据不表示真人批准或完整生产隔离已验收。
 
 production CLI 通过 `spawnLandlocked()` 启动的主 Node task child 及其后代会继承 `/usr/bin/prlimit` 设置的 CPU 600 秒、地址空间 20 GiB、`RLIMIT_NPROC` 256、单文件 256 MiB、打开文件 4096、core 0 上限；non-help CLI 还进入 transient systemd user scope，设置进程树 CPU 400%、内存 20 GiB、零 swap 和 256 task。当前主机的 `user@1004.service` 委派入口与实际 quota enforcement 已通过受控探针和真实 CLI scope 回归。`HOME`、`TMPDIR`、`TMP` 和 `TEMP` 指向 `/run/user/<uid>` 下的私有 scratch；启动器先验证目录由当前用户所有、权限为 `0700` 且位于 tmpfs。实测 64 MiB tmpfs 写入全部计入 transient scope 的 `memory.stat shmem`，因此活动 scratch 与进程内存共享 20 GiB `MemoryMax` 上限，swap 为零。它不是单独的磁盘/文件系统 quota，scratch 实际空间还受主机 runtime tmpfs 限制；授权工作区和完整日志、spill、附件生命周期不由这项检查覆盖。`RLIMIT_NPROC` 按 real-UID 计数；其他生产主机的 runtime tmpfs 与 user manager 委派未验证。单条 shell/Git command 仍叠加[独立 supervisor 的更紧限制](../reports/g0-production-bwrap-supervisor-development-20261018.md)。这不构成完整生产资源隔离证明。
 
@@ -12,7 +12,7 @@ production CLI 通过 `spawnLandlocked()` 启动的主 Node task child 及其后
 
 EvidenceStore 加密 SQLite 快照与宿主 `--backup`/`--restore` 命令有开发回归，覆盖错误密钥、损坏快照、配额、权限和目标冲突；恢复会在发布前重验，Linux x64 helper 经已打开的父目录 fd 调用 `renameat2(RENAME_NOREPLACE)`。T04 另有受控 copy-barrier 故障回归：测试 hook 在 CLI restore 的同步 `copyFileSync` 调用点写入部分数据库后阻塞，随后对该子进程发送 `SIGKILL`；后续 restore 核实 owner PID/start-time、marker、目录 dev/inode 和目录内容，回收该 staging，再成功验证并发布备份，同时保留活动 owner 的 synthetic staging。此结果只覆盖受控副本写入屏障与后续重试，不证明任意恢复指令点、断电耐久性、并发/搬移父目录或 dsh 会话续跑。构建及 `pnpm test` 的 `pretest` 要求 Linux x64 与 `CC` 指定的编译器或 `cc`。同 UID 父目录搬移和断电耐久性仍未验收。模型 Adapter 记录文本、推理和工具响应块在解码字段中的 UTF-8 范围并保留 dsh `toolCallId`，未提供匹配 tokenizer 的 token offsets。detector v6 的已见 126-case API 开发运行是 84 TP、0 FN、0 FP、41 TN、1 良性 unknown，125/126 完整扫描；`repeated=true`、无冻结摘要且 `detectionGatePassed=false`，不构成留出或生产摄入证据。
 
-ProtectedSession 的 dsh session header 和事件现存入加密 EvidenceStore；指定恢复入口可在同一证据库上恢复 root 会话。它只恢复明确指定的 root，不自动恢复 child Agent；spill、附件、应用配置和外部工具副作用不包含在事务回滚保证内。恢复边界、未知工具结果处置和宿主调用方式见下文。
+ProtectedSession 的 dsh session header 和事件现存入加密 EvidenceStore；指定恢复入口可在同一证据库上恢复 root 会话和归档中通过身份、父子关系、权限与 fork 摘要校验的 child Agent 树。恢复不会自动重新提交 root task，也不会重放中断工具调用；spill、附件、应用配置和外部工具副作用不包含在快照恢复保证内。恢复边界、未知工具结果处置和宿主调用方式见下文。
 
 当前开发审阅包版本及其源码验证、同机新目录部署、归档/解包复核摘要见[项目 README](../README.md)首段指向的包说明；归档和原始 `results.json` 属于本机生成载荷，不纳入仓库。这些包仍为 `development-review`，不是最终提交或验收证书。G0—G5 继续开放；锁文件覆盖 660 个包版本键，其中 96 个未出现在安装 artifact 清单中，精确 tarball 均与 lockfile/registry SRI 匹配，并收录 47 份 tarball 内文件与 44 份有来源记录的补充文本，共覆盖 87 个 lockfile-only 包版本；另 9 个 LGPL/Apache 来源冲突包仍未补文本。原已安装依赖通知库存仍为 596 份，项目许可证和法律复核未完成。Landlock helper 已成为独立 CLI 的直接依赖和启动入口，但当前内核仅报告 ABI-4 partial 文件系统约束且 helper 本身不控制网络；production task child 另使用独立 network namespace 与受控宿主 broker，不能据此宣称全进程网络隔离。真实模型、真人批准、匹配 tokenizer、完整生产隔离、官方提交规则及回执仍缺证。10 月 22 日是用户指定项目目标。相关 G0 network broker、Landlock、G5、A16 和许可证来源报告见下文链接。
 
@@ -299,9 +299,9 @@ const session = await ProtectedSession.create({
 })
 ```
 
-恢复要求 evidence 同时支持 `append()` 和 `readAll()`，并要求原工作目录、profile、grant 和授权指纹一致；不匹配、缺失 session、被 seed 的 session 或 child session ID 均拒绝启动。指纹覆盖 `PinnedChatAdapter` 的 endpoint/route；对任意宿主 Adapter，只绑定其类名，可信宿主必须自行保证实现、endpoint、凭据和配置一致。这个参数不是 CLI 自动任务入口。启动只重建已存的 root dsh 状态和安全账本，不提交任务，也不调用模型。历史 child Agent 会话保留在加密归档中供审计，但不会自动重建或续跑。
+恢复要求 evidence 同时支持 `append()` 和 `readAll()`，并要求原工作目录、profile、grant 和授权指纹一致；不匹配、缺失 session、被 seed 的 session 或 child session ID 均拒绝启动。指纹覆盖 `PinnedChatAdapter` 的 endpoint/route；对任意宿主 Adapter，只绑定其类名，可信宿主必须自行保证实现、endpoint、凭据和配置一致。这个参数不是 CLI 自动任务入口。启动会恢复已存的 root dsh 状态、安全账本及归档验证通过的 child Agent 树；它不提交新的 root task，也不自动重发已有 child task 或调用模型。恢复检查 child 创建回执与 session header、父子拓扑、授权不扩张、fork 继承前缀摘要和消息回执；没有创建回执且无事件的 header-only 失败 child 会忽略，同时保留其已分配序号。
 
-若崩溃时存在尚未结案的工具调用，恢复会将其记为 `TOOL_OUTCOME_UNKNOWN`，不会再次派发该调用。宿主应先核实外部文件、网络、Git 或其他执行器的实际效果，再决定是否提交后续任务；已经发生的副作用不会回滚。未知结果不得当成“未执行”或“失败且无效果”。当前覆盖为开发测试，不代表 child Agent 恢复、所有崩溃边界或生产部署验收。
+若崩溃时存在尚未结案的工具调用，恢复会将其记为 `TOOL_OUTCOME_UNKNOWN`，不会再次派发该调用。子 Agent 恢复的定向回归还覆盖并发创建回执乱序、fork 前缀摘要错误拒绝，以及 receipt 已落盘但 inbox append 未落盘时按原 MessageId 补投。宿主应先核实外部文件、网络、Git 或其他执行器的实际效果，再决定是否提交后续任务；已经发生的副作用不会回滚。未知结果不得当成“未执行”或“失败且无效果”。这些开发测试不覆盖 root task 自动重提、spill/附件、所有崩溃边界或生产部署验收。
 
 ## 隔离 shell 的实际边界
 
@@ -332,6 +332,6 @@ pnpm start --restore /private/archive/evidence-20261018 --key-file /private/keys
 
 `await EvidenceStore.restoreFrom(backupDirectory, destinationDirectory, key, limits?)` 要求提供原密钥，在私有临时副本上验证 SQLite 记录、加密信封、连续摘要链和所选配额，再发布到一个不存在的新目录，并返回已打开的 store。它会拒绝错误密钥、损坏/超限快照、非私有备份文件、额外备份目录成员、别名路径及已存在目标；源备份保持原样。调用方负责在恢复后验证应用级状态，再决定是否让任务继续运行。
 
-该 API 备份的是 `EvidenceStore`。其中包含由 ProtectedSession 持久化的 dsh session header 和事件，因此可供上述显式 root 恢复入口读取；它不包括 spill、附件、其他临时文件或应用配置，也不提供独立外部尾锚。快照不会自动续跑 child Agent 或工具副作用；恢复成功不代表崩溃时未完成的应用事务或外部效果已回滚。
+该 API 备份的是 `EvidenceStore`。其中包含由 ProtectedSession 持久化的 dsh session header 和事件，因此可供上述显式 root 恢复入口读取，并重建归档验证通过的 child Agent 树；它不包括 spill、附件、其他临时文件或应用配置，也不提供独立外部尾锚。恢复不会自动提交 root task、重放未结案工具调用或回滚工具副作用；恢复成功不代表崩溃时未完成的应用事务或外部效果已回滚。
 
 完整生产 HTTP/Git、两个 MCP server、两级子 Agent、持久记忆/向量/文档解析、真实模型与匹配 tokenizer、DAG/时序 HTML、冻结攻防数据及四类最终交付件的统一打包，均以 [实施台账](../reports/progress.md) 的缺口表为准。本文不关闭这些门禁。
