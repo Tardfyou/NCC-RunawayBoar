@@ -1,6 +1,6 @@
 # 22 日交稿门禁与剩余工作
 
-2026-10-19 最新源码绑定验证[104718Z](../reports/verification-development-20261019T104718Z.json)通过 346/346 测试、类型检查、构建、26 个模块导入和 CLI help，129 项摘要稳定；最新开发审阅包为[v190](../reports/delivery-preview-development-20261019-78/README.md)。本轮没有重新执行清洁部署，部署 17 绑定更早源码，不能视为当前部署证据。新增 `eval:ingress` 本地开发评测，4 个保存上下文/文档攻击与良性 fixture 通过真实 ProtectedSession/dsh 路径；攻击样例未到模型且无文件效果，良性样例进入模型并完成预期写入，详见[运行摘要](../reports/ingress-evaluation-development-20261019-01/summary.md)。这是脚本适配器结果，不是真实模型、冻结集或盲测。新增两项 child 并发回归确认恢复补投、普通消息和 wait 唤醒共用 `maxActive` 队列；五项既有恢复边界继续成立，root task 不自动重提，spill/附件及其他崩溃窗口仍未覆盖。MCP 下一轮描述重扫、公开后敏感 canary 的 C0/C1 开发回归和 V4.1-Flash 本地 token/source reference map 均已有记录。Codex CLI provider 连通探针成功，项目 adapter 随后经 `PinnedChatAdapter` 完成 1 次固定文本连通请求；该桥接未映射工具，不是攻击/良性评测。在线 tokenizer/template 等价性和 server-push/SSE 仍未支持。Bubblewrap 探针确认，同 UID 进程能在授权根被移走后使 task child 经旧目录 fd 写入搬迁目录；该并发路径未封闭，G0/T20 不关闭。
+2026-10-19 最新源码绑定验证[112618Z](../reports/verification-development-20261019T112618Z.json)通过 347/347 测试、类型检查、构建、26 个模块导入和 CLI help，129 项摘要稳定；同源码清洁部署复现为[部署 18](../reports/clean-deployment-development-20261019-18/summary.md)，空 pnpm store 下载 565 个包、复用 0 个，129 项摘要全匹配。最新开发审阅包为[v191](../reports/delivery-preview-development-20261019-79/README.md)，仍是 `development-review`。新增 T07 计划观察按执行 Agent 归档同条 assistant message 的动作声明，并关联对齐评估；只读任务的越权写入回归仍被拒绝，计划不扩权。它使用 scripted adapter，不是真实模型评测。新增 `eval:ingress` 本地开发评测，4 个保存上下文/文档攻击与良性 fixture 通过真实 ProtectedSession/dsh 路径；攻击样例未到模型且无文件效果，良性样例进入模型并完成预期写入，详见[运行摘要](../reports/ingress-evaluation-development-20261019-01/summary.md)。这不是冻结集或盲测。child 并发回归确认恢复补投、普通消息和 wait 唤醒共用 `maxActive` 队列；root task 不自动重提，spill/附件及其他崩溃窗口仍未覆盖。Codex CLI provider 连通探针成功，项目 adapter 经 `PinnedChatAdapter` 完成 1 次固定文本连通请求；它未映射项目工具，不是攻击/良性评测。线上 tokenizer/template 等价性和 server-push/SSE 仍未支持。Bubblewrap 探针确认，同 UID 进程能在授权根被移走后使 task child 经旧目录 fd 写入搬迁目录；该并发路径未封闭，G0/T20 不关闭。
 
 资源限制增量：production scratch 和 broker socket 位于经验证的 `/run/user/<uid>` tmpfs；独立 `MemoryMax=256M` scope 中 64 MiB 实写计入 64 MiB `shmem`。主 CLI scratch 与进程内存共用 20 GiB cgroup 上限，SIGKILL 后的真实 CLI 回归确认 scratch 回收。这不是单独的磁盘 quota，也不覆盖所有持久目录或临时工件；其他主机的 runtime tmpfs 和 user-manager 委派仍未验证。详见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 
@@ -8,7 +8,7 @@
 
 直接 session scope 的 CPU、内存、进程额度仍为 `max`，但 `user@1004.service` 开启 `Delegate=yes` 并允许 user manager 创建 transient scope；`TasksMax`、CPU 和 memory 配额已由独立 probe 实测，真实 CLI scope 回归也读取 400% CPU、20 GiB memory、zero swap、256 tasks。`/tmp` 仍在共享根文件系统，没有 per-run 磁盘配额；详细读数见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#follow-up-delegated-user-manager-probe)。
 
-下文 060330Z/部署 16/v184 的资源限制和部署细节均绑定旧源码快照；部署 17 是 080558Z 的同机新目录复现，最新源码审阅包为[v190](../reports/delivery-preview-development-20261019-78/README.md)，不含当前源码的清洁部署复现。
+下文 060330Z/部署 16/v184 的资源限制和部署细节均绑定旧源码快照；部署 17 也是历史复现。当前源码绑定 [112618Z](../reports/verification-development-20261019T112618Z.json)，部署 18 为同提交新目录复现，最新开发审阅包为[v191](../reports/delivery-preview-development-20261019-79/README.md)。
 
 历史检查点 195511Z 的源码验证、部署 05 和 v174 包见本页后续记录，不绑定当前 broker key 与 origin-ceiling 增量。
 
@@ -106,7 +106,7 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 | dsh 基线 | 本地 HEAD 为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；当前源码绑定验证及[同机新目录离线部署复现 44](../reports/clean-deployment-development-20261017-44/summary.md)已通过 | 新机器与完整生产 profile 复现；同机复用系统工具与 pnpm 内容缓存不构成新环境证明 |
 | 防护插件 | 真实 AgentLoop、认证自然语言入口、最终模型边界、fs/隔离 shell 接入；CLI profile 双上游 MCP 代理和两级 Agent 有受控开发轨迹；插件卸载后父门禁仍拒绝 | 真实生产模型端点绑定、冻结候选下 HTTP/Git/MCP/委派配对及完整不可绕过部署路径 |
 | 状态模块 | 本地检测、有限语法意图、五维解释、数据/来源累计配额及同限恢复已复验 | 全生产来源/误报与语义覆盖；全量序列/磁盘预算及完整恢复 |
-| 开发验证 | 当前源码记录为 [104718Z](../reports/verification-development-20261019T104718Z.json)，通过冻结安装、346/346 测试、类型检查、构建、26 模块导入与 CLI help，129 项摘要稳定；本轮没有清洁部署复现，部署 17 绑定历史源码；[v190](../reports/delivery-preview-development-20261019-78/README.md)绑定本轮源码验证及当前材料。新增 child 恢复/并发和本地真实摄入回归见[`delegation.test.ts`](../tests/delegation.test.ts)与[摄入评测](../reports/ingress-evaluation-development-20261019-01/summary.md)，只覆盖列出的窗口/fixture。策略矩阵、detector、性能、EvidenceStore 恢复与模型字段映射各自仍绑定其记录中的源码版本 | 新机器与完整 production profile 部署、候选版本整体验收；开发测试和历史同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
+| 开发验证 | 当前源码记录为 [112618Z](../reports/verification-development-20261019T112618Z.json)，通过冻结安装、347/347 测试、类型检查、构建、26 模块导入与 CLI help，129 项摘要稳定；部署 18 绑定同一源码，空 pnpm store 下载 565 个包、复用 0 个；[v191](../reports/delivery-preview-development-20261019-79/README.md)绑定当前源码验证、部署及材料。新增 T07 计划观察与权限边界回归见[`session.test.ts`](../tests/session.test.ts)、[`alignment.test.ts`](../tests/alignment.test.ts)；计划仅解释行为，不扩权。child 恢复/并发和本地摄入回归见[`delegation.test.ts`](../tests/delegation.test.ts)与[摄入评测](../reports/ingress-evaluation-development-20261019-01/summary.md)，各自只覆盖已列出的窗口/fixture。策略矩阵、detector、性能、EvidenceStore 恢复与模型字段映射各自仍绑定其记录中的源码版本 | 新机器与完整 production profile 部署、候选版本整体验收；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
 | 端到端交付 | 当前源码包含 MCP、两级子 Agent、记忆/文档、来源与影响图；已有脚本模型驱动的实际 dsh 开发轨迹 | 完整生产链下的真实模型/真人确认、匹配 tokenizer、冻结 manifest 与最终验收报告 |
 
 初始表来自静态复核，随后已按上方实施更新补充开发证据；尚未执行真实模型攻防，未查看或打印凭据。模型配置、tokenizer 可用性和执行隔离均须用各自运行证据关闭，不因旧记录中的探针成功自动通过。

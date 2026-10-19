@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-19",
+  "sourceCommit": "9c240afc8cb4988ab43a9aa4ed4f6fc8fba825d4",
+  "sourceVerification": "reports/verification-development-20261019T112618Z.json",
+  "archive": "/tmp/ncc-clean-deployment-development-20261019-18/source.tar",
+  "archiveSha256": "17571fc2f4246de9dd9cf37e2c698641c12266e57dce56b58858708b6279c3a7",
+  "archiveBytes": 157900800,
+  "archiveMembers": 1207,
+  "stage": "/tmp/ncc-clean-deployment-development-20261019-18/source",
+  "initiallyEmpty": true,
+  "sourceFiles": "All tracked files exported from sourceCommit",
+  "excluded": [".git", "node_modules", "dist", ".runtime"],
+  "method": "git archive extraction into a new source directory; frozen-lockfile network installation with an initially empty explicit pnpm store; no project model credentials or API requests",
+  "pnpmStorePath": "/tmp/ncc-clean-deployment-development-20261019-18/pnpm-store",
+  "pnpmStoreInitiallyEmpty": true,
+  "finalSubmissionBundle": false
+}
