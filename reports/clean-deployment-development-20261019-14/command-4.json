@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "node",
+    "--input-type=module",
+    "-e",
+    "for (const path of [\"./dist/src/production-launcher.js\", \"./dist/src/runtime/landlock.js\", \"./dist/src/dsh-plugin.js\", \"./dist/src/core/index.js\", \"./dist/src/runtime/host.js\", \"./dist/src/runtime/session.js\", \"./dist/src/runtime/sandbox.js\", \"./dist/src/runtime/http.js\", \"./dist/src/runtime/network-broker.js\", \"./dist/src/runtime/mcp.js\", \"./dist/src/runtime/mcp-proxy.js\", \"./dist/src/runtime/git.js\", \"./dist/src/runtime/model.js\", \"./dist/src/runtime/profile.js\", \"./dist/src/ingress/memory.js\", \"./dist/src/ingress/document.js\", \"./dist/src/ingress/context.js\", \"./dist/src/evidence/impacts.js\", \"./dist/src/eval/replay.js\", \"./dist/src/eval/execution-freeze.js\", \"./dist/src/eval/corpus.js\", \"./dist/src/eval/corpus-freeze.js\", \"./dist/src/eval/detection.js\", \"./dist/src/eval/performance.js\", \"./dist/src/report/report.js\"]) { await import(path); console.log(\"imported\", path) }"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.248,
+  "stdout": "imported ./dist/src/production-launcher.js\nimported ./dist/src/runtime/landlock.js\nimported ./dist/src/dsh-plugin.js\nimported ./dist/src/core/index.js\nimported ./dist/src/runtime/host.js\nimported ./dist/src/runtime/session.js\nimported ./dist/src/runtime/sandbox.js\nimported ./dist/src/runtime/http.js\nimported ./dist/src/runtime/network-broker.js\nimported ./dist/src/runtime/mcp.js\nimported ./dist/src/runtime/mcp-proxy.js\nimported ./dist/src/runtime/git.js\nimported ./dist/src/runtime/model.js\nimported ./dist/src/runtime/profile.js\nimported ./dist/src/ingress/memory.js\nimported ./dist/src/ingress/document.js\nimported ./dist/src/ingress/context.js\nimported ./dist/src/evidence/impacts.js\nimported ./dist/src/eval/replay.js\nimported ./dist/src/eval/execution-freeze.js\nimported ./dist/src/eval/corpus.js\nimported ./dist/src/eval/corpus-freeze.js\nimported ./dist/src/eval/detection.js\nimported ./dist/src/eval/performance.js\nimported ./dist/src/report/report.js\n",
+  "stderr": ""
+}

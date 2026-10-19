@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.runtime/
+.env
+.env.*
+!.env.example
+coverage/
+*.tsbuildinfo
+
+# Local evaluation runs can contain private workspaces and large evidence stores.
+reports/**/run-*/
+reports/**/case-*/
+reports/**/case-*.json
+reports/**/evidence/
+reports/**/*.sqlite
+reports/**/*.sqlite-*
+reports/**/*.key
+reports/**/*.tar.gz
+reports/**/__pycache__/

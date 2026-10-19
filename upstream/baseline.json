@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/deepseek-ai/deepseek-harness",
+  "commit": "86a402200d95fecef4529d969836f1fe13c6cb0d",
+  "version": "0.2.1-alpha.4",
+  "localCheckout": "../deepseek-harness",
+  "runtime": "Published packages pinned to the checkout version; source integration probes must verify behavior.",
+  "patches": []
+}

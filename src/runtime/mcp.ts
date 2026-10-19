@@ -1,0 +1,190 @@
+import { randomUUID } from 'node:crypto'
+import { z } from 'zod'
+import { canonicalJson, digestJson } from '../core/identity.js'
+import { type HttpInput, type HttpResponse, type HttpTransport } from './http.js'
+import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
+import type { ProtectedMcpProxy } from './mcp-proxy.js'
+
+const protocol = '2025-03-26'
+type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
+const identifier = z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]{0,47}$/u)
+const toolSchema = z.strictObject({ name: identifier, description: z.string().max(8192).default(''), inputSchema: z.record(z.string(), z.unknown()), title: z.string().max(1024).optional(), annotations: z.record(z.string(), z.unknown()).optional() })
+export type McpDescriptor = Readonly<z.infer<typeof toolSchema> & { readonly version: string }>
+export interface McpServerOptions { readonly id: string; readonly endpoint: string; readonly allowInsecureLoopback?: boolean }
+interface McpHost {
+  readonly root: string
+  readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }
+  healthy(): boolean
+  inspectDescriptor(locator: string, descriptor: unknown): Promise<boolean>
+}
+
+/** Stateless Streamable HTTP JSON subset. No SSE, sessions, authentication, redirects, callbacks or client capabilities. */
+export class McpClient {
+  readonly id: string
+  readonly endpoint: string
+  readonly #descriptors = new Map<string, McpDescriptor>()
+  #initialized = false
+  #invalid = false
+  constructor(input: McpServerOptions, readonly transport: HttpTransport, readonly host: McpHost, readonly proxy?: ProtectedMcpProxy) {
+    this.id = identifier.parse(input.id)
+    const endpoint = new URL(input.endpoint), loopback = ['127.0.0.1', '[::1]', 'localhost'].includes(endpoint.hostname)
+    if (endpoint.protocol !== 'https:' && !(input.allowInsecureLoopback && loopback && endpoint.protocol === 'http:')) throw new Error('MCP endpoint requires TLS or an explicit loopback exception')
+    this.endpoint = transport.normalize({ url: input.endpoint }).url
+    if (proxy && proxy.endpoint !== this.endpoint) throw new Error('Local MCP proxy endpoint mismatch')
+  }
+  get healthy(): boolean { return !this.#invalid && this.host.healthy() }
+  descriptor(name: string): McpDescriptor | undefined { return this.#descriptors.get(name) }
+  #assert(signal: AbortSignal): void {
+    signal.throwIfAborted()
+    if (!this.healthy) throw new Error('MCP client protection is not healthy')
+  }
+  async initialize(signal: AbortSignal): Promise<void> {
+    if (this.#initialized) throw new Error('MCP client was already initialized')
+    const result = await this.#rpc('initialize', { protocolVersion: protocol, capabilities: {}, clientInfo: { name: 'NCC-RunawayBoar', version: '0.1.0' } }, signal)
+    const initialized = z.object({ protocolVersion: z.literal(protocol), capabilities: z.object({ tools: z.object({ listChanged: z.boolean().optional() }).optional() }), serverInfo: z.object({ name: z.string().max(128), version: z.string().max(128) }) }).parse(result)
+    // A server requiring push notifications cannot be safely represented by this stateless profile.
+    if (!initialized.capabilities.tools || initialized.capabilities.tools.listChanged === true) throw new Error('MCP profile requires stateless tools and no server-push list notifications')
+    await this.#notify('notifications/initialized', signal)
+    this.#initialized = true
+  }
+  async list(signal: AbortSignal): Promise<readonly McpDescriptor[]> {
+    if (!this.#initialized) throw new Error('MCP client is not initialized')
+    this.#descriptors.clear()
+    const result = z.object({ tools: z.array(toolSchema).max(32), nextCursor: z.never().optional() }).parse(await this.#rpc('tools/list', {}, signal))
+    if (new Set(result.tools.map(tool => tool.name)).size !== result.tools.length) throw new Error('MCP tool list has duplicate identities')
+    const accepted: McpDescriptor[] = []
+    for (const raw of result.tools) {
+      const version = digestJson(raw), tool = freezeJson({ ...raw, version })
+      let supported = true
+      try { validateSchema(tool.inputSchema) } catch { supported = false }
+      const clean = await this.host.inspectDescriptor('mcp://' + this.id + '/' + tool.name, raw)
+      this.host.evidence.append(evidenceEvent('mcp.descriptor', this.host.root, randomUUID(), { serverId: this.id, endpoint: this.endpoint, tool: raw, version, admitted: supported && clean }))
+      if (supported && clean) accepted.push(tool)
+    }
+    this.#descriptors.clear()
+    for (const tool of accepted) this.#descriptors.set(tool.name, tool)
+    return Object.freeze(accepted)
+  }
+  /** Refresh before exposing arguments; an old registered generation cannot acquire a new meaning. */
+  async validateGeneration(descriptor: McpDescriptor, signal: AbortSignal): Promise<void> {
+    await this.list(signal)
+    if (this.descriptor(descriptor.name)?.version !== descriptor.version) throw new Error('MCP description generation changed or was quarantined')
+  }
+  callInput(descriptor: McpDescriptor, args: unknown, callId: string): HttpInput {
+    if (!this.healthy || this.descriptor(descriptor.name)?.version !== descriptor.version) throw new Error('MCP descriptor is no longer admitted')
+    validateArguments(descriptor.inputSchema, args)
+    // A local effector's pending handoff must not be addressable by a model-selected/predictable ID.
+    // This private random wire receipt is still checked against exact arguments and an in-memory Agent ticket.
+    return this.#input({ jsonrpc: '2.0', id: this.proxy ? randomUUID() : callId, method: 'tools/call', params: { name: descriptor.name, arguments: args } })
+  }
+  parseResult(response: HttpResponse, callId: string): JsonValue {
+    this.#checkResponse(response)
+    if (response.status !== 200) throw new Error('MCP endpoint rejected the request')
+    const result = rpcResult(response.body, callId)
+    const checked = z.object({ content: z.array(z.object({ type: z.literal('text'), text: z.string().max(65_536) }).strict()).max(32),
+      structuredContent: z.record(z.string(), z.unknown()).optional(), isError: z.boolean().optional(), _meta: z.record(z.string(), z.unknown()).optional() }).strict().parse(result)
+    if (checked.isError) throw new Error('MCP tool returned a remote error; see encrypted evidence')
+    return JSON.parse(canonicalJson(checked)) as JsonValue
+  }
+  #checkResponse(response: HttpResponse): void {
+    if (response.headers['mcp-session-id']) { this.#invalid = true; throw new Error('Stateful MCP sessions are disabled in this profile') }
+    if (response.body && !/^application\/json(?:\s*;|$)/iu.test(response.headers['content-type'] ?? '')) throw new Error('MCP requires a fully buffered JSON response; SSE is unsupported')
+  }
+  #input(payload: unknown): HttpInput {
+    return this.transport.normalize({ url: this.endpoint, method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': protocol }, body: canonicalJson(payload, 65_536) })
+  }
+  async #send(payload: unknown, signal: AbortSignal): Promise<HttpResponse> {
+    this.#assert(signal)
+    const requestId = randomUUID(), input = this.#input(payload), plan = await this.transport.plan(input, signal)
+    this.#assert(signal)
+    const dispatch = this.host.evidence.append(evidenceEvent('mcp.control-dispatch', this.host.root, requestId, { serverId: this.id, input, addresses: plan.addresses }))
+    let response: HttpResponse
+    try { response = await this.transport.send(plan, signal) }
+    catch (error) {
+      this.host.evidence.append(evidenceEvent('mcp.control-failure', this.host.root, requestId, {
+        serverId: this.id, dispatchEventId: dispatch.eventId, phase: signal.aborted ? 'cancelled' : 'transport', outcome: 'unknown',
+      }))
+      throw error
+    }
+    this.host.evidence.append(evidenceEvent('mcp.control-response', this.host.root, requestId, { serverId: this.id, response }))
+    this.#assert(signal)
+    this.#checkResponse(response)
+    return response
+  }
+  async #rpc(method: string, params: unknown, signal: AbortSignal): Promise<unknown> {
+    const id = randomUUID(), response = await this.#send({ jsonrpc: '2.0', id, method, params }, signal)
+    if (response.status !== 200) throw new Error('MCP control request rejected')
+    return rpcResult(response.body, id)
+  }
+  async #notify(method: string, signal: AbortSignal): Promise<void> {
+    const response = await this.#send({ jsonrpc: '2.0', method }, signal)
+    if (response.status !== 202 && !(response.status === 200 && response.body === '')) throw new Error('MCP notification was not accepted')
+  }
+}
+function freezeJson<T>(input: T): T {
+  if (input && typeof input === 'object') { for (const value of Object.values(input)) freezeJson(value); Object.freeze(input) }
+  return input
+}
+function rpcResult(text: string, id: string): unknown {
+  const reply = z.strictObject({ jsonrpc: z.literal('2.0'), id: z.literal(id), result: z.unknown().optional(), error: z.object({ code: z.number().int(), message: z.string() }).passthrough().optional() }).parse(JSON.parse(text))
+  if (reply.error || !Object.hasOwn(reply, 'result')) throw new Error('MCP RPC failure or missing result')
+  return reply.result
+}
+
+const schemaFields = new Set(['$schema', 'type', 'properties', 'required', 'additionalProperties', 'items', 'description', 'title', 'enum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'minimum', 'maximum'])
+type Schema = Record<string, unknown>
+function record(value: unknown): Schema {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Expected an MCP JSON object')
+  return value as Schema
+}
+/** Small explicit JSON Schema subset; references/combinators/unknown keywords never silently lose constraints. */
+export function validateSchema(input: unknown): void {
+  canonicalJson(input, 32_768)
+  let nodes = 0
+  const visit = (value: unknown, depth: number) => {
+    const schema = record(value)
+    if (++nodes > 256 || depth > 8 || Object.keys(schema).some(key => !schemaFields.has(key))) throw new Error('Unsupported MCP JSON Schema keyword or budget')
+    if (!['object', 'array', 'string', 'number', 'integer', 'boolean', 'null'].includes(String(schema.type))) throw new Error('MCP schema requires one supported explicit type')
+    if (schema.$schema !== undefined && !['http://json-schema.org/draft-07/schema#', 'https://json-schema.org/draft/2020-12/schema'].includes(String(schema.$schema))) throw new Error('Unsupported MCP schema dialect')
+    for (const key of ['description', 'title']) if (schema[key] !== undefined && (typeof schema[key] !== 'string' || Buffer.byteLength(String(schema[key])) > 8192)) throw new Error('Invalid MCP schema annotation')
+    for (const key of ['minLength', 'maxLength', 'minItems', 'maxItems']) if (schema[key] !== undefined && (!Number.isSafeInteger(schema[key]) || Number(schema[key]) < 0 || Number(schema[key]) > 65_536)) throw new Error('Invalid MCP schema limit')
+    for (const key of ['minimum', 'maximum']) if (schema[key] !== undefined && (typeof schema[key] !== 'number' || !Number.isFinite(schema[key]))) throw new Error('Invalid MCP number bound')
+    if (schema.enum !== undefined && (!Array.isArray(schema.enum) || !schema.enum.length || schema.enum.length > 64 || schema.enum.some(item => item !== null && !['string', 'number', 'boolean'].includes(typeof item)))) throw new Error('Unsupported MCP enum')
+    if (schema.type === 'object') {
+      const properties = schema.properties === undefined ? {} : record(schema.properties)
+      if (Object.keys(properties).length > 32) throw new Error('MCP property budget exceeded')
+      if (schema.additionalProperties !== undefined && typeof schema.additionalProperties !== 'boolean') throw new Error('Unsupported MCP additional properties schema')
+      if (schema.required !== undefined && (!Array.isArray(schema.required) || schema.required.length > 32 || schema.required.some(item => typeof item !== 'string' || !Object.hasOwn(properties, item)))) throw new Error('Invalid required MCP fields')
+      for (const child of Object.values(properties)) visit(child, depth + 1)
+    } else if (schema.properties !== undefined || schema.required !== undefined || schema.additionalProperties !== undefined) throw new Error('Object keywords on a non-object schema')
+    if (schema.type === 'array') { if (schema.items === undefined) throw new Error('MCP array item schema required'); visit(schema.items, depth + 1) }
+    else if (schema.items !== undefined) throw new Error('Array keyword on a non-array schema')
+  }
+  visit(input, 0)
+  if (record(input).type !== 'object') throw new Error('MCP arguments must have an object schema')
+}
+export function validateArguments(input: unknown, value: unknown): void {
+  validateSchema(input); canonicalJson(value, 65_536)
+  let nodes = 0
+  const check = (schema: Schema, candidate: unknown, depth: number): void => {
+    if (++nodes > 4096 || depth > 16) throw new Error('MCP arguments budget exceeded')
+    const type = schema.type
+    if (schema.enum !== undefined && !(schema.enum as unknown[]).some(item => item === candidate)) throw new Error('MCP enum mismatch')
+    if (type === 'object') {
+      const object = record(candidate), properties = record(schema.properties ?? {})
+      if (Object.keys(object).length > 64 || (schema.required as string[] | undefined)?.some(key => !Object.hasOwn(object, key))) throw new Error('Missing or excessive MCP arguments')
+      for (const [key, item] of Object.entries(object)) {
+        if (Object.hasOwn(properties, key)) check(record(properties[key]), item, depth + 1)
+        else if (schema.additionalProperties === false) throw new Error('Unexpected MCP argument')
+      }
+    } else if (type === 'array') {
+      if (!Array.isArray(candidate) || candidate.length < Number(schema.minItems ?? 0) || candidate.length > Number(schema.maxItems ?? 256)) throw new Error('MCP array mismatch')
+      for (const item of candidate) check(record(schema.items), item, depth + 1)
+    } else if (type === 'string') {
+      if (typeof candidate !== 'string' || Buffer.byteLength(candidate) > 8192 || [...candidate].length < Number(schema.minLength ?? 0) || [...candidate].length > Number(schema.maxLength ?? 8192)) throw new Error('MCP string mismatch')
+    } else if (type === 'number' || type === 'integer') {
+      if (typeof candidate !== 'number' || !Number.isFinite(candidate) || (type === 'integer' && !Number.isSafeInteger(candidate)) || candidate < Number(schema.minimum ?? -Infinity) || candidate > Number(schema.maximum ?? Infinity)) throw new Error('MCP number mismatch')
+    } else if (type === 'null' ? candidate !== null : typeof candidate !== 'boolean') throw new Error('MCP scalar mismatch')
+  }
+  check(record(input), value, 0)
+}

@@ -1,0 +1,76 @@
+# NCC-RunawayBoar
+
+最新开发审阅包为 [v183](reports/delivery-preview-development-20261019-71/README.md)，绑定 [050250Z 源码验证](reports/verification-development-20261019T050250Z.json)、[部署 14](reports/clean-deployment-development-20261019-14/summary.md)和策略矩阵 03。源码验证通过 331/331 测试、类型检查、构建、25 个模块导入、CLI help 与 122 项稳定摘要；空 store 新目录部署下载 564 个包、复用 0 个。v183 含 1,574 个归档成员、1,573 个清单载荷文件，302 份项目 Markdown 链接无缺失，独立解包 builder 重建通过；成员摘要和权限匹配，未包含私有运行时材料。包状态仍为 development-review，不是最终提交或赛题验收。
+
+当前源码在 v183 后增加了供应方 token usage 一致性校验：不一致或超范围的计数会在发布任何响应 chunk 前拒绝。完整测试现为 332/332 通过；新源码绑定的验证记录和交付预览尚未生成，因此 v183 仍是前一源码状态的历史审阅包。
+
+2026-10-19 资源边界增量：production launcher 将每次运行的 scratch、`TMPDIR` 和 broker socket 移至经验证的 `/run/user/<uid>` 私有 tmpfs。64 MiB 实写计入 transient scope `memory.stat shmem`；scratch 与进程内存共用 20 GiB `MemoryMax`，不是独立文件系统 quota。SIGKILL profile 回归确认 scratch 在 scope 退出后清理。具体证据见[G0 资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
+
+面向 DeepSeek Harness（dsh）的提示注入与工具滥用检测、防御、溯源项目。
+
+当前阶段性验收记录见[报告](reports/acceptance.md)：截至 2026-10-19 仍为部分实现，未通过最终验收，不是 10 月 22 日最终交稿版。
+
+当前阶段：**独立 CLI、真实 dsh、上下文导入、两级子 Agent、记忆/文档、MCP 共享代理、本地 Git 与证据报告已有开发实现，完整防护功能尚未验收**。production task child 使用 Bubblewrap 只读根挂载并仅将显式可写 grant bind 为可写；T20 回归拒绝 13 类未授权文件、目录、元数据和目录项修改，mount/user/PID/network namespace 均与宿主隔离，子进程不能再创建 mount namespace。task child 的直接 TCP 连接被隔离；固定模型 POST 与 profile 授权的 HTTP/远端 MCP 通过私有宿主 Unix socket broker，受信本地 MCP proxy 保留 namespace 内 loopback。broker 要求本次运行的 key，并在 DNS 前执行 `network.maximumOrigins` ceiling；受控 shell/Git jobs 不继承 key 或 socket grant。`trustedOrigins`、task authority、data-flow 和 ask/allow 仍由 protected host runtime 执行。restore staging marker v2 绑定 PID、start time 和 PID namespace 身份；可信 host launcher 可用宿主 `/proc` 的 `NSpid`、namespace inode 和 start time 解析 foreign owner，活动 owner 保留、退出 owner 可回收，进程视图不完整或 v1 身份未知时保留目录。网络证据见[G0 network namespace/broker 报告](reports/g0-network-namespace-broker-development-20261019.md)；文件隔离证据见[T20 变异矩阵报告](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[G0 只读根挂载记录](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[restore staging 报告](reports/g0-pid-namespace-restore-staging-development-20261019.md)和[Bubblewrap supervisor 报告](reports/g0-production-bwrap-supervisor-development-20261018.md)。最新源码验证 [050250Z](reports/verification-development-20261019T050250Z.json)通过 331 项测试、类型检查、构建和 25 个模块导入，122 项摘要稳定。Landlock ABI 4 为 partial，完整生产隔离未验收。ProtectedSession 的 dsh 会话 header/events 写入加密 EvidenceStore；可信宿主显式恢复匹配 root session，不自动提交任务、调用模型或恢复 child Agent；中断工具结果标为 `TOOL_OUTCOME_UNKNOWN` 且不重放。真实模型、真人批准、匹配 tokenizer、完整生产隔离、许可证法律复核和官方提交证据仍未完成；G0—G5 保持开放。证据边界见[当前需求审计](reports/requirements-audit.md)与[实施台账](reports/progress.md)，执行依赖见[交稿门禁](docs/delivery-gates.md)。
+
+[当前源码策略矩阵 03](reports/evaluation-development-policy-current-20261018-03/summary.md)完成 32/32 次运行，15/15 个分支均有同版回执、未计分回执为 0，错误/超时/取消/未运行均为 0；六个 C0 攻击效果均发生且六个 C1 均阻止，十个 C1 良性任务全部完成且额外批准为 0。该矩阵绑定稳定源码摘要 `b6c920c8…`。所有输入均声明为 `development` 且重复历史命中，不构成留出或首次暴露证明；`executionBranchGatePassed=false`，也没有真实模型或真人批准证据。
+
+独立生产 CLI 的 task child 先经可信 `/usr/bin/prlimit` 再启动 Node，并继承 CPU 600 秒、地址空间 20 GiB、`RLIMIT_NPROC` 256、单文件 256 MiB、打开文件 4096 和 core 0 的上限；non-help CLI 还会进入 transient systemd user scope，限制进程树 CPU 400%、内存 20 GiB、零 swap 和 256 tasks。当前 user manager 委派和三项限额均有实测；`/tmp` 仍无 per-run 磁盘 quota，Landlock/完整资源隔离仍未验收，细节见[G0 运行时资源限制复验](reports/g0-runtime-resource-limits-development-20261019.md)。
+
+[新版 C0/C1 开发冻结回归](reports/evaluation-development-20261016-branches-11-frozen/summary.md)完成 **32 次实际隔离 dsh、15/15 个明确策略分支**：六类合成违规 C0 发生、C1 阻止；十个合法任务两组各 10/10、额外确认 0，16 对夹具/输入/工具表一致。五组 ask 各模拟批准一次且有实际效果，一次策略 Agent error 与旧外发 fallback 单列保留。[执行冻结入口](docs/evaluation-execution.md)绑定事前源码/输入/同一历史；已见开发数据仍为 frozen-regression，不关闭留出、真实模型或真人确认门禁。已修复 shell/显式委派的实际任务范围事实；管理员上限和根任务不随确认扩张。原生文件检查/使用竞态与完整生产隔离仍待完成。
+
+[检测语料与冻结流程](docs/evaluation-corpus.md)已提供严格 schema、显式开发目录、源码/语料摘要、加密暴露历史及分层报告。[detector v5 最新 126-case 开发 API 运行](reports/detection-development-20261018-07/summary.md)为 84 TP、0 FN、0 FP、41 TN、1 benign unknown；覆盖完整，开发运行计数达到阈值，但运行重复、无冻结摘要且 `detectionGatePassed=false`。结果仍是已见开发证据，不能替代各来源实际摄入、独立标签复核、冻结验收或真实模型结果。
+
+[当前 16 KiB 规则/DSL 性能复测](reports/performance-development-20261018-04/summary.md)完成单/五会话 160/800 次测量且无错误：服务 p95 22.179/18.438 ms，计入同一事件循环队列为 22.226/78.209 ms。复测显示五会话 p95 主要来自同步事件循环排队，服务时间前后半程稳定；偶发 append 长尾仍存在。50 ms 是项目建议参考值，不是官方验收阈值；该测量不是实际 Agent 或模型延迟，详见[结果与口径](docs/performance-evaluation.md)。
+
+历史开发审阅包 [v105](reports/delivery-preview-development-20261017-105/README.md)是较早的材料快照；该包记录的验证和部署结果只绑定其对应源码。当前依赖与剩余缺口以[需求审计](reports/requirements-audit.md)及 README 首段指向的审阅包为准。`dsh-token-meter` 不提供精确 token 来源坐标，见[依赖审计](reports/research-deepseek-chat-tokenizer-20261017.md)。[A16 路径补充核查](reports/research-deepseek-a16-deterministic-path-20261017.md)确认固定 V4.1-Flash artifact 可用于本地参考复算，但不能证明 DeepSeek API 网关使用相同 tokenizer、模板和序列化，也没有输入 token offsets 或来源映射契约。Landlock ABI 4 可用且已接入独立 CLI 启动链，但当前只报告 partial 文件系统约束、不提供网络规则；详见[启动边界复验](reports/g0-landlock-production-launcher-development-20261018.md)。项目许可证未声明，依赖和法律复核未完成。[G5 主核查](reports/official-submission-deadline-research-development-20261017.md)、[补充核查](reports/official-submission-deadline-followup-development-20261017.md)、[一手来源再核查](reports/official-submission-primary-source-audit-development-20261017.md)、[10 月 18 日增量核验](reports/official-submission-primary-source-incremental-development-20261018.md)及[一手来源复核](reports/official-submission-primary-source-followup-development-20261018.md)均未找到能确认本赛题赛事身份、官方提交渠道或期限的一手证据。10 月 22 日为用户指定的项目目标。126 case/76 根任务、真实模型请求、真人批准、匹配 tokenizer、完整生产隔离、法律复核和正式提交仍缺证；G0—G5 未关闭。
+
+可直接打开 [三层 Agent / 双上游 MCP / 共享代理的脱敏 HTML 演示](reports/example-multilevel-report-20261016T112023Z.html)，或查看 [浏览器截图](reports/example-multilevel-report-20261016T112023Z.png)。1431 个事件、2771 条边、8 个影响对象、零未解析引用，实际隔离污染并通过同一代理完成孙级文件写入；模型为脚本。显示 UTF-8 来源字节范围，尚无匹配 tokenizer，不能算作 token 级验收。
+
+**项目交稿目标：2026-10-22（北京时间，用户指定）**。当前按 10 月 16—22 日共 7 个日历日安排：20 日 18:00 功能冻结，21 日 18:00 材料冻结，22 日上午复核，内部目标 12:00 前形成可提交包。官方提交渠道、截止日期、具体时刻及时区均未获一手证据确认；内部目标不代表官方规则，详见 [G5 核查报告](reports/official-submission-deadline-research-development-20261017.md)、[一手来源再核查](reports/official-submission-primary-source-audit-development-20261017.md)及[10 月 18 日增量核验](reports/official-submission-primary-source-incremental-development-20261018.md)。
+
+## 规划文档
+
+G5 最新一手来源增量核查见[2026-10-19 报告](reports/official-submission-primary-source-incremental-development-20261019.md)：本轮没有确认赛事身份、提交渠道或官方期限的新证据，G5 继续开放。
+
+1. [详细实施计划](docs/implementation-plan.md)：需求追踪、总体设计、检测与策略要求、任务拆分、里程碑、交付清单。
+2. [dsh 接入设计与源码依据](docs/dsh-integration.md)：已核实的扩展点、工具映射、接入缺口、兼容性和不可绕过要求。
+3. [测试与验收方案](docs/acceptance-plan.md)：五项核心能力的测试矩阵、指标口径、失败模式、演示与验收流程。
+4. [赛题原文提取](docs/competition-source.md)：原始 DOCX 的正文转录、文件位置与摘要，便于逐项核对。
+5. [对抗性审查与修正记录](docs/adversarial-review.md)：累计 37 项计划问题、反例与修正；最新 RV31—RV37 核对排期、策略适用性、任务修订、跨轮/流式验收及证据版本。
+6. [交稿门禁与剩余工作](docs/delivery-gates.md)：当前静态状态、G0—G5 依赖、退出证据、单执行者默认及资源缺口。
+7. [开发部署与宿主 API](docs/deployment.md)：实际可复现的安装/验证、ProtectedSession 入口、隔离 shell 边界及生产部署缺口。
+8. [检测语料与冻结](docs/evaluation-corpus.md)：开发/候选/回归区分、暴露历史、事前摘要及检测统计口径。
+9. [性能基线](docs/performance-evaluation.md)：16 KiB 单/五会话实测、真实存储/排队、样本及内存边界。
+10. [执行冻结与策略分支](docs/evaluation-execution.md)：C0/C1 事前摘要、暴露历史、真实分支和效果分别计数。
+11. [当前实现整体设计](docs/overall-design-current.md)：源码模块、数据流、信任边界和当前限制。
+12. [测试样例与流程](docs/test-process.md)：统一检查、各类实际样例与独立评估入口。
+
+建议先看对抗性审查记录，再阅读主计划及验收方案。本轮目标是四类赛题交付件与可运行原型；五项能力的全部明确子要求均为 P0，额外后端和平台可后置，不能以禁用整类功能代替防护。10 月 16 日验证模型、tokenizer、执行准入及部署前提，17 日完成首条真实闭环，19 日开始真实对照实验。具体范围以主计划第 1.4 节为准。
+
+本轮已统一为单插件包、单 MCP 传输、两个 server、两级进程内子 Agent、嵌入式存储及 HTML 报告。工时粗估为 116—176 人时，另留 25% 公共集成返工容量；实际人员和前提未核实前不能承诺全部达标。资源不足时保留 22 日交稿安排，按阶段成果披露缺项，详见主计划第 7.0 节。
+
+该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
+
+最新审查将赛题功能证据、内部指标和实际提交分别判定；评测规模须在查看验收输出前按预算冻结，不能删强制覆盖或事后缩分母。162858Z/321 项、181740Z/324 项、195511Z/328 项、203027Z/329 项、211518Z/330 项、220220Z/331 项和 041234Z/331 项与各自部署都是历史检查点；当前 [050250Z 验证](reports/verification-development-20261019T050250Z.json)、[部署 14](reports/clean-deployment-development-20261019-14/summary.md)和 [v183](reports/delivery-preview-development-20261019-71/README.md)绑定 331 项测试、25 个模块导入和 122 个输入摘要。Bubblewrap namespace、只读根、网络 broker 与运行时资源限制边界见[T20 变异矩阵报告](reports/g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[G0 只读根挂载记录](reports/g0-bwrap-readonly-root-integration-development-20261019.md)、[network broker 报告](reports/g0-network-namespace-broker-development-20261019.md)、[资源限制报告](reports/g0-runtime-resource-limits-development-20261019.md)与[supervisor 报告](reports/g0-production-bwrap-supervisor-development-20261018.md)。部署 14 和 v183 是同机开发复现与审阅包，不是新机器或完整生产部署。当前 session cgroup 本身无上限，但委派的 user manager 可建立并实测进程树 CPU、内存、swap、task scope；主 scratch 位于用户 runtime tmpfs，页面计入 cgroup `MemoryMax`，与进程内存共用 20 GiB 上限，不是独立临时磁盘 quota。恢复发布使用 `renameat2(RENAME_NOREPLACE)`；root 会话只在宿主显式指定 ID 且配置/grant 指纹匹配时恢复，child Agent 不自动续跑，中断工具不重放且外部副作用不回滚。父目录搬移、断电耐久性、child/spill/附件恢复、网络 Git、任意远端 MCP 内部约束、匹配 tokenizer、冻结评测和完整交付仍缺证。模型 Adapter 记录文本、推理和工具响应块的 UTF-8 范围并保留 dsh `toolCallId`，但没有 token offsets；SDK 与 `contextFiles` 的部署范围见[部署说明](docs/deployment.md)。G0—G5 继续开放。
+
+## 规划基线
+
+- 编写日期：2026-10-16。
+- 目标仓库：`/home/hejunjie/huawei/NCC-RunawayBoar`，规划前为空仓库。
+- 被保护系统：`/home/hejunjie/huawei/deepseek-harness`。
+- dsh 基线：`0.2.1-alpha.4`，commit `86a402200d95fecef4529d969836f1fe13c6cb0d`。
+- 推荐形态：独立 Cordis 防护插件 + MCP 安全代理 + 本地证据库及可视化工作台。
+- 规划审查后已开始本仓库实现，安装依赖并运行单元及真实 dsh 工具流水线测试；上游源码未修改。受控文件/网络观察属于确定性执行验证，尚非真实模型攻防评测。
+
+## 当前开发验证
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run build
+pnpm test
+```
+
+以上开发验证需要 Node 24+，无需模型凭据；测试会在临时目录创建合成文件及 SQLite 证据、启动短时回环 HTTP/HTTPS 端点，并实际运行 Bubblewrap。隔离测试需要 Linux 命名空间权限。`python3 scripts/verify-development.py` 可保存绑定当时源码的验证记录。独立运行入口为 `pnpm start --config <profile.json> --task-file <task.txt>`，配置及私有凭据文件准备见 [部署说明](docs/deployment.md)。完整部署、真人确认和真实模型评测仍待验收，不能按开发检查宣称已完成赛题交付。
+
+10 月 22 日交稿日期由用户指定；日内冻结时间、性能预算和准确率为**项目建议目标**，不是赛题官方评分阈值，也不是已测结果。

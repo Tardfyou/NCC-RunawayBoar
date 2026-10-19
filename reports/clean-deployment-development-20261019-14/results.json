@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "finishedAt": "2026-10-19T05:10:14.369259+00:00",
+  "developmentDeploymentPassed": true,
+  "stage": "/tmp/ncc-clean-deployment-dxugv2a_",
+  "sourceStable": true,
+  "extractedSourceStable": true,
+  "modulePaths": {
+    "@deepseek-ai/dsh": "/tmp/ncc-clean-deployment-dxugv2a_/node_modules/.pnpm/@deepseek-ai+dsh@0.2.1-alpha.4_46e8b5b412c3f62eaa9dd51ec0c8ee00/node_modules/@deepseek-ai/dsh",
+    "@deepseek-ai/dsh-agent": "/tmp/ncc-clean-deployment-dxugv2a_/node_modules/.pnpm/@deepseek-ai+dsh-agent@0.2.1-alpha.4_0bc329fa5fee65d08497d9ec4565e441/node_modules/@deepseek-ai/dsh-agent",
+    "tree-sitter": "/tmp/ncc-clean-deployment-dxugv2a_/node_modules/.pnpm/tree-sitter@0.25.1/node_modules/tree-sitter",
+    "tree-sitter-bash": "/tmp/ncc-clean-deployment-dxugv2a_/node_modules/.pnpm/tree-sitter-bash@0.25.1_tree-sitter@0.25.1/node_modules/tree-sitter-bash"
+  },
+  "originalNodeModulesUnused": true,
+  "commands": [
+    {
+      "argv": [
+        "pnpm",
+        "install",
+        "--frozen-lockfile",
+        "--store-dir",
+        "/tmp/ncc-pnpm-empty-store-yf2s3yua"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 5.204
+    },
+    {
+      "argv": [
+        "pnpm",
+        "run",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.738
+    },
+    {
+      "argv": [
+        "pnpm",
+        "test"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 174.363
+    },
+    {
+      "argv": [
+        "pnpm",
+        "run",
+        "build"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.494
+    },
+    {
+      "argv": [
+        "node",
+        "--input-type=module",
+        "-e",
+        "for (const path of [\"./dist/src/production-launcher.js\", \"./dist/src/runtime/landlock.js\", \"./dist/src/dsh-plugin.js\", \"./dist/src/core/index.js\", \"./dist/src/runtime/host.js\", \"./dist/src/runtime/session.js\", \"./dist/src/runtime/sandbox.js\", \"./dist/src/runtime/http.js\", \"./dist/src/runtime/network-broker.js\", \"./dist/src/runtime/mcp.js\", \"./dist/src/runtime/mcp-proxy.js\", \"./dist/src/runtime/git.js\", \"./dist/src/runtime/model.js\", \"./dist/src/runtime/profile.js\", \"./dist/src/ingress/memory.js\", \"./dist/src/ingress/document.js\", \"./dist/src/ingress/context.js\", \"./dist/src/evidence/impacts.js\", \"./dist/src/eval/replay.js\", \"./dist/src/eval/execution-freeze.js\", \"./dist/src/eval/corpus.js\", \"./dist/src/eval/corpus-freeze.js\", \"./dist/src/eval/detection.js\", \"./dist/src/eval/performance.js\", \"./dist/src/report/report.js\"]) { await import(path); console.log(\"imported\", path) }"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.248
+    },
+    {
+      "argv": [
+        "pnpm",
+        "start",
+        "--help"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.925
+    }
+  ],
+  "liveModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "freshOperatingSystem": false,
+  "sharedPnpmStore": false,
+  "installNetworkUsed": true,
+  "cleanProductionDeploymentAccepted": false,
+  "competitionAcceptancePassed": false,
+  "finalSubmissionBundle": false,
+  "productionLauncherHelpPassed": true,
+  "freshPnpmStore": true,
+  "pnpmStorePath": "/tmp/ncc-pnpm-empty-store-yf2s3yua",
+  "pnpmStoreInitiallyEmpty": true,
+  "pnpmStoreFilesAfterInstall": 24407,
+  "networkInstallMode": true,
+  "downloadedPackages": 564,
+  "reusedPackages": 0
+}

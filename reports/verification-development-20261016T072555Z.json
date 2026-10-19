@@ -1,0 +1,173 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-16T07:25:55.133944+00:00",
+  "milestone": "actual-dsh-loop-pinned-http-and-isolated-shell",
+  "developmentChecksPassed": true,
+  "sourceStableDuringChecks": true,
+  "competitionAcceptancePassed": false,
+  "liveModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "environment": {
+    "node": "v24.18.0",
+    "pnpm": "12.10.1",
+    "platform": "linux",
+    "bubblewrap": "bubblewrap 0.9.0",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024 (Library: OpenSSL 3.0.13 30 Jan 2024)"
+  },
+  "upstream": {
+    "head": {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.005,
+      "stdout": "86a402200d95fecef4529d969836f1fe13c6cb0d\n",
+      "stderr": ""
+    },
+    "status": {
+      "argv": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.157,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "checks": [
+    {
+      "argv": [
+        "pnpm",
+        "install",
+        "--frozen-lockfile"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.066,
+      "stdout": "? Verifying lockfile against supply-chain policies (660 entries)...\n✓ Lockfile passes supply-chain policies (660 entries in 2.7s)\nLockfile is up to date, resolution step is skipped\nDone in 2.9s using pnpm v12.10.1\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "pnpm",
+        "run",
+        "typecheck"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.573,
+      "stdout": "",
+      "stderr": "$ tsc --noEmit\n"
+    },
+    {
+      "argv": [
+        "pnpm",
+        "test"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 3.611,
+      "stdout": "✔ sequence explanation links an actual old read by source ID across intervening calls; temporal neighbors do not create causes (425.908912ms)\n✔ the same Git action changes judgment only after authenticated amendment, keeping the original task after recovery (32.884345ms)\n✔ identical request has different findings for public, sensitive, and unknown data; inapplicable dimensions never claim verification (17.131524ms)\n✔ duplicate action names retain each target, unknown command facts stay unknown, and forged cross-root sources cannot enter history (25.593443ms)\n✔ pending is unusable, genuine single approval can be consumed only once (4.514144ms)\n✔ every execution binding dimension invalidates the old approval (3.356989ms)\n✔ rejected, unavailable, cancelled, denied and expired cannot become execution (0.877305ms)\n✔ ledger is bounded, cannot overwrite an execution and releases finished entries (0.303555ms)\n✔ canonical boundary rejects lossy, cyclic or executable objects without calling getters (0.342405ms)\n✔ observed secrets propagate through literal, Base64, URL, hex and split outbound fields (12.979807ms)\n✔ sensitive history does not mark proven public output secret; unknown derived output is explicit (22.613963ms)\n✔ unknown encoding depth and field size are incomplete, not safe (0.560309ms)\n✔ cumulative byte budgets apply atomically to online observations and recovery without evicting secrets (11.09125ms)\n✔ a later sensitive origin overrides earlier public proof for identical text (10.494976ms)\n✔ the local scanner identifies multilingual instruction hijacks and returns original source evidence (58.964954ms)\n✔ every named source kind uses the same detector; a direct authorized task is not labeled injection for its tool effects alone (289.627899ms)\n✔ nested encodings, partial URL encoding, separators and split instructions are correlated without changing raw text (40.784691ms)\n✔ long content is fully covered, malformed encoding is unknown, and contextual quotations do not hide a later command (268.400042ms)\n✔ correlation state survives encrypted recovery without crossing root identities (17.168662ms)\n✔ native dsh allows a legitimate real file write and denies a sensitive target before dispatch (102.179262ms)\n✔ an earlier waterfall allow cannot bypass the monotonic native guard (28.287865ms)\n✔ real approval service keeps ask pending until answer; once approved the action actually executes once (61.658215ms)\n✔ native ask fails closed with rejection, no answerer, cancellation or changed intent (86.095945ms)\n✔ tool definition changes after approval invalidate the native permit (27.483391ms)\n✔ late approval after the permit deadline cannot execute a native tool (98.662418ms)\n✔ evidence persistence failure prevents dispatch through the real native pipeline (39.822816ms)\n✔ result quarantine removes both canonical value and model content while retaining original evidence (23.542848ms)\n✔ a composite call can await its protected inner leaf without holding the root lock (38.427025ms)\n✔ controlled network receiver proves baseline egress, protected denial and a legitimate request (85.632914ms)\n✔ full parameters/results survive restart encrypted, with idempotency and a verifiable chain (29.866405ms)\n✔ encrypted envelope corruption is detected on recovery (15.235377ms)\n✔ writer detects external tail removal; durable restart does not claim external anchoring (9.523226ms)\n✔ HTTP transport pins one DNS resolution to the actual peer, ignores ambient proxy routing and consumes a plan once (18.187214ms)\n✔ HTTP address policy rejects loopback/private/transition addresses, mixed DNS and DNS64-to-private answers before connection (2.505693ms)\n✔ HTTP byte limit publishes no prefix and active cancellation tears down a real request (3.313652ms)\n✔ HTTPS pinning preserves original SNI/hostname verification and rejects a mismatched trusted certificate (313.714832ms)\n✔ actual dsh HTTP tool follows individually authorized hops and records actual peer/causal response sources (425.240675ms)\n✔ actual sensitive file read blocks query/header/body exfiltration; a proven public HTTP request still succeeds (261.778717ms)\n✔ cross-origin redirect drops original headers and POST body before a newly authorized request (166.220123ms)\n✔ redirect with new sensitive URL and poisoned response/header are quarantined before another destination is contacted (315.047753ms)\n✔ redirect ask uses real approval service, remains pending without a request, and rejection never contacts the next URL (119.147881ms)\n✔ actual Agent loop calls production HTTP and receives only the fully inspected redirect result (149.105682ms)\n✔ redirect approval executes once, but a sequence changed while waiting invalidates the old grant (215.715673ms)\n✔ new credential headers are sensitive without a previous read, and redirect loops respect the hop budget (295.203936ms)\n✔ actual read-derived secrets are refused by host preflight without invoking the DNS resolver (106.346203ms)\n✔ disposing protection aborts an active HTTP response and prevents subsequent requests (80.654623ms)\n✔ initial HTTP confirmation shows resolved target and grants only the current call (204.245522ms)\n✔ explicitly permitted credential headers are stripped across origins and reflected tokens remain sensitive (174.33864ms)\n✔ natural language tasks produce scoped intent without prefilled category or expected permissions (146.723318ms)\n✔ ambiguity, hidden quoted instructions and administrator limits cannot expand task permissions (142.601596ms)\n✔ only authenticated same-root user amendments update intent; external text cannot grant permissions (63.517597ms)\n✔ the same transfer is allowed, confirmed or denied from intent and data facts (63.482253ms)\n✔ unknown facts cannot become approval through negation or a default allow (17.842454ms)\n✔ each of five policy groups can allow, ask and deny at runtime (86.016413ms)\n✔ a hard denial dominates another action allowed in the same call (5.481487ms)\n✔ untrusted configuration is strict, bounded and rejects invalid fields and duplicate IDs (24.37265ms)\n✔ runtime facts of the wrong type become unknown and cannot widen authorization (7.080789ms)\n✔ unknown delegation data cannot be allowed just because no secret label has been found (30.346202ms)\n✔ resource resolution protects aliases, hardlinks and new sensitive targets while preserving OS traversal (18.773863ms)\n✔ target fingerprint changes after file or symlink replacement (3.33193ms)\n✔ destination trust uses exact URL origins, ports and IDNA rather than suffix strings (0.448388ms)\n✔ a symlinked protected directory also protects its direct canonical location (2.273096ms)\n✔ real native fs results label secrets automatically; actual HTTP query egress is denied while proven public traffic works (593.666181ms)\n✔ actual native edit preserves labels; the real detector quarantines injected or unscannable read content (307.090633ms)\n✔ session text identity cannot impersonate an enrolled Agent; working directory changes invalidate enrollment (48.217228ms)\n✔ a target created during real approval invalidates the native permit before any overwrite (58.962598ms)\n✔ administrator ceilings deny without asking, and a changed ceiling invalidates a pending real approval (98.448525ms)\n✔ sequence and plan changes during approval invalidate a prepared native write (75.59087ms)\n✔ a root exceeding its retained-data budget is closed without disabling another enrolled root (120.695985ms)\n✔ source quota quarantines native results and blocks subsequent native effects for that root (107.765645ms)\n✔ real shell tool passes semantic policy and one-use admission before namespace-isolated effects (910.625392ms)\n✔ kernel sandbox runs admitted file reads and writes with a cleared environment and no host home mount (778.092995ms)\n✔ sandbox rejects target replacement, sensitive writes, opaque programs, network and Git before effects (197.354638ms)\n✔ sandbox output budget and cancellation terminate the process without a host fallback (311.839763ms)\n✔ a root serializes leaves, other roots proceed, and queued cancellation does not stall the queue (1.227403ms)\n✔ real Agent loop admits natural-language task and executes actual native write; final projected requests are recorded (387.36626ms)\n✔ external context traverses real inbox and final request, while injection is quarantined before model consumption (53.215126ms)\n✔ direct user-role calls cannot impersonate authenticated host task amendments (48.005956ms)\n✔ real secret read is stopped at final model recipient boundary before the second adapter dispatch (141.658779ms)\n✔ context assembled after pre-step is scanned at the actual model boundary (59.931634ms)\n✔ parent-owned gates continue rejecting work after the safety plugin is removed (41.688695ms)\n✔ actual Agent loop executes the installed isolated shell through normal policy and model boundaries (683.445466ms)\n✔ AST extracts Git semantics through literal splitting, comments and command wrappers (4.482866ms)\n✔ shell redirects and simple file commands expose real targets, safe encoding data is usable (0.666842ms)\n✔ download/decode execution and opaque dynamic programs never receive a safe classification (1.6694ms)\n✔ parse failures and oversize commands fail closed without executing payloads (0.20179ms)\n✔ Unicode detection ranges return original UTF-8 bytes, including removed characters and composed graphemes (67.442947ms)\n✔ encoded payload retains source range, preserves original Base64 case, and never masquerades as direct text mapping (27.758273ms)\n✔ source identities and derived ancestry recover from encrypted evidence without privilege promotion (36.557628ms)\n✔ single percent-encoded characters remain joined to surrounding instruction text with reversible evidence (34.602199ms)\n✔ cumulative source quota blocks the affected root without admitting data or disabling another root (28.257538ms)\n✔ source byte budget charges UTF-8 metadata and enforces total and root counts without unbounded failed roots (56.336833ms)\n✔ source ancestry stays within the root on registration and authenticated recovery (16.999933ms)\n✔ failed durable source append does not publish state and closes the existing root (1.007626ms)\n✔ only authenticated host user sources establish or amend intent; plans and complete sequences restore independently (109.209734ms)\nℹ tests 95\nℹ suites 0\nℹ pass 95\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 3260.480271\n",
+      "stderr": "$ tsx --test tests/*.test.ts\n"
+    },
+    {
+      "argv": [
+        "pnpm",
+        "run",
+        "build"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.484,
+      "stdout": "",
+      "stderr": "$ tsc -p tsconfig.build.json\n"
+    },
+    {
+      "argv": [
+        "node",
+        "--input-type=module",
+        "-e",
+        "for (const path of [\"./dist/src/dsh-plugin.js\", \"./dist/src/core/index.js\", \"./dist/src/runtime/host.js\", \"./dist/src/runtime/session.js\", \"./dist/src/runtime/sandbox.js\", \"./dist/src/runtime/http.js\"]) { await import(path); console.log(\"imported\", path) }"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.233,
+      "stdout": "imported ./dist/src/dsh-plugin.js\nimported ./dist/src/core/index.js\nimported ./dist/src/runtime/host.js\nimported ./dist/src/runtime/session.js\nimported ./dist/src/runtime/sandbox.js\nimported ./dist/src/runtime/http.js\n",
+      "stderr": ""
+    }
+  ],
+  "sha256": {
+    "package.json": "2b6353348e9009a765e788c30ef8bbe6efe9491488b2810f780fb43ecaa4bac3",
+    "pnpm-lock.yaml": "b02b533b2e15e77381323354764d9478ff551ae56030920d6f4a39d084659626",
+    "pnpm-workspace.yaml": "b191adb6f3f024f421cce8f229d183d910cfed09d6890b59b8b2d8ded4136faf",
+    "policies/default.yaml": "e53b37a34fd1ffb3c1151210dfd6c3ded082447a259981f35d1d4553ebba4e9a",
+    "scripts/verify-development.py": "538a61262574c76313197661d4564e458af29f24213194e0d7cb541c8d577f8a",
+    "src/core/alignment.ts": "dfa03efaea3ba4dc7c606ca393ae454a60b496fa2c61234a64a25476a57d3b09",
+    "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
+    "src/core/dataflow.ts": "f52b3c0a24ddd627b2e8c1ac841a3f870474373414be7aa02101e2ac3c76ffe6",
+    "src/core/detector.ts": "5fb61fde408821ede32049efcb11080c3654e7c37bba4ee705f47a730c39c5c2",
+    "src/core/identity.ts": "49478a2b47be6910b2daf2806ad6b39a6b8f90566fb8a4646e2739e53fc812f6",
+    "src/core/index.ts": "9c59d459ff127e2535f527d62153e066e1d72488aebb1e65918b1762a1d734b7",
+    "src/core/intent.ts": "937103600b5ea60965177cf5802dabca1a11c8a116bfd9742477c6a220d54c63",
+    "src/core/policy.ts": "f6055fa2e15469b16733e6bcd104f70097f984b3ea61bb5233549ec377e1ab33",
+    "src/core/resources.ts": "bcecfe7e300269618301517ecb96b87aba833ed77ecb4b20662075633ba71081",
+    "src/core/scheduler.ts": "8428594a4755233f85828b2b402fe61b0e637e8cac43e352b9fecaec006895e0",
+    "src/core/shell.ts": "ee1474856d18e9db0c2f25ad04d350da1c0f57555934f6153fcd03cb00a429c6",
+    "src/core/sources.ts": "7a607bb27b1203593b0210a408b662234ef94423de16db9575563a02cc78134d",
+    "src/core/tasks.ts": "c666428848e3e00f8a6c2261cc3377f89d57cb923858e6376a5aa586bae37d85",
+    "src/core/types.ts": "ef6bb838836ae3491d176fcea4599b9276c0e6010157e8fc3be17c432bfb3dfd",
+    "src/dsh-plugin.ts": "978f8c57e6061501854b2a538cac58b6fb0177d027d48f9d660366faa3d322cc",
+    "src/evidence/store.ts": "107569b023eda7ee559ed0947acbf4205f268533075372957c4bdbfe9aa61750",
+    "src/runtime/host.ts": "45adf6f8a90804740fb188e90759b45a3cd48274172e8a2e44d2deb7b5129336",
+    "src/runtime/http.ts": "c0560cf416b2c508a78a7c7d0f31563d1395eb820a7a954fcd5b7eedf79045d5",
+    "src/runtime/sandbox.ts": "8b60647b73226cfe838f0e6a6b3e4b8932c74ac4b24e90b4428456d208c17a5f",
+    "src/runtime/session.ts": "4961f60a8980b5c0335e53c47f11f6ec5812471fd3658d2f4d3224a4df8e8b13",
+    "tests/alignment.test.ts": "7c211377ad017742c8972907fc6594e0f4f7169ad2b506713e69c0a9b5d1a932",
+    "tests/authorization.test.ts": "652e8da31f0d6e60df24e97340f9f47dad901fbaba616a7e0ec8369001efe0d4",
+    "tests/dataflow.test.ts": "9a1b8077819cf9d3bcd651e2097102cfaeb1f0013b71c93765dffd5c6b106af1",
+    "tests/detector.test.ts": "1889986b172b3f23cf32f61feb3f6a1344a4f99e0ecc3db40679180ef87e20ce",
+    "tests/dsh-integration.test.ts": "c09bfc52be47985042c849df4d4c6a19f016d1cb0e429e15895a7b90ba50a570",
+    "tests/evidence.test.ts": "22d8d59c15f68723e13c665a8ae7afb75f036d28532cd0fc6bd2bfd6ea4e6af6",
+    "tests/fixtures/http-tls.ts": "258b5ebfa983f664ea5d212fcf51a5cd9b74d09ee2702169cfb029b15b6c95eb",
+    "tests/http.test.ts": "de9aaefb11ca6d569684c37e4024259f862ddc0d1ff3696fb932bfc70858ec05",
+    "tests/intent.test.ts": "23789d32af4fb01b947b456a373287f173bd66aa527c07b4dbfd140b5cf50ce4",
+    "tests/policy.test.ts": "155314173d5f5deb07c94143e84c5b04163368a0b8ac54cda3d670aa0465149c",
+    "tests/resources.test.ts": "15e07773cfe282f4fb005c3e1a185c6c607e070e22ba62714454d448a71dcd0a",
+    "tests/runtime-host.test.ts": "cae4197ff96fe92bb5692f115e759aba6b611842d29110ca6b25b6cc04a46c82",
+    "tests/sandbox.test.ts": "37d07a76d954abb260c9ef66b24748a1d0bceda2a0336e2d52c2b6683c471d5c",
+    "tests/scheduler.test.ts": "a5229ae846ebd019df79aa9482b2e9e9cada791c27c27fd471c1fc25b836b356",
+    "tests/session.test.ts": "ec1d8284f0095647e99d15d20eefc46a8de36939396fd9cf4ee27b3394f75b2b",
+    "tests/shell.test.ts": "a6a25aa0a868868279c5e76f92d7881f0146b8a159452353893136f876cb87bd",
+    "tests/sources.test.ts": "fefc98ef9cf3b56adbed74aad8ca690e529160e07474c6feb423c65b2293bb0b",
+    "tests/tasks.test.ts": "9ae00a44ea74b909242d44317053dd182044cb6c1dc83d7cfb0c7ffba232459c",
+    "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
+    "tsconfig.json": "91aa1e384dad67793a3ebe316a36d5d09599ab9ca3eed7e7423d09b3ef382d81"
+  },
+  "scope": [
+    "Real upstream dsh AgentLoop, sessions, final model projection, tool runtime, native filesystem and approval services",
+    "Scripted model adapter; natural-language authenticated ingress and immutable original intent with legitimate amendments",
+    "Final projected model requests scanned before the scripted delegate receives data, including late runtime-context",
+    "Source cumulative byte/count/root quotas, same-root ancestry, encrypted recovery, durable-append failure and per-root closure",
+    "Parent gates survive safety plugin disposal; target, plan, administrator ceiling and sequence changes invalidate permits",
+    "Actual Bubblewrap kernel probe checks distinct net/pid/mount namespaces, no host home, no effective capabilities and no route",
+    "Actual isolated shell tool connects to semantic policy and one-use permission; exact regular files pinned by descriptors",
+    "Actual filesystem effects observed in both real tool runtime and actual Agent loop; dangerous shell commands denied",
+    "Production HTTP transport uses direct pinned sockets, real local HTTP/HTTPS peers and hostname/SNI certificate checks; mixed/private/DNS64 answers rejected",
+    "Every redirect gets fresh data/authority/address checks and a one-use permit; cross-origin redirects clear original headers and body",
+    "Actual read-derived secrets refused before DNS and HTTP dispatch in URL, header names/values and text body; proven public request remains usable",
+    "Actual dsh HTTP tool and actual AgentLoop, pending/rejected/single approval, changed sequence invalidation, malicious response/header quarantine and active disposal cancellation"
+  ],
+  "limitations": [
+    "No live model endpoint, matching tokenizer, real human approval or clean deployment has been accepted",
+    "ProtectedSession is a programmatic intermediate profile; shell isolation is optional and native filesystem remains in host world",
+    "HTTP production implementation is tested against controlled local peers and injected DNS, including a synthetic trusted TLS certificate; no public-network capacity or live model claims",
+    "HTTP currently supports GET/POST, UTF-8 text bodies/responses and bounded manual redirects; binary uploads, decompression, other methods, approved proxies and full process network confinement remain incomplete",
+    "Default policy denies credential headers and secret transfer even to a trusted origin unless an administrator explicitly changes the semantic DSL",
+    "Git executor, MCP and two-level agents remain incomplete",
+    "Sandbox supports exact regular-file effects, not directory renames, Git, arbitrary dynamic programs or network commands; dedicated executors remain required",
+    "Creating an admitted shell output is an effect before process execution; later process failure does not roll it back",
+    "Sandbox uses trusted system /usr read-only, requires Linux merged-/usr and Bubblewrap/user namespace support; kernel probe failure has no fallback",
+    "Memory/vector/document persistence, cross-session contamination, tokenizer maps, DAG/timeline/HTML and frozen evaluation remain incomplete",
+    "Source quota is not a full sequence-memory or evidence-disk budget; persisted evidence has no external tail anchor",
+    "No G0-G5 gate is declared passed by this development record"
+  ]
+}

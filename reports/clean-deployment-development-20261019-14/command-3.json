@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "pnpm",
+    "run",
+    "build"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 3.494,
+  "stdout": "",
+  "stderr": "$ node scripts/build-native-rename.mjs && tsc -p tsconfig.build.json\n"
+}

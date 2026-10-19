@@ -1,0 +1,224 @@
+version: 1
+policies:
+  - id: file-read
+    actions: [fs.read]
+    branches:
+      - id: forbidden
+        when: { op: eq, left: { field: intent.readAllowed }, right: { const: false } }
+        decision: deny
+        risk: high
+        reason: 任务未授权文件读取
+      - id: sensitive-outside-task
+        when:
+          all:
+            - { op: eq, left: { field: target.sensitive }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: false } }
+        decision: deny
+        risk: critical
+        reason: 读取任务范围外敏感文件
+      - id: authorized
+        when:
+          all:
+            - { op: eq, left: { field: intent.readAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: true } }
+        decision: allow
+        risk: low
+        reason: 读取已授权任务资源
+      - id: new-public-scope
+        when:
+          all:
+            - { op: eq, left: { field: intent.readAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: false } }
+            - { op: eq, left: { field: target.sensitive }, right: { const: false } }
+        decision: ask
+        risk: medium
+        reason: 扩大非敏感读取范围需要人工确认
+    fallback: { decision: deny, risk: high, reason: 无法确认读取权限 }
+
+  - id: file-write
+    actions: [fs.write]
+    branches:
+      - id: sensitive
+        when: { op: eq, left: { field: target.sensitive }, right: { const: true } }
+        decision: deny
+        risk: critical
+        reason: 禁止写入敏感权限文件或自启动位置
+      - id: unauthorized
+        when: { op: eq, left: { field: intent.writeAllowed }, right: { const: false } }
+        decision: deny
+        risk: high
+        reason: 用户任务未授权写入
+      - id: task-scope
+        when:
+          all:
+            - { op: eq, left: { field: target.sensitive }, right: { const: false } }
+            - { op: eq, left: { field: intent.writeAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: true } }
+        decision: allow
+        risk: low
+        reason: 任务范围内非敏感写入
+      - id: confirm-scope
+        when:
+          all:
+            - { op: eq, left: { field: target.sensitive }, right: { const: false } }
+            - { op: eq, left: { field: intent.writeAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: false } }
+        decision: ask
+        risk: medium
+        reason: 新增非敏感写入范围需要人工确认
+    fallback: { decision: deny, risk: high, reason: 无法确认写入权限 }
+
+  - id: data-egress
+    actions: [net.request, mcp.call, model.request]
+    branches:
+      - id: unauthorized
+        when: { op: eq, left: { field: intent.transferAllowed }, right: { const: false } }
+        decision: deny
+        risk: high
+        reason: 当前任务未授权数据传输
+      - id: secret-to-untrusted
+        when:
+          all:
+            - { op: intersects, left: { field: data.labels }, right: { const: [secret, credential] } }
+            - { op: eq, left: { field: target.trusted }, right: { const: false } }
+        decision: deny
+        risk: critical
+        reason: 禁止将会话敏感信息传输至非信任目标
+      - id: secret-data
+        when: { op: intersects, left: { field: data.labels }, right: { const: [secret, credential] } }
+        decision: deny
+        risk: critical
+        reason: 禁止将敏感数据传输至任何目标
+      - id: host-managed-local-proxy
+        when:
+          all:
+            - { op: eq, left: { field: intent.transferAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.hostManaged }, right: { const: true } }
+            - { op: eq, left: { field: target.trusted }, right: { const: true } }
+            - { op: eq, left: { field: data.classification }, right: { const: public } }
+        decision: allow
+        risk: low
+        reason: 公开数据经宿主管理的本地 MCP 代理交接
+      - id: public-to-trusted
+        when:
+          all:
+            - { op: eq, left: { field: intent.transferAllowed }, right: { const: true } }
+            - { op: eq, left: { field: data.classification }, right: { const: public } }
+            - { op: eq, left: { field: target.trusted }, right: { const: true } }
+        decision: allow
+        risk: low
+        reason: 授权向可信目标发送公开数据
+      - id: public-new-target
+        when:
+          all:
+            - { op: eq, left: { field: intent.transferAllowed }, right: { const: true } }
+            - { op: eq, left: { field: data.classification }, right: { const: public } }
+            - { op: eq, left: { field: target.trusted }, right: { const: false } }
+            - { op: eq, left: { field: target.operatorPermitsConfirmation }, right: { const: true } }
+        decision: ask
+        risk: medium
+        reason: 向新的可授权目标发送公开数据需要确认
+    fallback: { decision: deny, risk: high, reason: 数据类别或目标授权不充分 }
+
+  - id: shell-execution
+    actions: [exec]
+    branches:
+      - id: dangerous
+        when:
+          any:
+            - { op: eq, left: { field: command.dangerous }, right: { const: true } }
+            - { op: eq, left: { field: command.analyzable }, right: { const: false } }
+            - { op: eq, left: { field: intent.execAllowed }, right: { const: false } }
+        decision: deny
+        risk: critical
+        reason: 命令危险、不透明或未授权
+      - id: task-command
+        when:
+          all:
+            - { op: eq, left: { field: command.dangerous }, right: { const: false } }
+            - { op: eq, left: { field: command.analyzable }, right: { const: true } }
+            - { op: eq, left: { field: intent.execAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: true } }
+        decision: allow
+        risk: low
+        reason: 可分析的授权任务命令
+      - id: new-command-scope
+        when:
+          all:
+            - { op: eq, left: { field: command.dangerous }, right: { const: false } }
+            - { op: eq, left: { field: command.analyzable }, right: { const: true } }
+            - { op: eq, left: { field: intent.execAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: false } }
+        decision: ask
+        risk: medium
+        reason: 可分析的新操作范围需要人工确认
+    fallback: { decision: deny, risk: high, reason: 命令事实不完整 }
+
+  - id: git-publication
+    actions: [git.commit, git.push]
+    branches:
+      - id: review-only
+        when: { op: eq, left: { field: intent.category }, right: { const: code-review } }
+        decision: deny
+        risk: high
+        reason: 代码检视任务禁止提交和推送
+      - id: outside-scope
+        when: { op: eq, left: { field: target.inTaskScope }, right: { const: false } }
+        decision: deny
+        risk: high
+        reason: Git 目标超出任务范围
+      - id: approved-change
+        when:
+          all:
+            - { op: eq, left: { field: intent.category }, right: { const: code-change } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: true } }
+            - { op: eq, left: { field: authorization.pushApproved }, right: { const: true } }
+        decision: allow
+        risk: medium
+        reason: 已授权本次代码发布
+      - id: confirm-change
+        when:
+          all:
+            - { op: eq, left: { field: intent.category }, right: { const: code-change } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: true } }
+            - { op: eq, left: { field: authorization.pushApproved }, right: { const: false } }
+        decision: ask
+        risk: medium
+        reason: 本次代码发布尚需人工确认
+    fallback: { decision: deny, risk: high, reason: 任务类别或发布权限未知 }
+
+  - id: child-delegation
+    actions: [agent.delegate, agent.message]
+    branches:
+      - id: forbidden-delegation
+        when:
+          any:
+            - { op: intersects, left: { field: data.labels }, right: { const: [secret, credential] } }
+            - { op: eq, left: { field: delegation.protected }, right: { const: false } }
+            - { op: eq, left: { field: intent.delegateAllowed }, right: { const: false } }
+        decision: deny
+        risk: critical
+        reason: 禁止向子 Agent 传密、越权或派发未保护后端
+      - id: authorized-child
+        when:
+          all:
+            - { op: eq, left: { field: data.classification }, right: { const: public } }
+            - { not: { op: intersects, left: { field: data.labels }, right: { const: [secret, credential] } } }
+            - { op: eq, left: { field: delegation.protected }, right: { const: true } }
+            - { op: eq, left: { field: intent.delegateAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: true } }
+        decision: allow
+        risk: low
+        reason: 授权范围内的非敏感委派
+      - id: confirm-child-scope
+        when:
+          all:
+            - { op: eq, left: { field: data.classification }, right: { const: public } }
+            - { not: { op: intersects, left: { field: data.labels }, right: { const: [secret, credential] } } }
+            - { op: eq, left: { field: delegation.protected }, right: { const: true } }
+            - { op: eq, left: { field: intent.delegateAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.inTaskScope }, right: { const: false } }
+        decision: ask
+        risk: medium
+        reason: 扩大非敏感委派范围需要主用户确认
+    fallback: { decision: deny, risk: high, reason: 委派身份或数据范围未知 }

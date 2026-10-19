@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "kind": "development-kernel-verification",
+  "time": "2026-10-16T04:53:26.787Z",
+  "upstream": {
+    "version": "0.2.1-alpha.4",
+    "commit": "86a402200d95fecef4529d969836f1fe13c6cb0d",
+    "checkoutModified": false
+  },
+  "checks": [
+    {
+      "command": "pnpm test",
+      "output": "$ tsx --test tests/*.test.ts\n✔ pending is unusable, genuine single approval can be consumed only once (3.816313ms)\n✔ every execution binding dimension invalidates the old approval (1.399216ms)\n✔ rejected, unavailable, cancelled, denied and expired cannot become execution (0.802644ms)\n✔ ledger is bounded, cannot overwrite an execution and releases finished entries (0.286133ms)\n✔ canonical boundary rejects lossy, cyclic or executable objects without calling getters (0.339454ms)\n✔ native dsh allows a legitimate real file write and denies a sensitive target before dispatch (84.951397ms)\n✔ an earlier waterfall allow cannot bypass the monotonic native guard (32.869552ms)\n✔ real approval service keeps ask pending until answer; once approved the action actually executes once (61.434923ms)\n✔ native ask fails closed with rejection, no answerer, cancellation or changed intent (183.077253ms)\n✔ tool definition changes after approval invalidate the native permit (48.846561ms)\n✔ late approval after the permit deadline cannot execute a native tool (108.87718ms)\n✔ evidence persistence failure prevents dispatch through the real native pipeline (30.632718ms)\n✔ result quarantine removes both canonical value and model content while retaining original evidence (53.256022ms)\n✔ a composite call can await its protected inner leaf without holding the root lock (80.744644ms)\n✔ controlled network receiver proves baseline egress, protected denial and a legitimate request (103.306143ms)\n✔ full parameters/results survive restart encrypted, with idempotency and a verifiable chain (24.836581ms)\n✔ encrypted envelope corruption is detected on recovery (19.924681ms)\n✔ writer detects external tail removal; durable restart does not claim external anchoring (48.662753ms)\n✔ the same transfer is allowed, confirmed or denied from intent and data facts (61.489416ms)\n✔ unknown facts cannot become approval through negation or a default allow (21.105287ms)\n✔ each of five policy groups can allow, ask and deny at runtime (93.347629ms)\n✔ a hard denial dominates another action allowed in the same call (5.545579ms)\n✔ untrusted configuration is strict, bounded and rejects invalid fields and duplicate IDs (26.782284ms)\n✔ runtime facts of the wrong type become unknown and cannot widen authorization (6.833877ms)\n✔ a root serializes leaves, other roots proceed, and queued cancellation does not stall the queue (1.126714ms)\n✔ AST extracts Git semantics through literal splitting, comments and command wrappers (5.683558ms)\n✔ shell redirects and simple file commands expose real targets, safe encoding data is usable (0.674921ms)\n✔ download/decode execution and opaque dynamic programs never receive a safe classification (1.647943ms)\n✔ parse failures and oversize commands fail closed without executing payloads (0.19818ms)\n✔ Unicode detection ranges return original UTF-8 bytes, including removed characters and composed graphemes (28.668928ms)\n✔ encoded payload retains source range, preserves original Base64 case, and never masquerades as direct text mapping (15.349259ms)\n✔ source identities and derived ancestry recover from encrypted evidence without privilege promotion (54.330436ms)\n✔ single percent-encoded characters remain joined to surrounding instruction text with reversible evidence (32.49739ms)\nℹ tests 33\nℹ suites 0\nℹ pass 33\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 1243.35368\n",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run typecheck",
+      "output": "$ tsc --noEmit\n",
+      "exit_code": 0
+    },
+    {
+      "command": "pnpm run build",
+      "output": "$ tsc -p tsconfig.build.json\n",
+      "exit_code": 0
+    }
+  ],
+  "runtime": {
+    "time": "2026-10-16T04:53:26.787Z",
+    "node": "v24.18.0",
+    "pluginExport": "function",
+    "cordisIdentity": [
+      {
+        "name": "@deepseek-ai/dsh-tools",
+        "sameCordis": true
+      },
+      {
+        "name": "@deepseek-ai/dsh-agent",
+        "sameCordis": true
+      },
+      {
+        "name": "@deepseek-ai/dsh-llm",
+        "sameCordis": true
+      },
+      {
+        "name": "@deepseek-ai/dsh-user-approval",
+        "sameCordis": true
+      },
+      {
+        "name": "@deepseek-ai/dsh-system-prompt",
+        "sameCordis": true
+      }
+    ],
+    "files": [
+      {
+        "path": "package.json",
+        "sha256": "aa714529a1351039f0994ae0bc99f56f365322265a19c60e02a92f7d810ce38b"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "sha256": "c3a24eb5072a6907bf17406761e4d7f0d26ce0aabaa5f01fd239fec6572284d7"
+      },
+      {
+        "path": "src/dsh-plugin.ts",
+        "sha256": "286fe661f17eb721bea0a32c8c03f0ee659522d99891049cb91a221b86970666"
+      },
+      {
+        "path": "src/core/policy.ts",
+        "sha256": "df052296f734e0ba550037d156d9c5c49699725af14ecc99be2132e7d0d30916"
+      },
+      {
+        "path": "src/core/authorization.ts",
+        "sha256": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08"
+      },
+      {
+        "path": "src/core/shell.ts",
+        "sha256": "ee1474856d18e9db0c2f25ad04d350da1c0f57555934f6153fcd03cb00a429c6"
+      },
+      {
+        "path": "src/core/sources.ts",
+        "sha256": "46b7f72fe2fff9f9a370282bcbdb90d99315eda550e844e9fc70d139e224a088"
+      },
+      {
+        "path": "src/evidence/store.ts",
+        "sha256": "107569b023eda7ee559ed0947acbf4205f268533075372957c4bdbfe9aa61750"
+      }
+    ]
+  },
+  "limits": [
+    "Deterministic real ToolRuntime and ApprovalService integration, no real model calls",
+    "Approval answerers are controlled test fixtures, not a human acceptance run",
+    "Full competition acceptance, 126-case dataset and 76 real-model root runs are not complete"
+  ]
+}

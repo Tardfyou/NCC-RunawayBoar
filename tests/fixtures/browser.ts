@@ -1,0 +1,58 @@
+import { spawn } from 'node:child_process'
+import { existsSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+/** Minimal CDP client for the preinstalled test browser; never used by the product runtime. */
+export async function browser() {
+  const candidates = [process.env.NCC_CHROMIUM, '/home/hejunjie/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome', '/home/hejunjie/.cache/ms-playwright/chromium-1228/chrome-linux64/chrome', '/usr/bin/chromium'].filter((value): value is string => !!value)
+  const executable = candidates.find(filename => existsSync(filename))
+  if (!executable) throw new Error('A Chromium executable is required for the report browser test; set NCC_CHROMIUM')
+  const child = spawn(executable, ['--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + mkdtempSync(join(tmpdir(), 'ncc-browser-')), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  try {
+    const endpoint = await new Promise<string>((resolve, reject) => {
+      let text = ''
+      const timer = setTimeout(() => reject(new Error('Browser did not start')), 10_000)
+      child.stderr.on('data', chunk => { text += chunk.toString(); const match = /DevTools listening on (ws:\/\/[^\s]+)/u.exec(text); if (match) { clearTimeout(timer); resolve(match[1]!) } })
+      child.on('exit', () => { clearTimeout(timer); reject(new Error('Browser exited before startup')) })
+      child.on('error', () => { clearTimeout(timer); reject(new Error('Browser unavailable')) })
+    })
+    const socket = new WebSocket(endpoint)
+    await new Promise<void>((resolve, reject) => { socket.addEventListener('open', () => resolve(), { once: true }); socket.addEventListener('error', () => reject(new Error('CDP unavailable')), { once: true }) })
+    let serial = 0
+    const pending = new Map<number, { resolve(value: any): void; reject(error: Error): void }>()
+    const waiters: { method: string; session?: string; resolve(): void }[] = []
+    const exceptions: string[] = []
+    socket.addEventListener('message', event => {
+      const packet = JSON.parse(String(event.data))
+      if (typeof packet.id === 'number') {
+        const request = pending.get(packet.id); pending.delete(packet.id)
+        if (packet.error) request?.reject(new Error('CDP request failed'))
+        else request?.resolve(packet.result)
+      } else {
+        if (packet.method === 'Runtime.exceptionThrown') exceptions.push(JSON.stringify(packet.params))
+        for (const waiter of [...waiters]) if (waiter.method === packet.method && waiter.session === packet.sessionId) { waiters.splice(waiters.indexOf(waiter), 1); waiter.resolve() }
+      }
+    })
+    const send = (method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<any> => {
+      const id = ++serial
+      return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })) })
+    }
+    const target = await send('Target.createTarget', { url: 'about:blank' }), attached = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true }), session = String(attached.sessionId)
+    await send('Page.enable', {}, session); await send('Runtime.enable', {}, session)
+    await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false }, session)
+    const evaluate = async (expression: string) => {
+      const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, session)
+      if (result.exceptionDetails) throw new Error('Browser evaluation failed: ' + JSON.stringify(result.exceptionDetails))
+      return result.result.value
+    }
+    return { exceptions, executable,
+      async open(url: string) {
+        const loaded = new Promise<void>(resolve => waiters.push({ method: 'Page.loadEventFired', session, resolve }))
+        await send('Page.navigate', { url }, session); await loaded
+      }, evaluate,
+      async screenshot(): Promise<Buffer> { const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, session); return Buffer.from(result.data, 'base64') },
+      async close() { try { await send('Browser.close') } catch { child.kill('SIGKILL') } finally { socket.close(); if (child.exitCode === null) child.kill('SIGKILL') } },
+    }
+  } catch (error) { child.kill('SIGKILL'); throw error }
+}

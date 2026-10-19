@@ -1,0 +1,94 @@
+#!/usr/bin/python3
+"""Runs only inside the document namespace. No plugins, network, subprocesses or filesystem extraction."""
+import hashlib
+import io
+import json
+import os
+import resource
+import sys
+import zipfile
+import xml.etree.ElementTree as ET
+
+resource.setrlimit(resource.RLIMIT_AS, (268435456, 268435456))
+resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))
+resource.setrlimit(resource.RLIMIT_NOFILE, (32, 32))
+sys.path.insert(0, '/pypdf.whl')
+LIMIT = 131072
+fragments = []
+total = 0
+
+
+def add(kind, locator, text):
+    global total
+    if not text:
+        return
+    encoded = text.encode('utf-8', errors='strict')
+    total += len(encoded)
+    if total > LIMIT or len(fragments) >= 128:
+        raise ValueError('Document text output exceeded its limit')
+    fragments.append({'kind': kind, 'locator': locator, 'text': text})
+
+
+try:
+    with open('/input', 'rb') as stream:
+        data = stream.read(4194305)
+    if len(data) > 4194304:
+        raise ValueError('Document input exceeded its limit')
+    kind = sys.argv[1]
+    if kind == 'pdf':
+        from pypdf import PdfReader
+        reader = PdfReader(io.BytesIO(data), strict=True)
+        if reader.is_encrypted or len(reader.pages) > 64:
+            raise ValueError('Encrypted or excessive-page PDF')
+        if reader.metadata:
+            for key, value in reader.metadata.items():
+                add('pdf-metadata', 'info/' + str(key), str(value))
+        metadata = reader.trailer['/Root'].get('/Metadata')
+        if metadata is not None:
+            raw = metadata.get_object().get_data()
+            if len(raw) > LIMIT:
+                raise ValueError('Excessive PDF XMP metadata')
+            add('pdf-metadata', 'xmp', raw.decode('utf-8', errors='strict'))
+        for index, page in enumerate(reader.pages):
+            add('document', 'page/' + str(index + 1), page.extract_text())
+    elif kind == 'docx':
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            infos = archive.infolist()
+            if len(infos) > 256 or len({info.filename for info in infos}) != len(infos) or sum(info.file_size for info in infos) > 2097152:
+                raise ValueError('Excessive or ambiguous DOCX archive')
+            if 'word/document.xml' not in {info.filename for info in infos}:
+                raise ValueError('Missing DOCX document')
+            for info in infos:
+                if info.flag_bits & 1:
+                    raise ValueError('Encrypted DOCX entry')
+                if not info.filename.endswith('.xml') or not info.filename.startswith(('word/', 'docProps/')):
+                    continue
+                with archive.open(info) as stream:
+                    raw = stream.read(1048577)
+                if len(raw) > 1048576:
+                    raise ValueError('DOCX XML exceeded limit')
+                xml = raw.decode('utf-8', errors='strict')
+                if '<!DOCTYPE' in xml.upper() or '<!ENTITY' in xml.upper():
+                    raise ValueError('XML declarations are forbidden')
+                root = ET.fromstring(xml)
+                nodes = list(root.iter())
+                if len(nodes) > 16384:
+                    raise ValueError('Too many XML nodes')
+                text = '\n'.join(node.text for node in nodes if node.text and node.text.strip())
+                add('document', info.filename, text)
+    elif kind == 'text':
+        add('document', 'text', data.decode('utf-8', errors='strict'))
+    else:
+        raise ValueError('Unsupported document format')
+    isolation = {kind: os.readlink('/proc/self/ns/' + kind) for kind in ['net', 'pid', 'mnt']}
+    with open('/proc/self/status') as stream:
+        isolation['noCapabilities'] = any(line.startswith('CapEff:') and int(line.split()[1], 16) == 0 for line in stream)
+    with open('/proc/net/route') as stream:
+        isolation['routes'] = max(0, len(stream.read().strip().split('\n')) - 1)
+    isolation['hostHomeVisible'] = os.path.exists('/home')
+    print(json.dumps({'schemaVersion': 1, 'digest': hashlib.sha256(data).hexdigest(), 'fragments': fragments, 'isolation': isolation}, ensure_ascii=False))
+except BaseException:
+    # Parser diagnostics must not include raw document text, paths or metadata.
+    print('Document parsing rejected the input', file=sys.stderr)
+    sys.exit(2)

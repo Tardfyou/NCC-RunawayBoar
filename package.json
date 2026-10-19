@@ -1,0 +1,75 @@
+{
+  "name": "@ncc/runawayboar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runtime prompt-injection and tool-abuse defense for DeepSeek Harness",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "packageManager": "pnpm@12.10.1",
+  "bin": {
+    "ncc-runawayboar": "./dist/src/production-launcher.js"
+  },
+  "exports": {
+    ".": "./dist/src/dsh-plugin.js",
+    "./core": "./dist/src/core/index.js",
+    "./runtime": "./dist/src/runtime/host.js",
+    "./session": "./dist/src/runtime/session.js",
+    "./http": "./dist/src/runtime/http.js",
+    "./mcp": "./dist/src/runtime/mcp.js",
+    "./mcp-proxy": "./dist/src/runtime/mcp-proxy.js",
+    "./git": "./dist/src/runtime/git.js",
+    "./model": "./dist/src/runtime/model.js",
+    "./profile": "./dist/src/runtime/profile.js",
+    "./memory": "./dist/src/ingress/memory.js",
+    "./document": "./dist/src/ingress/document.js",
+    "./context": "./dist/src/ingress/context.js",
+    "./impacts": "./dist/src/evidence/impacts.js",
+    "./evaluation": "./dist/src/eval/replay.js",
+    "./report": "./dist/src/report/report.js"
+  },
+  "scripts": {
+    "eval:replay": "tsx scripts/eval-replay.ts",
+    "demo:report": "tsx scripts/demo-report.ts",
+    "demo:chain": "tsx scripts/demo-chain.ts",
+    "start": "node dist/src/production-launcher.js",
+    "build": "node scripts/build-native-rename.mjs && tsc -p tsconfig.build.json",
+    "pretest": "node scripts/build-native-rename.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test --test-concurrency=4 tests/*.test.ts",
+    "test:unit": "tsx --test --test-concurrency=4 tests/policy.test.ts tests/authorization.test.ts tests/evidence.test.ts tests/scheduler.test.ts tests/shell.test.ts tests/sources.test.ts tests/resources.test.ts tests/dataflow.test.ts tests/tasks.test.ts tests/detector.test.ts tests/intent.test.ts tests/alignment.test.ts",
+    "test:integration": "tsx --test --test-concurrency=4 tests/dsh-integration.test.ts tests/runtime-host.test.ts tests/session.test.ts tests/sandbox.test.ts tests/http.test.ts tests/model.test.ts tests/profile.test.ts tests/profile-mcp.test.ts tests/memory.test.ts tests/memory-tools.test.ts tests/document.test.ts tests/context-import.test.ts tests/impacts.test.ts tests/evaluation.test.ts tests/execution-freeze.test.ts tests/corpus.test.ts tests/performance.test.ts tests/report.test.ts tests/mcp.test.ts tests/mcp-proxy.test.ts tests/git.test.ts tests/delegation.test.ts tests/multilevel-report.test.ts",
+    "eval:corpus": "tsx scripts/eval-corpus.ts",
+    "eval:performance": "tsx scripts/eval-performance.ts"
+  },
+  "dependencies": {
+    "@deepseek-ai/cordis": "4.0.5-alpha.2",
+    "@deepseek-ai/dsh": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-agent": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-agent-loop": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-fs": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-fs-local": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-llm": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-session": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-session-persistence": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-session-projection": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-system-prompt": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-tool-fs": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-tools": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-user-approval": "0.2.1-alpha.4",
+    "@deepseek-ai/dsh-working-directory": "0.2.1-alpha.4",
+    "@deepseek-ai/node-addon-system": "0.1.2",
+    "@deepseek-ai/schemastery": "3.18.5-alpha.2",
+    "ipaddr.js": "2.5.0",
+    "tree-sitter": "0.25.1",
+    "tree-sitter-bash": "0.25.1",
+    "yaml": "^2.8.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^6.0.3"
+  }
+}

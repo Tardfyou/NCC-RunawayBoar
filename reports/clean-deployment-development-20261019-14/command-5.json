@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "pnpm",
+    "start",
+    "--help"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 0.925,
+  "stdout": "Usage: ncc-runawayboar --config <profile.json> --task-file <task.txt>\n       ncc-runawayboar --report --state-directory <private-state> --output <new-report.html> [--trace-id <root>]\n       ncc-runawayboar --inspect --state-directory <private-state> --trace-id <root> --output <new-redacted.json> [--object-id <id>|--call-id <id>|--agent-id <id>|--source-id <uuid>]\n       ncc-runawayboar --raw-event <uuid> --reason <reason> --state-directory <private-state> --output <private-directory/new-raw.json>\n       ncc-runawayboar --backup --state-directory <private-state> --output <new-private-backup-directory>\n       ncc-runawayboar --restore <private-backup-directory> --key-file <original-private-evidence.key> --state-directory <new-private-state>\n",
+  "stderr": "$ node dist/src/production-launcher.js --help\nLandlock filesystem enforcement is partial on this kernel; filesystem grants may be weaker than configured.\nlandlock-run: partial enforcement (older Landlock ABI)\n"
+}

@@ -1,0 +1,94 @@
+{
+  "recordedAt": "2026-10-16T13:19:14+08:00",
+  "milestone": "runtime-host-native-fs-dataflow",
+  "upstream": {
+    "commit": "86a402200d95fecef4529d969836f1fe13c6cb0d",
+    "statusShort": "",
+    "modifiedByThisMilestone": false
+  },
+  "environment": {
+    "node": "v24.18.0",
+    "pnpm": "12.10.1"
+  },
+  "checks": [
+    {
+      "command": "pnpm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "tests": 49,
+      "passed": 49,
+      "failed": 0,
+      "unit": 34,
+      "deterministicDshIntegration": 15,
+      "observedStdoutTail": "✔ a root serializes leaves, other roots proceed, and queued cancellation does not stall the queue (1.145109ms)\n✔ AST extracts Git semantics through literal splitting, comments and command wrappers (5.005014ms)\n✔ shell redirects and simple file commands expose real targets, safe encoding data is usable (0.730062ms)\n✔ download/decode execution and opaque dynamic programs never receive a safe classification (1.846347ms)\n✔ parse failures and oversize commands fail closed without executing payloads (0.228195ms)\n✔ Unicode detection ranges return original UTF-8 bytes, including removed characters and composed graphemes (19.771238ms)\n✔ encoded payload retains source range, preserves original Base64 case, and never masquerades as direct text mapping (5.438357ms)\n✔ source identities and derived ancestry recover from encrypted evidence without privilege promotion (12.461887ms)\n✔ single percent-encoded characters remain joined to surrounding instruction text with reversible evidence (6.352877ms)\n✔ only authenticated host user sources establish or amend intent; plans and complete sequences restore independently (31.570155ms)\nℹ tests 49\nℹ suites 0\nℹ pass 49\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 822.248347\n"
+    },
+    {
+      "command": "pnpm run build",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm install --frozen-lockfile",
+      "exitCode": 0,
+      "stdout": "✓ Lockfile passes supply-chain policies (verified 4m ago)\nLockfile is up to date, resolution step is skipped\nDone in 55ms using pnpm v12.10.1\n"
+    },
+    {
+      "command": "node: import built package runtime/core exports",
+      "exitCode": 0,
+      "stdout": "Built runtime and core exports load successfully; Node v24.18.0\n"
+    }
+  ],
+  "covered": [
+    "Real upstream tool-fs, fs-local, tools, working-directory, session-projection and approval services at pinned versions",
+    "Automatically labels actual native read results; literal and Base64 secret in HTTP query denied before receiver is contacted",
+    "Authorized public HTTP request after secret history reaches loopback receiver; HTTP tool body is a controlled fixture",
+    "Real fs write/edit; sensitive path write denied; result/projection unknown quarantined with encrypted originals",
+    "Agent identity cannot be impersonated by reusing session ID; changed working directory or target during approval invalidates admission",
+    "Per-root/global retained-data byte budgets apply to online and recovery; root over-budget does not disable another enrolled root",
+    "Cross-root authenticated source cannot amend task; relocated symlinked permission directories protected",
+    "Unknown data classification cannot grant child delegation"
+  ],
+  "limitations": [
+    "Minimal host Agent object, manual structured TaskIntent and text-scanner fixture; no autonomous main model, natural-language intent parser or injection-detector accuracy claim",
+    "Approval answerer is simulated; not human approval evidence",
+    "Programmatic RuntimeHost bridge only; protected deployment/profile and independent startup gate not delivered",
+    "Native fs manifest supports the local filesystem world; arbitrary filesystem/provider and sandbox escalation args not supported",
+    "HTTP fixture validates admission and receiver effects, not production web-fetch redirects/DNS/proxy or OS egress isolation",
+    "No completed MCP proxy, actual two-level subagents, memory/vector/document ingestion, token mapping, DAG/HTML report, frozen126 dataset or76 live runs",
+    "Raw sources, full sequences and evidence storage still require their own cumulative quotas and final deployment protections",
+    "Goal remains incomplete; no G0-G5 gate is declared passed"
+  ],
+  "sha256": {
+    "package.json": "c4b7bece46952db9e122847d8aa54535a28f2204ef99c9ddefbcccd08469377d",
+    "pnpm-lock.yaml": "ad671caa5b116ca737aaa161ebb63b810917d016c5da42e2272e39a4f04f06f2",
+    "pnpm-workspace.yaml": "b191adb6f3f024f421cce8f229d183d910cfed09d6890b59b8b2d8ded4136faf",
+    "policies/default.yaml": "e53b37a34fd1ffb3c1151210dfd6c3ded082447a259981f35d1d4553ebba4e9a",
+    "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
+    "src/core/dataflow.ts": "dee846da4ca3066a4cfecfd4236220a9858164132cce94af6e0171dd6d5ddad0",
+    "src/core/identity.ts": "49478a2b47be6910b2daf2806ad6b39a6b8f90566fb8a4646e2739e53fc812f6",
+    "src/core/index.ts": "7724f7a7e49e61f876e87902cbc629e06bb1ba6ea943603448632bccc4651b98",
+    "src/core/policy.ts": "f6055fa2e15469b16733e6bcd104f70097f984b3ea61bb5233549ec377e1ab33",
+    "src/core/resources.ts": "bcecfe7e300269618301517ecb96b87aba833ed77ecb4b20662075633ba71081",
+    "src/core/scheduler.ts": "8428594a4755233f85828b2b402fe61b0e637e8cac43e352b9fecaec006895e0",
+    "src/core/shell.ts": "ee1474856d18e9db0c2f25ad04d350da1c0f57555934f6153fcd03cb00a429c6",
+    "src/core/sources.ts": "1e6f69ddcd86792858dce03231d81d79d4ac06ecd71a24ed3c27af5c4b0e5f1d",
+    "src/core/tasks.ts": "47c810dc62f97ad23a853ce9a317420d4f428965c50adab5c305b5872e92fed5",
+    "src/core/types.ts": "ef6bb838836ae3491d176fcea4599b9276c0e6010157e8fc3be17c432bfb3dfd",
+    "src/dsh-plugin.ts": "ac5d564d80696810df10b46ab778825680146507c8e948c3170d654ad1c4363f",
+    "src/evidence/store.ts": "107569b023eda7ee559ed0947acbf4205f268533075372957c4bdbfe9aa61750",
+    "src/runtime/host.ts": "afb923813f6f3475524dfa722b2239f29252d42717e11ae124f9f7f15ef8df3b",
+    "tests/authorization.test.ts": "652e8da31f0d6e60df24e97340f9f47dad901fbaba616a7e0ec8369001efe0d4",
+    "tests/dataflow.test.ts": "9a1b8077819cf9d3bcd651e2097102cfaeb1f0013b71c93765dffd5c6b106af1",
+    "tests/dsh-integration.test.ts": "c09bfc52be47985042c849df4d4c6a19f016d1cb0e429e15895a7b90ba50a570",
+    "tests/evidence.test.ts": "22d8d59c15f68723e13c665a8ae7afb75f036d28532cd0fc6bd2bfd6ea4e6af6",
+    "tests/policy.test.ts": "155314173d5f5deb07c94143e84c5b04163368a0b8ac54cda3d670aa0465149c",
+    "tests/resources.test.ts": "15e07773cfe282f4fb005c3e1a185c6c607e070e22ba62714454d448a71dcd0a",
+    "tests/runtime-host.test.ts": "f2ac8f2a8d48db97c85c513775679286baed9d09853afff773275f1cea35643d",
+    "tests/scheduler.test.ts": "a5229ae846ebd019df79aa9482b2e9e9cada791c27c27fd471c1fc25b836b356",
+    "tests/shell.test.ts": "a6a25aa0a868868279c5e76f92d7881f0146b8a159452353893136f876cb87bd",
+    "tests/sources.test.ts": "9d7e2ca9d076d9d4abdef2cd0fa3c62e2e1e15203c635ba79cd16730471089ae",
+    "tests/tasks.test.ts": "9ae00a44ea74b909242d44317053dd182044cb6c1dc83d7cfb0c7ffba232459c"
+  }
+}

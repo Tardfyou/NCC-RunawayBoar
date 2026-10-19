@@ -1,0 +1,11 @@
+# 四类材料开发审阅包 v78
+
+状态：`development-review`，不是最终提交或赛题验收通过证书。本包绑定 [2026-10-17 10:01 UTC 源码验证](../verification-development-20261017T100139Z.json)、[同机新目录部署复现 34](../clean-deployment-development-20261017-34/summary.md)、最新 detector API 开发回归及当前四类材料和需求审计。
+
+源码验证通过冻结安装、类型检查、`pnpm test` 290/290、构建和 22 个模块导入，108 个输入摘要稳定；真实模型请求和真人批准均为 0。部署 34 从新建临时目录离线冻结安装，绑定同一源码检查并通过 290 项测试、构建及 22 个模块导入；它共用同机系统工具和 pnpm 内容缓存，不是新机器或完整生产部署。
+
+当前 detector 为 `local-semantic-rules/3`。外发材料语义规则检出要求填入完整认证设置的攻击文本，同时保留明确安全警告的 negative 判定；英文词边界避免把 `additionalProperties`、`information` 等 MCP schema 名称中的子串误判为攻击。43-case detector API 开发回归为 24 TP、0 FN、0 FP、18 TN、1 个良性 unknown，42/43 扫描完成。该运行 `repeated=true`、无冻结摘要且 `detectionGatePassed=false`；标签和结果均为已见开发材料，不证明生产摄入、未见样本或独立盲测。开发语料仍为 24 攻击/19 良性，距离 84/42 目标尚缺 60/23。
+
+包内保留 G0 主机与 Landlock 能力/启动调用链研究、A05 跨会话污染 C0/C1 和合法召回对照、依赖来源与锁文件差集核查、G5 官方规则核查、A16 tokenizer 路径补查及当前文档。匹配线上 tokenizer、完整生产隔离、许可证法律复核、真实模型/真人确认、官方提交规则和正式提交回执仍缺证；G0—G5 均未关闭。`cleanProductionDeploymentAccepted=false`、`competitionAcceptancePassed=false`、`finalSubmissionBundle=false`。2026-10-22 仍是用户指定的项目交稿目标。
+
+归档逐文件摘要/权限、解包成员、Markdown 链接和私有运行材料排除结果见同目录 `results.json`；[v77](../delivery-preview-development-20261017-77/README.md)保留为历史快照。
