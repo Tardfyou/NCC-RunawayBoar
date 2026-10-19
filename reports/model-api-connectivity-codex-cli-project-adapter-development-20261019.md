@@ -23,3 +23,5 @@ The validator now accepts only the observed fixed shape: one system message and 
 - The fixed model selection is `gpt-6.1-sol`; the underlying provider is the Codex CLI's current configured provider, identified as `custom` only by the earlier probe.
 - The Codex child is configured for read-only sandboxing, an empty temporary directory, and an ephemeral session. This is bounded integration evidence, not production isolation evidence.
 - `pnpm exec tsc --noEmit` and `git diff --check` passed after the bridge-shape correction. The live script was intentionally not rerun after the observed failure, so its corrected handoff remains unverified.
+
+Follow-up: a later single fixed connectivity probe completed through the corrected bridge and returned the exact expected response. It is recorded separately in [the success report](model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md); it is still not an attack/benign evaluation run.
