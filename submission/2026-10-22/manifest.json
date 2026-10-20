@@ -11,7 +11,7 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261020T010516Z.json",
+  "sourceVerification": "reports/verification-development-20261020T011505Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-08/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-08/evidence/results.json",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "88fed79d8f78f4088e21e4b27b4d577f0f7e14d0bb8760a5604589b104e0a0b8"
+      "sha256": "52b13278e71724aa3641aa3b6dc52f08b509f7b781d40992373e364fc4d92b53"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -34,19 +34,19 @@
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
-      "sha256": "aaac7dea69de346ac4bc3383f6091e646b9d8075827bc4113ca5c4995745187c"
+      "sha256": "ee0628a436cc1cf6b5141045ac09283a2a63df9178dc649b493fc93bd3cb8547"
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "92df8fbb33f399fccfe037f0ce4e3015e8556769a63f7d07998240a0ab6d1e04"
+      "sha256": "82adad03e19d622a6c1b5bf3c65feac7fd63c5de2da2f64c1f6efa6b409a3c60"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "9cf898e609f2dfa254bfa3879a94b67c1afdec2cae074c669f4a05934cc9dab2"
+      "sha256": "f87436b832b1f2fb460f39de3395a0297ffb9d5a12e162f6f5b8ccedb115e66d"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "3ee207dab24fd419ca0058912cdc378cf2028dbf2d4564e81e2fc170fc5a14ef"
+      "sha256": "9f2f9c136aaf4597f4d2da82d5c621387a0c4d500241f2f4cf0696c0256989e2"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -94,7 +94,7 @@
     "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261020-08.md",
     "reports/live-model-paired-development-20261020-10.md",
-    "reports/verification-development-20261020T010516Z.json",
+    "reports/verification-development-20261020T011505Z.json",
     "reports/live-model-paired-development-20261020-09.md",
     "reports/verification-development-20261019T233853Z.json",
     "reports/live-model-paired-development-20261019-04.md",

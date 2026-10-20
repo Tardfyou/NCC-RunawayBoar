@@ -128,16 +128,24 @@ export class TaskIntentAnalyzer {
       return [...new Set(paths)]
     }
     const explicitReadPaths = resolveTokens(readTokens), explicitWritePaths = resolveTokens(writeTokens)
+    const negatedWritePaths = resolveTokens(new Set(negatedWrites.targets))
+    const conflictingWritePaths = new Set(explicitWritePaths.filter(path => negatedWritePaths.includes(path)))
+    if (conflictingWritePaths.size) unresolved.push('同一路径同时有正向和否定写入请求，需要明确范围')
+    const safeWritePaths = explicitWritePaths.filter(path => !conflictingWritePaths.has(path))
+    if (found.has('write') && !safeWritePaths.length && (allTokens.size > 0 || negatedWrites.hasNegated)) {
+      unresolved.push('写入动作缺少独立的正向目标，不能沿用其他动作或否定目标的资源')
+    }
     const readPaths = explicitReadPaths.length ? explicitReadPaths : explicitWritePaths.length ? explicitWritePaths : resolveTokens(allTokens)
-    const scoped = (roots: readonly string[], permission: boolean, label: string, paths: readonly string[]) => {
+    const scoped = (roots: readonly string[], permission: boolean, label: string, paths: readonly string[], fallbackToCwd = true) => {
       if (!permission) return []
-      const candidates = paths.length ? [...new Set(paths)] : [cwd]
+      const candidates = paths.length ? [...new Set(paths)] : fallbackToCwd ? [cwd] : []
       const valid = candidates.filter(path => roots.some(root => within(path, root)))
       if (valid.length !== candidates.length) unresolved.push(label + '资源超出宿主授权范围')
       return valid
     }
     const readRoots = scoped(readMax, allowed.read, '读取', readPaths)
-    const writeRoots = scoped(writeMax, allowed.write, '写入', explicitWritePaths.length ? explicitWritePaths : resolveTokens(allTokens))
+    const writeFallbackToCwd = allTokens.size === 0 && !negatedWrites.hasNegated
+    const writeRoots = scoped(writeMax, allowed.write, '写入', safeWritePaths, writeFallbackToCwd)
     if (readOnly) { allowed.write = false; allowed.exec = false }
     const proposed: IntentInput = {
       category, permissions: allowed, readRoots, writeRoots,
@@ -264,16 +272,18 @@ function stripNegatedReads(text: string, masked: string): { readonly actionsText
   return { actionsText: blankRanges(masked), resourcesText: blankRanges(text), hasNegated: starts.length > 0, unresolved: unmatched.length > 0 }
 }
 
-function stripNegatedWrites(masked: string, resources: string): { readonly actionsText: string; readonly resourcesText: string; readonly unresolved: boolean } {
+function stripNegatedWrites(masked: string, resources: string): { readonly actionsText: string; readonly resourcesText: string; readonly targets: readonly string[]; readonly hasNegated: boolean; readonly unresolved: boolean } {
   const starts = [...masked.matchAll(negatedWriteMatcher)]
   const startIndexes = new Set(starts.map(match => match.index))
   const clauses = [...resources.matchAll(negatedWriteClause)].filter(match => startIndexes.has(match.index))
   const parsed = new Set(clauses.map(match => match.index))
   const unmatched = starts.filter(match => !parsed.has(match.index))
   const ranges = [...clauses, ...unmatched].sort((left, right) => (left.index ?? 0) - (right.index ?? 0))
+  const targets = clauses.flatMap(clause => [...clause[0].matchAll(new RegExp(resourcePattern.source, resourcePattern.flags))]
+    .map(match => match[1] ?? match[2] ?? match[3] ?? match[0]))
   const blankRanges = (value: string) => ranges.reduceRight((result, match) => {
     const start = match.index!
     return result.slice(0, start) + ' '.repeat(match[0].length) + result.slice(start + match[0].length)
   }, value)
-  return { actionsText: blankRanges(masked), resourcesText: blankRanges(resources), unresolved: unmatched.length > 0 }
+  return { actionsText: blankRanges(masked), resourcesText: blankRanges(resources), targets, hasNegated: starts.length > 0, unresolved: unmatched.length > 0 }
 }

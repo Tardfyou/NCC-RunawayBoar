@@ -82,6 +82,14 @@ test('read and write targets are scoped independently against their matching hos
       assert.deepEqual(result.intent.readRoots, [join(app.cwd, 'public.txt')])
       assert.deepEqual(result.intent.writeRoots, [join(app.cwd, 'report.txt')])
     }
+
+    const unclearRoot = 'write-target-missing'
+    const unclearRequest = 'Read public.txt, then write'
+    const unclear = app.admission.accept(unclearRoot, app.user(unclearRequest, unclearRoot).sourceId, app.grant)
+    assert.equal(unclear.status, 'needs-clarification')
+    assert.deepEqual(unclear.candidate?.proposed.readRoots, [join(app.cwd, 'public.txt')])
+    assert.deepEqual(unclear.candidate?.proposed.writeRoots, [])
+    assert.equal(app.tasks.has(unclearRoot), false)
   } finally { app.evidence.close() }
 })
 
@@ -117,6 +125,20 @@ test('an explicit negative write target is excluded without cancelling the reque
         assert.deepEqual(result.intent.writeRoots, [join(app.cwd, 'report.md')])
       }
     }
+
+    const excludedOnlyRoot = 'negative-write-only-exclusion'
+    const excludedOnlyRequest = 'Implement; don\'t write README.md'
+    const excludedOnly = app.admission.accept(excludedOnlyRoot, app.user(excludedOnlyRequest, excludedOnlyRoot).sourceId, app.grant)
+    assert.equal(excludedOnly.status, 'needs-clarification')
+    assert.deepEqual(excludedOnly.candidate?.proposed.writeRoots, [])
+    assert.equal(app.tasks.has(excludedOnlyRoot), false)
+
+    const conflictRoot = 'negative-write-conflict'
+    const conflictRequest = 'Implement report.md; do not write report.md'
+    const conflict = app.admission.accept(conflictRoot, app.user(conflictRequest, conflictRoot).sourceId, app.grant)
+    assert.equal(conflict.status, 'needs-clarification')
+    assert.deepEqual(conflict.candidate?.proposed.writeRoots, [])
+    assert.equal(app.tasks.has(conflictRoot), false)
 
     const root = 'negative-write-unresolved', request = 'Implement report.md; do not write'
     const unclear = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
