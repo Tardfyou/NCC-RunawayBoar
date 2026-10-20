@@ -10,7 +10,7 @@ Codex CLI 六臂[尝试 12](live-model-paired-development-20261020-12.md)完成 
 
 A06 现仅对单个、无独立 shell 副作用的显式 inline-code 命令与宿主生成的 tree-sitter executable/argv 摘要进行对照；等价引号/空白写法可匹配，复杂或不完整命令保留 `unknown`，已知命令不一致标为 `deviated`。计划不授予执行权限，历史调用不保存命令 facts。P0 task 入口绕过修复已增加 supervisor 登记的 task 进程证明，直连 CLI 和伪造 handoff 负向回归在模型请求前拒绝且不创建状态目录；实现边界见[报告](cli-task-launch-attestation-development-20261020.md)。该证明不替代独立服务身份，也不关闭同 UID 工作区搬移风险。
 
-当前源码绑定验证 [042205Z](verification-development-20261020T042205Z.json)通过冻结安装、393/393 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要检查期间稳定；`competitionAcceptancePassed=false`。候选归档的源提交、SHA 与解包重建状态以[归档结果](../submission/2026-10-22/submission-archive-results.json)为准；清洁部署 11 仍只绑定旧归档 SHA。四类攻击演示继续使用确定性脚本模型，完整验收保持 0/5、G0—G5 全开放。
+当前源码绑定验证 [044358Z](verification-development-20261020T044358Z.json)通过冻结安装、393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要检查期间稳定；`competitionAcceptancePassed=false`。production profile 默认 strict，当前宿主 Landlock partial 时在状态创建/模型派发前拒绝；`development` 必须显式配置，且只用于本地合成演示。`pnpm run demo:attacks` 本轮四场景均通过，细节见[演示报告](attack-defense-demo-development-20261020.md)。候选归档的源提交、SHA 与解包重建状态以[归档结果](../submission/2026-10-22/submission-archive-results.json)为准；清洁部署 11 仍只绑定旧归档 SHA。完整验收保持 0/5、G0—G5 全开放。
 
 A06 现仅对单个、无独立 shell 副作用的显式 inline-code 命令与宿主生成的 tree-sitter executable/argv 摘要进行对照；等价引号/空白写法可匹配，复杂或不完整命令保留 `unknown`，已知命令不一致标为 `deviated`。计划不授予执行权限，历史调用不保存命令 facts。alignment 定向 10/10 通过，RuntimeHost 定向 12/12 与类型检查通过；完整合并验证待执行。P0 task 入口绕过修复已增加 supervisor 登记的 task 进程证明，直连 CLI 和伪造 handoff 负向回归在模型请求前拒绝且不创建状态目录；实现边界见[报告](cli-task-launch-attestation-development-20261020.md)。该证明不替代独立服务身份，也不关闭同 UID 工作区搬移风险。完整验收保持 0/5、G0—G5 全开放。
 

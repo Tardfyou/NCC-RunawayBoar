@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packageDirectory } from './ingress/document.js'
 import { cleanupOrphanedRestoreStaging, currentRestoreStagingProcessIdentity } from './evidence/restore-staging.js'
-import { loadProfile } from './runtime/profile.js'
+import { assertProfileIsolation, loadProfile } from './runtime/profile.js'
 import { landlockEnforcement, landlockSystemReadRoots, spawnLandlocked } from './runtime/landlock.js'
 import { startProductionBwrapSupervisor } from './runtime/supervisor.js'
 import { startNetworkBroker, type NetworkBroker } from './runtime/network-broker.js'
@@ -195,6 +195,8 @@ async function launch(argv: string[]): Promise<void> {
     await enterProcessTreeScope(argv)
     return
   }
+  const enforcement = landlockEnforcement()
+  if (enforcement === 'unusable') throw new Error('Landlock filesystem confinement is unavailable')
   const sourceEntry = import.meta.url.endsWith('.ts')
   const cliEntry = fileURLToPath(new URL(sourceEntry ? './cli.ts' : './cli.js', import.meta.url))
   const base = runtimeRoots()
@@ -207,6 +209,7 @@ async function launch(argv: string[]): Promise<void> {
   if (kind === 'task') {
     configPath = realpathSync.native(resolve(values.config!))
     const profile = loadProfile(configPath)
+    assertProfileIsolation(profile, enforcement)
     taskProfile = profile
     if (profile.requireImmovableWriteRoots) {
       const mountedRoots = [
@@ -258,8 +261,6 @@ async function launch(argv: string[]): Promise<void> {
   }
 
   const args = childArguments(kind, values, configPath ?? values['state-directory'], taskPath ?? values.output)
-  const enforcement = landlockEnforcement()
-  if (enforcement === 'unusable') throw new Error('Landlock filesystem confinement is unavailable')
   if (enforcement === 'partial') process.stderr.write('Landlock filesystem enforcement is partial on this kernel; filesystem grants may be weaker than configured.\n')
   const loader = sourceEntry ? fileURLToPath(import.meta.resolve('tsx')) : undefined
   const command = sourceEntry ? [process.execPath, '--import', loader!, cliEntry, ...args] : [process.execPath, cliEntry, ...args]

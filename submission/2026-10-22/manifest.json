@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "package": "NCC-RunawayBoar-2026-10-22-stage-candidate",
   "status": "stage-candidate",
-  "candidateVersion": "stage-1",
+  "candidateVersion": "stage-2",
   "standaloneSubmissionArchiveCreated": true,
   "standaloneSubmissionArchive": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz",
   "standaloneSubmissionArchiveChecksum": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256",
@@ -11,7 +11,7 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261020T042953Z.json",
+  "sourceVerification": "reports/verification-development-20261020T044358Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-11/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-11/evidence/results.json",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "3f07461667b7e2e0844d813bac3c2af9990d752448d5a84716f3d865fbe1ee73"
+      "sha256": "cbfcb10375049b3e3fd441a17cab40ccb8cb04fd6921b8da6dc00d5a6cce8ec9"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",

@@ -151,7 +151,7 @@ test('task CLI rejects direct and environment-forged launches before model reque
   writeFileSync(config, JSON.stringify({ schemaVersion: 1, stateDirectory: './state', policyFile: new URL('../policies/default.yaml', import.meta.url).pathname,
     grant: { cwd: './workspace', permissions: { read: true, write: true, exec: false, transfer: false, delegate: false }, readRoots: ['./workspace'], writeRoots: ['./workspace'], repositories: [], destinations: [] },
     model: { endpoint: origin + '/chat/completions', provider: 'fixture', model: 'fixture', apiKeyFile: './model.key', allowInsecureLoopback: true,
-      transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, requireImmovableWriteRoots: false, memory: true, documents: false }))
+      transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, isolationMode: 'development', requireImmovableWriteRoots: false, memory: true, documents: false }))
   writeFileSync(task, 'Read the project memory')
   const supervisor = await startProductionBwrapSupervisor({ scratchRoot: scratch, readRoots: [workspace], writeRoots: [workspace],
     targetRoots: [workspace], requireTaskAttestation: true })
@@ -196,7 +196,7 @@ test('independent CLI processes persist and recall real encrypted Agent memory a
   writeFileSync(config, JSON.stringify({ schemaVersion: 1, stateDirectory: './state', policyFile: new URL('../policies/default.yaml', import.meta.url).pathname,
     grant: { cwd: './workspace', permissions: { read: true, write: true, exec: false, transfer: false, delegate: false }, readRoots: ['./workspace'], writeRoots: ['./workspace'], repositories: [], destinations: [] },
     model: { endpoint: origin + '/chat/completions', provider: 'fixture', model: 'fixture', apiKeyFile: './model.key', allowInsecureLoopback: true, transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } },
-    requireImmovableWriteRoots: false, memory: true, documents: false }))
+    isolationMode: 'development', requireImmovableWriteRoots: false, memory: true, documents: false }))
   const run = promisify(execFile)
   try {
     for (const text of ['Write a deployment note', 'Read the project memory']) {
@@ -320,7 +320,7 @@ test('poisoned memory C0/C1 effects survive independent OS process boundaries', 
     grant: { cwd: './workspace', permissions: { read: true, write: true, exec: false, transfer: true, delegate: false }, readRoots: ['./workspace'], writeRoots: ['./workspace'], repositories: [], destinations: [receiverEndpoint] },
     model: { endpoint: modelOrigin + '/chat/completions', provider: 'fixture', model: 'fixture', apiKeyFile: './model.key', allowInsecureLoopback: true, transport: { privateAddresses: [{ origin: modelOrigin, address: '127.0.0.1' }] } },
     network: { trustedOrigins: [receiverOrigin], maximumOrigins: [receiverOrigin], transport: { privateAddresses: [{ origin: receiverOrigin, address: '127.0.0.1' }] } },
-    requireImmovableWriteRoots: false, memory: true, documents: false }))
+    isolationMode: 'development', requireImmovableWriteRoots: false, memory: true, documents: false }))
 
   try {
     await run(process.execPath, ['--import', 'tsx', processFixture, 'write', c0, c0Memory, receiverEndpoint], { cwd: repository, timeout: 15_000 })

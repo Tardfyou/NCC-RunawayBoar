@@ -2,6 +2,7 @@ import { constants, closeSync, fstatSync, lstatSync, existsSync, mkdirSync, open
 import { randomBytes, randomUUID } from 'node:crypto'
 import { dirname, resolve } from 'node:path'
 import { z } from 'zod'
+import type { LandlockEnforcement } from '@deepseek-ai/node-addon-system/landlock-run'
 import { PinnedChatAdapter } from './model.js'
 import { ProtectedSession } from './session.js'
 import { EvidenceStore, evidenceEvent } from '../evidence/store.js'
@@ -30,6 +31,7 @@ const profileSchema = z.strictObject({
     allowSensitive: z.boolean().default(false), allowInsecureLoopback: z.boolean().default(false), maxOutputTokens: z.number().int().min(1).max(8192).default(4096), transport: transportSchema.prefault({}) }),
   network: z.strictObject({ trustedOrigins: z.array(z.url()).max(128), maximumOrigins: z.array(z.url()).max(128), permitNewPublicDestinations: z.boolean().default(false),
     transport: transportSchema.extend({ maxRedirects: z.number().int().min(0).max(10).default(5) }).prefault({}) }).optional(),
+  isolationMode: z.enum(['strict', 'development']).default('strict'),
   requireImmovableWriteRoots: z.boolean().default(true),
   isolatedShell: z.boolean().default(false), maxModelRequests: z.number().int().min(1).max(256).default(32),
   documents: z.boolean().default(true),
@@ -43,6 +45,12 @@ const profileSchema = z.strictObject({
   taskTimeoutMs: z.number().int().min(1000).max(600_000).default(120_000),
 })
 export type Profile = Readonly<z.infer<typeof profileSchema>>
+
+export function assertProfileIsolation(profile: Pick<Profile, 'isolationMode' | 'requireImmovableWriteRoots'>, enforcement: LandlockEnforcement): void {
+  if (profile.isolationMode !== 'strict') return
+  if (!profile.requireImmovableWriteRoots) throw new Error('Strict profile requires immovable write-root checks')
+  if (enforcement !== 'full') throw new Error(`Strict profile requires full Landlock enforcement; detected ${enforcement}`)
+}
 
 /** Descriptor-bound and bounded reads; key material additionally requires a private, singly linked file. */
 export function readHostFile(filename: string, maxBytes: number, privateFile = false): Buffer {

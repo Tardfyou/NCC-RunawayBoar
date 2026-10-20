@@ -18,6 +18,7 @@
     "allowSensitive": false,
     "maxOutputTokens": 4096
   },
+  "isolationMode": "strict",
   "isolatedShell": true,
   "documents": true,
   "memory": true,

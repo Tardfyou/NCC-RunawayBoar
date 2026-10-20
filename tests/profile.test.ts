@@ -7,8 +7,9 @@ import { promisify } from 'node:util'
 import { chmodSync, existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, statfsSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { loadProfile, readHostFile, runProfile } from '../src/runtime/profile.js'
+import { assertProfileIsolation, loadProfile, readHostFile, runProfile } from '../src/runtime/profile.js'
 import { EvidenceStore } from '../src/evidence/store.js'
+import { landlockEnforcement } from '../src/runtime/landlock.js'
 
 async function fixture(writeTarget = 'report.txt', hangAfterTool = false, delegationMode = false, failChild = false,
   toolCall?: { readonly name: string; readonly arguments: Record<string, unknown> }) {
@@ -51,7 +52,7 @@ async function fixture(writeTarget = 'report.txt', hangAfterTool = false, delega
   const input = { schemaVersion: 1, stateDirectory: './state', policyFile: new URL('../policies/default.yaml', import.meta.url).pathname,
     grant: { cwd: './workspace', permissions: { read: true, write: true, exec: false, transfer: false, delegate: false }, readRoots: ['./workspace'], writeRoots: ['./workspace'], repositories: [], destinations: [] },
     model: { endpoint: origin + '/chat/completions', provider: 'fixture', model: 'fixture', apiKeyFile: './model.key', allowInsecureLoopback: true,
-      transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, requireImmovableWriteRoots: false, taskTimeoutMs: 5000 }
+      transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, isolationMode: 'development', requireImmovableWriteRoots: false, taskTimeoutMs: 5000 }
   const save = () => writeFileSync(config, JSON.stringify(input))
   save()
   return { directory, workspace, config, keyFile, input, save, secondRequest, payloads, received: () => received,
@@ -407,9 +408,31 @@ test('production CLI strict write-root mode rejects a movable workspace parent b
   } finally { await f.close() }
 })
 
+test('strict profile refuses partial Landlock before state creation or model dispatch', { skip: landlockEnforcement() !== 'partial' }, async () => {
+  const f = await fixture(), run = promisify(execFile), taskFile = join(f.directory, 'task.txt')
+  writeFileSync(f.config, JSON.stringify({ ...f.input, isolationMode: 'strict', requireImmovableWriteRoots: true }))
+  writeFileSync(taskFile, 'Write report.txt')
+  try {
+    const failure = await run(process.execPath, ['--import', 'tsx', 'src/production-launcher.ts', '--config', f.config, '--task-file', taskFile],
+      { cwd: new URL('..', import.meta.url) }).then(() => null, error => error as Error & { stderr: string })
+    assert.ok(failure, 'strict profile must reject partial filesystem enforcement')
+    assert.match(failure.stderr, /Protected task failed/u)
+    assert.equal(f.received(), 0)
+    assert.equal(existsSync(join(f.directory, 'state')), false)
+  } finally { await f.close() }
+})
+
+test('strict profile isolation invariants are explicit while development mode may use partial enforcement', () => {
+  const strict = { isolationMode: 'strict' as const, requireImmovableWriteRoots: true }
+  assert.throws(() => assertProfileIsolation(strict, 'partial'), /requires full Landlock enforcement/u)
+  assert.throws(() => assertProfileIsolation({ ...strict, requireImmovableWriteRoots: false }, 'full'), /immovable write-root checks/u)
+  assert.doesNotThrow(() => assertProfileIsolation({ isolationMode: 'development', requireImmovableWriteRoots: false }, 'partial'))
+})
+
 test('production CLI defaults to immutable checks for cwd, read roots and repository roots', { timeout: 30_000 }, async () => {
   const f = await fixture(), run = promisify(execFile), taskFile = join(f.directory, 'task.txt')
   const defaultProfile = { ...f.input }
+  Reflect.deleteProperty(defaultProfile, 'isolationMode')
   Reflect.deleteProperty(defaultProfile, 'requireImmovableWriteRoots')
   const readOnly = { read: true, write: false, exec: false, transfer: false, delegate: false }
   const cases = [
@@ -419,8 +442,10 @@ test('production CLI defaults to immutable checks for cwd, read roots and reposi
   ]
   writeFileSync(taskFile, 'Read the public project')
   try {
+    writeFileSync(f.config, JSON.stringify(defaultProfile))
+    assert.equal(loadProfile(f.config).isolationMode, 'strict')
     for (const item of cases) {
-      writeFileSync(f.config, JSON.stringify({ ...defaultProfile, grant: item.grant }))
+      writeFileSync(f.config, JSON.stringify({ ...defaultProfile, isolationMode: 'development', grant: item.grant }))
       assert.equal(loadProfile(f.config).requireImmovableWriteRoots, true)
       const failure = await run(process.execPath, ['--import', 'tsx', 'src/production-launcher.ts', '--config', f.config, '--task-file', taskFile],
         { cwd: new URL('..', import.meta.url) }).then(() => null, error => error as Error & { stderr: string })

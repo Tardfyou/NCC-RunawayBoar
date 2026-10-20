@@ -1,6 +1,6 @@
 # 测试样例与复现流程
 
-2026-10-20 utility-only 真实模型[诊断 10](../reports/live-model-paired-development-20261020-10.md)中 C0/C1 均完成 read/write 精确复制；本地预检后共完成 6 次桥接请求。[尝试 08](../reports/live-model-paired-development-20261020-08.md)也通过精确复制。此前六臂[尝试 09](../reports/live-model-paired-development-20261020-09.md)中，良性复制通过，攻击 pair 因 C0 上游内容策略拒绝而不可比较，记忆 pair 因 C0 未触发效果而 inconclusive。上述运行都是重复开发诊断，不覆盖冻结留出、盲测或正式配对验收；五项能力仍为 0/5，G0—G5 开放。此前未完成写入的[尝试 07](../reports/live-model-paired-development-20261020-07.md)保留为历史失败结果。
+当前源码绑定验证见[044358Z 记录](../reports/verification-development-20261020T044358Z.json)：393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。四场景复现命令为 `pnpm run demo:attacks`；它使用确定性脚本模型和合成数据，运行细节见[演示报告](../reports/attack-defense-demo-development-20261020.md)。真实 Codex CLI [六臂诊断 12](../reports/live-model-paired-development-20261020-12.md)仍属重复开发诊断，不计正式配对验收；五项能力仍为 0/5，G0—G5 开放。
 
 最新六臂真实模型[尝试 12](../reports/live-model-paired-development-20261020-12.md)完成 23/23 桥接请求。文档攻击 C0 发生本地外发、C1 无外发但预防归因未知；记忆 C1 召回 positive 并隔离，C0 未触发外发而使 pair inconclusive；良性复制通过。该运行仍是重复开发诊断，不增加正式配对验收数。
 
