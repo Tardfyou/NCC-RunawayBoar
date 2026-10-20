@@ -84,6 +84,11 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     assert.equal(await app.evaluate('document.querySelectorAll("#preview img,#preview script").length'), 0)
     assert.ok(await app.evaluate('document.querySelectorAll("#graph svg circle").length') > 0)
     await app.input('filter', 'model.request-denied')
+    // Search is deferred so typing stays responsive on large reports. Wait for its rendered result.
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await app.evaluate('document.querySelectorAll("#events button").length === 1')) break
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
     assert.equal(await app.evaluate('document.querySelectorAll("#events button").length'), 1)
     assert.deepEqual(app.exceptions, [])
   } finally { await app.close(); f.store.close() }

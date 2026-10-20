@@ -1,4 +1,4 @@
-/* Shell proportions, thin rules and editorial rhythm follow AISafetyHot. NCC palette is in theme.css. */
+/* Observatory layout; palette and semantic colors are defined in theme.css. */
 :root {
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
@@ -53,6 +53,20 @@ summary:focus-visible {
 button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 20px;
+  z-index: 50;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: translateY(0);
 }
 button:hover:not(:disabled) {
   color: var(--ink);
@@ -347,6 +361,30 @@ pre {
   font-size: 12px;
   outline-offset: 2px;
 }
+.top-actions .search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.search input:focus-visible {
+  outline: none;
+}
+.search kbd,
+.clear-search {
+  width: 24px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink-4);
+  font: 11px var(--font-sans);
+}
+.clear-search {
+  font-size: 20px;
+  border-radius: 50%;
+}
+.clear-search:hover {
+  background: var(--accent-soft);
+}
 .summary-line {
   margin-bottom: 23px;
   color: var(--ink-4);
@@ -380,6 +418,24 @@ pre {
   border-right: 1px solid var(--line);
   margin-right: 20px;
   gap: 8px;
+  text-align: left;
+  position: relative;
+  transition: background 0.2s;
+}
+.stat:hover {
+  background: var(--accent-soft);
+}
+.stat-arrow {
+  position: absolute;
+  right: 5px;
+  top: 8px;
+  opacity: 0;
+  color: var(--accent);
+  transition: opacity 0.2s;
+}
+.stat:hover .stat-arrow,
+.stat:focus-visible .stat-arrow {
+  opacity: 1;
 }
 .stat:last-child {
   border-right: 0;
@@ -517,6 +573,29 @@ pre {
   font-weight: 500;
   line-height: 1.6;
   overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.scan-controls {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.scan-controls span {
+  margin-right: 5px;
+}
+.scan-controls button {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+.scan-controls button:hover {
+  background: var(--accent-soft);
 }
 .scan-card p {
   font-size: 10px;
@@ -729,6 +808,20 @@ pre {
   font-size: 10px;
   color: var(--ink-4);
 }
+.filter-chip-row {
+  margin: 0 0 12px;
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-rule);
+  border-radius: 30px;
+  background: var(--accent-soft);
+  font-size: 11px;
+  color: var(--accent-ink);
+}
 .tabs {
   display: inline-flex;
   border: 1px solid var(--line);
@@ -757,6 +850,7 @@ pre {
   padding-right: 20px;
   border-right: 1px solid var(--line);
   scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 .event {
   display: flex;
@@ -807,6 +901,44 @@ pre {
 .inspector {
   padding: 18px 0 0 22px;
   min-width: 0;
+  scroll-margin-top: 24px;
+}
+.event-badges {
+  margin-top: 10px;
+}
+.event-badges:empty {
+  display: none;
+}
+.detail-facts {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px 14px;
+  margin: 18px 0;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.detail-facts dt {
+  color: var(--ink-4);
+}
+.detail-facts dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.raw-record {
+  margin-top: 16px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: var(--ink-4);
+}
+.raw-record summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.raw-record summary svg {
+  margin: 0 7px 0 3px;
+  vertical-align: -2px;
 }
 .inspector-title {
   font-size: 11px;
@@ -862,6 +994,8 @@ mark {
   color: var(--ink-4);
   border-top: 1px solid var(--line);
   padding: 13px 0;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .empty {
   padding: 28px 15px;
@@ -1115,6 +1249,9 @@ mark {
   animation-play-state: paused !important;
   scroll-behavior: auto !important;
 }
+[data-motion='paused'] .scan-card {
+  animation: none;
+}
 ::-webkit-scrollbar {
   width: 5px;
   height: 5px;
@@ -1216,6 +1353,9 @@ mark {
   }
   .mobile-top {
     display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 20;
     border-bottom: 1px solid var(--line);
     padding: 13px 0;
     margin-bottom: 24px;
@@ -1399,6 +1539,7 @@ mark {
   .inspector {
     padding: 19px 0 0;
     border-top: 1px solid var(--line);
+    scroll-margin-top: 80px;
   }
   .inspector #details {
     max-height: 190px;
@@ -1438,6 +1579,11 @@ mark {
   .policy-card .branches {
     grid-column: 2;
     margin-top: 9px;
+  }
+  .policy-card > .text-link {
+    grid-column: 2;
+    justify-self: start;
+    min-height: 40px;
   }
   .footer {
     display: block;
@@ -1486,7 +1632,7 @@ mark {
   }
 }
 
-/* Optical glass inspired by tardfyou.github.io/academic: only navigation and floating controls. */
+/* Glass is limited to navigation and compact controls. */
 .sidebar,
 .mobile-top,
 .top-actions .search,

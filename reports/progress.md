@@ -4,7 +4,7 @@
 
 - [A 人员交接](../docs/a-runtime-handover.md)：N02/N08/N09/N10/N11/N13/N22 的源码、运行入口及外部条件。
 - [A 验证摘要](a-runtime-validation.md) 与 [结构化记录](verification-a-runtime.json)：同版测试、分支矩阵、浏览器、预检及源码摘要。
-- [前端说明](../docs/frontend.md) 与 [前端验证](verification-frontend.json)：观测台、离线报告、开源组件与 Mac 访问；本次已移除内部角色工作台、部署验收内容与视觉参考链接，更新三张截图。
+- [前端说明](../docs/frontend.md) 与 [前端验证](verification-frontend.json)：观测台、离线报告、开源组件与 Mac 访问；新增指标/策略联动、中英文搜索、结构化详情与滚动导航，更新桌面、事件详情和移动端截图。
 - [当前设计](../docs/overall-design-current.md)、[部署](../docs/deployment.md)、[测试流程](../docs/test-process.md)。
 
 本轮新增/修复：JSON/HTTP 字段名和 Base64URL 外发；审批回调不响应取消时的有界退出；恢复 mkdir→owner marker 崩溃窗口；broker 空闲连接和并发关闭排空；中文路径、宿主/worker Node 一致性与浏览器账号路径。前端复用 MIT 组件，使用独立冷灰蓝/青绿和局部玻璃质感，保持真实事件投影和离线 CSP。

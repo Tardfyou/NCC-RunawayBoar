@@ -38,6 +38,8 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 本轮前端属于只读研判与复盘；读取页面不会调用模型或执行工具。使用说明见 [前端](frontend.md)，生产前提见 [部署](deployment.md)。
 
+观测台已增加指标/策略到事件的精确筛选、中英文搜索与快捷键、结构化详情、来源手动切换和滚动导航。内部人员身份与验收工作台已从产品界面删除，当前前端结果与截图由 [前端验证记录](../reports/verification-frontend.json) 维护。远端原生 dsh 交互入口已合入，保留独立 `pnpm run dsh` 命令和原生测试。
+
 ## 已落地的独立 full 目标
 
 独立 KVM VM 已在 Linux 7.0.0-34 / Node 24.18.0 上实际跑通 strict one-shot；真实九项预检通过，同一次任务完成 native read/write、隔离 exec、回环 HTTP、受控本地 Git push 与子 Agent，敏感 `.ssh/config` 写入被拒。同 UID 外部进程尝试搬移工作区返回 EACCES；运行目录随退出清理。源码和实际效果见 [目标记录](../reports/verification-strict-target.json)。该记录与当前开发机 partial 分开，不冒充独立操作者、真人批准或正式真实模型配对。

@@ -7,7 +7,6 @@
 // Theme-aware, paused off screen; reduced motion draws it still. The canvas only illustrates: what it
 // says is also written in the page.
 import { useEffect, useRef, type ReactNode } from "react";
-const withSubject = (_text: string) => "已归档证据";
 const EDITION = { daily: "归档来源回放" };
 import { watchAppearance } from "./appearance.js";
 import { reducedMotion } from "./appearance.js";
@@ -486,7 +485,7 @@ export function SignalRiver({
       const p = L.paper;
       if (x >= p.x - 8 && x <= p.x + p.w + 8 && y >= p.y - 8 && y <= p.y + p.h + 8) {
         hover = { s: null, bundle: null, paper: true };
-        place(x, y, withSubject("日报"), EDITION.daily);
+        place(x, y, "证据归档", EDITION.daily);
         redraw();
         return;
       }
@@ -514,7 +513,7 @@ export function SignalRiver({
       } else {
         hover = { s: null, bundle: s.bundle, paper: false };
         if (x < L.gate) place(x, y, "来源关联", "查看多源上下文的汇聚关系");
-        else if (b.kept) place(x, y, "已归档", "只读回放，不会派发工具");
+        else if (b.kept) place(x, y, "已归档", "查看已归档的来源与调用");
         else place(x, y, "隔离边界", "查看来源检测与策略准入");
       }
       redraw();

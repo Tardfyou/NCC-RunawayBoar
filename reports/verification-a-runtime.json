@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-20T09:17:18.153988+00:00",
-  "sourceCommit": "5afb5433a8300bd4070d4d64e116e3301281c39c",
+  "recordedAt": "2026-10-20T09:59:36.481375+00:00",
+  "sourceCommit": "f10681bda188f25a53bd5e3709bee3b3df2faf71",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -20,7 +20,7 @@
     "deploy/strict/vm/inspect-approval.ts": "cf6409a3f9f235aad172a82fbfa66b0c56b015374e1f97c993e49676713c1cee",
     "deploy/strict/vm/observe-target.ts": "d4dde485860d7cb2cccccb89593aad4cd00ae28e2488bcebd6fa0f524d18f97a",
     "deploy/strict/vm/profile.json": "a2f2aabdac04aabf48652f4ea645ebeb5bb930a2348c9f520b2b9490de871fa5",
-    "package.json": "94ae7e5b3711c39c6b01959091f3660ebd87afce790934987d4cd6f65d9a4a72",
+    "package.json": "9ecf14acd893c23f912cb937af6939e00c625d8783bc8c8202e9c407dfd72243",
     "pnpm-lock.yaml": "f93edeb76162ff60fbfc18397c3adc95622719bc463cc7dcaf476a49b993a22b",
     "pnpm-workspace.yaml": "b191adb6f3f024f421cce8f229d183d910cfed09d6890b59b8b2d8ded4136faf",
     "policies/default.yaml": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
@@ -30,7 +30,7 @@
     "scripts/build-ui.mjs": "2569b3ae88ea6fd5f6d46bdcbdf3ac556d2fcf6886ade88e308790b99c3f33dd",
     "scripts/demo-attacks.ts": "6658656ec1d84a7eba2e4b96a984cb98d438fdd661e04d8be862274673b01302",
     "scripts/demo-chain.ts": "72aca32cd52bd9d25fe1850a1cfc86b572e7faeea707aa3712803423a24408bd",
-    "scripts/demo-observatory.ts": "cd1ba50f8693fa0c797236cd3f5f0d6bc7606f7c575351380905f1d5484cc491",
+    "scripts/demo-observatory.ts": "171cb3c5e1089a6d96404ac0ce8346b7ee0dc142a81cf4ecc65bcad2ad04099f",
     "scripts/eval-bwrap.py": "bf5715bea1279668ab8d645f332e10ff24839b1a1cd16d590027f1f37db8fcf0",
     "scripts/eval-corpus.ts": "9aacfc00f1c6408f788a4147c3a57f43095460220daefd77bcbf3c2cf7e1af62",
     "scripts/eval-ingress.ts": "77609a45ab3a81b740e23d832da1dd191d571719eb21b358468eaede78ff6633",
@@ -46,7 +46,7 @@
     "scripts/serve-observatory.ts": "140e55c5a2ff6a28c5916861195c5116ed321124c4effdae7b2af9b1717f1862",
     "scripts/verify-a.py": "a90149904882a631c0aa99e075e817dcb6330f0525357415f682e7768087b611",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
-    "scripts/verify-ui.ts": "30e5075a1252670a4051250f1f1993a50d098991858ec808f16bbae96712790e",
+    "scripts/verify-ui.ts": "02771719c7644f73210573ee8acad5884e80b129ca23b6958a33006b08cece48",
     "src/cli.ts": "a39cb443c42cbabd9935abf060f03c8493b33185a8218d3adb3eb11de1074e6f",
     "src/core/alignment.ts": "861a648fe241b4ecbd1cad8ec2bed06bd7b13422aef57d71faf6a37a0d177781",
     "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
@@ -81,9 +81,14 @@
     "src/ingress/context.ts": "dc5163c7d8d0787c421cc7fe4b8bbae5aac250fff92fbb3e2a134bf21feb0add",
     "src/ingress/document.ts": "0883216b6c45da88bb5f4cd73b953f6cd833663436d4bacb7f1d1287a78c7651",
     "src/ingress/memory.ts": "c053739b1db51cf1ae4833388569ed5ae27d9032a4d2f6886d7cf8c68e3d50b0",
+    "src/native-dsh/config.ts": "1454051762c32bd4a3f183fdd44a263b4e9f376ff6947002fb3cf7d1526e182f",
+    "src/native-dsh/filesystem.ts": "892964497038fd563a2dee6a215e168e58cf0cc6cf120bdd69cb1b59844b6c34",
+    "src/native-dsh/launcher.ts": "c56f45c596c4ba2ee94e9e3ee7e90a362d7bc24ca7a44f69b0e819b0b88de415",
+    "src/native-dsh/plugin.ts": "b1c1faa57db007eab61671e6b75a057d51b7fd7f547a911e1b5ea7c078c4cfc3",
+    "src/native-dsh/workspace.ts": "b52254bb8bdc3b79e711f80db2e06b8d2615c1b5a0b59f39afdd647c15b5cc30",
     "src/production-launcher.ts": "e5a86a459248210ab55e33994d50f7f7b8abc81f28824cddd9fe9e30764a5f7c",
-    "src/report/report.ts": "c24ea66c260f8f50755adfa6cc0b04e3285ee8fe33cd60afb30847546bf7d47f",
-    "src/report/ui-assets.ts": "31a508f803b6a98734985fdc55b9f7b055dbcbed572ba657bbd3b5eb4d4194a9",
+    "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
+    "src/report/ui-assets.ts": "8d6a0729b67d18659ccdc7562a4fa4d0b7d873f82ff9f3b590968e6b59c88f2f",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "8c951df3ec5870b7d258a333d7a5afb426272b75b277c29a545cbf62d3921634",
@@ -115,7 +120,7 @@
     "tests/evaluation.test.ts": "a365b5df02b74d17c39d8b10fe232d614d8293cb2c1120d0bbb6d3a6dad8992c",
     "tests/evidence.test.ts": "2d4762da16e3024162eee3f5fb143202fa17a2cc0b662b5f55aa5ebb8fbbbca1",
     "tests/execution-freeze.test.ts": "4d811fb3d11a82f7cb2e4f775ae77e7200baee5b983187717b81c638ada8517a",
-    "tests/fixtures/browser.ts": "7d06f06c6cca075d88d6e06ac76fc8be3f5217784ecf0aa61e4d98c08e4fc3ae",
+    "tests/fixtures/browser.ts": "f707b68afbc80acb3c41d62848ab243de417bab15490fa10d46942671c4cd5c7",
     "tests/fixtures/http-tls.ts": "258b5ebfa983f664ea5d212fcf51a5cd9b74d09ee2702169cfb029b15b6c95eb",
     "tests/fixtures/make-documents.py": "f250645578a88228d5d2ac4ec8714b3c47d125392935f8d878318afc23aac0ed",
     "tests/fixtures/memory-process.ts": "909b44b130185bd73931f9a4f91ac6845fd0404f3c7591dbaec2c7f0d6a14c9a",
@@ -135,12 +140,14 @@
     "tests/memory.test.ts": "8bd251da5765bbb1292c37d5c17112edc054d62d906b178dafec668a6a3fee4a",
     "tests/model.test.ts": "cd695bdbd1b7270adc51b2a585272da2236acaceb3419d1f111ea4d94bf2c320",
     "tests/multilevel-report.test.ts": "26058ed5749bd778838186a96ae13130f81f11bb90c302d86633ac30d8fd1d57",
+    "tests/native-dsh.test.ts": "c42548d37b14c88d43b1cb1b9a383c7c3e4d00b4f2ad82ee5763ebdfd365fc65",
+    "tests/native-web.test.ts": "9cffc2221f5a45b6443610ac57951d74283e25a4e2f2f1f681becad6eeb9e242",
     "tests/network-broker.test.ts": "a330eef1ef09472e4c71ae0f59aaa1b2aea3566d3de92eea69b69db77e0b2623",
     "tests/performance.test.ts": "67050a67749d9c99061f82c13c6f6000e187572712f2e7da780ea4228bdc02ab",
     "tests/policy.test.ts": "dc6becfd8ac94bc36f6d6ac9da68c2103ed79ac8b885264d40f4843bca2e07ef",
     "tests/profile-mcp.test.ts": "a70bc86f9662a749e62833beb77a9b5019111bb3c8e325e291ad215770e585a8",
     "tests/profile.test.ts": "1aa194fb61e49640d4c2d791f2ca2ac3f0f263b4ca36df22cce7b3a657cde7ff",
-    "tests/report.test.ts": "229f835db3d9a94d1b76d30609ec32f1c192f575c2eeef38bc10ab6c4df8f13c",
+    "tests/report.test.ts": "b6fb77ccef160dc9206a73e074e46f12b46d767b0a681c08db7c6ee545eed953",
     "tests/resources.test.ts": "93d1565666e75fd67aa2ecc0401a53c3e4c55a729694469e056f2279845aec1f",
     "tests/runtime-directory.test.ts": "00c26064f9bebcd3029a8e1dd14f2b8bb9ec6923d16ca364b0ea09e6722a188e",
     "tests/runtime-host.test.ts": "4761307181b1be54c8ae71a625c7556cb008d4de3cd3a63c563601efb56eb72b",
@@ -153,14 +160,14 @@
     "tests/test_submission_archive.py": "8489d38ceeafc59f07d51ffb6c5939ffb1c31f7386553fb5d7d250fbeeaa389c",
     "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
     "tsconfig.json": "ab62897fbadaa7f5c59c8f8da9c2a1d5f19e20f6ffd94094242ff59b85e28d6c",
-    "web/components/Constellation.tsx": "017bfc481af288aaea09fc679e22a117b82ea88e59b84105d701240fa99afe02",
-    "web/components/Dag.tsx": "045830692d15f0c50ab24eec0853bd885cf6acc020b15cd5ce621d7b85e59adc",
+    "web/components/Constellation.tsx": "02f8287eca9bb21c224a2591287ef8f27d65169e96bbf4a53e060e024ff58816",
+    "web/components/Dag.tsx": "40ff0c1cf61658b2a7fbb9c223e62c7ca7be45edee67212a2047740402a1f10e",
     "web/import.ts": "cda2cfaceb216688efdfba61cdc07f347990f22721ce7ed07e98e129e6af671e",
-    "web/main.tsx": "594879792b2b16722dc9484bd0a826e3866ec04b4c8e33ced03c1b4cd44c2cb3",
-    "web/style.css": "726e81d7bb65ae0c2087ab3b877ba487d71c9db8441e2d92a563f63e3624fcfe",
+    "web/main.tsx": "9edb56caf549d93ec7fc0777becf89258c753de17f46c00fbde59e586e765eda",
+    "web/style.css": "87f375acee1a4f7e423a7544692b98a9919f2a97d78b1fbce0e340264e9e74f3",
     "web/theme.css": "9a491a0a022390f61be569d3d0a9ab22f52a9e60cd35b2d72be25b1132c67dda",
     "web/vendor/aihot/LICENSE": "b7f53d07ea4ae2eef26a4f8b28cb7d4df95586e2aa713df408f1ffde9f5a0fea",
-    "web/vendor/aihot/SignalRiver.tsx": "8aa55d38380a743e5c6f9f0afecb2b89aa26912724df4f87b75cd88b776a8b12",
+    "web/vendor/aihot/SignalRiver.tsx": "e368184c656214b61f6bdefd78f0d8944416ce834b600177bcae275e8a6918a3",
     "web/vendor/aihot/Sparkline.tsx": "7b917498ba6ba66e6370c7f21512b4b93b26fb0e17817eb36acf314a2000f045",
     "web/vendor/aihot/appearance.ts": "592a6e39f5b4103ca50989fc7757ca9cbd006c8500395db5ae613ecb5fc8982b",
     "web/vendor/aihot/curve.ts": "826938c13186a07959adca19ea83a2408b3a87c07c6d543bf91a7ae1816a5e71",
@@ -174,8 +181,8 @@
   "strictEnvironmentReady": false,
   "humanApprovalRuns": 0,
   "liveModelRequests": 0,
-  "strictTargetVerified": true,
-  "targetSourceMatched": true,
+  "strictTargetVerified": false,
+  "targetSourceMatched": false,
   "checks": [
     {
       "name": "ui-build",
@@ -184,8 +191,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.679,
-      "log": ".runtime/a-verification-20261020T091255Z/ui-build.log"
+      "elapsedSeconds": 0.696,
+      "log": ".runtime/a-verification-20261020T095512Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -195,8 +202,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.553,
-      "log": ".runtime/a-verification-20261020T091255Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.568,
+      "log": ".runtime/a-verification-20261020T095512Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -205,8 +212,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 5.493,
-      "log": ".runtime/a-verification-20261020T091255Z/typecheck.log"
+      "elapsedSeconds": 5.638,
+      "log": ".runtime/a-verification-20261020T095512Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -215,8 +222,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.096,
-      "log": ".runtime/a-verification-20261020T091255Z/native-helper.log"
+      "elapsedSeconds": 0.099,
+      "log": ".runtime/a-verification-20261020T095512Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -254,6 +261,8 @@
         "tests/memory.test.ts",
         "tests/model.test.ts",
         "tests/multilevel-report.test.ts",
+        "tests/native-dsh.test.ts",
+        "tests/native-web.test.ts",
         "tests/network-broker.test.ts",
         "tests/performance.test.ts",
         "tests/policy.test.ts",
@@ -271,11 +280,11 @@
         "tests/tasks.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 178.271,
-      "log": ".runtime/a-verification-20261020T091255Z/typescript-tests.log",
+      "elapsedSeconds": 178.124,
+      "log": ".runtime/a-verification-20261020T095512Z/typescript-tests.log",
       "counts": {
-        "tests": 404,
-        "passed": 404,
+        "tests": 414,
+        "passed": 414,
         "failed": 0,
         "skipped": 0
       }
@@ -294,8 +303,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.097,
-      "log": ".runtime/a-verification-20261020T091255Z/archive-tests.log"
+      "elapsedSeconds": 0.105,
+      "log": ".runtime/a-verification-20261020T095512Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -304,8 +313,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.124,
-      "log": ".runtime/a-verification-20261020T091255Z/production-build.log"
+      "elapsedSeconds": 4.816,
+      "log": ".runtime/a-verification-20261020T095512Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -314,8 +323,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 5.48,
-      "log": ".runtime/a-verification-20261020T091255Z/observatory-demo.log"
+      "elapsedSeconds": 5.601,
+      "log": ".runtime/a-verification-20261020T095512Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -326,8 +335,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 7.519,
-      "log": ".runtime/a-verification-20261020T091255Z/browser-interactions.log"
+      "elapsedSeconds": 8.111,
+      "log": ".runtime/a-verification-20261020T095512Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -340,13 +349,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T091255Z/branches",
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T095512Z/branches",
         "--history",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T091255Z/history"
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T095512Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 58.582,
-      "log": ".runtime/a-verification-20261020T091255Z/policy-branches.log"
+      "elapsedSeconds": 58.567,
+      "log": ".runtime/a-verification-20261020T095512Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -356,8 +365,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.792,
-      "log": ".runtime/a-verification-20261020T091255Z/cli-help.log"
+      "elapsedSeconds": 0.795,
+      "log": ".runtime/a-verification-20261020T095512Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -367,8 +376,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.031,
-      "log": ".runtime/a-verification-20261020T091255Z/whitespace.log"
+      "elapsedSeconds": 0.023,
+      "log": ".runtime/a-verification-20261020T095512Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -379,13 +388,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.668,
-      "log": ".runtime/a-verification-20261020T091255Z/strict-preflight.log"
+      "elapsedSeconds": 0.544,
+      "log": ".runtime/a-verification-20261020T095512Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-20T09:17:18.071Z",
+    "generatedAt": "2026-10-20T09:59:36.433Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -433,8 +442,8 @@
     ]
   },
   "typescriptTests": {
-    "tests": 404,
-    "passed": 404,
+    "tests": 414,
+    "passed": 414,
     "failed": 0,
     "skipped": 0
   },
@@ -450,7 +459,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-20T09:16:17.885Z",
+    "createdAt": "2026-10-20T09:58:36.335Z",
     "passed": true,
     "browser": "/home/yichengzhi/揭榜挂帅-华为杯/工具/浏览器/chromium-1194/chrome-linux/chrome",
     "checks": [
@@ -460,6 +469,12 @@
       "actual-source-byte-highlight",
       "dag-sequence-toggle",
       "manual-animation-pause",
+      "chinese-search-clear-shortcuts-and-no-stale-inspector",
+      "metric-cards-filter-exact-decisions",
+      "policy-drilldown-uses-explicit-call-events",
+      "source-controls-retain-manual-pause",
+      "scroll-navigation-and-structured-evidence",
+      "compact-phone-and-tablet-no-overflow",
       "mobile-no-horizontal-overflow",
       "invalid-import-preserves-report",
       "validated-json-import",
@@ -469,6 +484,7 @@
     "screenshots": [
       "desktop-light.png",
       "desktop-dark.png",
+      "evidence.png",
       "mobile.png"
     ],
     "events": 2157,
@@ -478,10 +494,5 @@
     "Deterministic scripted models and automated approvals; not a live-model or human approval result.",
     "Current-host isolation is separate from the source-bound independent VM record verification-strict-target.json.",
     "No independent holdout, target-host acceptance or complete power-loss durability is claimed."
-  ],
-  "targetEvidence": {
-    "path": "reports/verification-strict-target.json",
-    "sha256": "8490ca6e2311f4eb2dfca89aa99d746c3703e68b46f6c8b41bc32550fe2e9dff",
-    "joinedAt": "2026-10-20T09:18:15.452269+00:00"
-  }
+  ]
 }

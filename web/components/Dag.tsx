@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react'
+import { memo, useMemo, useRef, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { IconMinus, IconPlus } from '../vendor/aihot/icons.js'
 
-export function Dag({
+export const Dag = memo(function Dag({
   report,
   items,
   selected,
@@ -184,4 +184,4 @@ export function Dag({
       </div>
     </div>
   )
-}
+})

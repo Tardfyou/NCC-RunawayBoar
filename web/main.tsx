@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import type { ReportNode, SecurityReport } from '../src/report/report.js'
@@ -23,6 +31,8 @@ import {
   IconUpload,
   IconPause,
   IconPlay,
+  IconChevronLeft,
+  IconChevronRight,
   IconGrid
 } from './vendor/aihot/icons.js'
 import { Constellation } from './components/Constellation.js'
@@ -35,13 +45,21 @@ interface Context {
 }
 const initial = JSON.parse(document.getElementById('data')!.textContent!) as SecurityReport
 const context = JSON.parse(document.getElementById('context')?.textContent ?? '{}') as Context
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit'
+})
+const timeFormat = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hour12: false
+})
 const beijing = (value: string, format: 'day' | 'time' = 'time') =>
-  new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    ...(format === 'day'
-      ? { year: 'numeric', month: '2-digit', day: '2-digit' }
-      : { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
-  }).format(new Date(value))
+  (format === 'day' ? dateFormat : timeFormat).format(new Date(value))
 const decisionName: Record<string, string> = {
   allow: '放行',
   ask: '需确认',
@@ -182,6 +200,8 @@ function App() {
   const [query, setQuery] = useState(''),
     [root, setRoot] = useState(''),
     [decision, setDecision] = useState(''),
+    [eventKind, setEventKind] = useState(''),
+    [activePolicy, setActivePolicy] = useState(''),
     [activeImpact, setActiveImpact] = useState<Set<string> | null>(null)
   const [selectedImpact, setSelectedImpact] = useState<{
     object: ImpactObject
@@ -200,12 +220,15 @@ function App() {
     [stage, setStage] = useState<number | null>(null),
     [theme, setTheme] = useState(() => {
       try {
-        return localStorage.getItem('ncc-theme') ?? 'system'
+        const saved = localStorage.getItem('ncc-theme')
+        return saved === 'light' || saved === 'dark' ? saved : 'system'
       } catch {
         return 'system'
       }
     })
   const file = useRef<HTMLInputElement>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const deferredQuery = useDeferredValue(query.trim().toLowerCase())
   useEffect(() => {
     const media = matchMedia('(prefers-color-scheme: dark)'),
       apply = () => {
@@ -225,6 +248,49 @@ function App() {
   useEffect(() => {
     if (!activeImpact) setSelectedImpact(null)
   }, [activeImpact])
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null
+      if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.key === 'Escape' && target === search.current) {
+        setQuery('')
+        search.current?.blur()
+      } else if (
+        event.key === '/' &&
+        !target?.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        event.preventDefault()
+        search.current?.focus()
+      }
+    }
+    document.addEventListener('keydown', shortcut)
+    return () => document.removeEventListener('keydown', shortcut)
+  }, [])
+  useEffect(() => {
+    let frame = 0
+    const update = () => {
+      frame = 0
+      let current = 'overview'
+      for (const item of nav.slice(1)) {
+        if ((document.getElementById(item.id)?.getBoundingClientRect().top ?? Infinity) <= 100)
+          current = item.id
+      }
+      if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
+        current = nav[nav.length - 1]!.id
+      setActiveNav(current)
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    window.addEventListener('scroll', schedule, { passive: true })
+    window.addEventListener('resize', schedule)
+    update()
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', schedule)
+      window.removeEventListener('resize', schedule)
+    }
+  }, [])
   const sources = useMemo(() => report.nodes.filter((n) => n.source), [report])
   const scanSources = useMemo(
     () =>
@@ -252,25 +318,83 @@ function App() {
     .concat(scanSources.slice(0, Math.max(0, 3 - (scanSources.length - scanIndex))))
     .slice(0, 3)
   const currentScan = scans[0] ?? selectedNode
+  const policyMatches = useMemo(
+    () =>
+      new Map(
+        policies.map((p) => [
+          p.id,
+          new Set(
+            report.impacts.objects.flatMap((o) =>
+              o.occurrences
+                .filter((occurrence) => p.actions.includes(occurrence.action))
+                .flatMap((occurrence) => occurrence.eventIds)
+            )
+          )
+        ])
+      ),
+    [report]
+  )
+  const searchIndex = useMemo(
+    () =>
+      new Map(
+        report.nodes.map((n) => [
+          n.id,
+          [
+            n.id,
+            n.kind,
+            kindName[n.kind],
+            n.lane,
+            n.decision,
+            decisionName[n.decision ?? ''],
+            n.effect,
+            n.source?.kind,
+            sourceName[n.source?.kind ?? ''],
+            n.source?.id,
+            n.source?.preview
+          ]
+            .join(' ')
+            .toLowerCase()
+        ])
+      ),
+    [report]
+  )
   const items = useMemo(
     () =>
       report.nodes.filter(
         (n) =>
           (!root || n.root === root) &&
           (!decision || n.decision === decision) &&
+          (!eventKind || n.kind === eventKind) &&
           (!activeImpact || activeImpact.has(n.id)) &&
-          (!query ||
-            [n.id, n.kind, n.lane, n.decision, n.effect, n.source?.kind, n.source?.id]
-              .join(' ')
-              .toLowerCase()
-              .includes(query.toLowerCase()))
+          (!activePolicy || policyMatches.get(activePolicy)?.has(n.id)) &&
+          (!deferredQuery || searchIndex.get(n.id)?.includes(deferredQuery))
       ),
-    [report, root, decision, activeImpact, query]
+    [
+      report,
+      root,
+      decision,
+      eventKind,
+      activeImpact,
+      activePolicy,
+      policyMatches,
+      deferredQuery,
+      searchIndex
+    ]
   )
+  const visibleSelectedNode = items.find((n) => n.id === selected) ?? items[0] ?? null
+  useEffect(() => {
+    const list = document.getElementById('events')
+    const row = list?.querySelector<HTMLElement>('.selected')
+    if (!list || !row) return
+    const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top
+    if (top < 0 || top + row.offsetHeight > list.clientHeight)
+      list.scrollTo({ top: list.scrollTop + top - list.clientHeight / 3 })
+  }, [items, selected])
   const audit = useMemo(
     () => new Map(report.impacts.envelopes.map((e) => [e.eventId, e])),
     [report]
   )
+  const selectedAudit = visibleSelectedNode ? audit.get(visibleSelectedNode.id) : undefined
   const impactItems = useMemo(() => {
     const descendants = new Set(sourceQuery ? [sourceQuery.trim()] : [])
     if (sourceQuery) {
@@ -315,10 +439,21 @@ function App() {
         .filter((o) => o.state === 'unknown').length
     }
   }, [report])
-  const graphSelect = (n: ReportNode) => {
-    setSelected(n.id)
-    document.getElementById('timeline')?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
-  }
+  const graphSelect = useCallback(
+    (n: ReportNode) => {
+      setQuery('')
+      setRoot('')
+      setDecision('')
+      setEventKind('')
+      setActivePolicy('')
+      setActiveImpact(null)
+      setSelected(n.id)
+      document
+        .getElementById('event-inspector')
+        ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth', block: 'start' })
+    },
+    [paused]
+  )
   const go = (id: string) => {
     setActiveNav(id)
     document.getElementById(id)?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
@@ -327,18 +462,19 @@ function App() {
     setQuery('')
     setRoot('')
     setDecision('')
+    setEventKind('')
+    setActivePolicy('')
     setActiveImpact(null)
   }
   const chooseImpact = (obj: ImpactObject, o: ImpactOccurrence) => {
     setSelectedImpact({ object: obj, occurrence: o })
-    const ids = new Set([
-      ...o.eventIds,
-      ...report.impacts.envelopes.filter((e) => e.callId === o.callId).map((e) => e.eventId)
-    ])
+    const ids = new Set(o.eventIds)
     setActiveImpact(ids)
     setRoot('')
     setQuery('')
     setDecision('')
+    setEventKind('')
+    setActivePolicy('')
     setSelected(report.nodes.find((n) => ids.has(n.id))?.id ?? null)
     go('timeline')
   }
@@ -371,6 +507,9 @@ function App() {
     )
   return (
     <div className="shell">
+      <a className="skip-link" href="#timeline">
+        跳转到事件列表
+      </a>
       <aside className="sidebar">
         <a
           href="#overview"
@@ -389,6 +528,7 @@ function App() {
             <button
               key={n.id}
               className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
+              aria-current={activeNav === n.id ? 'location' : undefined}
               onClick={() => go(n.id)}
             >
               <n.icon size={16} />
@@ -401,6 +541,7 @@ function App() {
             <button
               key={n.id}
               className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
+              aria-current={activeNav === n.id ? 'location' : undefined}
               onClick={() => go(n.id)}
             >
               <n.icon size={16} />
@@ -463,17 +604,31 @@ function App() {
             <p className="subtitle">从不可信输入，到每一次工具执行。</p>
           </div>
           <div className="top-actions">
-            <label className="search">
+            <div className="search" role="search">
               <IconSearch size={15} />
               <input
                 id="filter"
+                ref={search}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 aria-label="搜索事件"
                 placeholder="搜索事件、来源、决策…"
               />
-              <span className="mono muted">⌕</span>
-            </label>
+              {query ? (
+                <button
+                  className="clear-search"
+                  aria-label="清空搜索"
+                  onClick={() => {
+                    setQuery('')
+                    search.current?.focus()
+                  }}
+                >
+                  ×
+                </button>
+              ) : (
+                <kbd aria-hidden="true">/</kbd>
+              )}
+            </div>
             <button className="btn round" onClick={() => file.current?.click()}>
               <IconUpload size={14} />
               导入
@@ -518,29 +673,47 @@ function App() {
             {
               label: '工具准入决策',
               value: totals.decisions,
+              action: () => {
+                reset()
+                setEventKind('tool.decision')
+                go('timeline')
+              },
               unit: '次',
               values: spark((n) => n.kind === 'tool.decision')
             },
             {
               label: '强制阻断',
               value: totals.denied,
+              action: () => {
+                reset()
+                setEventKind('tool.decision')
+                setDecision('deny')
+                go('timeline')
+              },
               unit: '次',
               values: spark((n) => n.kind === 'tool.decision' && n.decision === 'deny')
             },
             {
               label: '单次确认请求',
               value: totals.ask,
+              action: () => {
+                reset()
+                setEventKind('tool.decision')
+                setDecision('ask')
+                go('timeline')
+              },
               unit: '次',
               values: spark((n) => n.kind === 'tool.decision' && n.decision === 'ask')
             },
             {
               label: '已关联影响对象',
               value: report.impacts.objects.length,
+              action: () => go('impacts-section'),
               unit: '个',
               values: spark((n) => n.kind === 'host.call-plan')
             }
           ].map((s, i) => (
-            <div className="stat" key={s.label}>
+            <button className="stat" key={s.label} onClick={s.action} aria-label={`查看${s.label}`}>
               <div>
                 <div className="stat-label">
                   {String(i + 1).padStart(2, '0')} / {s.label}
@@ -551,7 +724,8 @@ function App() {
                 </div>
               </div>
               <Sparkline values={s.values} className="spark" />
-            </div>
+              <IconArrowUpRight size={12} className="stat-arrow" />
+            </button>
           ))}
         </div>
         <section className="panel" aria-label="安全观测回放">
@@ -562,6 +736,7 @@ function App() {
                 <span className="row" key={s}>
                   <button
                     className={stage === i ? 'active' : ''}
+                    aria-pressed={stage === i}
                     onClick={() => {
                       setStage(stage === i ? null : i)
                       if (i === 3) go('impacts-section')
@@ -582,7 +757,29 @@ function App() {
             <div className="scan-col">
               <div className="section-tag">
                 <span className="mono">01 / 来源扫描</span>
-                <span>{sources.length} 条来源</span>
+                <div className="scan-controls">
+                  <span>{sources.length} 条来源</span>
+                  <button
+                    aria-label="上一个来源"
+                    disabled={scanSources.length < 2}
+                    onClick={() => {
+                      setPaused(true)
+                      setScanIndex((scanIndex - 1 + scanSources.length) % scanSources.length)
+                    }}
+                  >
+                    <IconChevronLeft size={13} />
+                  </button>
+                  <button
+                    aria-label="下一个来源"
+                    disabled={scanSources.length < 2}
+                    onClick={() => {
+                      setPaused(true)
+                      setScanIndex((scanIndex + 1) % scanSources.length)
+                    }}
+                  >
+                    <IconChevronRight size={13} />
+                  </button>
+                </div>
               </div>
               <div className="scanner">
                 <div className="scan-line" />
@@ -627,7 +824,8 @@ function App() {
                 <span className={`dot ${paused ? '' : 'live'}`} />
                 跟随归档来源扫描
                 <span className="mono">
-                  {String(scanIndex + 1).padStart(2, '0')} / {scanSources.length}
+                  {String(scanSources.length ? scanIndex + 1 : 0).padStart(2, '0')} /{' '}
+                  {scanSources.length}
                 </span>
               </div>
               <h3>
@@ -726,10 +924,33 @@ function App() {
             <button className="text-link" onClick={reset}>
               重置筛选
             </button>
-            <span className="label">
+            <span className="label" role="status" aria-live="polite">
               {items.length} / {report.nodes.length} 条
             </span>
           </div>
+          {(activePolicy || eventKind) && (
+            <div className="filter-chip-row">
+              {eventKind && (
+                <button
+                  className="filter-chip"
+                  onClick={() => setEventKind('')}
+                  aria-label="清除事件类型筛选"
+                >
+                  工具决策 <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {activePolicy && (
+                <button
+                  className="filter-chip"
+                  onClick={() => setActivePolicy('')}
+                  aria-label="清除策略筛选"
+                >
+                  {policies.find((p) => p.id === activePolicy)?.title}{' '}
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </div>
+          )}
           {activeImpact && (
             <div className="notice">
               正在查看选中影响对象的关联事件。
@@ -748,8 +969,15 @@ function App() {
                 items.map((n) => (
                   <button
                     key={n.id}
-                    className={`event ${selected === n.id ? 'selected' : ''}`}
-                    onClick={() => setSelected(n.id)}
+                    className={`event ${visibleSelectedNode?.id === n.id ? 'selected' : ''}`}
+                    aria-pressed={visibleSelectedNode?.id === n.id}
+                    onClick={() => {
+                      setSelected(n.id)
+                      if (matchMedia('(max-width: 640px)').matches)
+                        document
+                          .getElementById('event-inspector')
+                          ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth', block: 'start' })
+                    }}
                   >
                     <span className="seq mono">{String(n.sequence).padStart(3, '0')}</span>
                     <span className="event-text">
@@ -771,44 +999,74 @@ function App() {
                 </div>
               )}
             </div>
-            <aside className="inspector" aria-label="事件详情">
+            <aside className="inspector" id="event-inspector" aria-label="事件详情">
               <div className="inspector-title">
                 <span>SELECTED EVIDENCE</span>
-                <span className="mono">{selectedNode ? '#' + selectedNode.sequence : '—'}</span>
+                <span className="mono">
+                  {visibleSelectedNode ? '#' + visibleSelectedNode.sequence : '—'}
+                </span>
               </div>
               <h3>
-                {selectedNode ? (kindName[selectedNode.kind] ?? selectedNode.kind) : '选择一条事件'}
+                {visibleSelectedNode
+                  ? (kindName[visibleSelectedNode.kind] ?? visibleSelectedNode.kind)
+                  : '没有匹配的事件'}
               </h3>
-              <div className="row wrap" style={{ marginTop: 10 }}>
-                <Tag value={selectedNode?.decision ?? null} />
-                <Tag value={selectedNode?.risk ?? null} />
-                {selectedNode?.effect && (
+              <div className="row wrap event-badges">
+                <Tag value={visibleSelectedNode?.decision ?? null} />
+                <Tag value={visibleSelectedNode?.risk ?? null} />
+                {visibleSelectedNode?.effect && (
                   <span className="pill">
-                    {selectedNode.effect === 'unknown'
+                    {visibleSelectedNode.effect === 'unknown'
                       ? '效果未知'
-                      : selectedNode.effect === 'not-dispatched'
+                      : visibleSelectedNode.effect === 'not-dispatched'
                         ? '未派发'
-                        : '等待效果回执'}
+                        : '已派发'}
                   </span>
                 )}
               </div>
-              <pre id="details">
-                {selectedNode
-                  ? JSON.stringify(
+              {visibleSelectedNode && (
+                <dl className="detail-facts">
+                  <dt>记录时间</dt>
+                  <dd>{beijing(visibleSelectedNode.time)}</dd>
+                  <dt>执行通道</dt>
+                  <dd>{visibleSelectedNode.lane}</dd>
+                  <dt>根任务</dt>
+                  <dd className="mono" title={visibleSelectedNode.root}>
+                    {visibleSelectedNode.root}
+                  </dd>
+                  {selectedAudit?.callId && (
+                    <>
+                      <dt>关联调用</dt>
+                      <dd className="mono" title={selectedAudit.callId}>
+                        {selectedAudit.callId}
+                      </dd>
+                    </>
+                  )}
+                </dl>
+              )}
+              <div className="source-title spread">
+                <span>来源原文 · UTF-8 字节高亮</span>
+              </div>
+              <SourcePreview node={visibleSelectedNode} />
+              {visibleSelectedNode && (
+                <details className="raw-record" key={visibleSelectedNode.id}>
+                  <summary>
+                    <IconCode size={13} />
+                    查看事件记录
+                  </summary>
+                  <pre id="details">
+                    {JSON.stringify(
                       {
-                        event: selectedNode,
-                        audit: audit.get(selectedNode.id),
+                        event: visibleSelectedNode,
+                        audit: selectedAudit,
                         ...(selectedImpact ? { impact: selectedImpact } : {})
                       },
                       null,
                       2
-                    )
-                  : '选择一条事件'}
-              </pre>
-              <div className="source-title spread">
-                <span>来源原文 · UTF-8 字节高亮</span>
-              </div>
-              <SourcePreview node={selectedNode} />
+                    )}
+                  </pre>
+                </details>
+              )}
             </aside>
           </div>
           <div className="pagination">
@@ -827,7 +1085,12 @@ function App() {
             </div>
             <span className="mono muted">{report.edges.length} EDGES</span>
           </div>
-          <Dag report={report} items={items} selected={selected} onSelect={graphSelect} />
+          <Dag
+            report={report}
+            items={items}
+            selected={visibleSelectedNode?.id ?? null}
+            onSelect={graphSelect}
+          />
         </section>
         <section id="impacts-section">
           <div className="section-head">
@@ -937,13 +1200,17 @@ function App() {
                 </div>
                 <button
                   className="text-link"
+                  data-policy={p.id}
+                  disabled={!policyMatches.get(p.id)?.size}
                   onClick={() => {
                     reset()
-                    setQuery('tool.decision')
+                    setActivePolicy(p.id)
                     go('timeline')
                   }}
                 >
-                  检查实际决策 ↗
+                  {policyMatches.get(p.id)?.size
+                    ? `查看 ${policyMatches.get(p.id)!.size} 条关联事件 ↗`
+                    : '暂无关联记录'}
                 </button>
               </article>
             ))}

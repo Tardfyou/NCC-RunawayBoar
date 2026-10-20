@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
+import { memo, useMemo } from 'react'
 import type { SecurityReport, ReportNode } from '../../src/report/report.js'
 
 // Nodes are grouped by recorded source/lane, and links only aggregate explicit report edges.
 // Small surrounding particles illustrate the layout; they never contribute to event counts.
-export function Constellation({
+export const Constellation = memo(function Constellation({
   report,
   selected,
   onSelect,
@@ -133,4 +133,4 @@ export function Constellation({
       </text>
     </svg>
   )
-}
+})

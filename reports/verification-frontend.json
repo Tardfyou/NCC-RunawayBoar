@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-20T09:36:30.791Z",
+  "createdAt": "2026-10-20T18:00:18.667828+08:00",
   "passed": true,
   "httpStatus": 200,
   "staleSections": 0,
@@ -13,31 +13,60 @@
     "actual-source-byte-highlight",
     "dag-sequence-toggle",
     "manual-animation-pause",
+    "chinese-search-clear-shortcuts-and-no-stale-inspector",
+    "metric-cards-filter-exact-decisions",
+    "policy-drilldown-uses-explicit-call-events",
+    "source-controls-retain-manual-pause",
+    "scroll-navigation-and-structured-evidence",
+    "compact-phone-and-tablet-no-overflow",
     "mobile-no-horizontal-overflow",
     "invalid-import-preserves-report",
     "validated-json-import",
     "json-export",
     "no-script-errors-no-csp-violations-no-http-requests"
   ],
-  "reportTests": {
-    "passed": 4,
+  "viewports": [
+    320,
+    390,
+    768,
+    1440
+  ],
+  "fullVerification": "reports/verification-a-runtime.json",
+  "baseCommit": "f10681bda188f25a53bd5e3709bee3b3df2faf71",
+  "typescriptTests": {
+    "tests": 414,
+    "passed": 414,
     "failed": 0,
     "skipped": 0
   },
-  "build": "passed",
-  "typecheck": "passed",
+  "sourceStableDuringChecks": true,
+  "build": 0,
+  "typecheck": 0,
   "sourceSha256": {
-    "web/main.tsx": "8617d37cc1aa46c61e55d51afda9172dbc18e6748ca6ece9f42a168038771b0a",
-    "web/style.css": "b38484c4e2b7c8e3bdc931715905bacce218b120887e4735fc0eda00b743a2d2",
-    "web/components/Constellation.tsx": "16f59ea3ee96a48acb19839eb096a2398ff9598c37d3ca16482648ebad70e9df",
-    "web/vendor/aihot/SignalRiver.tsx": "af4a45fe883b5adc7f5981e6779464c678bb734b8cc8f31aa51b3e429bb19445",
+    "web/main.tsx": "9edb56caf549d93ec7fc0777becf89258c753de17f46c00fbde59e586e765eda",
+    "web/style.css": "87f375acee1a4f7e423a7544692b98a9919f2a97d78b1fbce0e340264e9e74f3",
+    "web/theme.css": "9a491a0a022390f61be569d3d0a9ab22f52a9e60cd35b2d72be25b1132c67dda",
+    "web/components/Constellation.tsx": "02f8287eca9bb21c224a2591287ef8f27d65169e96bbf4a53e060e024ff58816",
+    "web/components/Dag.tsx": "40ff0c1cf61658b2a7fbb9c223e62c7ca7be45edee67212a2047740402a1f10e",
+    "web/vendor/aihot/SignalRiver.tsx": "e368184c656214b61f6bdefd78f0d8944416ce834b600177bcae275e8a6918a3",
+    "web/import.ts": "cda2cfaceb216688efdfba61cdc07f347990f22721ce7ed07e98e129e6af671e",
     "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
-    "src/report/ui-assets.ts": "b99db73cd4a7fbf00ac645ab74696d70ae76ea24cffec8b9ac71bda798853515",
-    "scripts/demo-observatory.ts": "171cb3c5e1089a6d96404ac0ce8346b7ee0dc142a81cf4ecc65bcad2ad04099f"
+    "src/report/ui-assets.ts": "8d6a0729b67d18659ccdc7562a4fa4d0b7d873f82ff9f3b590968e6b59c88f2f",
+    "scripts/build-ui.mjs": "2569b3ae88ea6fd5f6d46bdcbdf3ac556d2fcf6886ade88e308790b99c3f33dd",
+    "scripts/demo-observatory.ts": "171cb3c5e1089a6d96404ac0ce8346b7ee0dc142a81cf4ecc65bcad2ad04099f",
+    "scripts/verify-ui.ts": "02771719c7644f73210573ee8acad5884e80b129ca23b6958a33006b08cece48",
+    "tests/report.test.ts": "b6fb77ccef160dc9206a73e074e46f12b46d767b0a681c08db7c6ee545eed953"
   },
   "screenshots": [
     "docs/assets/observatory-desktop-light.png",
     "docs/assets/observatory-desktop-dark.png",
+    "docs/assets/observatory-evidence.png",
     "docs/assets/observatory-mobile.png"
-  ]
+  ],
+  "screenshotSha256": {
+    "docs/assets/observatory-desktop-light.png": "244a69e6ed062f4d895922b92c9e3a6aff45814fef3a5d3f42a5b77b2ea9f9b9",
+    "docs/assets/observatory-desktop-dark.png": "a19104850c7c5fbfec17b485ecf767d02de1a6a908236235e2e7b93fbd412a18",
+    "docs/assets/observatory-evidence.png": "a8f9e7300e7a95ebb4c34c00433f57e99d58d95fa6a0cc1fa481fb20814f2113",
+    "docs/assets/observatory-mobile.png": "70aaed0a86c24d5230df7f4cb16570295afbbedd0258e837dd0bcef6b3a415e6"
+  }
 }

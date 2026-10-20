@@ -42,6 +42,11 @@ try {
   )
   await app.input('filter', 'not-an-existing-event')
   await until('document.querySelectorAll("#events button").length === 0')
+  assert.equal(
+    await app.evaluate('document.querySelector("#event-inspector h3").textContent'),
+    '没有匹配的事件'
+  )
+  assert.equal(await app.evaluate('document.getElementById("details")'), null)
   await app.input('filter', '')
   await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
   checks.push('event-search-empty-and-reset')
@@ -55,6 +60,9 @@ try {
     source.source!.preview
   )
   checks.push('actual-source-byte-highlight')
+  await until(
+    '(() => { const list = document.getElementById("events").getBoundingClientRect(), row = document.querySelector("#events .selected").getBoundingClientRect(); return row.top >= list.top && row.bottom <= list.bottom })()'
+  )
   await app.evaluate('document.querySelector("#trace .tabs button:nth-child(2)").click()')
   await until('document.querySelector("#graph svg").getAttribute("aria-label").includes("时序图")')
   await app.evaluate('document.querySelector("#trace .tabs button:nth-child(1)").click()')
@@ -69,8 +77,92 @@ try {
     stillCanvas
   )
   checks.push('manual-animation-pause')
+  await app.input('filter', '  工具策略决策  ')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => n.kind === 'tool.decision').length
+  )
+  await app.evaluate('document.querySelector("[aria-label=清空搜索]").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  assert.equal(await app.evaluate('document.activeElement.id'), 'filter')
+  await app.input('filter', 'temporary')
+  await app.evaluate(
+    'document.getElementById("filter").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true}))'
+  )
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await app.evaluate(
+    'document.body.dispatchEvent(new KeyboardEvent("keydown", {key:"/", bubbles:true}))'
+  )
+  assert.equal(await app.evaluate('document.activeElement.id'), 'filter')
+  await app.evaluate('document.getElementById("filter").blur()')
+  checks.push('chinese-search-clear-shortcuts-and-no-stale-inspector')
+  for (const [label, decision] of [
+    ['查看强制阻断', 'deny'],
+    ['查看单次确认请求', 'ask']
+  ]) {
+    await app.evaluate('document.querySelector("[aria-label=' + label + ']").click()')
+    await until(
+      'document.querySelectorAll("#events button").length === ' +
+        report.nodes.filter((n) => n.kind === 'tool.decision' && n.decision === decision).length
+    )
+    assert.equal(
+      await app.evaluate('document.querySelector("#event-inspector h3").textContent'),
+      '工具策略决策'
+    )
+  }
+  await app.evaluate('document.querySelector("#timeline .filters > .text-link").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('metric-cards-filter-exact-decisions')
+  const writeEvents = new Set(
+    report.impacts.objects.flatMap((o) =>
+      o.occurrences.filter((o) => o.action === 'fs.write').flatMap((o) => o.eventIds)
+    )
+  )
+  await app.evaluate('document.querySelector("[data-policy=file-write]").click()')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => writeEvents.has(n.id)).length
+  )
+  assert.match(
+    String(await app.evaluate('document.querySelector(".filter-chip").textContent')),
+    /敏感路径写入/u
+  )
+  await app.evaluate('document.querySelector("[aria-label=清除策略筛选]").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('policy-drilldown-uses-explicit-call-events')
+  const scan = await app.evaluate('document.querySelector(".follow .mono").textContent')
+  await app.evaluate('document.querySelector("[aria-label=下一个来源]").click()')
+  await until('document.querySelector(".follow .mono").textContent !== ' + JSON.stringify(scan))
+  assert.equal(await app.evaluate('document.documentElement.dataset.motion'), 'paused')
+  assert.equal(
+    await app.evaluate('getComputedStyle(document.querySelector(".scan-card")).opacity'),
+    '1'
+  )
+  await app.evaluate('document.querySelector("[aria-label=上一个来源]").click()')
+  await until('document.querySelector(".follow .mono").textContent === ' + JSON.stringify(scan))
+  checks.push('source-controls-retain-manual-pause')
+  await app.evaluate(
+    'document.querySelectorAll("#events button")[' +
+      index +
+      '].click(); document.getElementById("timeline").scrollIntoView({behavior:"instant"})'
+  )
+  await until(
+    'document.querySelector("nav [aria-current=location]").textContent.includes("检测与决策")'
+  )
+  assert.equal(await app.evaluate('document.querySelector(".raw-record").open'), false)
+  writeFileSync(resolve(directory, 'evidence.png'), await app.screenshot())
+  await app.evaluate('document.querySelector(".raw-record summary").click()')
+  assert.equal(await app.evaluate('document.querySelector(".raw-record").open'), true)
+  await app.evaluate('document.querySelector(".raw-record summary").click()')
+  checks.push('scroll-navigation-and-structured-evidence')
+  for (const width of [320, 768]) {
+    await app.viewport(width, 844, true)
+    await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+    assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
+  }
+  checks.push('compact-phone-and-tablet-no-overflow')
   await app.viewport(390, 844, true)
-  await app.evaluate('window.scrollTo(0,0)')
+  await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   writeFileSync(resolve(directory, 'mobile.png'), await app.screenshot())
   checks.push('mobile-no-horizontal-overflow')
@@ -125,7 +217,7 @@ try {
         passed: true,
         browser: app.executable,
         checks,
-        screenshots: ['desktop-light.png', 'desktop-dark.png', 'mobile.png'],
+        screenshots: ['desktop-light.png', 'desktop-dark.png', 'evidence.png', 'mobile.png'],
         events: report.nodes.length,
         edges: report.edges.length
       },
