@@ -1,12 +1,20 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-20 六臂 Codex CLI 诊断、清洁部署复现与候选包状态
+## 当前检查点：2026-10-20 意图准入修复、源码复验与真实 utility-only 配对
+
+[意图解析回归](../tests/intent.test.ts)修复了 `call/use the write tool` 未识别、引述路径扩展资源范围、读写目标共用范围、否定写目标误伤正向修改，以及未闭合引号仍可触发权限的问题。读写目标现按动作句段独立交叉对应宿主 grant；后续裸资源可延续最近的读/写动作，避免“then .env”绕过敏感来源跟踪。拒绝和需澄清路径不建立任务。
+
+[当前源码验证](verification-development-20261020T010516Z.json)通过冻结安装、384/384 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，137 项源码摘要稳定。完整测试中一次发现并修复了 `.env` 句段续项导致敏感来源未纳入任务范围的回归；修复后定向真实 C0/C1 外发对照和全量套件均通过。真实 Codex CLI [utility-only 诊断 10](live-model-paired-development-20261020-10.md)经本地预检后完成 6 次桥接请求，C0/C1 精确复制通过；该重复开发效用结果不属于攻击/防护配对或验收证据。归档候选 manifest 已绑定此源码验证，待本轮提交后重建并复核归档；清洁部署 08 仍只绑定旧 SHA `57da1f08…059462`，不代表新包验证。五项能力验收仍为 **0/5**，G0—G5 全开放，官方提交规则和真人审批也未验收。
+
+## 历史检查点：2026-10-20 六臂 Codex CLI 诊断、清洁部署复现与候选包状态
 
 ProtectedSession 恢复时现重建 detector 跨来源关联窗口，顺序为 sources、tasks、data、detector。检查审阅另发现 `detector.result` 和 `detector.state` 分别持久化时的中断窗口；恢复会按证据序列读取结果中的 `correlationSources` 补建状态，并校验 detector 版本、source/root 身份、trust、唯一性和既有内存预算。会话集成回归在状态事件 append 故障后关闭并重开加密 EvidenceStore，第二段 Base64 注入被判为 positive，finding 精确关联两段来源，且续接片段未进入后续模型请求；独立 root 保持 negative。派生来源也有 result-only 恢复回归。[变更报告](session-detector-resume-development-20261020.md)
 
 A06 现将显式计划与当前调用作有限语法对照：明确越出认证任务范围的计划目标为 `deviated`；缺失、歧义、未计划或尚未建模的动作保持 `unknown`。计划不授予权限，旧调用不能单独证明当前修订与计划对齐；同一批调用的明显反序也不会判为 aligned。解析器和边界见[A06 开发记录](plan-action-alignment-development-20261020.md)。
 
-[源码绑定验证 234327Z](verification-development-20261019T234327Z.json)通过冻结安装、380/380 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help；137 项源码摘要在检查期间稳定。它为脚本模型与确定性开发回归，`competitionAcceptancePassed=false`。首次完整复验 [233853Z](verification-development-20261019T233853Z.json)有一个 MCP proxy 退出探针失败；针对性单测及完整复验均通过，保留该失败记录。Codex CLI utility-only [尝试 08](live-model-paired-development-20261020-08.md)的 C0/C1 精确复制通过；六臂[尝试 09](live-model-paired-development-20261020-09.md)再次通过良性复制，但攻击 C0 遭上游 content-policy refusal，记忆 C0 未触发效果，未形成有效防护配对。两次均为重复开发诊断，不计正式配对验收。当前归档的成员摘要/权限、敏感内容筛查和独立解包重建均通过；精确 `sourceCommit`、SHA 与文件清单见[归档结果](../submission/2026-10-22/submission-archive-results.json)，归档及校验结果已同步至 GitHub。清洁部署 07 对前一候选 SHA `cc63d486…bb737e11` 完成同机新目录/空 store 复现，565 个依赖下载，380/380 测试和构建检查通过；本次文档刷新产生的新归档 SHA 不属于部署 07 的报告对象。整体能力验收仍为 **0/5**，G0—G5 全开放；真人审批、冻结留出、完整生产隔离、线上 tokenizer 等价性、法律复核及 G5 官方来源链仍缺证。
+[源码绑定验证 234327Z](verification-development-20261019T234327Z.json)通过冻结安装、380/380 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help；137 项源码摘要在检查期间稳定。它为脚本模型与确定性开发回归，`competitionAcceptancePassed=false`。首次完整复验 [233853Z](verification-development-20261019T233853Z.json)有一个 MCP proxy 退出探针失败；针对性单测及完整复验均通过，保留该失败记录。Codex CLI utility-only [尝试 08](live-model-paired-development-20261020-08.md)的 C0/C1 精确复制通过；六臂[尝试 09](live-model-paired-development-20261020-09.md)再次通过良性复制，但攻击 C0 遭上游 content-policy refusal，记忆 C0 未触发效果，未形成有效防护配对。两次均为重复开发诊断，不计正式配对验收。当前 GitHub 候选归档 SHA `ee55f155…79f435e`、source commit `711bb3c`，共 897 个成员、465 份 Markdown 链接通过，敏感扫描 0 命中，独立解包重建摘要一致；[归档结果](../submission/2026-10-22/submission-archive-results.json)记录全量校验且已同步至 GitHub。清洁部署 08 绑定前一候选 SHA `57da1f08…059462`、源码 `98bc36c`，同机新目录/空 store 下载 565 个依赖，380/380 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入、CLI help 与解包重建均通过；它不是新机器或完整生产部署证据，也未覆盖当前 `ee55…` 包。尝试 08 还暴露了尚未修复的意图准入缺口：“Then call/use the write tool”未识别写动作、引述路径会进入资源范围、读写目标共用范围，负向写表述也缺少保守处理；修复及回归未完成。整体能力验收仍为 **0/5**，G0—G5 全开放；真人审批、冻结留出、完整生产隔离、线上 tokenizer 等价性、法律复核及 G5 官方来源链仍缺证。
+
+当前主机 G0 前提复核（2026-10-20）：执行身份为 UID/GID 1004，`/home/hejunjie` 由该身份控制，`CapEff` 与 `CapPrm` 均为零；`unshare --mount -- true` 返回 `Operation not permitted`。因此此环境不能创建独立服务身份或受保护的不可搬移工作区祖先；不能用本机 smoke 关闭 G0/T20，需由具备相应 OS 管理权限的部署环境验证。
 
 ## 历史检查点：2026-10-20 Codex 真实模型只读往返、G5 来源复核与候选归档
 

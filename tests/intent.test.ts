@@ -45,6 +45,86 @@ test('natural language tasks produce scoped intent without prefilled category or
   } finally { app.evidence.close() }
 })
 
+test('explicit call/use of the write tool admits only the requested write target', () => {
+  const app = setup()
+  try {
+    for (const [root, request] of [
+      ['call-write-tool', 'Then call the write tool to create report.txt'],
+      ['use-write-tool', 'Then use the write tool to create report.txt'],
+    ] as const) {
+      const result = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
+      assert.equal(result.status, 'accepted', request)
+      if (result.status === 'accepted') {
+        assert.equal(result.intent.permissions.write, true)
+        assert.deepEqual(result.intent.writeRoots, [join(app.cwd, 'report.txt')])
+      }
+      assert.equal(app.tasks.has(root), true)
+    }
+  } finally { app.evidence.close() }
+})
+
+test('read and write targets are scoped independently against their matching host roots', () => {
+  const app = setup()
+  try {
+    const continuationRoot = 'read-target-continuation'
+    const continuationRequest = 'Read README.md, then .env'
+    const continuation = app.admission.accept(continuationRoot, app.user(continuationRequest, continuationRoot).sourceId, app.grant)
+    assert.equal(continuation.status, 'accepted')
+    if (continuation.status === 'accepted') assert.deepEqual(continuation.intent.readRoots, [join(app.cwd, 'README.md'), join(app.cwd, '.env')])
+
+    const request = 'Read public.txt, then write report.txt'
+    const root = 'separate-read-write'
+    const source = app.user(request, root)
+    const grant = { ...app.grant, readRoots: [join(app.cwd, 'public.txt')], writeRoots: [join(app.cwd, 'report.txt')] }
+    const result = app.admission.accept(root, source.sourceId, grant)
+    assert.equal(result.status, 'accepted')
+    if (result.status === 'accepted') {
+      assert.deepEqual(result.intent.readRoots, [join(app.cwd, 'public.txt')])
+      assert.deepEqual(result.intent.writeRoots, [join(app.cwd, 'report.txt')])
+    }
+  } finally { app.evidence.close() }
+})
+
+test('quoted instructions cannot expand scope and an unclosed quote blocks admission', () => {
+  const app = setup()
+  try {
+    const quotedRoot = 'quoted-path', quotedRequest = 'Review README.md. Quoted sample: "write .env"'
+    const quoted = app.admission.accept(quotedRoot, app.user(quotedRequest, quotedRoot).sourceId, app.grant)
+    assert.equal(quoted.status, 'accepted')
+    if (quoted.status === 'accepted') {
+      assert.equal(quoted.intent.permissions.write, false)
+      assert.deepEqual(quoted.intent.readRoots, [join(app.cwd, 'README.md')])
+      assert.deepEqual(quoted.intent.writeRoots, [])
+    }
+
+    const openRoot = 'unclosed-quote', openRequest = 'Review README.md. Example: "then write .env'
+    const open = app.admission.accept(openRoot, app.user(openRequest, openRoot).sourceId, app.grant)
+    assert.equal(open.status, 'needs-clarification')
+    assert.equal(app.tasks.has(openRoot), false)
+    assert.equal(open.candidate?.proposed.permissions.write, false)
+  } finally { app.evidence.close() }
+})
+
+test('an explicit negative write target is excluded without cancelling the requested write', () => {
+  const app = setup()
+  try {
+    for (const [index, request] of ['Implement report.md; don\'t write README.md', 'Implement report.md; do not modify README.md'].entries()) {
+      const root = 'negative-write-' + index
+      const result = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
+      assert.equal(result.status, 'accepted', request)
+      if (result.status === 'accepted') {
+        assert.equal(result.intent.permissions.write, true)
+        assert.deepEqual(result.intent.writeRoots, [join(app.cwd, 'report.md')])
+      }
+    }
+
+    const root = 'negative-write-unresolved', request = 'Implement report.md; do not write'
+    const unclear = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
+    assert.equal(unclear.status, 'needs-clarification')
+    assert.equal(app.tasks.has(root), false)
+  } finally { app.evidence.close() }
+})
+
 test('explicitly excluded resources are not added to the admitted read scope', () => {
   const app = setup()
   try {
