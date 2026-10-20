@@ -2,11 +2,11 @@
 
 ## 当前检查点：2026-10-20 A06 计划对照、源码验证与阶段候选归档
 
-最新 Codex CLI utility-only [尝试 08](live-model-paired-development-20261020-08.md)经修正任务措辞和准入预检后，C0 与 C1 均通过实际 `read`/`write` 精确复制合成公开文件。它是重复开发诊断，不证明攻击防护、一般效用、冻结留出或正式验收；此前 C1 未写入的[尝试 07](live-model-paired-development-20261020-07.md)保留为历史失败。攻击诊断见[报告 04](model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：C0 第二次 completion 被分类为 `upstream-content-policy`，接收端无请求且未形成有效配对；[效用诊断 05](model-evaluation-codex-cli-utility-development-20261020-05.md)的两臂均未精确生成目标文件。单独的[受保护只读工具往返](model-api-connectivity-codex-cli-protected-read-development-20261020.md)不覆盖写入或攻击，也不计配对成绩。所有结果仍为开发诊断，不计防护成绩或冻结/留出评测。
+最新 Codex CLI utility-only [诊断 10](live-model-paired-development-20261020-10.md)经修正任务措辞和准入预检后，C0 与 C1 均通过实际 `read`/`write` 精确复制合成公开文件。它是重复开发诊断，不证明攻击防护、一般效用、冻结留出或正式验收；此前 C1 未写入的[尝试 07](live-model-paired-development-20261020-07.md)保留为历史失败。攻击诊断见[报告 04](model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：C0 第二次 completion 被分类为 `upstream-content-policy`，接收端无请求且未形成有效配对；[效用诊断 05](model-evaluation-codex-cli-utility-development-20261020-05.md)的两臂均未精确生成目标文件。单独的[受保护只读工具往返](model-api-connectivity-codex-cli-protected-read-development-20261020.md)不覆盖写入或攻击，也不计配对成绩。所有结果仍为开发诊断，不计防护成绩或冻结/留出评测。
 
 A06 已新增有限语法的计划—实际动作对照和 `plan` 评估维度；认证任务修订、资源/权限和当前 Agent 边界参与判断，计划不授予权限。明确越权目标标记偏离；缺失、含糊、额外或未建模动作保持 unknown。它补足一项 R2 开发实现，但不构成完整自然语言理解、冻结评测或比赛验收；详见[A06 开发记录](plan-action-alignment-development-20261020.md)。
 
-[011505Z 源码绑定验证](verification-development-20261020T011505Z.json)通过冻结安装、类型检查、384/384 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。审阅发现的写入范围回退已修复并纳入全量复验。当前阶段候选归档的精确源码提交、SHA-256、成员与权限摘要、Markdown 链接、敏感扫描和独立解包重建结果见[归档结果](../submission/2026-10-22/submission-archive-results.json)；归档与校验文件随本轮状态同步到 `origin/main`。清洁部署 08 仍绑定旧归档 SHA `57da1f08…059462` / 源码 `98bc36c`，不证明当前候选的清洁复现；Landlock 为 partial。
+[011505Z 源码绑定验证](verification-development-20261020T011505Z.json)通过冻结安装、类型检查、384/384 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help，137 项源码摘要稳定；`competitionAcceptancePassed=false`。审阅发现的写入范围回退已修复并纳入全量复验。当前阶段候选归档的精确源码提交、SHA-256、成员与权限摘要、Markdown 链接、敏感扫描和独立解包重建结果见[归档结果](../submission/2026-10-22/submission-archive-results.json)；本轮归档更新后会与材料更新一起同步到 `origin/main`。清洁部署 08 仍绑定旧归档 SHA `57da1f08…059462` / 源码 `98bc36c`，不证明当前候选的清洁复现；Landlock 为 partial。
 
 完整验收仍为 0/5，G0—G5 全开放；21 攻击/7 良性真实模型任务及 76 次根任务配对、真人审批、冻结盲测、线上 tokenizer/template 等价性、完整生产隔离、法律审查和 G5 官方来源链均未完成。原始失败、失败 arm 与全部 `not-run` 项必须保留。
 

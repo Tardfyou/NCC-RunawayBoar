@@ -415,7 +415,7 @@ def build() -> dict[str, object]:
         or deployment_results.get('competitionAcceptancePassed') is not False \
         or deployment_input.get('source', {}).get('commit') != candidate.get('cleanDeploymentSourceCommit'):
         raise RuntimeError('clean deployment evidence does not match the candidate manifest')
-    live_report = safe_relative_path('reports/live-model-paired-development-20261020-08.md')
+    live_report = safe_relative_path('reports/live-model-paired-development-20261020-10.md')
     if not ROOT.joinpath(*live_report.parts).is_file():
         raise RuntimeError('latest live model diagnostic report is missing')
 
@@ -441,7 +441,7 @@ def build() -> dict[str, object]:
         'cleanDeploymentPassed': candidate['cleanDeploymentPassed'],
         'cleanDeploymentSourceCommit': candidate.get('cleanDeploymentSourceCommit'),
         'cleanDeploymentArchiveSha256': candidate.get('cleanDeploymentArchiveSha256'),
-        'liveModelDiagnostic': 'reports/live-model-paired-development-20261020-08.md',
+        'liveModelDiagnostic': 'reports/live-model-paired-development-20261020-10.md',
     }
     manifest = {
         'schemaVersion': 1,
