@@ -47,6 +47,37 @@ def read_exact(connection, count):
     return bytes(result)
 
 
+def process_info(pid):
+    with open('/proc/%d/stat' % pid, 'r', encoding='ascii') as source:
+        raw = source.read(4096)
+    end = raw.rfind(')')
+    if end < 0:
+        raise ValueError('invalid process identity')
+    fields = raw[end + 2:].split()
+    if len(fields) < 20:
+        raise ValueError('incomplete process identity')
+    return int(fields[1]), int(fields[19])
+
+
+def has_registered_ancestor(peer_pid, registered):
+    if registered is None:
+        return False
+    task_pid, task_start = registered
+    current = peer_pid
+    seen = set()
+    for _ in range(128):
+        if current in seen or current < 2:
+            return False
+        seen.add(current)
+        parent_pid, start_time = process_info(current)
+        if current == task_pid:
+            return start_time == task_start
+        if parent_pid == current:
+            return False
+        current = parent_pid
+    return False
+
+
 def send_frame(connection, value):
     body = json.dumps(value, separators=(',', ':')).encode('utf-8')
     if len(body) > MAX_FRAME:
@@ -112,9 +143,11 @@ def canonical_roots(values):
 
 
 def validate_config(config, endpoint):
-    keys = {'scratchRoot', 'readRoots', 'writeRoots', 'targetRoots', 'bwrapPath', 'bwrapSha256'}
+    keys = {'scratchRoot', 'readRoots', 'writeRoots', 'targetRoots', 'bwrapPath', 'bwrapSha256', 'requireTaskAttestation'}
     if not isinstance(config, dict) or set(config) != keys:
         raise ValueError('invalid config')
+    if type(config['requireTaskAttestation']) is not bool:
+        raise ValueError('invalid task attestation policy')
     scratch = config['scratchRoot']
     if not isinstance(scratch, str) or os.path.realpath(scratch, strict=True) != scratch:
         raise ValueError('invalid scratch root')
@@ -349,6 +382,7 @@ def run_child(connection, args, descriptors, stdin, timeout_ms, output_limit, ac
 
 def serve(endpoint):
     parent = os.getppid()
+    parent_identity = process_info(parent)
     try:
         ctypes.CDLL(None, use_errno=True).prctl(1, signal.SIGTERM)
         if os.getppid() != parent:
@@ -370,9 +404,37 @@ def serve(endpoint):
     lock = threading.Lock()
     threads = []
     jobs = [0]
+    registered_task = [None]
+    registration_ready = threading.Event()
 
     def stop(_signum=None, _frame=None):
         stopping.set()
+
+    def register_task():
+        raw = sys.stdin.buffer.readline(MAX_FRAME + 1)
+        pid = -1
+        try:
+            if not raw or len(raw) > MAX_FRAME or not raw.endswith(b'\n'):
+                raise ValueError('invalid task registration frame')
+            message = decode_json(raw)
+            if not isinstance(message, dict) or set(message) != {'kind', 'pid'} or message['kind'] != 'register-task' \
+                or type(message['pid']) is not int or message['pid'] < 2 or registered_task[0] is not None:
+                raise ValueError('invalid task registration')
+            pid = message['pid']
+            parent_pid, start_time = process_info(pid)
+            if parent_pid != parent or process_info(parent)[1] != parent_identity[1] or os.stat('/proc/%d' % pid).st_uid != os.getuid():
+                raise ValueError('untrusted task process')
+            registered_task[0] = (pid, start_time)
+            registration_ready.set()
+            print('registered:%d' % pid, flush=True)
+        except Exception:
+            if pid >= 2:
+                print('registration-error:%d' % pid, flush=True)
+            stopping.set()
+
+    def control_ready():
+        if select.select([sys.stdin.buffer], [], [], 0)[0]:
+            register_task()
 
     signal.signal(signal.SIGTERM, stop)
     signal.signal(signal.SIGINT, stop)
@@ -384,6 +446,14 @@ def serve(endpoint):
         stage = 'request-frame'
         try:
             connection.settimeout(5)
+            credentials = connection.getsockopt(socket.SOL_SOCKET, socket.SO_PEERCRED, struct.calcsize('3i'))
+            peer_pid, peer_uid, _peer_gid = struct.unpack('3i', credentials)
+            if peer_uid != os.getuid():
+                raise ValueError('unexpected peer uid')
+            if config['requireTaskAttestation']:
+                stage = 'attestation-validation'
+                if not registration_ready.wait(5) or not has_registered_ancestor(peer_pid, registered_task[0]):
+                    raise ValueError('task ancestry mismatch')
             header, ancillary, flags, _ = connection.recvmsg(4, socket.CMSG_SPACE(MAX_FDS * array.array('i').itemsize))
             if flags & socket.MSG_CTRUNC:
                 raise ValueError('truncated descriptors')
@@ -410,7 +480,12 @@ def serve(endpoint):
             stage = 'binary-identity'
             verify_bwrap(config)
             stage = 'request-validation'
-            if request['kind'] == 'probe':
+            if request['kind'] == 'attest':
+                stage = 'attestation-validation'
+                if set(request) != {'kind'} or received or not config['requireTaskAttestation']:
+                    raise ValueError('invalid attestation request')
+                result = {'ok': True, 'attested': True, 'exitCode': 0, 'stdoutBase64': '', 'stderrBase64': ''}
+            elif request['kind'] == 'probe':
                 stage = 'probe-validation'
                 if set(request) != {'kind'} or received:
                     raise ValueError('invalid probe')
@@ -425,8 +500,9 @@ def serve(endpoint):
                 args, stdin, timeout_ms, output_limit = validate_git(request, config)
             else:
                 raise ValueError('unknown operation')
-            stage = 'bwrap-execution'
-            result = run_child(connection, args, reopened, stdin, timeout_ms, output_limit, active, lock)
+            if request['kind'] != 'attest':
+                stage = 'bwrap-execution'
+                result = run_child(connection, args, reopened, stdin, timeout_ms, output_limit, active, lock)
             if result is not None:
                 stage = 'response-frame'
                 send_frame(connection, result)
@@ -445,8 +521,8 @@ def serve(endpoint):
 
     try:
         while not stopping.is_set():
-            if select.select([sys.stdin.buffer], [], [], 0)[0]:
-                stopping.set()
+            control_ready()
+            if stopping.is_set():
                 break
             try:
                 connection, _ = listener.accept()

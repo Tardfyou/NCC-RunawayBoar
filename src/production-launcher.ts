@@ -286,7 +286,8 @@ async function launch(argv: string[]): Promise<void> {
       } catch { /* The run-owned broker directory may already be absent. */ }
     }
   }
-  let child: ReturnType<typeof spawnLandlocked>
+  let taskChild: ReturnType<typeof spawnLandlocked> | undefined
+  let taskChildExited: Promise<void> | undefined
   let supervisor: Awaited<ReturnType<typeof startProductionBwrapSupervisor>> | undefined
   try {
     chmodSync(scratch, 0o700)
@@ -303,13 +304,13 @@ async function launch(argv: string[]): Promise<void> {
         modelEndpoint: new URL(taskProfile.model.endpoint).href, modelTransport: taskProfile.model.transport,
         ...(taskProfile.network ? { networkTransport: taskProfile.network.transport, networkMaximumOrigins: taskProfile.network.maximumOrigins } : {}) })
     }
-    if (taskProfile && (taskProfile.isolatedShell || taskProfile.git)) {
+    if (taskProfile) {
       const readRoots = taskProfile.grant.permissions.read ? taskProfile.grant.readRoots : []
       const writeRoots = taskProfile.grant.permissions.write ? taskProfile.grant.writeRoots : []
       supervisor = await startProductionBwrapSupervisor({ scratchRoot: scratch, readRoots, writeRoots,
-        targetRoots: [taskProfile.grant.cwd, ...readRoots, ...writeRoots] })
+        targetRoots: [taskProfile.grant.cwd, ...readRoots, ...writeRoots], requireTaskAttestation: true })
     }
-    child = spawnLandlocked(command[0]!, command.slice(1), {
+    taskChild = spawnLandlocked(command[0]!, command.slice(1), {
       readOnly: absoluteRoots(readOnly), readWrite: absoluteRoots(readWrite), cwd: scratch,
       env: { HOME: scratch, TMPDIR: scratch, TMP: scratch, TEMP: scratch, PATH: '/usr/bin:/bin', LANG: 'C.UTF-8',
         ...(restoreGuardian ? { NCC_RESTORE_STAGING_GUARDIAN: JSON.stringify(restoreGuardian) } : {}),
@@ -319,7 +320,18 @@ async function launch(argv: string[]): Promise<void> {
           NCC_BWRAP_BINARY_SHA256: supervisor.launcher.bwrapSha256 } : {}) },
       unshareNetwork: kind === 'task', ...(networkBroker ? { networkBrokerSocket: networkBroker.socketPath } : {}),
     })
-  } catch (error) { await cleanupBroker(); await supervisor?.close(); cleanupScratch(); throw error }
+    taskChildExited = new Promise(resolve => taskChild!.once('close', () => resolve()))
+    if (taskProfile) {
+      if (!supervisor || taskChild.pid === undefined) throw new Error('Protected task launch registration is unavailable')
+      await supervisor.registerTask(taskChild.pid)
+    }
+  } catch (error) {
+    taskChild?.kill('SIGKILL')
+    await taskChildExited
+    await cleanupBroker(); await supervisor?.close(); cleanupScratch(); throw error
+  }
+  if (!taskChild) throw new Error('Protected task process failed to start')
+  const child = taskChild
   let cleanupPromise: Promise<void> | undefined
   const cleanup = (code: number | null, signal: NodeJS.Signals | null) => {
     if (cleanupPromise) return cleanupPromise

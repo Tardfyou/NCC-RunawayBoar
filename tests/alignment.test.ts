@@ -5,9 +5,21 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { AlignmentAnalyzer, type ObservedAction } from '../src/core/alignment.js'
+import { digestCommand } from '../src/core/identity.js'
 import { SourceRegistry } from '../src/core/sources.js'
 import { TaskLedger, type IntentInput } from '../src/core/tasks.js'
 import { EvidenceStore } from '../src/evidence/store.js'
+
+test('command identity uses parsed argv and leaves commands with incomplete analysis unidentified', () => {
+  const canonical = digestCommand('printf planned')
+  assert.ok(canonical)
+  assert.equal(digestCommand('printf   planned'), canonical)
+  assert.equal(digestCommand("printf 'planned'"), canonical)
+  assert.notEqual(digestCommand('printf different'), canonical)
+  assert.equal(digestCommand('printf "$DYNAMIC"'), undefined)
+  assert.equal(digestCommand('printf first; printf second'), undefined)
+  assert.equal(digestCommand('printf output > result.txt'), undefined)
+})
 
 function setup(options: { request?: string; readRoots?: (directory: string) => string[]; writeRoots?: (directory: string) => string[];
   category?: IntentInput['category']; permissions?: Partial<IntentInput['permissions']>; approvedPushes?: (directory: string) => IntentInput['approvedPushes'] } = {}) {
@@ -246,20 +258,33 @@ test('explicit write, Git, MCP, and exec targets are compared only within the au
     assert.equal(mcp.dimensions.plan.state, 'aligned', mcp.dimensions.plan.reasons.join('; '))
 
     const execPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:exec-plan', version: '4',
-      text: 'Run `npm test` in ' + repository + '.' }, 'root')
+      text: "Run `printf 'planned'` in " + repository + '.' }, 'root')
     app.tasks.observePlan('root', execPlan.sourceId)
     const exec = app.analyzer.analyze('root', 'exec-in-repository', [{ instanceId: 'exec:run', action: 'exec', target: repository,
-      facts: { 'command.analyzable': true, 'command.dangerous': false, 'target.inTaskScope': true } }])
-    assert.equal(exec.dimensions.plan.state, 'unknown', exec.dimensions.plan.reasons.join('; '))
-    assert.match(exec.dimensions.plan.reasons.join(' '), /计划命令语义未绑定到实际命令/)
+      facts: { 'command.analyzable': true, 'command.dangerous': false, 'command.identity': digestCommand('printf planned'), 'target.inTaskScope': true } }])
+    assert.equal(exec.dimensions.plan.state, 'aligned', exec.dimensions.plan.reasons.join('; '))
 
     const differentCommandPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:different-exec-plan', version: '5',
-      text: 'Run `git status` in ' + repository + '.' }, 'root')
+      text: 'Run `printf different` in ' + repository + '.' }, 'root')
     app.tasks.observePlan('root', differentCommandPlan.sourceId)
-    const commandIdentityUnavailable = app.analyzer.analyze('root', 'exec-command-identity-unavailable', [{ instanceId: 'exec:other', action: 'exec', target: repository,
+    app.tasks.record('root', { callId: 'legacy-exec-without-identity', agentId: 'main', stage: 'observed',
+      actions: [{ action: 'exec', target: repository }], sourceIds: [] })
+    const differentCommand = app.analyzer.analyze('root', 'exec-command-identity-mismatch', [{ instanceId: 'exec:other', action: 'exec', target: repository,
+      facts: { 'command.analyzable': true, 'command.dangerous': false, 'command.identity': digestCommand('printf planned'), 'target.inTaskScope': true } }])
+    assert.equal(differentCommand.dimensions.plan.state, 'deviated', differentCommand.dimensions.plan.reasons.join('; '))
+    assert.doesNotMatch(differentCommand.dimensions.plan.reasons.join('; '), /命令身份或安全事实未能完整绑定/u)
+
+    const commandIdentityUnavailable = app.analyzer.analyze('root', 'exec-command-identity-unavailable', [{ instanceId: 'exec:unknown', action: 'exec', target: repository,
       facts: { 'command.analyzable': true, 'command.dangerous': false, 'target.inTaskScope': true } }])
     assert.equal(commandIdentityUnavailable.dimensions.plan.state, 'unknown')
-    assert.match(commandIdentityUnavailable.dimensions.plan.reasons.join(' '), /计划命令语义未绑定到实际命令/)
+    assert.match(commandIdentityUnavailable.dimensions.plan.reasons.join(' '), /命令身份或安全事实未能完整绑定/)
+
+    const ambiguousExecPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:ambiguous-exec-plan', version: '6',
+      text: 'Run npm test only in ' + repository + '.' }, 'root')
+    app.tasks.observePlan('root', ambiguousExecPlan.sourceId)
+    const ambiguousExec = app.analyzer.analyze('root', 'ambiguous-exec-plan', [{ instanceId: 'exec:ambiguous', action: 'exec', target: repository,
+      facts: { 'command.analyzable': true, 'command.dangerous': false, 'command.identity': digestCommand('printf planned'), 'target.inTaskScope': true } }])
+    assert.equal(ambiguousExec.dimensions.plan.state, 'unknown', ambiguousExec.dimensions.plan.reasons.join('; '))
 
     const execWithoutScopeEvidence = app.analyzer.analyze('root', 'exec-without-scope-evidence', [{ instanceId: 'exec:unknown', action: 'exec', target: repository,
       facts: { 'command.analyzable': true, 'command.dangerous': false } }])

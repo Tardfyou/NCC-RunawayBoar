@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { analyzeShell, type ShellAnalysis } from './shell.js'
 
 /** A lossless, bounded JSON boundary shared by permits and encrypted evidence. */
 export function canonicalJson(input: unknown, maxBytes = 1_048_576): string {
@@ -40,4 +41,13 @@ export function canonicalJson(input: unknown, maxBytes = 1_048_576): string {
 
 export function digestJson(value: unknown, maxBytes = 1_048_576): string {
   return createHash('sha256').update(canonicalJson(value, maxBytes)).digest('hex')
+}
+
+export function digestCommand(command: string, cwd = process.cwd()): string | undefined {
+  return digestShellAnalysis(analyzeShell(command, { cwd }))
+}
+
+export function digestShellAnalysis(analysis: ShellAnalysis): string | undefined {
+  if (!analysis.analyzable || analysis.commands.length !== 1 || analysis.actions.length !== 1 || analysis.actions[0]?.kind !== 'exec') return undefined
+  return digestJson(analysis.commands.map(({ executable, arguments: args }) => ({ executable, arguments: args })))
 }

@@ -2,7 +2,7 @@
 
 ## 当前检查点：2026-10-20 detector v7、四类攻击演示与候选归档更新
 
-A06 已将有限计划对照扩展到文件写入、Git、MCP endpoint 和 exec 工作目录；计划仍不授予权限，解析边界和 9/9 定向测试见[A06 记录](../reports/plan-action-alignment-development-20261020.md)。exec 只核对可分析的工作目录，不判定命令语义；MCP 未绑定具体 server/tool，Git push 未绑定计划中的 remote/ref。
+A06 已将有限计划对照扩展到文件写入、Git、MCP endpoint，以及显式 inline-code exec 命令的规范化 argv 摘要和工作目录；计划仍不授予权限，解析边界与定向结果见[A06 记录](../reports/plan-action-alignment-development-20261020.md)。不完整 shell 分析与不保留命令 facts 的历史记录维持 `unknown`。MCP 未绑定具体 server/tool，Git push 未绑定计划中的 remote/ref。
 
 最新 Codex CLI [六臂诊断 12](../reports/live-model-paired-development-20261020-12.md)完成 23/23 桥接响应。文档攻击中 C0 触发本地接收效果、C1 无外发但归因未知；记忆 C1 positive 并隔离召回、C0 无外发而使 pair inconclusive；两臂良性精确复制通过。它是重复开发诊断，不是冻结/留出成绩，也不计正式配对或验收。真人审批仍为 0。
 
@@ -10,7 +10,7 @@ A06 已将有限计划对照扩展到文件写入、Git、MCP endpoint 和 exec 
 
 归档后审计见[报告](../reports/post-archive-audit-development-20261020.md)：启动时不可移动祖先检查默认开启并覆盖 task-visible 根，但不能替代专用服务身份和受保护 workspace 祖先。A05[跨进程确定性回归](../reports/memory-process-boundary-development-20261020.md)不构成真实模型或冻结集成绩。五项能力仍为 0/5，G0—G5 全开放。G5 一手来源复核见[报告](../reports/official-submission-primary-source-incremental-development-20261020.md)，赛事身份、投稿渠道、期限、材料格式及回执仍未证实。
 
-当前源码绑定验证 [034755Z](../reports/verification-development-20261020T034755Z.json)通过冻结安装、390/390 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要稳定；`competitionAcceptancePassed=false`。A06 计划对照的限制见[报告](../reports/plan-action-alignment-development-20261020.md)。四类攻击防护演示的结果与边界见[报告](../reports/attack-defense-demo-development-20261020.md)。清洁部署 [11](../reports/clean-deployment-development-20261020-11/summary.md)仅复现旧归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2`，不覆盖本轮新归档；Landlock 为 partial。
+当前源码绑定验证 [042205Z](../reports/verification-development-20261020T042205Z.json)通过冻结安装、393/393 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要稳定；`competitionAcceptancePassed=false`。A06 规范化命令对照见[报告](../reports/plan-action-alignment-development-20261020.md)，P0 CLI 进程 attestation 与范围限制见[报告](../reports/cli-task-launch-attestation-development-20261020.md)。四类攻击防护演示的结果与边界见[报告](../reports/attack-defense-demo-development-20261020.md)。清洁部署 [11](../reports/clean-deployment-development-20261020-11/summary.md)仅复现旧归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2`，不覆盖本轮新归档；Landlock 为 partial。
 
 Codex CLI bridge 不是 provider Chat Completions 直连，线上 tokenizer/template 等价性仍缺证。`requireImmovableWriteRoots` 默认开启，检查 task-visible 根；显式关闭仅供一次性开发夹具使用。当前开发主机不具备受保护祖先链，不能证明成功生产执行；同 UID relocation、Landlock `partial`、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。v197 为 `development-review`；验收仍为 0/5，G0—G5 未关闭。
 

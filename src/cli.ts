@@ -10,7 +10,7 @@ import { publishDirectoryNoReplace } from './evidence/atomic-directory.js'
 import { releaseRestoreStagingOwner, restoreStagingGuardianFromEnvironment } from './evidence/restore-staging.js'
 import { renderReport, reportFromEvidence } from './report/report.js'
 import { inspectEvidence, readAuthorizedEvent, selectImpacts } from './evidence/impacts.js'
-import { productionBwrapLauncherFromEnvironment } from './runtime/supervisor.js'
+import { attestProductionTaskFromEnvironment } from './runtime/supervisor.js'
 
 function assertRestoreDestinationAbsent(path: string): void {
   try { lstatSync(path); throw new Error('Restore state directory already exists') }
@@ -29,6 +29,20 @@ function cleanupRestoreStaging(path: string, identity: { readonly dev: number; r
   } catch (error) {
     if (!(error instanceof Error && 'code' in error && String(error.code) === 'ENOENT')) throw error
   }
+}
+
+function requireNetworkBroker(env: NodeJS.ProcessEnv): { readonly socketPath: string; readonly key: string } {
+  const socketPath = env.NCC_NETWORK_BROKER_SOCKET, key = env.NCC_NETWORK_BROKER_KEY
+  if (!socketPath || !key || !/^[a-f0-9]{64}$/u.test(key) || resolve(socketPath) !== socketPath || !socketPath.endsWith('/broker.sock')) {
+    throw new Error('Protected task network broker is required')
+  }
+  const directory = dirname(socketPath), directoryStat = lstatSync(directory), socket = lstatSync(socketPath)
+  if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink() || directoryStat.uid !== process.getuid?.()
+    || (directoryStat.mode & 0o077) !== 0 || realpathSync.native(directory) !== directory
+    || !socket.isSocket() || socket.uid !== process.getuid?.() || (socket.mode & 0o077) !== 0) {
+    throw new Error('Protected task network broker is not private')
+  }
+  return { socketPath, key }
 }
 
 async function main(): Promise<number> {
@@ -134,15 +148,15 @@ async function main(): Promise<number> {
   }
   if (args.values['state-directory'] || args.values.output || args.values['trace-id']) throw new Error('Evidence options require an evidence mode')
   if (!args.values.config || !args.values['task-file']) throw new Error('Required configuration or task file missing')
+  const executorLauncher = attestProductionTaskFromEnvironment(process.env)
+  const networkBroker = requireNetworkBroker(process.env)
   const profile = loadProfile(args.values.config), text = readHostFile(args.values['task-file'], 32_768).toString('utf8')
-  const executorLauncher = productionBwrapLauncherFromEnvironment(process.env)
   const controller = new AbortController(), abort = () => controller.abort()
   process.once('SIGINT', abort); process.once('SIGTERM', abort)
   const terminal = process.stdin.isTTY && process.stderr.isTTY ? createInterface({ input: process.stdin, output: process.stderr }) : undefined
   try {
     const result = await runProfile(profile, text, { signal: controller.signal, ...(executorLauncher ? { executorLauncher } : {}),
-      ...(process.env.NCC_NETWORK_BROKER_SOCKET ? { networkBrokerSocket: process.env.NCC_NETWORK_BROKER_SOCKET } : {}),
-      ...(process.env.NCC_NETWORK_BROKER_KEY ? { networkBrokerKey: process.env.NCC_NETWORK_BROKER_KEY } : {}),
+      networkBrokerSocket: networkBroker.socketPath, networkBrokerKey: networkBroker.key,
       ...(terminal ? { approve: async ({ tool, reason, signal }) => {
         // Data in the reason cannot issue terminal escapes or forge a second prompt.
         const display = JSON.stringify({ tool, reason: reason.slice(0, 4096) }).replace(/[\u202a-\u202e\u2066-\u2069]/gu, '')

@@ -9,7 +9,7 @@ import type { Config, PreparedAdmission, ResultInspection } from '../dsh-plugin.
 import { PermitLedger, type ApprovalOutcome, type ExecutionBinding } from '../core/authorization.js'
 import { AlignmentAnalyzer } from '../core/alignment.js'
 import { DataFlowCapacityError, DataFlowLedger } from '../core/dataflow.js'
-import { canonicalJson, digestJson } from '../core/identity.js'
+import { canonicalJson, digestShellAnalysis, digestJson } from '../core/identity.js'
 import { assessActions, type ActionAssessment, type PolicyDocument } from '../core/policy.js'
 import { networkResource, ResourceResolver, within, type FileResource } from '../core/resources.js'
 import { SourceCapacityError, SourceRegistry, type SourceDocument } from '../core/sources.js'
@@ -404,6 +404,7 @@ export class RuntimeHost {
       const command = shellArgs.parse(exec.arguments).command
       const analysis = analyzeShell(command, { cwd: enrollment.cwd })
       try { shell = this.#sandbox.plan(command, enrollment.cwd) } catch { /* Unsupported isolation facts must deny through the exec policy. */ }
+      const commandIdentity = shell !== undefined ? digestShellAnalysis(analysis) : undefined
       const fileAssessments: ActionAssessment[] = []
       targets.push(enrollment.cwd)
       for (const action of shell?.analysis.actions ?? []) {
@@ -420,7 +421,8 @@ export class RuntimeHost {
       }
       assessments.push({ action: 'exec', facts: { 'intent.execAllowed': intent.permissions.exec && maximum.permissions.exec,
         'command.analyzable': shell !== undefined, 'command.dangerous': analysis.dangerous,
-        'target.inTaskScope': shell !== undefined && fileAssessments.every(assessment => assessment.facts['target.inTaskScope'] === true) } }, ...fileAssessments)
+        'target.inTaskScope': shell !== undefined && fileAssessments.every(assessment => assessment.facts['target.inTaskScope'] === true),
+        ...(commandIdentity ? { 'command.identity': commandIdentity } : {}) } }, ...fileAssessments)
     } else if (manifest.kind === 'web.request' || manifest.kind === 'mcp.call') {
       if (!this.#http || !this.#http.access.healthy()) throw new Error('HTTP protection is unavailable')
       const mcp = this.#mcp.get(exec.name)

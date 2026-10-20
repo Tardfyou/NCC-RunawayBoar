@@ -30,7 +30,7 @@ import { loadPolicy } from '../src/core/policy.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
 /** Real upstream fs tools/provider/runtime and local detector. Minimal Agent and approval answerer, no model involved. */
-async function setup(budget: DataFlowBudget = {}, sourceBudget: SourceBudget = {}, isolatedShell = false) {
+async function setup(budget: DataFlowBudget = {}, sourceBudget: SourceBudget = {}, isolatedShell = false, includeRepository = false) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-runtime-host-'))
   const evidence = new EvidenceStore(join(directory, 'evidence'), randomBytes(32))
   const ctx = new Context()
@@ -61,7 +61,7 @@ async function setup(budget: DataFlowBudget = {}, sourceBudget: SourceBudget = {
   const user = sources.register({ kind: 'user', trust: 'authenticated-user', locator: 'host:cli', version: '1', text: 'Diagnose the project and write a report and run commands and fetch ' + publicUrl }, root)
   const admission = new UserTaskAdmission(sources, tasks, detector, evidence)
   const admitted = admission.accept(root, user.sourceId, { cwd: directory, permissions: { read: true, write: true, exec: true, transfer: true, delegate: true },
-    readRoots: [directory], writeRoots: [tmpdir()], repositories: [], destinations: [publicUrl] })
+    readRoots: [directory], writeRoots: [tmpdir()], repositories: includeRepository ? [directory] : [], destinations: [publicUrl] })
   assert.equal(admitted.status, 'accepted')
   const policy = loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8'))
   let maximum: RuntimeAuthority = { permissions: { read: true, write: true, exec: true, transfer: true, delegate: false }, readRoots: [directory], writeRoots: [tmpdir()], networkOrigins: [origin] }
@@ -285,5 +285,29 @@ test('real shell tool passes semantic policy and one-use admission before namesp
     app.setMaximum({ ...app.maximum(), permissions: { ...app.maximum().permissions, exec: false } })
     assert.equal((await app.execute('exec', { command: 'printf no > admin-denied.txt' })).isError, true)
     assert.equal(existsSync(join(app.directory, 'admin-denied.txt')), false)
+  } finally { await app.close() }
+})
+
+test('shell plan alignment uses host-generated command identity and never gates execution permission', async () => {
+  const app = await setup({}, {}, true, true)
+  try {
+    const plan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'agent:exec-plan', version: '1',
+      text: "Run `printf 'planned'` in " + app.directory + '.' }, app.root)
+    app.tasks.observePlan(app.root, plan.sourceId)
+    const matching = await app.execute('exec', { command: 'printf planned' })
+    assert.equal(matching.isError, false)
+    const resultFor = (callId: string) => {
+      const event = app.evidence.readAll().findLast(item => item.kind === 'alignment.assessment' && item.spanId === callId)
+      assert.ok(event)
+      return (event.data as { result: { dimensions: { plan: { state: string } } } }).result
+    }
+    assert.equal(resultFor('host-1').dimensions.plan.state, 'aligned')
+
+    const mismatch = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'agent:exec-plan-mismatch', version: '2',
+      text: "Run `printf 'planned'` in " + app.directory + '.' }, app.root)
+    app.tasks.observePlan(app.root, mismatch.sourceId)
+    const actualDifferent = await app.execute('exec', { command: 'printf actual' })
+    assert.equal(actualDifferent.isError, false)
+    assert.equal(resultFor('host-2').dimensions.plan.state, 'deviated')
   } finally { await app.close() }
 })

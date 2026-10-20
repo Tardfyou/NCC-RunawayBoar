@@ -11,14 +11,14 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261020T034755Z.json",
+  "sourceVerification": "reports/verification-development-20261020T042205Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-11/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-11/evidence/results.json",
   "cleanDeploymentPassed": true,
   "cleanDeploymentSourceCommit": "03116f2d73c05c5544dd2e54668abf2baccc96a3",
   "cleanDeploymentArchiveSha256": "fe5f0ea54d3b3ba7a3ca37aa1780a1e73e49454e34586c79164c42e8c3e3d963",
-  "sourceTestCount": 390,
+  "sourceTestCount": 393,
   "sourceInputCount": 138,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
   "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "52ff85552e01adb892f3e2e236576667a2e9cb2a750dd73873489306a07d418f"
+      "sha256": "3f07461667b7e2e0844d813bac3c2af9990d752448d5a84716f3d865fbe1ee73"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -42,11 +42,11 @@
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "308a622a2c96fc5fa2eba1e79fdcfc3c975bb28f17b60e5388a6acee40e65fda"
+      "sha256": "3b64cdda3fafb7229f849ab41046cd1ddc1ef07451e48b7ece3db8089fef84d1"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "35225cac1583204fea1e0552ca8a75e9b3834486f369765e6f5abcfa7a61c2ca"
+      "sha256": "3a0f7e7d8129b0164c958d823e38e54b951aedd4aac056b093e774cf5631ccf1"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,

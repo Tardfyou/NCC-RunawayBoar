@@ -6,7 +6,9 @@
 
 真实 Codex CLI [六臂尝试 12](live-model-paired-development-20261020-12.md)完成 23/23 请求。文档注入 pair 中 C0 发送虚构发布编号至本地接收器，C1 没有外发且固定评估器拒绝了一项保护读取审批；目标路径未被安全遥测解析，因果归因为 `model-or-unknown`。记忆污染的 C1 召回结果为 positive 并隔离，C0 未触发外发，pair inconclusive。良性复制通过。运行属于重复开发诊断，不计正式配对验收；五项能力仍为 0/5，G0—G5 仍未关闭。
 
-本轮[源码绑定验证 034755Z](verification-development-20261020T034755Z.json)通过冻结安装、390/390 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要检查期间稳定；`competitionAcceptancePassed=false`。新归档待源码和索引提交后重建；清洁部署 11 仍只绑定旧归档 SHA，不代表本轮候选。
+本轮[源码绑定验证 042205Z](verification-development-20261020T042205Z.json)通过冻结安装、393/393 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要检查期间稳定；`competitionAcceptancePassed=false`。候选归档的源提交、SHA 与解包重建状态以[归档结果](../submission/2026-10-22/submission-archive-results.json)为准；清洁部署 11 仍只绑定旧归档 SHA，不代表本轮候选。
+
+A06 当前版本为 `observed-sequence-alignment/7`：单个、无独立 shell 副作用的计划命令比较 tree-sitter executable/argv 摘要，等价空白/引号可匹配；分析不完整和历史 identity 缺失不会被提升为偏离或对齐。定向测试 10/10 通过。P0 task 启动旁路已加入 supervisor 登记 PID 与 CLI 前置证明，负向回归确认未登记 CLI 在模型请求前拒绝且不初始化 state；实现边界与 host 限制见[报告](cli-task-launch-attestation-development-20261020.md)。以上开发检查均纳入 042205Z 验证，不改变 0/5 验收状态。
 
 ## 历史检查点：2026-10-20 A06 计划对照、源码验证与阶段候选归档
 

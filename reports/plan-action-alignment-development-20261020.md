@@ -19,3 +19,15 @@ The focused alignment suite passed 9/9 tests, TypeScript typecheck passed, and `
 ## Follow-up: 2026-10-20, conservative exec matching
 
 The analyzer no longer reports `exec` as plan-aligned from only a matching working directory and positive safety/scope booleans. Regression coverage compares plans naming different literal commands and confirms both remain `unknown` while command identity is unavailable. This narrows the claim; it does not add static command matching or establish full R2 acceptance.
+
+## Follow-up: 2026-10-20, literal exec identity
+
+An exec plan is now comparable only when it contains one bounded inline-code command and an explicit working directory. The host hashes the trimmed command text for analyzable shell calls; alignment requires that digest, the working directory, and positive analyzable/non-dangerous/in-scope facts to match. A known different command is `deviated`; missing identity, ambiguous plan syntax, or incomplete safety facts remain `unknown`. The digest is an observation fact only and is not retained in the task action ledger or used to authorize execution. This is literal command matching, not semantic equivalence across different shell formatting. MCP server/tool and Git remote/ref binding remain incomplete.
+
+The focused alignment suite passed 9/9 tests, the RuntimeHost suite passed 12/12 tests including a real shell call, typecheck passed, and `git diff --check` passed. These are local development checks. Competition acceptance remains 0/5 and G0-G5 remain open.
+
+## Follow-up: 2026-10-20, normalized command identity
+
+Command identity now hashes the tree-sitter analyzed executable/argv for a single command with no separately assessed shell effects, instead of trimmed shell text. Equivalent spacing and quoting therefore match; multiple commands, redirects, other analyzed side effects, or incomplete static analysis have no identity and remain `unknown`. The result version is `observed-sequence-alignment/7`. Current and historical exec evidence are assessed separately: a legacy history record without identity no longer adds an unknown explanation to a current, known command mismatch. Task history intentionally does not retain command facts, so old command identity remains unavailable after recovery.
+
+The focused alignment suite passed 10/10 tests, including equivalent quoting, changed argv, dynamic arguments, unavailable identity, and legacy history without identity. The source-bound [042205Z verification](verification-development-20261020T042205Z.json) includes this change and passed 393/393 TypeScript tests, typecheck, archive tests, build, module imports, and CLI help with stable source digests. Competition acceptance remains 0/5 and G0-G5 remain open.

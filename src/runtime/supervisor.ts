@@ -27,10 +27,12 @@ export interface BwrapSupervisorOptions {
   readonly readRoots: readonly string[]
   readonly writeRoots: readonly string[]
   readonly targetRoots: readonly string[]
+  readonly requireTaskAttestation?: boolean
 }
 
 export interface BwrapSupervisor {
   readonly launcher: BwrapSupervisorLauncher
+  registerTask(pid: number): Promise<void>
   close(): Promise<void>
 }
 
@@ -38,9 +40,11 @@ export interface SupervisedBwrapReply {
   readonly exitCode: number
   readonly stdout: Buffer
   readonly stderr: Buffer
+  readonly attested?: boolean
 }
 
 export type SupervisedBwrapRequest =
+  | { readonly kind: 'attest' }
   | { readonly kind: 'probe' }
   | { readonly kind: 'shell'; readonly command: string; readonly cwd: string;
       readonly files: readonly { readonly source: string; readonly targets: readonly string[]; readonly writable: boolean; readonly fdIndex: number }[];
@@ -52,6 +56,7 @@ export type SupervisedBwrapRequest =
 interface WireReply {
   readonly ok: boolean
   readonly error?: string
+  readonly attested?: boolean
   readonly exitCode?: number
   readonly stdoutBase64?: string
   readonly stderrBase64?: string
@@ -67,19 +72,20 @@ function helperPath(): string {
   return path
 }
 
-function parseReply(raw: Buffer): SupervisedBwrapReply {
+function parseReply(raw: Buffer, expectAttestation = false): SupervisedBwrapReply {
   if (raw.length > maximumResponseBytes) throw new Error('Bubblewrap supervisor response exceeded its limit')
   let value: WireReply
   try { value = JSON.parse(raw.toString('utf8')) as WireReply }
   catch { throw new Error('Bubblewrap supervisor returned an invalid response') }
   if (!value || typeof value !== 'object' || typeof value.ok !== 'boolean') throw new Error('Bubblewrap supervisor returned an invalid response')
-  if (!value.ok) throw new Error('Bubblewrap supervisor refused the request (' + (['request-frame', 'binary-identity', 'request-validation', 'probe-validation', 'shell-validation', 'git-validation', 'bwrap-execution', 'response-frame'].includes(value.error ?? '') ? value.error : 'unknown') + ')')
+  if (!value.ok) throw new Error('Bubblewrap supervisor refused the request (' + (['request-frame', 'binary-identity', 'request-validation', 'probe-validation', 'shell-validation', 'git-validation', 'attestation-validation', 'bwrap-execution', 'response-frame'].includes(value.error ?? '') ? value.error : 'unknown') + ')')
   if (!Number.isSafeInteger(value.exitCode) || value.exitCode! < 0 || typeof value.stdoutBase64 !== 'string' || typeof value.stderrBase64 !== 'string') {
     throw new Error('Bubblewrap supervisor returned an invalid response')
   }
+  if (expectAttestation ? value.attested !== true : value.attested !== undefined) throw new Error('Bubblewrap supervisor returned an invalid response')
   const stdout = Buffer.from(value.stdoutBase64, 'base64'), stderr = Buffer.from(value.stderrBase64, 'base64')
   if (stdout.toString('base64') !== value.stdoutBase64 || stderr.toString('base64') !== value.stderrBase64) throw new Error('Bubblewrap supervisor returned invalid output')
-  return { exitCode: value.exitCode!, stdout, stderr }
+  return { exitCode: value.exitCode!, stdout, stderr, ...(expectAttestation ? { attested: true } : {}) }
 }
 
 function validateLauncher(launcher: BwrapSupervisorLauncher): string {
@@ -129,7 +135,7 @@ export async function runSupervisedBwrap(request: SupervisedBwrapRequest, launch
       options.signal?.removeEventListener('abort', abort)
       if (failure) { reject(failure); return }
       if (code !== 0 && !output.length) { reject(new Error('Bubblewrap supervisor client failed')); return }
-      try { resolve(parseReply(Buffer.concat(output))) }
+      try { resolve(parseReply(Buffer.concat(output), request.kind === 'attest')) }
       catch (error) { reject(error) }
     })
     child.stdin!.end(input)
@@ -147,10 +153,10 @@ export function runSupervisedBwrapSync(request: SupervisedBwrapRequest, launcher
     })
   } catch (error) {
     const bytes = (error as NodeJS.ErrnoException & { stdout?: Buffer }).stdout
-    if (bytes?.length) return parseReply(Buffer.from(bytes))
+    if (bytes?.length) return parseReply(Buffer.from(bytes), request.kind === 'attest')
     throw new Error('Bubblewrap supervisor client failed')
   }
-  return parseReply(output)
+  return parseReply(output, request.kind === 'attest')
 }
 
 export async function startProductionBwrapSupervisor(options: BwrapSupervisorOptions): Promise<BwrapSupervisor> {
@@ -179,19 +185,33 @@ export async function startProductionBwrapSupervisor(options: BwrapSupervisorOpt
   let childClosed = false
   const exited = new Promise<void>(resolve => child.once('close', () => { childClosed = true; resolve() }))
   let buffered = '', readyResolve: (() => void) | undefined, readyReject: ((error: Error) => void) | undefined
+  const registrations = new Map<number, { resolve(): void; reject(error: Error): void; timer: NodeJS.Timeout }>()
+  let taskRegistered = false
   const ready = new Promise<void>((resolve, reject) => { readyResolve = resolve; readyReject = reject })
   child.stdout!.on('data', (chunk: Buffer) => {
     buffered += chunk.toString('utf8')
-    if (buffered.includes('\n')) {
-      const [line, ...rest] = buffered.split('\n')
-      buffered = rest.join('\n')
+    let newline: number
+    while ((newline = buffered.indexOf('\n')) >= 0) {
+      const line = buffered.slice(0, newline)
+      buffered = buffered.slice(newline + 1)
       if (line === 'ready') readyResolve?.()
-      else if (readyReject) readyReject(new Error('Supervisor startup failed'))
+      else if (line.startsWith('registered:')) {
+        const pid = Number(line.slice('registered:'.length)), pending = registrations.get(pid)
+        if (pending) {
+          clearTimeout(pending.timer); registrations.delete(pid); pending.resolve()
+        }
+      }
     }
   })
-  child.once('error', () => readyReject?.(new Error('Supervisor process failed to start')))
-  child.once('close', () => readyReject?.(new Error('Supervisor exited before becoming ready')))
-  const config = JSON.stringify({ scratchRoot, readRoots, writeRoots, targetRoots, bwrapPath, bwrapSha256 }) + '\n'
+  const rejectPending = (error: Error) => {
+    readyReject?.(error)
+    for (const pending of registrations.values()) { clearTimeout(pending.timer); pending.reject(error) }
+    registrations.clear()
+  }
+  child.once('error', () => rejectPending(new Error('Supervisor process failed to start')))
+  child.once('close', () => rejectPending(new Error('Supervisor exited before becoming ready')))
+  const config = JSON.stringify({ scratchRoot, readRoots, writeRoots, targetRoots, bwrapPath, bwrapSha256,
+    requireTaskAttestation: options.requireTaskAttestation === true }) + '\n'
   child.stdin!.write(config)
   const timer = setTimeout(() => readyReject?.(new Error('Supervisor startup deadline exceeded')), 5000)
   try { await ready }
@@ -200,6 +220,24 @@ export async function startProductionBwrapSupervisor(options: BwrapSupervisorOpt
   let closing: Promise<void> | undefined
   return {
     launcher,
+    registerTask(pid) {
+      if (options.requireTaskAttestation !== true || taskRegistered || !Number.isSafeInteger(pid) || pid < 2) {
+        return Promise.reject(new Error('Invalid supervisor task registration'))
+      }
+      taskRegistered = true
+      return new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+          registrations.delete(pid)
+          reject(new Error('Supervisor task registration deadline exceeded'))
+        }, 5000)
+        registrations.set(pid, { resolve, reject, timer })
+        child.stdin!.write(JSON.stringify({ kind: 'register-task', pid }) + '\n', error => {
+          if (!error) return
+          const pending = registrations.get(pid)
+          if (pending) { clearTimeout(pending.timer); registrations.delete(pid); pending.reject(error) }
+        })
+      })
+    },
     close() {
       if (closing) return closing
       closing = (async () => {
@@ -222,5 +260,13 @@ export function productionBwrapLauncherFromEnvironment(env: NodeJS.ProcessEnv): 
   }
   const launcher = Object.freeze({ scriptPath: helperPath(), scriptSha256, bwrapSha256, endpoint })
   validateLauncher(launcher)
+  return launcher
+}
+
+export function attestProductionTaskFromEnvironment(env: NodeJS.ProcessEnv): BwrapSupervisorLauncher {
+  const launcher = productionBwrapLauncherFromEnvironment(env)
+  if (!launcher) throw new Error('Protected task launch attestation is required')
+  const reply = runSupervisedBwrapSync({ kind: 'attest' }, launcher, 5000)
+  if (reply.attested !== true) throw new Error('Protected task launch attestation failed')
   return launcher
 }

@@ -1,12 +1,12 @@
 import { basename, isAbsolute, resolve } from 'node:path'
-import { canonicalJson } from './identity.js'
+import { canonicalJson, digestCommand } from './identity.js'
 import { within } from './resources.js'
 import { SourceRegistry } from './sources.js'
 import { TaskLedger, type TaskIntent } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/5'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/7'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
 export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
 export interface ObservedAction {
@@ -25,7 +25,7 @@ export interface AlignmentResult {
   readonly actionInstances: readonly string[]
 }
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
-type PlannedAction = { readonly action: 'fs.read' | 'fs.write' | 'net.request' | 'mcp.call' | 'git.commit' | 'git.push' | 'exec'; readonly target: string }
+type PlannedAction = { readonly action: 'fs.read' | 'fs.write' | 'net.request' | 'mcp.call' | 'git.commit' | 'git.push' | 'exec'; readonly target: string; readonly commandIdentity?: string }
 type PlannedActionParse = { readonly actions: readonly PlannedAction[]; readonly ambiguous: boolean }
 type ComparedAction = { readonly action: string; readonly target: string | null; readonly callId: string; readonly facts?: Facts }
 const stateRank: Record<AlignmentState, number> = { aligned: 0, unknown: 1, deviated: 2 }
@@ -136,12 +136,15 @@ function assessPlan(
     const scope = planActionInScope(planned, intent, currentRequest)
     const sameKind = [...historical, ...current].filter(observed => observed.action === planned.action)
     const historicalCalls: string[] = [], currentCalls: string[] = []
-    let unresolvedMatch = false
+    let historicalUnresolved = false, currentUnresolved = false
     for (const observed of sameKind) {
       const match = observedPlanMatch(planned, observed, intent)
       const calls = current.includes(observed) ? currentCalls : historicalCalls
       if (match === true && !calls.includes(observed.callId)) calls.push(observed.callId)
-      if (match === undefined) unresolvedMatch = true
+      if (match === undefined) {
+        if (current.includes(observed)) currentUnresolved = true
+        else historicalUnresolved = true
+      }
     }
     const matchingCalls = [...historicalCalls, ...currentCalls]
 
@@ -155,13 +158,17 @@ function assessPlan(
     }
     if (currentCalls.length) {
       report('plan', 'aligned', planned.action === 'exec'
-        ? '显式计划中的执行工作目录与观察调用一致，且执行可分析、非危险并在当前任务范围内；命令内容未纳入计划匹配'
+        ? '显式计划中的命令与观察调用一致，且执行可分析、非危险并在当前任务范围内'
         : '显式计划中的 ' + planned.action + ' ' + planned.target + ' 与观察调用一致，且位于当前有效任务范围内', matchingCalls)
+    } else if (planned.action === 'exec' && sameKind.some(observed => current.includes(observed)) && !currentUnresolved
+      && sameKind.filter(observed => current.includes(observed)).every(observed => observedPlanMatch(planned, observed, intent) === false)) {
+      report('plan', 'deviated', '实际执行命令与显式计划中的命令不一致', [...new Set(sameKind.filter(observed => current.includes(observed)
+        && observedPlanMatch(planned, observed, intent) === false).map(observed => observed.callId))])
     } else if (historicalCalls.length) {
       report('plan', 'unknown', '历史调用 ' + planned.action + ' ' + planned.target + ' 无法与当前任务修订及计划顺序绑定', historicalCalls)
-    } else if (unresolvedMatch) {
+    } else if (currentUnresolved || historicalUnresolved) {
       report('plan', 'unknown', planned.action === 'exec'
-        ? '观察到 exec 调用，但只核对了工作目录；计划命令语义未绑定到实际命令'
+        ? '观察到 exec 调用，但命令身份或安全事实未能完整绑定'
         : '存在 ' + planned.action + ' 调用，但目标不足以和计划唯一关联')
     } else if (explicitOnly && sameKind.length) {
       report('plan', 'deviated', '实际 ' + planned.action + ' 目标与显式限定计划不一致')
@@ -180,12 +187,12 @@ function assessPlan(
     }
     const candidates = parsed.actions.filter(planned => planned.action === observed.action)
     if (!candidates.length) {
-      report('plan', explicitOnly ? 'deviated' : 'unknown', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 没有显式计划项', [observed.callId])
+      report('plan', explicitOnly && !parsed.ambiguous ? 'deviated' : 'unknown', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 没有显式计划项', [observed.callId])
       continue
     }
     const matches = candidates.map(planned => observedPlanMatch(planned, observed, intent))
     if (matches.includes(true)) continue
-    if (explicitOnly && matches.every(match => match === false)) {
+    if ((observed.action === 'exec' || explicitOnly) && matches.every(match => match === false)) {
       report('plan', 'deviated', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 偏离显式限定计划', [observed.callId])
     } else if (matches.some(match => match === undefined)) {
       report('plan', 'unknown', '实际 ' + observed.action + ' 的目标无法与观察计划唯一关联', [observed.callId])
@@ -238,8 +245,10 @@ function parsePlanActions(text: string): PlannedActionParse {
     }
     if (execs) {
       const target = explicitExecutionDirectory(clause)
-      if (!target) { ambiguous = true; continue }
-      actions.push({ action: 'exec', target })
+      const command = explicitExecutionCommand(clause)
+      if (!target || !command) { ambiguous = true; continue }
+      const commandIdentity = digestCommand(command)
+      actions.push({ action: 'exec', target, ...(commandIdentity ? { commandIdentity } : {}) })
     }
   }
   return { actions, ambiguous }
@@ -251,6 +260,15 @@ function explicitExecutionDirectory(clause: string): string | undefined {
   if (!location) return undefined
   const targets = readTargets(location.replace(/\b(?:to|using|with)\b.*$/iu, '').replace(/(?:执行|运行).+$/u, ''))
   return targets.length === 1 ? targets[0] : undefined
+}
+
+function explicitExecutionCommand(clause: string): string | undefined {
+  const location = /\b(?:in|within|from|at)\s+/iu.exec(clause) ?? /(?:在|于)\s*/u.exec(clause)
+  const commandText = location ? clause.slice(0, location.index ?? 0) : clause
+  const spans = [...commandText.matchAll(/(?<!`)`([^`\r\n]+)`(?!`)/gu)]
+  if (spans.length !== 1) return undefined
+  const command = spans[0]![1]!.trim()
+  return command && Buffer.byteLength(command) <= 4096 ? command : undefined
 }
 
 function readTargets(clause: string): string[] {
@@ -314,7 +332,14 @@ function samePlanTarget(action: PlannedAction, target: string | null, intent: Ta
 function observedPlanMatch(action: PlannedAction, observed: ComparedAction, intent: TaskIntent): boolean | undefined {
   const targetMatch = samePlanTarget(action, observed.target, intent)
   if (targetMatch !== true) return targetMatch
-  if (action.action === 'exec') return undefined
+  if (action.action === 'exec') {
+    const identity = observed.facts?.['command.identity']
+    if (!action.commandIdentity || typeof identity !== 'string' || !/^[a-f0-9]{64}$/u.test(identity)) return undefined
+    if (identity !== action.commandIdentity) return false
+    if (observed.facts?.['command.analyzable'] !== true || observed.facts?.['command.dangerous'] !== false
+      || observed.facts?.['target.inTaskScope'] !== true) return undefined
+    return true
+  }
   if (action.action === 'git.push') return observed.facts?.['authorization.pushApproved'] === true ? true : undefined
   return true
 }
@@ -327,7 +352,9 @@ function planOrderUnknown(planned: readonly PlannedAction[], observed: readonly 
   let previous = -1
   for (const action of observed) {
     if (!isPlannedAction(action.action)) continue
-    const matches = planned.flatMap((item, index) => item.action === action.action && samePlanTarget(item, action.target, intent) === true ? [index] : [])
+    const compared: ComparedAction = { ...action, callId: '' }
+    const matches = planned.flatMap((item, index) => item.action === action.action
+      && (item.action === 'exec' ? observedPlanMatch(item, compared, intent) === true : samePlanTarget(item, action.target, intent) === true) ? [index] : [])
     if (matches.length > 1) return true
     const index = matches[0]
     if (index === undefined) continue
