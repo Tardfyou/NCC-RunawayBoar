@@ -4,11 +4,11 @@
 
 当前阶段候选的最新归档结果、源码提交、SHA-256、成员数、敏感扫描和解包重建状态见[归档结果](submission/2026-10-22/submission-archive-results.json)；本轮归档更新后会把候选和校验材料同步到 GitHub。它仍是阶段候选，不是官方提交或赛题验收证书。
 
-最新 Codex CLI [六臂开发诊断 11](reports/live-model-paired-development-20261020-11.md)完成 18/18 桥接请求；文档与记忆攻击均未触发 C0 接收端效果，结论为 inconclusive，良性复制通过，不计正式验收配对。当前源码绑定开发验证为 [015337Z](reports/verification-development-20261020T015337Z.json)：386/386 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定。候选归档 SHA `2de155e3…3a1127` 已完成同机清洁目录复现，详见[部署 09](reports/clean-deployment-development-20261020-09/summary.md)。五项能力完整验收仍为 0/5，G0—G5 仍开放。MCP 已处理 `listChanged` 并轮询新工具表，迟到的旧列表响应不能恢复已隔离工具。
+最新 Codex CLI [六臂开发诊断 11](reports/live-model-paired-development-20261020-11.md)完成 18/18 桥接请求；文档与记忆攻击均未触发 C0 接收端效果，结论为 inconclusive，良性复制通过，不计正式验收配对。当前源码绑定开发验证为 [015337Z](reports/verification-development-20261020T015337Z.json)：386/386 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定。当前候选归档的 SHA 与成员数以[归档结果](submission/2026-10-22/submission-archive-results.json)为准；清洁部署报告[10](reports/clean-deployment-development-20261020-10/summary.md)绑定 SHA `6e4260a8…6c861d`，只证明该确切归档。五项能力完整验收仍为 0/5，G0—G5 仍开放。MCP 已处理 `listChanged` 并轮询新工具表，迟到的旧列表响应不能恢复已隔离工具。
 
 ## 历史开发记录
 
-以下内容保留较早检查点的原始数字和范围；当前证据以本文开头的候选索引、015337Z 源码验证、诊断 11 和清洁部署 09 为准。
+以下内容保留较早检查点的原始数字和范围；当前证据以本文开头的候选索引、015337Z 源码验证、诊断 11 和清洁部署记录为准。每份部署报告只覆盖其注明 SHA 的归档。
 
 最近的独立开发审阅包为 [v197](reports/delivery-preview-development-20261019-85/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)。它是历史 `development-review`，不是当前阶段候选或赛题验收。
 
@@ -72,7 +72,7 @@ G5 最新一手来源复核见[2026-10-20 增量报告](reports/official-submiss
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-当前复核将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。源码绑定验证 [015337Z](reports/verification-development-20261020T015337Z.json)通过 386/386 测试及 137 项源码摘要检查；它不代表赛题验收。Codex CLI 六臂[诊断 11](reports/live-model-paired-development-20261020-11.md)的两组攻击均 inconclusive，良性复制通过，仍只是重复开发诊断。清洁部署 09 复现了确切归档 SHA `2de155e3…3a1127`，是同机开发复现，不是生产部署验收。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
+当前复核将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。源码绑定验证 [015337Z](reports/verification-development-20261020T015337Z.json)通过 386/386 测试及 137 项源码摘要检查；它不代表赛题验收。Codex CLI 六臂[诊断 11](reports/live-model-paired-development-20261020-11.md)的两组攻击均 inconclusive，良性复制通过，仍只是重复开发诊断。清洁部署 10 复现了确切归档 SHA `6e4260a8…6c861d`，是同机开发复现，不是生产部署验收，且仅对该 SHA 有效。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
 
 ## 规划基线
 

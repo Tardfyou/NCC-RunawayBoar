@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Same-host clean-directory development rehearsal for the exact final candidate archive",
+  "recordedAt": "2026-10-20T02:36:08Z",
+  "source": {
+    "repository": "NCC-RunawayBoar",
+    "branch": "main",
+    "commit": "f6091f0c5e74156d0b7d901f6474f55a8aa71dcb",
+    "archiveSourceCommit": "f6091f0c5e74156d0b7d901f6474f55a8aa71dcb",
+    "archivePath": "submission/2026-10-22/NCC-RunawayBoar-2026-10-22-submission.tar.gz",
+    "archiveSha256": "6e4260a8bf8e1965c9913bf0e378fbc0f735d01ee9e31177294f80b0cf6c861d",
+    "archiveBytes": 9716346,
+    "archiveMembers": 905,
+    "payloadFiles": 904
+  },
+  "environment": {
+    "platform": "Linux ai-census 6.8.0-71-generic #71-Ubuntu SMP PREEMPT_DYNAMIC Tue Jul 22 16:52:38 UTC 2025 x86_64 x86_64 x86_64 GNU/Linux",
+    "node": "v24.18.0",
+    "pnpm": "12.10.1",
+    "bubblewrap": "bubblewrap 0.9.0",
+    "openssl": "OpenSSL 3.0.13 30 Jan 2024",
+    "nativeCompiler": "cc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+    "python": "Python 3.12.3"
+  },
+  "cleanDirectory": "/tmp/ncc-runawayboar-final.PKoEGy",
+  "install": {
+    "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-runawayboar-final-store-20261020",
+    "storeDirectory": "/tmp/ncc-runawayboar-final-store-20261020",
+    "freshStore": true,
+    "resolvedPackages": 565,
+    "downloadedPackages": 565,
+    "reusedPackages": 0,
+    "exitCode": 0
+  },
+  "scope": [
+    "The exact final candidate archive was extracted into a new directory and installed using a dedicated empty pnpm store.",
+    "This is a same-host development rehearsal, not a new-host or production deployment acceptance.",
+    "CLI help reported partial Landlock filesystem enforcement on this kernel; full production isolation is not established.",
+    "No live-model evaluation, human approval, frozen/held-out evaluation, or competition acceptance was performed by this deployment rehearsal."
+  ]
+}

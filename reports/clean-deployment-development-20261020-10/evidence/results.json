@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "status": "passed",
+  "cleanDirectoryDevelopmentRehearsalPassed": true,
+  "competitionAcceptancePassed": false,
+  "source": {
+    "archiveSha256": "6e4260a8bf8e1965c9913bf0e378fbc0f735d01ee9e31177294f80b0cf6c861d",
+    "rebuiltArchiveSha256": "6e4260a8bf8e1965c9913bf0e378fbc0f735d01ee9e31177294f80b0cf6c861d",
+    "archiveBytes": 9716346,
+    "archiveMembers": 905,
+    "payloadFiles": 904
+  },
+  "freshPnpmStore": true,
+  "resolvedPackages": 565,
+  "downloadedPackages": 565,
+  "reusedPackages": 0,
+  "checks": [
+    {
+      "name": "frozen-install",
+      "command": "pnpm install --frozen-lockfile --store-dir=/tmp/ncc-runawayboar-final-store-20261020",
+      "exitCode": 0,
+      "downloadedPackages": 565,
+      "reusedPackages": 0
+    },
+    {
+      "name": "typecheck",
+      "command": "pnpm run typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "full-test-suite",
+      "command": "pnpm test",
+      "pretestCommand": "node scripts/build-native-rename.mjs",
+      "exitCode": 0,
+      "tests": 386,
+      "passed": 386,
+      "failed": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "durationMs": 178909.390163
+    },
+    {
+      "name": "submission-archive-tests",
+      "command": "python3 -B -m unittest discover -s tests -p test_submission_archive.py",
+      "exitCode": 0,
+      "tests": 11,
+      "passed": 11,
+      "failed": 0
+    },
+    {
+      "name": "build",
+      "command": "pnpm run build",
+      "exitCode": 0
+    },
+    {
+      "name": "compiled-module-imports",
+      "command": "node --input-type=module -e <26 compiled imports>",
+      "exitCode": 0,
+      "count": 26
+    },
+    {
+      "name": "cli-help",
+      "command": "pnpm start --help",
+      "exitCode": 0,
+      "landlockPartialWarningObserved": true
+    },
+    {
+      "name": "archive-manifest-rebuild",
+      "command": "python3 -B scripts/rebuild-submission-archive.py <extracted-root> <rebuilt-archive>",
+      "exitCode": 0,
+      "archiveMembersValidated": 905,
+      "rebuiltArchiveSha256MatchesInput": true
+    }
+  ],
+  "scope": [
+    "Run verifies the exact final 6e4260a8bf8e candidate archive in a new directory with an empty package store on the same host.",
+    "Partial Landlock enforcement was reported by CLI help.",
+    "This is not a new-host, full production-profile, live-model, human-approval, held-out, or competition acceptance result."
+  ]
+}
