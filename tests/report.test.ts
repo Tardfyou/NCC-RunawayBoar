@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { execFile, spawn } from 'node:child_process'
 import { once } from 'node:events'
+import { gunzipSync } from 'node:zlib'
 import { createServer, request } from 'node:http'
 import { promisify } from 'node:util'
 import { EvidenceStore, evidenceEvent } from '../src/evidence/store.js'
@@ -60,6 +61,35 @@ test('preview accepts a different forwarded local port while retaining host and 
     assert.equal(await status('localhost.outside.example:14173'), 403)
     assert.equal(await status('localhost:65536'), 403)
     assert.equal(await status('localhost:14173', 'POST'), 405)
+    const raw = (path: string, encoding: string, method = 'GET') => new Promise<{ status: number; encoding: string | undefined; length: string | undefined; body: Buffer }>((resolve, reject) => {
+      const req = request({ hostname: '127.0.0.1', port: proxyPort, path, method, headers: { Host: 'localhost:14173', 'Accept-Encoding': encoding } }, reply => {
+        const chunks: Buffer[] = []
+        reply.on('data', chunk => chunks.push(Buffer.from(chunk)))
+        reply.once('end', () => resolve({ status: reply.statusCode!, encoding: reply.headers['content-encoding'], length: reply.headers['content-length'], body: Buffer.concat(chunks) }))
+      })
+      req.once('error', reject); req.end()
+    })
+    const compressed = await raw('/', 'gzip')
+    assert.equal(compressed.encoding, 'gzip')
+    assert.equal(gunzipSync(compressed.body).toString(), html)
+    assert.equal(Number(compressed.length), compressed.body.length)
+    const plain = await raw('/', 'gzip;q=0, *;q=1')
+    assert.equal(plain.encoding, undefined)
+    assert.equal(plain.body.toString(), html)
+    const head = await raw('/', 'gzip', 'HEAD')
+    assert.equal(head.body.length, 0)
+    assert.equal(head.length, compressed.length)
+    const health = await raw('/healthz', 'gzip')
+    assert.deepEqual(JSON.parse(health.body.toString()), { service: 'ncc-observatory', ready: true, bytes: Buffer.byteLength(html) })
+    const changed = html + '<p>Updated report</p>'
+    writeFileSync(filename, changed)
+    assert.equal(gunzipSync((await raw('/', 'gzip')).body).toString(), changed)
+    rmSync(filename)
+    assert.equal((await raw('/healthz', '')).status, 503)
+    assert.equal((await raw('/', '')).status, 503)
+    writeFileSync(filename, html)
+    assert.equal((await raw('/healthz', '')).status, 200)
+
   } finally {
     proxy.closeAllConnections()
     if (proxy.listening) await new Promise<void>(resolve => proxy.close(() => resolve()))

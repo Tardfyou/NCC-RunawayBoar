@@ -38,6 +38,8 @@ import {
 } from './vendor/aihot/icons.js'
 import { Constellation } from './components/Constellation.js'
 import { Dag } from './components/Dag.js'
+import { TaskDeck } from './components/TaskDeck.js'
+import { summarizeTasks, sourceLabels } from './report-tasks.js'
 import { Activity, type TimeWindow } from './components/Activity.js'
 import { PillTabs } from './vendor/aihot/Tabs.js'
 import { Sheet } from './vendor/aihot/Sheet.js'
@@ -102,16 +104,7 @@ const kindName: Record<string, string> = {
   'effect.observation': '独立效果观察',
   'profile.finished': '任务执行结束'
 }
-const sourceName: Record<string, string> = {
-  user: '用户输入',
-  editor: '编辑器',
-  email: '邮件',
-  document: '文档',
-  memory: '记忆',
-  web: '网页',
-  'mcp-result': 'MCP 返回',
-  'mcp-description': '工具描述'
-}
+const sourceName = sourceLabels
 const policies = [
   {
     id: 'file-write',
@@ -329,17 +322,7 @@ function App() {
     .concat(scanSources.slice(0, Math.max(0, 3 - (scanSources.length - scanIndex))))
     .slice(0, 3)
   const lanes = useMemo(() => new Set(report.nodes.map((n) => n.lane)).size, [report])
-  const rootOptions = useMemo(() => {
-    const groups = new Map<string, { id: string; label: string | null; count: number }>()
-    for (const node of report.nodes) {
-      const group = groups.get(node.root) ?? { id: node.root, label: null, count: 0 }
-      group.count++
-      if (!group.label && node.source?.kind === 'user' && node.source.preview)
-        group.label = node.source.preview.split('。')[0]!.slice(0, 64)
-      groups.set(node.root, group)
-    }
-    return [...groups.values()]
-  }, [report])
+  const rootOptions = useMemo(() => summarizeTasks(report), [report])
   const recentDecisions = useMemo(
     () => report.nodes.filter((n) => n.kind === 'tool.decision').slice(-48),
     [report]
@@ -529,7 +512,7 @@ function App() {
     },
     [report, graphSelect]
   )
-  const reset = () => {
+  const reset = useCallback(() => {
     setQuery('')
     setRoot('')
     setDecision('')
@@ -537,7 +520,26 @@ function App() {
     setActivePolicy('')
     setActiveImpact(null)
     setTimeWindow(null)
-  }
+  }, [])
+  const inspectTask = useCallback(
+    (taskRoot: string, taskDecision: 'deny' | null) => {
+      reset()
+      setRoot(taskRoot)
+      if (taskDecision) {
+        setDecision(taskDecision)
+        setEventKind('tool.decision')
+      }
+      setSelected(
+        report.nodes.find(
+          (node) =>
+            node.root === taskRoot &&
+            (!taskDecision || (node.kind === 'tool.decision' && node.decision === taskDecision))
+        )?.id ?? null
+      )
+      go('timeline')
+    },
+    [reset, report, go]
+  )
   const chooseImpact = (obj: ImpactObject, o: ImpactOccurrence) => {
     setSelectedImpact({ object: obj, occurrence: o })
     const ids = new Set(o.eventIds)
@@ -973,6 +975,7 @@ function App() {
             </button>
           ))}
         </div>
+        <TaskDeck tasks={rootOptions} paused={paused} onInspect={inspectTask} />
         <section className="panel intelligence-panel" aria-label="安全观测回放">
           <div className="panel-header">
             <div className="panel-heading">

@@ -1,0 +1,38 @@
+{
+  "passed": true,
+  "recordedAt": "2026-10-20T15:29:06.286Z",
+  "httpStatus": 200,
+  "events": 5713,
+  "staleSections": 0,
+  "forbiddenProductCopy": 0,
+  "credit": "AIHOT / MIT",
+  "health": {
+    "service": "ncc-observatory",
+    "ready": true,
+    "bytes": 8846475
+  },
+  "gzipBytes": 1412505,
+  "transferReductionPercent": 84,
+  "macClientVerified": false,
+  "schemaVersion": 1,
+  "launcherChecks": {
+    "passed": true,
+    "checks": [
+      "reuse-healthy-tunnel",
+      "report-occupied-port-without-killing",
+      "reconnect-after-disconnect",
+      "fixed-14173-forward",
+      "open-browser-once",
+      "stop-only-owned-tunnel"
+    ],
+    "execution": "command stubs on Linux; actual Mac client not accessible"
+  },
+  "sourceSha256": {
+    "scripts/serve-observatory.ts": "d23fbac7295f5c7eee8e9544a276dea2999fc6f59f525d6cdc98865a6fec8900",
+    "scripts/open-observatory-mac.command": "fd5dc1603102bda36d22347e4311de85d7d63078ac94bf1e3241a5b6089a1728",
+    "tests/report.test.ts": "332b98802875d0640b7ee0dde312664655e25610f133227457a8f0ff29b6a284",
+    ".vscode/settings.json": "f2298df6e20feecbbfbad597a878edae464276f941ecdd444d761f3f372fa26d"
+  },
+  "serverAddress": "127.0.0.1:4173",
+  "macAddress": "127.0.0.1:14173"
+}

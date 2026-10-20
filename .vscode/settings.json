@@ -2,6 +2,6 @@
   "remote.autoForwardPorts": true,
   "remote.autoForwardPortsSource": "output",
   "remote.portsAttributes": {
-    "4173": { "label": "RunawayBoar 安全观测台", "onAutoForward": "openBrowser", "requireLocalPort": true }
+    "4173": { "label": "RunawayBoar 安全观测台", "onAutoForward": "notify", "requireLocalPort": false }
   }
 }

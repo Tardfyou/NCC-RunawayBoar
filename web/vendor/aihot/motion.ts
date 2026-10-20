@@ -1,6 +1,6 @@
 // Moving the page for the reader: their reduced-motion preference, jumps to anchors, and which section of
 // the page they are reading.
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { reducedMotion } from './appearance.js'
 
 /** How the page scrolls for the reader: smoothly, or at once under reduced motion. */
@@ -74,7 +74,7 @@ export function useCurrentSection(
       resized.disconnect()
     }
   }, [key, watch])
-  const go = (id: string) => {
+  const go = useCallback((id: string) => {
     const el = document.getElementById(id)
     if (!el) return
     const max = document.documentElement.scrollHeight - window.innerHeight
@@ -82,6 +82,6 @@ export function useCurrentSection(
     jumped.current = destination >= max - 1 ? { id, landed: false } : null
     setCurrent(id)
     scrollToAnchor(id)
-  }
+  }, [])
   return [current, go]
 }

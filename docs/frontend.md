@@ -8,6 +8,7 @@
 | --- | --- |
 | 概览指标 | 点击决策、阻断、确认卡片直接筛选对应工具决策；影响对象卡片跳转对象列表 |
 | 首屏证据流 | 点阵标题、来源汇聚 Canvas 与四阶段统计；悬停/键盘聚焦突出对应阶段，点击进入相关业务区块 |
+| 任务巡览 | 按实际用户任务聚合，按业务线切换；可仅看有确认、阻断或检出记录的任务。显示真实决策环、来源类别与任务曲线，一键进入该根任务的事件或阻断记录 |
 | 来源扫描 / 关联星图 | 实际来源事件、检测区间和显式边；扫描光线、轨道与关联流动提示。点击定位事件详情，前后按钮切换来源并暂停自动轮播 |
 | 决策索引 | 最近至多 48 条工具决策的点阵，放行/确认/阻断按颜色区分；点选或选择框定位同一实际事件 |
 | 事件节奏 | 按当前报告时间范围划分至多 32 个窗口，显示全部事件、工具决策或来源注册的记录条数；曲线支持指针、键盘与区间定位，列表和 DAG 同步筛选 |
@@ -27,9 +28,9 @@
 
 配色直接沿用 AIHOT：浅色背景 `#faf9f6`、正文 `#202a30`、主色 `#176b75`；深色背景 `#13191c`、正文 `#e7eceb`、主色 `#12ccd8`。风险使用同源砖红和琥珀色。玻璃控件由当前主题色混合，正文和证据使用实底。
 
-直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration、OutlineSheet、motion。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
+直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration、OutlineSheet、motion、Controls/ToggleChip、SourceAvatar。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
 
-布局分为首屏总览、四张可操作指标卡、来源/关联/决策三栏、事件研判与后续溯源。首屏将大幅证据流与标题并排，手机端纵向排列；中等屏幕把决策索引放在关联图下方。原文集中在事件详情中阅读。筛选标签采用轻量入场/退场过渡。
+布局分为首屏总览、四张可操作指标卡、任务巡览、来源/关联/决策三栏、事件研判与后续溯源。任务巡览采用聚焦面板与可横向浏览的任务卡片，圆环仅表示实际 allow/ask/deny 数量，来源首字标记复用 AIHOT 的颜色算法。首屏将大幅证据流与标题并排，手机端纵向排列；中等屏幕把决策索引放在关联图下方。原文集中在事件详情中阅读。筛选标签采用轻量入场/退场过渡。
 
 产品导航为安全观测台、检测与决策、全链路溯源、影响对象、工具策略。维护分工、部署与运行验证通过工程文档管理。
 
@@ -47,16 +48,26 @@
 
 报告采用逐份计算的 CSP 脚本/样式摘要，禁止外网连接、外部图片、对象和表单。攻击文本始终通过 React 文本节点显示，不作为 HTML 执行。支持键盘操作、主题跟随系统、系统减少动效、手动暂停、减少透明度与不支持 backdrop-filter 的降级。
 
-Mac 在本地执行 SSH 转发后访问回环地址；VS Code Remote SSH 已配置 4173 自动转发。自包含 HTML 也可直接复制到 Mac 离线打开。视口/主题、筛选、原文高亮、导入拒绝、导出、DAG、CSP 与零外连检查由 `pnpm a:verify` 中的浏览器阶段执行。
+Mac 在本地执行 SSH 转发后访问 `http://127.0.0.1:14173`；服务器监听 `127.0.0.1:4173`。VS Code 仅提示自动转发结果，不再强制本地 4173 或自动打开另一个地址。自包含 HTML 也可直接复制到 Mac 离线打开。视口/主题、筛选、原文高亮、导入拒绝、导出、DAG、CSP 与零外连检查由 `pnpm a:verify` 中的浏览器阶段执行。
+
+仓库中的 [Mac 启动脚本](../scripts/open-observatory-mac.command) 统一使用本地 14173，先检查 `/healthz` 再打开浏览器；已有可用转发直接复用，被无关服务占用则报告进程，不杀死其它程序。保持脚本窗口打开，SSH 中断后自动重连；Ctrl+C 只停止本脚本创建的隧道。可通过 `NCC_SSH_TARGET` 指定 SSH 配置别名。外层旧脚本已替换为此脚本的链接。
+
+在 Mac 终端快速重连：
+
+```bash
+ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -L 127.0.0.1:14173:127.0.0.1:4173 yichengzhi@222.20.126.222
+```
+
+保持终端打开，再访问 `http://127.0.0.1:14173`。服务端 `/healthz` 校验报告仍可读取；报告传输按 Accept-Encoding 使用 gzip，按文件身份和修改时间刷新压缩缓存。报告暂不可读返回 503，恢复后自动继续。压缩只改变传输方式，自包含文件与 CSP 保持有效。
 
 本地与远端端口可以不同，例如 Mac 的 `127.0.0.1:14173` 转发至服务器的 `127.0.0.1:4173`。预览服务校验 Host 为 loopback 主机（`localhost`、`127.0.0.1` 或 `[::1]`），端口允许与服务器监听端口不同；其它主机名与写入方法仍拒绝。报告测试使用保留 Host 的实际 HTTP 转发验证这一行为。
 
 ## 当前截图
 
-[浅色桌面](assets/observatory-desktop-light.png) · [深色桌面](assets/observatory-desktop-dark.png) · [事件详情](assets/observatory-evidence.png) · [事件曲线](assets/observatory-activity.png) · [调用链专注视图](assets/observatory-focus.png)
+[浅色桌面](assets/observatory-desktop-light.png) · [深色桌面](assets/observatory-desktop-dark.png) · [事件详情](assets/observatory-evidence.png) · [事件曲线](assets/observatory-activity.png) · [调用链专注视图](assets/observatory-focus.png) · [任务巡览](assets/observatory-tasks.png)
 
-[移动端](assets/observatory-mobile.png) · [移动端详情抽屉](assets/observatory-mobile-detail.png) · [移动端目录](assets/observatory-mobile-navigation.png)
+[移动端](assets/observatory-mobile.png) · [移动端详情抽屉](assets/observatory-mobile-detail.png) · [移动端目录](assets/observatory-mobile-navigation.png) · [移动端任务巡览](assets/observatory-mobile-tasks.png)
 
 前端独立检查：`pnpm ui:build`、`pnpm typecheck`、`pnpm ui:demo`、`pnpm exec tsx scripts/verify-ui.ts`。浏览器结果保存在 `.runtime/ui-review/results.json`；更新界面后覆盖以上截图。
 
-浏览器检查覆盖主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、显式邻域与时间筛选边界、时序通道对齐、目录锚点与固定导航留白、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。
+浏览器检查覆盖任务巡览的业务线/关注过滤、决策统计、根任务联动与手机布局，以及主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、显式邻域与时间筛选边界、时序通道对齐、目录锚点与固定导航留白、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。

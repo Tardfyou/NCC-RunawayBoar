@@ -75,6 +75,66 @@ try {
   await app.input('root', '', 'change')
   await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
   checks.push('named-project-task-filter-on-expanded-showcase')
+  const taskRoots = new Set(
+    report.nodes.filter((n) => n.source?.kind === 'user').map((n) => n.root)
+  )
+  assert.equal(await app.evaluate('document.querySelectorAll(".task-card").length'), taskRoots.size)
+  await app.evaluate(
+    '[...document.querySelectorAll("[aria-label=任务业务线] button")].find(b=>b.textContent.includes("研发协作")).click()'
+  )
+  const engineering = report.nodes.filter(
+    (n) => n.source?.kind === 'user' && n.source.preview?.startsWith('研发协作 · ')
+  )
+  await until('document.querySelectorAll(".task-card").length === ' + engineering.length)
+  const supportTask = engineering.find((n) => n.source?.preview?.includes('邮件与工单协同'))!
+  assert.ok(supportTask)
+  await app.evaluate(
+    '[...document.querySelectorAll(".task-card")].find(b=>b.textContent.includes("邮件与工单协同")).click()'
+  )
+  await until(
+    'document.querySelector(".task-spotlight").dataset.taskId === ' +
+      JSON.stringify(supportTask.root)
+  )
+  const supportDecisions = report.nodes.filter(
+    (n) => n.root === supportTask.root && n.kind === 'tool.decision'
+  )
+  assert.equal(
+    await app.evaluate('Number(document.querySelector(".decision-donut strong").textContent)'),
+    supportDecisions.length
+  )
+  await app.evaluate('document.querySelector(".task-actions button:nth-child(2)").click()')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      supportDecisions.filter((n) => n.decision === 'deny').length
+  )
+  assert.equal(await app.evaluate('document.getElementById("root").value'), supportTask.root)
+  await app.evaluate('document.querySelector("#timeline .filters > .text-link").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await app.evaluate('document.querySelector(".task-filters .toggle-chip").click()')
+  const attentionRoots = engineering.filter((task) =>
+    report.nodes.some(
+      (n) =>
+        n.root === task.root &&
+        ((n.kind === 'tool.decision' && ['ask', 'deny'].includes(n.decision ?? '')) ||
+          (n.kind === 'detector.result' && n.decision === 'positive'))
+    )
+  )
+  await until('document.querySelectorAll(".task-card").length === ' + attentionRoots.length)
+  const previousTask = await app.evaluate(
+    'document.querySelector(".task-spotlight").dataset.taskId'
+  )
+  await app.evaluate('document.querySelector("[aria-label=下一个任务]").click()')
+  await until(
+    'document.querySelector(".task-spotlight").dataset.taskId !== ' + JSON.stringify(previousTask)
+  )
+  await app.evaluate('document.getElementById("tasks").scrollIntoView({behavior:"instant"})')
+  await new Promise((r) => setTimeout(r, 400))
+  writeFileSync(resolve(directory, 'tasks.png'), await app.screenshot())
+  await app.evaluate(
+    'document.querySelector(".task-filters .toggle-chip").click();document.querySelector("[aria-label=任务业务线] button").click()'
+  )
+  await until('document.querySelectorAll(".task-card").length === ' + taskRoots.size)
+  checks.push('task-explorer-project-attention-counts-and-decision-drilldown')
 
   const source = report.nodes.find((n) => n.source?.preview && n.source.ranges.length)!
   assert.ok(source)
@@ -432,6 +492,12 @@ try {
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   writeFileSync(resolve(directory, 'mobile.png'), await app.screenshot())
   checks.push('mobile-no-horizontal-overflow')
+  await app.evaluate('document.getElementById("tasks").scrollIntoView({behavior:"instant"})')
+  assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
+  writeFileSync(resolve(directory, 'mobile-tasks.png'), await app.screenshot())
+  await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+  checks.push('mobile-task-explorer-no-overflow')
+
   await app.evaluate(
     'document.getElementById("outline-trigger").focus();document.getElementById("outline-trigger").click()'
   )
