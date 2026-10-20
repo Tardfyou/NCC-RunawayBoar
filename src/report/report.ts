@@ -139,7 +139,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         if (deliveries.has(sourceKey(parent))) edge(deliveries.get(sourceKey(parent)), node.id, 'message-to')
       }
     }
-    if (event.kind === 'memory.recalled') edge(sources.get(sourceKey(String(object(value.origin).sourceId)))?.id, node.id, 'read-from')
+    if (event.kind === 'memory.recalled') edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')
     if (event.kind === 'task.observed-plan') edge(sources.get(sourceKey(String(object(value.plan).sourceId)))?.id, node.id, 'read-from')
     if (event.kind === 'alignment.assessment') {
       const planSourceId = string(object(object(value.result).observedPlan).sourceId)

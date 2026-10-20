@@ -12,6 +12,10 @@
 
 ## Follow-up: 2026-10-20
 
-The finite plan parser now also compares explicit file writes, Git commit/push repository targets, MCP endpoints, and exec working directories. It checks each action against authenticated task permissions and resource roots; Git push and exec alignment additionally require positive host facts. Plans never grant permission. Negated, ambiguous, out-of-scope, and unmodeled actions remain unknown or deviated. Exec alignment confirms only a safe, analyzable in-scope working directory; it does not compare command semantics. MCP matching does not identify a specific server/tool, and Git push matching does not bind a remote/ref from plan text. The result version is `observed-sequence-alignment/5`.
+The finite plan parser now also compares explicit file writes, Git commit/push repository targets, MCP endpoints, and exec working directories. It checks each action against authenticated task permissions and resource roots; Git push matching additionally requires positive host facts. Plans never grant permission. Negated, ambiguous, out-of-scope, and unmodeled actions remain unknown or deviated. Exec plan matching now remains `unknown` even when the working directory and command safety facts match, because the plan command is not bound to the observed command identity. This prevents unrelated commands in the same directory from being reported as aligned. MCP matching does not identify a specific server/tool, and Git push matching does not bind a remote/ref from plan text. The result version is `observed-sequence-alignment/5`.
 
 The focused alignment suite passed 9/9 tests, TypeScript typecheck passed, and `git diff --check` passed. This is local development evidence only; the full source verification and refreshed archive are recorded separately. Competition acceptance remains 0/5 and G0-G5 remain open.
+
+## Follow-up: 2026-10-20, conservative exec matching
+
+The analyzer no longer reports `exec` as plan-aligned from only a matching working directory and positive safety/scope booleans. Regression coverage compares plans naming different literal commands and confirms both remain `unknown` while command identity is unavailable. This narrows the claim; it does not add static command matching or establish full R2 acceptance.

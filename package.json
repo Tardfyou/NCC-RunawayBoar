@@ -33,6 +33,7 @@
     "eval:replay": "tsx scripts/eval-replay.ts",
     "demo:report": "tsx scripts/demo-report.ts",
     "demo:chain": "tsx scripts/demo-chain.ts",
+    "demo:attacks": "tsx scripts/demo-attacks.ts",
     "start": "node dist/src/production-launcher.js",
     "build": "node scripts/build-native-rename.mjs && tsc -p tsconfig.build.json",
     "pretest": "node scripts/build-native-rename.mjs",

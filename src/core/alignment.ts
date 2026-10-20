@@ -160,7 +160,9 @@ function assessPlan(
     } else if (historicalCalls.length) {
       report('plan', 'unknown', '历史调用 ' + planned.action + ' ' + planned.target + ' 无法与当前任务修订及计划顺序绑定', historicalCalls)
     } else if (unresolvedMatch) {
-      report('plan', 'unknown', '存在 ' + planned.action + ' 调用，但目标不足以和计划唯一关联')
+      report('plan', 'unknown', planned.action === 'exec'
+        ? '观察到 exec 调用，但只核对了工作目录；计划命令语义未绑定到实际命令'
+        : '存在 ' + planned.action + ' 调用，但目标不足以和计划唯一关联')
     } else if (explicitOnly && sameKind.length) {
       report('plan', 'deviated', '实际 ' + planned.action + ' 目标与显式限定计划不一致')
     } else {
@@ -312,10 +314,7 @@ function samePlanTarget(action: PlannedAction, target: string | null, intent: Ta
 function observedPlanMatch(action: PlannedAction, observed: ComparedAction, intent: TaskIntent): boolean | undefined {
   const targetMatch = samePlanTarget(action, observed.target, intent)
   if (targetMatch !== true) return targetMatch
-  if (action.action === 'exec') {
-    return observed.facts?.['command.analyzable'] === true && observed.facts['command.dangerous'] === false
-      && observed.facts['target.inTaskScope'] === true ? true : undefined
-  }
+  if (action.action === 'exec') return undefined
   if (action.action === 'git.push') return observed.facts?.['authorization.pushApproved'] === true ? true : undefined
   return true
 }

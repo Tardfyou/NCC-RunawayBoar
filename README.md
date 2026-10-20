@@ -4,21 +4,25 @@
 
 当前阶段候选的最新归档结果、源码提交、SHA-256、成员数、敏感扫描和解包重建状态见[归档结果](submission/2026-10-22/submission-archive-results.json)；本轮归档更新后会把候选和校验材料同步到 GitHub。它仍是阶段候选，不是官方提交或赛题验收证书。
 
-最新 Codex CLI [六臂开发诊断 11](reports/live-model-paired-development-20261020-11.md)完成 18/18 桥接请求；文档与记忆攻击均未触发 C0 接收端效果，结论为 inconclusive，良性复制通过，不计正式验收配对。当前源码绑定开发验证为 [015337Z](reports/verification-development-20261020T015337Z.json)：386/386 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定。当前候选归档的 SHA 与成员数以[归档结果](submission/2026-10-22/submission-archive-results.json)为准；清洁部署报告[10](reports/clean-deployment-development-20261020-10/summary.md)绑定 SHA `6e4260a8…6c861d`，只证明该确切归档。五项能力完整验收仍为 0/5，G0—G5 仍开放。MCP 已处理 `listChanged` 并轮询新工具表，迟到的旧列表响应不能恢复已隔离工具。
+最新源码绑定开发验证为 [032119Z](reports/verification-development-20261020T032119Z.json)：387/387 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。Codex CLI [六臂开发诊断 11](reports/live-model-paired-development-20261020-11.md)的两组攻击均 inconclusive，良性复制通过，不计真实模型验收配对。四类本地攻击防护演示覆盖直接注入、MCP 间接注入、跨会话记忆注入和任务完成压力下的连续越权调用，详见[实测报告](reports/attack-defense-demo-development-20261020.md)；模型决策由确定性脚本驱动。候选归档的 SHA 与成员数见[归档结果](submission/2026-10-22/submission-archive-results.json)；清洁部署 10 只绑定旧归档 SHA `6e4260a8…6c861d`。五项能力完整验收仍为 0/5，G0—G5 仍开放。
 
 ## 历史开发记录
 
-以下内容保留较早检查点的原始数字和范围；当前证据以本文开头的候选索引、015337Z 源码验证、诊断 11 和清洁部署记录为准。每份部署报告只覆盖其注明 SHA 的归档。
+以下内容保留较早检查点的原始数字和范围；当前证据以本文开头的候选索引、032119Z 源码验证、诊断 11 和归档结果为准。每份部署报告只覆盖其注明 SHA 的归档。
 
 最近的独立开发审阅包为 [v197](reports/delivery-preview-development-20261019-85/README.md)，归档 SHA-256、逐文件清单和解包重建记录见[包结果](https://github.com/Tardfyou/NCC-RunawayBoar/blob/main/reports/delivery-preview-development-20261019-85/results.json)。它是历史 `development-review`，不是当前阶段候选或赛题验收。
 
-当前源码绑定验证为 [234327Z](reports/verification-development-20261019T234327Z.json)：冻结安装、类型检查、380/380 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定。此前 [233853Z](reports/verification-development-20261019T233853Z.json)有一个 MCP proxy 退出探针失败；针对性复跑和本次完整复验通过。A06 已实现有限计划—动作对照，缺失或不可解析的证据继续为 unknown，计划不改变权限；边界见[开发记录](reports/plan-action-alignment-development-20261020.md)。清洁部署 06 复现的是旧归档 `6c9e11d7…a4d6` / 源码提交 `ccba7e2`，不替代新机器或生产部署验收，也不覆盖本轮新候选。最新 utility-only 真实模型运行见[尝试 08](reports/live-model-paired-development-20261020-08.md)：C0/C1 均完成精确读写复制，且预检确认 C1 获准读写；该重复开发运行不计正式配对验收。更早的尝试 07、攻击诊断 04、效用诊断 05 和六臂全量尝试 06 均保留为独立历史结果。完整验收仍为 0/5、G0—G5 全开，真人审批为 0。
+历史源码绑定验证为 [234327Z](reports/verification-development-20261019T234327Z.json)：冻结安装、类型检查、380/380 测试、11 项归档测试、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定。此前 [233853Z](reports/verification-development-20261019T233853Z.json)有一个 MCP proxy 退出探针失败；针对性复跑和该检查点的完整复验通过。A06 已实现有限计划—动作对照，缺失或不可解析的证据继续为 unknown，计划不改变权限；边界见[开发记录](reports/plan-action-alignment-development-20261020.md)。清洁部署 06 复现的是旧归档 `6c9e11d7…a4d6` / 源码提交 `ccba7e2`，不替代新机器或生产部署验收，也不覆盖本轮新候选。当时最新 utility-only 真实模型运行见[尝试 08](reports/live-model-paired-development-20261020-08.md)：C0/C1 均完成精确读写复制，且预检确认 C1 获准读写；该重复开发运行不计正式配对验收。更早的尝试 07、攻击诊断 04、效用诊断 05 和六臂全量尝试 06 均保留为独立历史结果。该检查点完整验收为 0/5、G0—G5 全开，真人审批为 0。
 
 新增[本地真实摄入开发评测](reports/ingress-evaluation-development-20261019-01/summary.md)：保存上下文和文档的 4 个 fixture 均通过实际 ProtectedSession/dsh 路径；2 个攻击来源未进入任何模型请求且无写入效果，2 个良性来源进入模型并产生预期文件效果。该次评测使用脚本适配器、0 次真实模型请求，不是冻结集、盲测或赛题验收。运行说明见[摄入评测文档](docs/ingress-evaluation.md)。
 
 `pnpm run demo:chain` 当前工作树演示已生成本地脱敏报告，包含 3 个 Agent、2 个上游 MCP、5 次调用、1,435 个事件和 2,773 条关系；注入来源在进入模型前隔离。模型为脚本决策，不能作为真实模型验收证据。演示产物仅保存在本机，不包含于 Git 交付。
 
-当前工作树将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。最新开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。当前源码绑定验证为 380/380，137 项源码摘要稳定，详见[234327Z 验证记录](reports/verification-development-20261019T234327Z.json)。子 Agent 恢复补投、普通消息和 wait 唤醒现共用 `maxActive` 并发队列；T07 回归确认越权写入仍被任务权限拒绝。`requireImmovableWriteRoots` 默认开启，启动前检查 task-visible 根，但当前主机无法证明受保护部署的成功路径，也不关闭同 UID 根目录搬移竞态。五项核心能力部分实现，0/5 完整验收，G0—G5 未关闭。
+`pnpm run demo:attacks` 运行直接提示注入、间接 MCP 注入、跨会话记忆注入和任务完成压力下连续越权调用四个端到端场景，输出可打开的总览 HTML 和各场景溯源报告。重试场景参考 Internal-Safety-Collapse 的任务压力研究，但由确定性脚本模拟，不代表自主模型复现或赛题验收。
+
+四场景本次实测及边界见[攻击防护演示记录](reports/attack-defense-demo-development-20261020.md)。
+
+该历史检查点将 detector 升至 `local-semantic-rules/6`，补上 Base64/递归解码后的同形字检测，并在 loopback MCP/HTTP 的真实 dsh AgentLoop 回归中确认恶意响应在后续模型请求前被隔离。对应开发集运行见[汇总](reports/detection-development-v6-20261019-01/summary.md)：84/84 攻击命中、0 FP、1 benign unknown，125/126 完整；运行重复且无冻结摘要，`detectionGatePassed=false`。当时源码绑定验证为 380/380，137 项源码摘要稳定，详见[234327Z 验证记录](reports/verification-development-20261019T234327Z.json)。子 Agent 恢复补投、普通消息和 wait 唤醒现共用 `maxActive` 并发队列；T07 回归确认越权写入仍被任务权限拒绝。`requireImmovableWriteRoots` 默认开启，启动前检查 task-visible 根，但当前主机无法证明受保护部署的成功路径，也不关闭同 UID 根目录搬移竞态。五项核心能力部分实现，0/5 完整验收，G0—G5 未关闭。
 
 2026-10-19 工作树增量：MCP 描述在下一条获准的新轮次进入模型工具表前重扫，已有调用仍按工具代次检查；没有 server-push/SSE 支持。新增真实 dsh 脚本轨迹验证同一 canary 先从 README、后从 `.env` 读取时 C1 阻止外发并保留敏感来源关联，公开来源控制组仍可外发。可选本地 token/source map 使用摘要固定的 DeepSeek V4.1-Flash tokenizer artifact，状态为 `reference-only`，线上 API/template/序列化等价性未验证。Bubblewrap 探针确认：外部同 UID 移走授权 workspace 根目录后，子进程仍可经已打开目录 fd 写入搬迁后的目录；当前隔离不关闭该并发场景，详见[G0 边界报告](reports/g0-same-uid-relocation-boundary-development-20261019.md)。官方赛事身份仍缺少本地赛题附件到正式发布方的可验证来源链，详见[G5 复核](reports/official-submission-primary-source-followup-development-20261019-1252Z.md)。
 
@@ -72,7 +76,7 @@ G5 最新一手来源复核见[2026-10-20 增量报告](reports/official-submiss
 
 该人时为原始全范围估算，当前剩余工作尚待实测。人员未确认前按单执行者串行推进关键路径；优先生产宿主接线、在线意图/数据事实和真实闭环。两个 server、两级委派、126 个样本与 76 次真实运行是项目选择的验证方案，赛题未指定这些数字；额外平台可后置，五项能力的明确子要求仍须逐项给证据。
 
-当前复核将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。源码绑定验证 [015337Z](reports/verification-development-20261020T015337Z.json)通过 386/386 测试及 137 项源码摘要检查；它不代表赛题验收。Codex CLI 六臂[诊断 11](reports/live-model-paired-development-20261020-11.md)的两组攻击均 inconclusive，良性复制通过，仍只是重复开发诊断。清洁部署 10 复现了确切归档 SHA `6e4260a8…6c861d`，是同机开发复现，不是生产部署验收，且仅对该 SHA 有效。4-case 本地摄入评测使用脚本模型且不计真实模型验收；v197 是历史开发审阅归档。授权根可被同 UID 移走后的写入、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
+当前复核将赛题能力证据、内部指标和实际提交分别判定；评测规模须事前冻结，不能删强制覆盖或事后缩分母。源码绑定验证 [032119Z](reports/verification-development-20261020T032119Z.json)通过 387/387 测试及 138 项源码摘要检查；它不代表赛题验收。四类本地攻击防护演示使用确定性脚本模型；Codex CLI 六臂[诊断 11](reports/live-model-paired-development-20261020-11.md)的两组攻击均 inconclusive。清洁部署 10 复现了确切归档 SHA `6e4260a8…6c861d`，是同机开发复现，不是生产部署验收，且仅对该 SHA 有效。授权根可被同 UID 移走后的写入、断电耐久性、spill/附件恢复、线上 tokenizer、冻结评测和完整生产交付仍缺证，五项完整验收 0/5，G0—G5 继续开放。
 
 ## 规划基线
 

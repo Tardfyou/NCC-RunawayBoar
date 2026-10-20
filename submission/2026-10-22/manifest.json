@@ -11,22 +11,22 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261020T015337Z.json",
+  "sourceVerification": "reports/verification-development-20261020T032119Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-11/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-11/evidence/results.json",
   "cleanDeploymentPassed": true,
   "cleanDeploymentSourceCommit": "03116f2d73c05c5544dd2e54668abf2baccc96a3",
   "cleanDeploymentArchiveSha256": "fe5f0ea54d3b3ba7a3ca37aa1780a1e73e49454e34586c79164c42e8c3e3d963",
-  "sourceTestCount": 386,
-  "sourceInputCount": 137,
+  "sourceTestCount": 387,
+  "sourceInputCount": 138,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
   "developmentReviewArchiveSha256": "652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba",
   "manifestDigestNote": "candidateIndexFiles lists all section README digests; this manifest is bound by its Git commit and does not contain a self-digest.",
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "b50d7ca7c72eacb30aa02fdbf5450f8b832abbd2c944600897a28e56aceba536"
+      "sha256": "3b1a0c70519524e5e447346a93ce44ebd3cd679dff8f1857b36d0774bf5225f9"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -38,15 +38,15 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "797d36c5f371291e241c326e5d414557729758726b2ef91c72947aab935a6049"
+      "sha256": "3b0ad721041f440527f24de5920246a865258fe47b00c15b9e5dc1db178465c7"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "8d6fb466c706f666504b2f28f2eed18116a5fd01a48a6705a82c04bc0933f106"
+      "sha256": "42352104888995c48a92a720f715d8e9a0cd21c1b8774b41f7e5dafa28296cc4"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "03399aa68609d4a4ab3bb605e5fdd7f3dfecdd3d7bc65f96ee96fc577c3c7d73"
+      "sha256": "1ebde27b1e1f92ae50ea240351c13dae58adb7ed419029b2e213f319c86d222e"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -98,6 +98,7 @@
     "reports/verification-development-20261020T013155Z.json",
     "reports/verification-development-20261020T014736Z.json",
     "reports/verification-development-20261020T015337Z.json",
+    "reports/verification-development-20261020T032119Z.json",
     "reports/plan-action-alignment-development-20261020.md",
     "reports/live-model-paired-development-20261020-09.md",
     "reports/verification-development-20261019T233853Z.json",

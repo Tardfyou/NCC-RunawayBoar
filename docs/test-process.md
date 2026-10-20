@@ -16,7 +16,7 @@
 
 ## 前提与完整开发检查
 
-本节当前源码绑定记录为 [015337Z](../reports/verification-development-20261020T015337Z.json)：386/386 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 false，不能替代冻结留出、真人审批或完整部署验收。此前 014736Z、013155Z 和 182915Z 是较早的检查点。
+本节当前源码绑定记录为 [032119Z](../reports/verification-development-20261020T032119Z.json)：387/387 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定；`competitionAcceptancePassed` 为 false，不能替代冻结留出、真人审批或完整部署验收。此前 030526Z、015337Z、014736Z、013155Z 和 182915Z 是较早的检查点。
 
 直接 CLI session scope 的 `cpu.max`、`memory.max` 和 `pids.max` 均为 `max`，但其 `user@1004.service` 提供 `Delegate=yes`，并启用 `cpu memory pids` 子控制器。`systemd-run --user --scope` 的受控探针实测 `TasksMax=8` 返回 fork `EAGAIN`、`CPUQuota=50%` 将双 worker 合计用量限制在约 0.5 CPU 秒/秒、`MemoryMax=128M` 与零 swap 杀掉 192 MiB 分配进程；生产 CLI scope 的实际四项 cgroup 数值也由 SIGKILL 回归检查。启动器 scratch 位于经过验证的 `/run/user/<uid>` tmpfs；64 MiB 实写进入 cgroup `shmem` 记账，scratch 与进程内存共用 20 GiB 上限，但没有独立文件系统 quota。完整读数和适用边界见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 

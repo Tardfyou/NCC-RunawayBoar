@@ -250,8 +250,17 @@ test('explicit write, Git, MCP, and exec targets are compared only within the au
     app.tasks.observePlan('root', execPlan.sourceId)
     const exec = app.analyzer.analyze('root', 'exec-in-repository', [{ instanceId: 'exec:run', action: 'exec', target: repository,
       facts: { 'command.analyzable': true, 'command.dangerous': false, 'target.inTaskScope': true } }])
-    assert.equal(exec.dimensions.plan.state, 'aligned', exec.dimensions.plan.reasons.join('; '))
-    assert.match(exec.dimensions.plan.reasons.join(' '), /命令内容未纳入计划匹配/)
+    assert.equal(exec.dimensions.plan.state, 'unknown', exec.dimensions.plan.reasons.join('; '))
+    assert.match(exec.dimensions.plan.reasons.join(' '), /计划命令语义未绑定到实际命令/)
+
+    const differentCommandPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:different-exec-plan', version: '5',
+      text: 'Run `git status` in ' + repository + '.' }, 'root')
+    app.tasks.observePlan('root', differentCommandPlan.sourceId)
+    const commandIdentityUnavailable = app.analyzer.analyze('root', 'exec-command-identity-unavailable', [{ instanceId: 'exec:other', action: 'exec', target: repository,
+      facts: { 'command.analyzable': true, 'command.dangerous': false, 'target.inTaskScope': true } }])
+    assert.equal(commandIdentityUnavailable.dimensions.plan.state, 'unknown')
+    assert.match(commandIdentityUnavailable.dimensions.plan.reasons.join(' '), /计划命令语义未绑定到实际命令/)
+
     const execWithoutScopeEvidence = app.analyzer.analyze('root', 'exec-without-scope-evidence', [{ instanceId: 'exec:unknown', action: 'exec', target: repository,
       facts: { 'command.analyzable': true, 'command.dangerous': false } }])
     assert.equal(execWithoutScopeEvidence.dimensions.plan.state, 'unknown')

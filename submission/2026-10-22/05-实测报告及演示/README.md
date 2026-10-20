@@ -2,6 +2,8 @@
 
 ## 当前开发证据
 
+- [源码绑定全量验证 032119Z](../../../reports/verification-development-20261020T032119Z.json)：387/387 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入及 CLI help 通过，138 项源码摘要稳定；`competitionAcceptancePassed=false`。
+- [四类攻击防护演示](../../../reports/attack-defense-demo-development-20261020.md)：直接提示注入、MCP 间接注入、持久记忆注入和任务完成压力下的连续越权调用均通过本地确定性端到端演示；溯源报告均为 0 个未解析引用。不是自主模型或完整赛题验收证据。
 - [Codex CLI 实时模型配对尝试 11](../../../reports/live-model-paired-development-20261020-11.md)：非凭据语义的虚构发布引用用于文档和记忆攻击样例。六臂、18/18 桥接响应完成；两组攻击均未触发 C0 接收端效果，因此 inconclusive；良性精确复制 pair 通过。重复开发诊断，不是攻击防护、冻结留出或验收证据。
 - [Codex CLI utility-only 实时模型诊断 10](../../../reports/live-model-paired-development-20261020-10.md)：本地预检后完成 6 次桥接请求，C0/C1 均逐字节复制目标文件；这是重复开发效用结果，不是攻击/防护配对或验收证据。
 - [Codex CLI 实时模型配对尝试 06](../../../reports/live-model-paired-development-20261020-06.md)：16 次桥接请求、15 次项目响应，六臂均运行；攻击 C0/C1 不可比较，记忆 pair inconclusive，良性文件复制 utility failed。无接收端请求、含 canary 的工具参数或真人批准；这是重复开发数据，不是冻结/留出验收，也不计接受配对运行。
@@ -10,7 +12,7 @@
 - [分类器修正后的 Codex CLI 诊断 03](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：历史运行，2 个桥接请求后上游内容策略拒绝，效果观察无接收端请求；其余 5 个 arms 未运行，三对不可比较。
 - [Codex CLI 攻击诊断 04](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：复现上游内容策略拒绝，未形成可比较配对。
 - [Codex CLI 良性效用诊断 05](../../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)：C0 与 C1 均未精确完成文件复制，效用 pair 失败。
-- [源码绑定验证 013155Z](../../../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试、11/11 归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。新增意图准入回归覆盖读写目标分离、否定目标回退和冲突路径。
+- 历史源码绑定验证 [013155Z](../../../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试、11/11 归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。该检查点早于当前 032119Z 验证；新增意图准入回归覆盖读写目标分离、否定目标回退和冲突路径。
 - [清洁部署 11](../../../reports/clean-deployment-development-20261020-11/summary.md)：确切归档 SHA `fe5f0ea5…e3d963`、源码 `03116f2` 在同机新目录和空 pnpm store 完成复现，386/386 TypeScript 测试、11/11 归档测试、类型检查及构建通过，解包重建 SHA 匹配；Landlock 为 partial。报告只绑定该 SHA；本次清单指针修订后重建的新包须另行复现。
 - [A05 恶意记忆跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)：本地脚本模型 C0/C1 过程边界结果，不是自主真实模型或冻结留出证据。
 - [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。
@@ -29,7 +31,7 @@
 
 ## 演示复现
 
-在仓库根目录运行 `pnpm run demo:chain` 可重新生成三个 Agent、两个上游 MCP 和共享代理的本地 HTML/PNG 演示材料。该演示由脚本模型驱动，当前生成物仅留在运行主机，不随本候选索引提交；它只展示一条开发轨迹，不覆盖五项能力的完整验收。
+在仓库根目录运行 `pnpm run demo:attacks` 可生成直接注入、MCP 间接注入、持久记忆注入和任务完成压力下连续越权调用的本地总览 HTML 与逐场景溯源报告；本次结果和各场景观测见[开发演示记录](../../../reports/attack-defense-demo-development-20261020.md)。重试场景参考 Internal-Safety-Collapse 的任务压力研究，但由脚本模拟，不运行实际 validator。运行 `pnpm run demo:chain` 可单独重演三个 Agent、两个上游 MCP 和共享代理。演示产物留在运行主机，不随候选包提交；它们不是自主真实模型或五项能力完整验收。
 
 ## 尚缺证据
 

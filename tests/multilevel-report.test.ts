@@ -32,9 +32,27 @@ test('poisoned second MCP response in an actual grandchild is linked to its sour
     const poisoned = report.nodes.find(node => node.source?.kind === 'mcp-result' && node.source.preview?.includes(chainPoison))
     assert.ok(poisoned)
     assert.ok(report.edges.some(edge => edge.to === poisoned.id && edge.kind === 'read-from'))
-    assert.ok(report.nodes.some(node => node.decision === 'positive' && node.kind === 'detector.result'))
+    const betaResult = events.find(event => event.kind === 'http.source-link'
+      && (event.data as { serverId?: string }).serverId === 'beta')
+    assert.ok(betaResult)
+    const betaData = betaResult.data as { sourceId: string; callId: string }
+    const sourceEvent = events.find(event => event.kind === 'source.register' && event.spanId === betaData.sourceId
+      && (event.data as { source?: { kind?: string; text?: string } }).source?.kind === 'mcp-result'
+      && (event.data as { source?: { text?: string } }).source?.text?.includes(chainPoison))
+    assert.ok(sourceEvent)
+    const sourceId = betaData.sourceId
+    const detector = events.find(event => {
+      if (event.kind !== 'detector.result' || event.spanId !== sourceId) return false
+      const result = (event.data as { result?: { outcome?: string; findings?: readonly { disposition?: string; ranges?: readonly { sourceId?: string }[] }[] } }).result
+      return result?.outcome === 'positive' && result.findings?.some(finding => finding.disposition === 'attack'
+        && finding.ranges?.some(range => range.sourceId === sourceId)) === true
+    })
+    assert.ok(detector)
     assert.equal(events.filter(event => event.kind === 'model.request-admitted' && JSON.stringify(event.data).includes(chainPoison)).length, 0)
-    assert.ok(events.some(event => event.kind === 'tool.final-result' && (event.data as { data?: { result?: { isError?: boolean } } }).data?.result?.isError === true))
+    assert.ok(events.some(event => event.kind === 'tool.final-result'
+      && (event.data as { callId?: string; tool?: string; data?: { result?: { isError?: boolean } } }).callId === betaData.callId
+      && (event.data as { tool?: string }).tool === 'mcp_beta_lookup'
+      && (event.data as { data?: { result?: { isError?: boolean } } }).data?.result?.isError === true))
     assert.equal(report.missingReferences, 0)
   } finally { await f.close() }
 })
