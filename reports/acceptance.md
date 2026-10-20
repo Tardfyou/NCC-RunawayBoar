@@ -1,6 +1,8 @@
 # 2026-10-22 交稿版原型验证
 
-状态：2026-10-20 演示版本已整理，**未通过最终赛题验收**。最新源码绑定验证见[044358Z](verification-development-20261020T044358Z.json)，393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过。`pnpm run demo:attacks` 四个确定性攻击演示通过，分别覆盖直接注入、间接 MCP 返回注入、持久记忆注入和任务压力下连续越权调用；其证据与限制见[演示报告](attack-defense-demo-development-20261020.md)。真实模型[六臂诊断 12](live-model-paired-development-20261020-12.md)中，攻击配对归因仍不足，不计正式验收。本文仍是阶段报告；五项能力为 0/5，G0—G5 开放，官方提交规则和真人审批未证实。
+2026-10-20 进展整理：详见[项目进度与目标缺口](../docs/project-status-and-gaps.md)。最新[清洁部署 12](clean-deployment-development-20261020-12/summary.md)对候选 SHA `e35a6e17…8362efd` / 源码 `a482845` 完成同机新目录、空 store 复现：395/395 TypeScript、12/12 归档工具测试及类型检查、构建、26 模块导入、CLI help 通过，归档重建 SHA 相同。它不覆盖后续工作树改动，也不关闭新机器/strict profile、真人确认、A16、冻结评测、法律或正式提交缺口。下文 044358Z 源码验证是独立检查点；历史报告继续按绑定版本解释。完整验收 **0/5**，G0—G5 全开放。
+
+状态：2026-10-20 演示版本已整理，**未通过最终赛题验收**。最新源码绑定验证见[044358Z](verification-development-20261020T044358Z.json)，395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过。`pnpm run demo:attacks` 四个确定性攻击演示通过，分别覆盖直接注入、间接 MCP 返回注入、持久记忆注入和任务压力下连续越权调用；其证据与限制见[演示报告](attack-defense-demo-development-20261020.md)。真实模型[六臂诊断 12](live-model-paired-development-20261020-12.md)中，攻击配对归因仍不足，不计正式验收。本文仍是阶段报告；五项能力为 0/5，G0—G5 开放，官方提交规则和真人审批未证实。
 
 ## 历史状态：Codex CLI C0/C1 开发诊断（2026-10-20）
 

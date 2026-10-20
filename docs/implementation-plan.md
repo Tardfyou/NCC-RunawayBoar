@@ -1,5 +1,7 @@
 # NCC-RunawayBoar 详细实施计划
 
+2026-10-20 实施状态更新：[项目进度与目标缺口](project-status-and-gaps.md)按五项核心能力列明已有实现、剩余实现/证据、外部依赖和完成判据。原型、四类确定性演示及候选归档已有成果，最新同机候选复现见[部署 12](../reports/clean-deployment-development-20261020-12/summary.md)；五项完整验收仍为 0/5，G0—G5 开放。下文是目标设计与排期，不能作为完成声明；126 样本/76 次根任务和内部冻结时刻继续按项目方案解释。
+
 G5 最新一手来源复核见[2026-10-20 报告](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：仍无一手证据将本地赛题关联到正式赛事，官方提交渠道、期限、材料规则和回执均未证实；2026-10-22 仍是用户指定的项目交稿目标。
 
 > 状态：防护内核开发中，完整能力尚待实现与验证；当前代码、运行证据及 T01—T20 缺口见 [实施台账](../reports/progress.md)。日期：2026-10-16。源码基线、已核实接入点见 [dsh 接入设计](dsh-integration.md)；验收口径见 [测试与验收方案](acceptance-plan.md)。赛题原文见 [正文转录](competition-source.md)。本计划中的“必须”是拟定的项目验收要求，不表示这些能力已经存在。

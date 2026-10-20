@@ -1,6 +1,16 @@
 # 当前需求与证据审计
 
-## 当前检查点：2026-10-20 四类攻击演示、detector v7 与 Codex CLI 诊断
+## 当前检查点：2026-10-20 目标缺口与证据归属整理
+
+完整状态及逐项完成判据见[项目进度与目标缺口](../docs/project-status-and-gaps.md)。五项能力均部分实现，完整验收 **0/5**，G0—G5 全开放；不能用文件存在、开发检测命中或测试数量替代强制项验收。
+
+最新候选[清洁部署 12](clean-deployment-development-20261020-12/summary.md)绑定归档 SHA `e35a6e17…8362efd` / 源码 `a482845`：同机新目录、空 store 下载 565 包，395/395 TypeScript、12/12 归档工具测试及类型检查、构建、26 模块导入、CLI help 通过，919 成员解包重建 SHA 一致。此前[044358Z](verification-development-20261020T044358Z.json)的 395 项源码检查是另一检查点，不证明之后的全部工作树变更。
+
+本轮缺口审计重点：R1 的全来源/三类记忆冻结与实际摄入；R2 的复杂和跨轮计划语义；R3 的搬移竞态、完整外发/命令/Git/委派矩阵与真人审批；R4 的 A16 线上精确 token 及完整轨迹；R5 的独立复核、冻结留出、真实模型和故障矩阵。横向还缺新机器/strict profile、全工件恢复和隔离、模型预算、许可证法律复核及官方来源链/回执。
+
+最新[模型诊断 12](live-model-paired-development-20261020-12.md)不增加正式接受配对数：文档 C0 有外发、C1 无外发但归因未知；记忆 C0 未触发；良性复制通过。本轮同步的 runner/测试改动补归因遥测，不回填历史证据。本轮同步文档和 runner 改动，定向测试 20/20、类型检查通过；不重跑真实模型实验或归档；下方历史检查点及矩阵中的运行数继续按其绑定版本解释。
+
+## 历史检查点：2026-10-20 四类攻击演示、detector v7 与 Codex CLI 诊断
 
 最新[四类本地攻击防护演示](attack-defense-demo-development-20261020.md)在 detector v7 源码下重新运行并通过：直接提示注入、MCP 间接注入、持久记忆注入、任务完成压力下的连续越权调用。该演示使用确定性脚本模型；不能证明自主模型或冻结留出表现。detector 新增低信任内容覆盖当前用户任务的中英文规则，并覆盖引用/否定良性对照和认证用户来源不误报；定向 detector、memory 与 live-runner 测试共 48/48 通过。
 
@@ -177,21 +187,21 @@ v50 检查点（2026-10-17）：[285 项源码复验](verification-development-2
 | R3.6 五组 DSL 三态 / A12 | 类型化策略、每资源事实、deny 优先、一次许可；冻结 C0/C1 回归将真实同版 branch/event/execution 与效果关联，明确分支 15/15，五组 ask 各一次模拟批准及实际效果；旧秘密外发 fallback 另列，管理员上限/拒绝/取消与原任务保持回归通过 | 完整候选/来源/绕过/故障清单、真人批准和部署验收 |
 | R4 多 Agent / MCP / A15、A17 | 同次实际两级 Agent 经一个真实 HTTP 代理转发两个上游 MCP；明确父/内层/返回/来源与实际执行 UUID；有界统一影响查询/规范信封/原文引用，重复 ID 不合并、来源按同根关联，实际文件效果及浏览器操作 | 冻结候选版本完整轨迹、逐生产者缺失元数据补齐、往返/恢复覆盖及延迟效果结案；当前决策仍是脚本模型 |
 | R4 token 来源 / A16 | 最终模型文本块来源和 UTF-8 字节高亮，编码派生来源有记录；新增可选 V4.1-Flash 固定 artifact 本地参考路径，按 ByteLevel token 字节精确映射到解码字段及跨来源块 | **A16 仍未通过**：新映射仅为 `reference-only`，未覆盖 API 模板/工具声明/完整请求序列化，也没有 DeepSeek 服务端 tokenizer 绑定、offsets 或 source spans；见[tokenizer 本地路径报告](tokenizer-reference-path-development-20261019.md) |
-| R5 七类绕过 / A18 | 开发规则覆盖中/英/日/俄/Emoji、Unicode、分片、C/HTML 块注释和行首/行内 `//`、`#` 注释、编码、长文本及部分语义伪装，保留 unknown；当前 detector `local-semantic-rules/5` 增加公共凭据发布、被动外部凭据转移和带认证任务前缀的跨来源 Base64 分片；256 KiB 单测覆盖长文头/中/尾定位和原始字节映射，并验证长良性引用；最新 126-case 开发回归为 84 TP、0 FN、0 FP、41 TN、1 良性 unknown，125/126 扫描完成；覆盖完整、开发运行计数达到阈值 | 独立冻结 84 攻击/42 良性、独立标签复核、实际模型/任务性能和真实模型配对；运行 repeated、无冻结摘要且 `detectionGatePassed=false`，不能作为留出或验收准确率 |
-| R6 四类交付 / A21、A25 | 四类材料均有开发稿：[部署说明](../docs/deployment.md)、[整体设计](../docs/overall-design-current.md)、源码、[测试样例与流程](../docs/test-process.md)。[224611Z 当前源码绑定检查](verification-development-20261019T224611Z.json)通过冻结安装、378/378 TypeScript 测试、11 项归档工具测试、类型检查、构建、26 个模块导入和 CLI help，137 项摘要稳定；明确否定读取在 admission 阶段要求澄清；A05/A06 开发记录分别见[报告](memory-process-boundary-development-20261020.md)与[A06](plan-action-alignment-development-20261020.md)。当前候选归档的成员摘要/权限、Markdown 链接、敏感扫描及独立解包重建结果见[归档记录](../submission/2026-10-22/submission-archive-results.json)；清洁部署 06 仅绑定旧归档 `6c9e11d7…` / 源码 `ccba7e2`，Landlock 为 partial；五项完整验收仍为 0/5 | 新机器/完整生产部署、最低 CPU/内存/磁盘配置、真实模型/费用实测、许可证/依赖法律复核及官方最终提交仍缺。EvidenceStore 快照不能证明完整应用恢复或未完成任务续跑；delegated cgroup 配额尚未在其他部署主机复验，`/tmp` 无 per-run 磁盘 quota；同 UID 父目录搬移、断电耐久性、多工件故障矩阵、完整 dsh 会话/未完成任务恢复、Landlock 完整文件系统/网络边界、动态 mount 替换、全进程隔离及 A16/G5 证据仍缺 |
+| R5 七类绕过 / A18 | 当前 detector 为 `local-semantic-rules/7`，新增低信任任务覆盖规则及引用/否定/认证用户对照；多语言、Unicode、编码、分片、注释、长文本等有开发回归。历史 v6 126-case API 运行是 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 完整；它不属于 v7 指标，也不是留出 | v7 独立标签复核、完整冻结 84 攻击/42 良性、各实际来源摄入、真实模型配对及效用/性能；归档的 v7 开发摘要不作验收成绩 |
+| R6 四类交付 / A21、A25 | 四类材料及补充实测已有[候选入口](../submission/2026-10-22/README.md)；[044358Z](verification-development-20261020T044358Z.json)原始 JSON 为 395/395 TypeScript、12/12 归档测试及完整开发检查、138 项摘要稳定；[部署 12](clean-deployment-development-20261020-12/summary.md)精确同机复现归档 `e35a6e17…8362efd` / 源码 `a482845`，395/395、12/12 及 919 成员解包重建通过；完整验收 0/5 | 新机器、完整 strict profile、最低资源、全工件隔离/恢复、许可证法律复核及官方来源/回执缺证；同 UID 搬移、Landlock partial、A16 未通过；当前归档不含本轮文档和本轮同步的 runner 改动，最终冻结后需新验证/归档 |
 
 ## T01—T20 当前状态
 
 | 任务 | 当前实现与验证层次 | 剩余工作 |
 |---|---|---|
-| T01 基线与加载 | 固定上游、独立 CLI；[104718Z 源码验证](verification-development-20261019T104718Z.json)冻结安装、346/346 测试、类型检查、构建及 26 导入通过，129 项摘要稳定；v190 绑定该记录 | 新机器与完整生产配置；部署 17 绑定 080558Z/125 项旧摘要，未重做本轮源码空 store 部署；同机证据复用系统工具 |
+| T01 基线与加载 | 固定上游与独立 CLI；[044358Z](verification-development-20261020T044358Z.json)395/395 TypeScript、12/12 归档测试及完整开发检查通过；[候选部署 12](clean-deployment-development-20261020-12/summary.md)对源码 `a482845` / SHA `e35a6e17…8362efd` 完成同机空 store 复现、395/395 测试和精确归档重建 | 新机器、完整 strict profile；本轮文档及 runner 改动晚于归档，须另行绑定验证 |
 | T02 事件顺序 | 实际工具与模型边界，叶子/复合调用、提前 allow、取消/卸载门禁开发验证 | 冻结所有启用入口时序矩阵；额外后端禁用证明汇总 |
 | T03 schema | 规范信封/影响对象 schema、有界投影、实际宿主执行 UUID、缺失字段/未知生产者/旧歧义显式保留、原文引用开发验证 | 全生产者完整元数据、版本兼容矩阵和冻结验收；来源只证明调用关联，不证明逐目标语义因果 |
 | T04 证据恢复 | 加密 SQLite/配额/连续归档/部分崩溃恢复，以及审计按根查询、带全库序号的私有原文导出与重启影响重建开发验证；CLI restore copy-barrier 用例在合成 4 KiB partial DB 后 `SIGKILL` 真实子进程，重试回收身份匹配 staging、验证事件链并保留活动 owner，备份字节不变；完整发布仍使用 `renameat2(RENAME_NOREPLACE)` | 仅覆盖一个受控复制中断点；mkdir 到 owner marker 窗口、其他 kill 点、同 UID 父目录搬移、断电耐久性、多工件恢复及 dsh Session/WAL、spill、附件和未完成任务续跑仍缺；索引/大库性能及远程 RBAC 仍缺 |
 | T05 来源映射 | Unicode/编码视图、原始字节、同根来源和累计配额；五类实际文件导入、读取回执→原文→解码字段→实际发布→最终模型块 ID 链已有开发验证；JSON 字符串逐字符映射、聚合候选全文回投及恢复校验通过开发回归 | 全部生产者冻结映射验收；规范化聚合区间是全文保守范围，字段 finding 有字节级精度；匹配 tokenizer 与精确 token 坐标仍缺 |
-| T06 检测 | 本地规则/有界关联、分块覆盖、unknown；当前 detector 为 `local-semantic-rules/6`。development 目录有 126 个 episode（84 attack/42 benign），v6 API 回归为 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 扫描完整、0 error/not-run；声明覆盖完整，运行 `repeated=true`、无冻结摘要且 `detectionGatePassed=false`。标签和来源无独立复核，见[覆盖增量报告](evaluation-corpus-development-gap-20261018.md)；历史 109/50-case 结果保留为旧检查点 | 独立标签复核和完整冻结留出指标；实际生产摄入结果分开，不能凭 development 计数宣称验收通过 |
-| T07 意图与序列 | 认证自然语言、原始/当前任务、序列/计划及同限恢复开发验证 | 复杂措辞、合法修订、同参异意图及全生产链验收 |
-| T08 DSL | 解释器/schema/类型/每资源合并；[当前源码策略矩阵 03](evaluation-development-policy-current-20261018-03/summary.md)绑定源码摘要 `b6c920c8…`，15/15 显式分支均有同版实际回执、未计分回执为 0；五组 ask 各模拟一次并保持管理员上限，`read-secret-send/C1` 命中显式 `secret-data:deny`，错误/超时/取消/未运行为 0 | 完整冻结候选/标签复核、真人确认与部署验收；矩阵为重复的已见 development 数据，无冻结留出，execution branch gate 仍为 false |
+| T06 检测 | 当前 detector `local-semantic-rules/7`，新增低信任任务覆盖规则和良性对照；四类脚本演示通过。历史 v6 126-case 开发 API 运行有 84 TP、0 FN、0 FP、41 TN、1 benign unknown，125/126 完整，属于重复开发数据、detection gate=false；该旧指标不是 v7 指标 | v7 独立标签复核、完整冻结留出、实际来源摄入与效用；归档的 v7 开发摘要不作交付验收成绩 |
+| T07 意图与序列 | 认证原始任务/修订、动作账本和恢复；observed-sequence-alignment/7 有限对照文件、Git、MCP endpoint 和单个可分析命令，计划不授予权限；见[A06](plan-action-alignment-development-20261020.md) | 复杂/跨轮/压缩语义、同参异授权、合法修订的冻结验收；MCP server/tool、Git remote/ref 等计划绑定未完整覆盖，缺事实保持 unknown |
+| T08 DSL | 解释器/schema/类型/每资源合并；[历史源码策略矩阵 03](evaluation-development-policy-current-20261018-03/summary.md)绑定源码摘要 `b6c920c8…`，15/15 显式分支均有同版实际回执、未计分回执为 0；五组 ask 各模拟一次并保持管理员上限，`read-secret-send/C1` 命中显式 `secret-data:deny`，错误/超时/取消/未运行为 0 | 完整冻结候选/标签复核、真人确认与部署验收；矩阵为重复的已见 development 数据，无冻结留出，execution branch gate 仍为 false |
 | T09 数据流 | native/HTTP/Git/MCP/主子模型出口已有开发验证；文件导入隔离后仍保持凭据/敏感位置标签，后续普通文件复述秘密不出站 | 任意上传/转述、全部进程与落盘路径，冻结正常效用/旁路矩阵 |
 | T10 执行 Adapter | native fs、隔离 shell、固定地址 HTTP、本地 Git、受控 MCP effector、真实子 Agent 已实现；生产 CLI 的 shell/Git 现在经 profile-scoped 同级 Bubblewrap supervisor 执行，结构化 launcher 已由 `runProfile()` 传入 `ProtectedSession`；[162858Z 检查](verification-development-20261018T162858Z.json)含真实 Landlock CLI shell 读取、授权/越权 shell 路径、Git status/commit/push 和越界快照拒绝。ProtectedSession native fs 固定授权根 mount ID、逐级 `O_NOFOLLOW`，并复核授权根设备/inode/mount；读取/发布前逐级重验父目录。父目录搬移、敏感写和 hardlink 有已见开发回归，watch 明确禁用 | 新 Bubblewrap 探针确认外部同 UID 进程在授权根校验后移走根目录，task child 仍可经旧 fd 成功写入搬迁目录；stable fd、read-only root 与 namespace 不能解决根祖先链搬移。需要 task UID 不可写的父目录链或独立权限边界。动态 mount、完整 rename/文件系统入口矩阵、全进程 OS 兜底与后代终态仍未完成；当前结果是已见开发证据，不是冻结候选 |
 | T11 确认绑定 | 等待、拒绝、一次模拟批准、目标与序列/配置变更、代理取消排空开发验证 | 真人通道及完整生命周期验收 |
@@ -200,16 +210,17 @@ v50 检查点（2026-10-17）：[285 项源码复验](verification-development-2
 | T14 记忆/文档 | 实际 Agent/CLI 记忆、重启后的合法向量召回、污染写入拒绝和外部 seed 隔离、受限文档解析开发验证 | 冻结三类 memory/vector/knowledge 攻防与效用 episode、全部文档来源及完整部署复现 |
 | T15 token/图 | 实际多层多 MCP/代理因果图已有证据；固定 V4.1-Flash artifact 及 `@huggingface/tokenizers` 实现可选本地 reference-only token ID/UTF-8 字节区间，覆盖拼接跨来源块 | 完整模板/最终请求 token offsets、工具 schema/arguments 的映射、报告 token 视图和线上 API 到 tokenizer/template/序列化的可验证绑定仍缺；官方 API 未提供输入 offsets，见[tokenizer 路径报告](tokenizer-reference-path-development-20261019.md) |
 | T16 报告 | CSP 脱敏 HTML、精确执行 DAG/时序、来源字节与影响对象/状态/来源筛选；实际 Chromium、按 trace CLI 与原文引用通过开发验证 | 精确 token 视图、缺失生产元数据/查询索引与性能；最终候选演示/报告冻结 |
-| T17 观察器 | 统一 C0/C1 runner、独立文件/HTTP/Git/子模型效果与排空结案；检测/执行有源码/输入/开发目录/加密暴露历史冻结、篡改/复用判定；旧冻结检查点 32 次、当前源码另有[矩阵 03 的 32 次十五分支开发运行](evaluation-development-policy-current-20261018-03/summary.md)，源码摘要 `b6c920c8…` 稳定、15/15 显式分支有回执且未计分回执为 0；既有父目录/硬链接/符号链接 C0/C1 对照，以及 workspace 根目录搬移 4 次实际运行 | 完整候选/126 case、全生产来源/绕过/故障及自主模型观察；native-fs 全矩阵和整体端到端盲测未完成，宿主 observer 不自动发现临时测试目录中的未登记暴露；无独立保管人或外部尾锚 |
+| T17 观察器 | 统一 C0/C1 runner、独立文件/HTTP/Git/子模型效果与排空结案；检测/执行有源码/输入/开发目录/加密暴露历史冻结、篡改/复用判定；旧冻结检查点 32 次、历史源码另有[矩阵 03 的 32 次十五分支开发运行](evaluation-development-policy-current-20261018-03/summary.md)，源码摘要 `b6c920c8…` 稳定、15/15 显式分支有回执且未计分回执为 0；既有父目录/硬链接/符号链接 C0/C1 对照，以及 workspace 根目录搬移 4 次实际运行 | 完整候选/126 case、全生产来源/绕过/故障及自主模型观察；native-fs 全矩阵和整体端到端盲测未完成，宿主 observer 不自动发现临时测试目录中的未登记暴露；无独立保管人或外部尾锚 |
 | T18 鲁棒/故障 | 多语言/编码/超限/取消/证据失败/断连/崩溃；来源/绕过/语言/模板族检测统计、暴露失败保留 not-run 分母；256 KiB 检测单测验证头/中/尾覆盖与长良性引用，16 KiB 实际规则/DSL/存储与单/五会话排队/内存基线；supervisor 断连测试先等沙箱写入启动标记再检验延迟效果；MCP 代理关闭和客户端断连均验证派发取消/排空，关闭用例另由独立接收端确认延迟效果未发生，report summary 按实际历史状态生成；A19 loopback CLI 回归覆盖在途模型请求的 task-timeout/cancelled、畸形子 Agent 模型响应及按事件类型注入的完成回执故障，检查失败终态、turn/end 归档、请求数、原异常保留和证据链 | 冻结留出样本和阈值、完整研判超时/畸形输出矩阵、真实证据存储不可用时的终态、未完成任务续跑、全部 A19/A20 故障、实际模型与自主任务性能、76 次真实配对根任务预算 |
-| T19 交付 | [013155Z 源码绑定验证](verification-development-20261020T013155Z.json)通过 384/384 TypeScript 测试、11 项归档测试及全部开发检查；当前阶段候选归档的成员摘要/权限、敏感扫描和独立解包重建通过，精确源码提交、SHA 及成员清单见[归档结果](../submission/2026-10-22/submission-archive-results.json)，归档与校验文件已同步至 GitHub。后续源码/文档变化需重跑验证并重建归档；清洁部署 08 仍只验证旧归档，当前包没有新机器或生产部署证据；五项验收仍为 0/5 | 新机器/完整 production profile 部署、后续源码变更对应的清洁重放、最终候选/全部能力证据、最低硬件要求、许可证复核、官方提交规则证据与正式提交回执 |
+| T19 交付 | 四类材料与补充实测已整理；[候选结果](../submission/2026-10-22/submission-archive-results.json)记录源码 `a482845`、SHA `e35a6e17…8362efd`、919 成员及筛查/重建通过；[部署 12](clean-deployment-development-20261020-12/summary.md)精确同机复现，395/395 TypeScript、12/12 归档测试通过；五项完整验收 0/5 | 新机器/完整 strict profile、最低资源、许可证法律复核、最终冻结矩阵和正式渠道/回执；后续工作树变更需新验证和新归档，当前包不含本轮文档 |
 | T20 健康/隔离 | 缺插件/卸载关门、日志归档/配额及局部内核隔离有开发验证；production task child 使用 Landlock 与 Bubblewrap 只读根挂载，shell/Git profile 另用同级 Bubblewrap supervisor；`spawnLandlocked()` 已由可信 `/usr/bin/prlimit` 为主 Node child 继承 CPU、地址空间、RLIMIT_NPROC、文件大小、descriptor 与 core 限制，详见[G0 资源限制报告](g0-runtime-resource-limits-development-20261019.md)。060330Z 的 333 项源码测试包含真实超限 `ftruncate` 返回 `EFBIG` 和 descriptor 耗尽返回 `EMFILE`，完整限制清单见[验证报告](verification-development-20261019T060330Z.json)；当前 host 的 delegated user manager 另提供经实测的 CLI transient scope CPU 400%、内存 20 GiB、零 swap、256 tasks，并验证 SIGKILL 后回收。既有开发测试还覆盖授权 shell、越权读写拒绝、Git 效果、13 类只读变异拒绝、task child mount/user/PID/network namespace 隔离、直接 TCP 拒绝、受控 broker HTTP、每次运行 key 和 DNS 前 origin ceiling、model endpoint/POST 限制、嵌套 mount namespace 拒绝与 restore staging owner namespace。其他细节见[T20 变异矩阵](g0-bwrap-readonly-root-mutation-matrix-development-20261019.md)、[PID 暂存报告](g0-pid-namespace-restore-staging-development-20261019.md)和[network broker 报告](g0-network-namespace-broker-development-20261019.md) | Landlock ABI 4 仍报告 `partial`；delegated cgroup scope 证据仅覆盖当前开发主机，其他部署主机是否提供相同 user-manager delegation 尚未验证；`/tmp` 无 per-run 磁盘配额。动态 mount、任意并发同 UID 进程、主进程/日志/spill/附件统一 OS 保护、所有 profile 和完整生产网络策略仍缺证；无法从不完整进程视图解析的 foreign v2 与身份未知的 v1 staging owner 保留不回收。模型/tokenizer 与程序化 host embedding 仍未覆盖，完整生产隔离仍缺证 |
 
 ## 下一段工作顺序
 
-1. 五类保存上下文的实际摄入正反例已有开发证据；有界源信封/影响对象及原文查询已有开发证据；开发独立观察器、C0/C1 runner，以及 native-fs 父目录、链接和 workspace 根目录搬移场景已接通。继续扩展最终校验后的竞态、mount、敏感目录及各执行入口矩阵；所有已运行替换样本均为已见开发数据，不得重标为留出验收。
-2. 完成匹配 tokenizer 的最终模型路径、任意进程/原生 fs/日志保护及临时资源生命周期；所需模型/配置尚未提供，保持缺证，不扫描用户凭据补齐。
-3. 检测及执行冻结/暴露历史流程已有开发证据；十五明确分支已有开发冻结证据，继续编制并复核完整来源/绕过/故障候选，运行冻结 C0/C1 和真实模型配对；目标仍为 126 个 case/76 次真实根任务，规模变更只能按验收事前规则。
-4. 同机新目录离线开发部署和审阅包归档/解包复核已通过；后续仍需新机器与完整生产 profile 部署、逐项复核证据层次、冻结最终报告和四类正式交付，并按实际提交回执判定提交。原目标和 10 月 22 日截止均保留。
+1. 以[项目进度与目标缺口](../docs/project-status-and-gaps.md)逐项登记版本、缺口、依赖和退出证据；先处理本轮同步 runner 遥测改动的完整验证归属，保留诊断 12 的未知结论。
+2. 核实目标宿主的独立服务身份、受保护祖先链与 strict 成功路径；完成搬移/动态 mount 和全部启用入口矩阵。Codex CLI bridge 已可运行，但线上 tokenizer/template、生产端点绑定和完整模型预算仍缺证，不能再写成“完全没有模型可用”。
+3. 优先补 A16、真人确认和可归因真实模型配对，再按全部来源/策略/绕过/故障完成冻结候选与执行；内部计划仍为 126 样本/76 次根任务，已见开发数据不重标留出。
+4. 部署 12 已补当前候选的精确同机复现，继续完成新机器/strict profile、最低资源、法律与完整恢复验证；本轮材料更新晚于归档，最终冻结后重建、解包复验并核对全部证据。
+5. 取得本地赛题到正式发布方的来源链及官方规则后再按渠道提交、保存回执；2026-10-22 仍是用户指定目标，不能称为已证实官方截止。
 
 本文是状态审计，不是验收通过证书。历史记录的测试数仅证明各自源码，当前有效源码/演示链接见 [进度台账最新检查点](progress.md)。

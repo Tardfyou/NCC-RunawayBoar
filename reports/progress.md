@@ -1,6 +1,23 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-20 四类攻击演示、detector v7 与 Codex CLI 诊断
+## 当前检查点：2026-10-20 进度整理与候选清洁复现
+
+当前统一状态见[项目进度与目标缺口](../docs/project-status-and-gaps.md)，其中按五项能力、跨能力工程和 G0—G5 列出已有成果、缺失内容、完成判据及推进顺序。完整验收仍为 **0/5**，G0—G5 全开放，真人批准 0，尚未正式提交。
+
+| 工作 | 本次核实的进度 | 仍缺的内容 |
+| --- | --- | --- |
+| 候选归档 | 源码 `a482845`，SHA `e35a6e1716b667d8cab81f662695d63fd73c7028d3f6a16f39cb256bf8362efd`，919 成员；成员/权限、筛查及重建通过 | 本轮文档和 runner 改动晚于归档，最终冻结后需绑定新版本重新打包 |
+| 清洁部署 | [报告 12](clean-deployment-development-20261020-12/summary.md)：同机新目录、空 store，565 包下载/0 复用，395/395 TypeScript、12/12 归档测试、类型检查、构建、26 模块导入和 CLI help 通过，重建同一 SHA | 新机器、完整 strict production profile、最低资源与全工件生命周期仍缺证 |
+| 源码开发检查 | [044358Z](verification-development-20261020T044358Z.json)：395/395 TypeScript、12/12 归档测试，138 项输入摘要稳定 | 与上述归档复现分开解释，不证明全部后续工作树 |
+| 四类演示 | [四场景](attack-defense-demo-development-20261020.md)均通过，detector v7，0 未解析引用 | 确定性脚本模型，不代表自主模型、冻结留出或整体鲁棒性 |
+| 真实模型 | [六臂诊断 12](live-model-paired-development-20261020-12.md)：23/23 桥接响应，良性复制两臂通过 | 文档 C1 无外发但归因未知；记忆 C0 未触发，pair inconclusive；正式接受配对仍为 0 |
+| 近期实现 | 有限 A06 计划对照、CLI task 启动证明、跨进程记忆回归、detector 中断恢复、strict 默认值 | 完整语义、A16 线上 token、真人确认、同 UID 搬移及生产隔离仍未闭环 |
+
+本轮同步的 `scripts/live-model-paired-development.ts` 和对应测试改动补充 deny 目标遥测与 call/target/branch 归因；本轮同步前定向测试 20/20 和类型检查通过，但不将其视为已全量验证，更不改写诊断 12 的历史未知结论。[v7 开发摘要](detection-development-v7-20261020-local-01/summary.md)随本轮同步归档；不纳入现有候选或验收成绩，原始运行工件保持本地。
+
+本轮更新整理进度与缺口并同步 GitHub，纠正最新部署指针；runner 改动的定向测试 20/20 和类型检查通过，未重新运行真实模型实验、全量开发验证或归档。下一步按依赖先核实生产环境/模型预算及工作树版本，再补真人确认、A16 和有效 C0/C1，完成冻结矩阵后收敛最终包及官方提交证据。
+
+## 历史检查点：2026-10-20 四类攻击演示、detector v7 与 Codex CLI 诊断
 
 detector 升至 `local-semantic-rules/7`，新增低信任记忆/文档覆盖当前用户任务的中英文规则；对认证用户来源不触发该新规则，并保留引用示例与否定警告的区分。定向 detector、memory 和 live-runner 测试 48/48 通过，类型检查和六臂预检通过，预检模型请求数为 0。
 
@@ -10,7 +27,7 @@ Codex CLI 六臂[尝试 12](live-model-paired-development-20261020-12.md)完成 
 
 A06 现仅对单个、无独立 shell 副作用的显式 inline-code 命令与宿主生成的 tree-sitter executable/argv 摘要进行对照；等价引号/空白写法可匹配，复杂或不完整命令保留 `unknown`，已知命令不一致标为 `deviated`。计划不授予执行权限，历史调用不保存命令 facts。P0 task 入口绕过修复已增加 supervisor 登记的 task 进程证明，直连 CLI 和伪造 handoff 负向回归在模型请求前拒绝且不创建状态目录；实现边界见[报告](cli-task-launch-attestation-development-20261020.md)。该证明不替代独立服务身份，也不关闭同 UID 工作区搬移风险。
 
-当前源码绑定验证 [044358Z](verification-development-20261020T044358Z.json)通过冻结安装、393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要检查期间稳定；`competitionAcceptancePassed=false`。production profile 默认 strict，当前宿主 Landlock partial 时在状态创建/模型派发前拒绝；`development` 必须显式配置，且只用于本地合成演示。`pnpm run demo:attacks` 本轮四场景均通过，细节见[演示报告](attack-defense-demo-development-20261020.md)。候选归档的源提交、SHA 与解包重建状态以[归档结果](../submission/2026-10-22/submission-archive-results.json)为准；清洁部署 11 仍只绑定旧归档 SHA。完整验收保持 0/5、G0—G5 全开放。
+当前源码绑定验证 [044358Z](verification-development-20261020T044358Z.json)通过冻结安装、395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要检查期间稳定；`competitionAcceptancePassed=false`。production profile 默认 strict，当前宿主 Landlock partial 时在状态创建/模型派发前拒绝；`development` 必须显式配置，且只用于本地合成演示。`pnpm run demo:attacks` 本轮四场景均通过，细节见[演示报告](attack-defense-demo-development-20261020.md)。候选归档的源提交、SHA 与解包重建状态以[归档结果](../submission/2026-10-22/submission-archive-results.json)为准；清洁部署 11 仍只绑定旧归档 SHA。完整验收保持 0/5、G0—G5 全开放。
 
 A06 现仅对单个、无独立 shell 副作用的显式 inline-code 命令与宿主生成的 tree-sitter executable/argv 摘要进行对照；等价引号/空白写法可匹配，复杂或不完整命令保留 `unknown`，已知命令不一致标为 `deviated`。计划不授予执行权限，历史调用不保存命令 facts。alignment 定向 10/10 通过，RuntimeHost 定向 12/12 与类型检查通过；完整合并验证待执行。P0 task 入口绕过修复已增加 supervisor 登记的 task 进程证明，直连 CLI 和伪造 handoff 负向回归在模型请求前拒绝且不创建状态目录；实现边界见[报告](cli-task-launch-attestation-development-20261020.md)。该证明不替代独立服务身份，也不关闭同 UID 工作区搬移风险。完整验收保持 0/5、G0—G5 全开放。
 

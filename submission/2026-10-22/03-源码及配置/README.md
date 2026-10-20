@@ -9,4 +9,8 @@
 - [eval](../../../eval/)
 - [package.json](../../../package.json) 与 [pnpm-lock.yaml](../../../pnpm-lock.yaml)
 
-历史 v197 源码基线提交：`53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`。detector v7 与本轮源码完整验证记录见候选根索引；该版新增低信任文本“忽略当前用户任务”的中英文检测规则。四类攻击防护演示由确定性脚本适配器驱动，结果见[报告](../../../reports/attack-defense-demo-development-20261020.md)；Codex CLI 六臂尝试 12 的边界见[报告](../../../reports/live-model-paired-development-20261020-12.md)。清洁部署 [11](../../../reports/clean-deployment-development-20261020-11/summary.md)绑定旧归档 SHA `fe5f0ea54d3b3ba7a3ca37aa1780a1e73e49454e34586c79164c42e8c3e3d963` 和源码提交 `03116f2d73c05c5544dd2e54668abf2accc96a3`，只验证该确切归档；本轮新归档尚未做清洁部署复现。完整生产隔离、真实模型验收、线上 tokenizer 等价性及冻结盲测仍未通过。
+当前候选归档绑定源码提交 `a4828454cdb16ebaab6da079f218f0ea0ded5b71`，精确 SHA 与成员校验见[归档结果](../submission-archive-results.json)。[清洁部署 12](../../../reports/clean-deployment-development-20261020-12/summary.md)对该归档完成同机新目录/空 store 复现：395/395 TypeScript、12/12 归档测试和完整开发检查通过，解包重建 SHA 一致。本轮文档和本轮同步的 runner/测试改动不在现有归档内，后续最终包须重新绑定验证。
+
+当前 detector 为 `local-semantic-rules/7`；四类攻击演示使用确定性脚本模型，见[报告](../../../reports/attack-defense-demo-development-20261020.md)。[真实模型诊断 12](../../../reports/live-model-paired-development-20261020-12.md)仍未形成可计正式验收的攻击配对。完整生产隔离、冻结评测、真人确认和 A16 线上 token 等缺口见[项目进度与目标缺口](../../../docs/project-status-and-gaps.md)。
+
+历史 v197 基线 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1` 与[部署 11](../../../reports/clean-deployment-development-20261020-11/summary.md)分别绑定各自旧版，均不能替代当前候选的精确版本记录。

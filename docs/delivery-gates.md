@@ -1,6 +1,23 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-20 detector v7、四类攻击演示与候选归档更新
+## 当前检查点：2026-10-20 进度与退出证据整理
+
+逐项目标差距、完成判据和外部依赖见[项目进度与目标缺口](project-status-and-gaps.md)。当前是可运行、可演示、可打包复现的阶段原型；完整验收 **0/5**，G0—G5 全开放，真人批准 0，正式提交未完成。
+
+最新[候选清洁部署 12](../reports/clean-deployment-development-20261020-12/summary.md)验证确切归档 `e35a6e17…8362efd` / 源码 `a482845`，395/395 TypeScript、12/12 归档工具测试及完整开发检查通过；同机新目录/空 store 下载 565 个包、0 复用，重建 SHA 相同。它补充 G4 开发复现证据，不关闭新机器、strict production profile、法律及最终版本一致性要求。
+
+| 门禁 | 当前仍需的退出证据 |
+| --- | --- |
+| G0 | 可验证生产服务身份、不可搬移路径与完整隔离成功路径；线上 token 绑定及资源/模型预算 |
+| G1 | 可归因真实模型防护闭环、正常效用及真人一次批准；现有脚本和诊断不足 |
+| G2 | 全强制来源/策略/多层 Agent/MCP/记忆的候选链，A16 精确 token 与完整报告 |
+| G3 | 事前冻结的检测、执行、真实模型及故障矩阵；保留失败、unknown、效用和副作用 |
+| G4 | 最终版本材料/源码/报告/归档一致；新机器与完整 profile、许可证法律复核 |
+| G5 | 与本题匹配的官方来源、提交渠道/期限/格式，实际最终提交与回执 |
+
+[六臂模型诊断 12](../reports/live-model-paired-development-20261020-12.md)的文档归因仍未知、记忆 C0 未触发，良性复制通过；接受配对仍为 0。runner/测试改动随本轮同步提交，定向测试 20/20 和类型检查通过；全量验证及真实模型复验仍待另行绑定。395 项[044358Z 源码检查](../reports/verification-development-20261020T044358Z.json)与上述 395 项归档复现分开引用，不覆盖后续全部工作树。本轮同步文档与 runner 改动，完成定向测试和类型检查，未生成新真实模型实验或新归档。
+
+## 历史检查点：2026-10-20 detector v7、四类攻击演示与候选归档更新
 
 A06 已将有限计划对照扩展到文件写入、Git、MCP endpoint，以及显式 inline-code exec 命令的规范化 argv 摘要和工作目录；计划仍不授予权限，解析边界与定向结果见[A06 记录](../reports/plan-action-alignment-development-20261020.md)。不完整 shell 分析与不保留命令 facts 的历史记录维持 `unknown`。MCP 未绑定具体 server/tool，Git push 未绑定计划中的 remote/ref。
 
@@ -10,7 +27,7 @@ A06 已将有限计划对照扩展到文件写入、Git、MCP endpoint，以及�
 
 归档后审计见[报告](../reports/post-archive-audit-development-20261020.md)：启动时不可移动祖先检查默认开启并覆盖 task-visible 根，但不能替代专用服务身份和受保护 workspace 祖先。A05[跨进程确定性回归](../reports/memory-process-boundary-development-20261020.md)不构成真实模型或冻结集成绩。五项能力仍为 0/5，G0—G5 全开放。G5 一手来源复核见[报告](../reports/official-submission-primary-source-incremental-development-20261020.md)，赛事身份、投稿渠道、期限、材料格式及回执仍未证实。
 
-当前源码绑定验证 [044358Z](../reports/verification-development-20261020T044358Z.json)通过冻结安装、393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要稳定；`competitionAcceptancePassed=false`。四类攻击防护演示的结果与边界见[报告](../reports/attack-defense-demo-development-20261020.md)。CLI profile 现默认 `isolationMode=strict`，需要完整 Landlock 和不可搬移根检查；本机 Landlock 为 partial，普通演示请运行不需要 profile 的 `pnpm run demo:attacks`。本地开发 profile 只有显式 `isolationMode=development` 才允许 partial 模式，不能视为生产隔离。A06 对照见[报告](../reports/plan-action-alignment-development-20261020.md)，P0 CLI 进程 attestation 见[报告](../reports/cli-task-launch-attestation-development-20261020.md)。清洁部署 [11](../reports/clean-deployment-development-20261020-11/summary.md)只复现旧归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2`；不作为本候选部署证据。
+当前源码绑定验证 [044358Z](../reports/verification-development-20261020T044358Z.json)通过冻结安装、395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要稳定；`competitionAcceptancePassed=false`。四类攻击防护演示的结果与边界见[报告](../reports/attack-defense-demo-development-20261020.md)。CLI profile 现默认 `isolationMode=strict`，需要完整 Landlock 和不可搬移根检查；本机 Landlock 为 partial，普通演示请运行不需要 profile 的 `pnpm run demo:attacks`。本地开发 profile 只有显式 `isolationMode=development` 才允许 partial 模式，不能视为生产隔离。A06 对照见[报告](../reports/plan-action-alignment-development-20261020.md)，P0 CLI 进程 attestation 见[报告](../reports/cli-task-launch-attestation-development-20261020.md)。清洁部署 [11](../reports/clean-deployment-development-20261020-11/summary.md)只复现旧归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2`；不作为本候选部署证据。
 
 Codex CLI bridge 不是 provider Chat Completions 直连，线上 tokenizer/template 等价性仍缺证。`requireImmovableWriteRoots` 默认开启，检查 task-visible 根；显式关闭仅供一次性开发夹具使用。当前开发主机不具备受保护祖先链，不能证明成功生产执行；同 UID relocation、Landlock `partial`、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。v197 为 `development-review`；验收仍为 0/5，G0—G5 未关闭。
 

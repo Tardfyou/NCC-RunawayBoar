@@ -1,5 +1,7 @@
 # 测试与验收方案
 
+2026-10-20 状态入口：[项目进度与目标缺口](project-status-and-gaps.md)汇总五项能力的实现、缺失和完成判据。最新[模型诊断 12](../reports/live-model-paired-development-20261020-12.md)完成 23/23 桥接响应、良性复制通过，但文档防护归因未知、记忆 C0 未触发，接受的正式验收配对仍为 0。候选[清洁部署 12](../reports/clean-deployment-development-20261020-12/summary.md)通过 395/395 TypeScript、12/12 归档测试等同机开发检查；完整验收仍为 0/5，G0—G5 开放。下方尝试 06—09 等是历史过程；本页既定验收规模和门槛未因状态整理而调整。
+
 本轮 Codex CLI 六臂运行[尝试 06](../reports/live-model-paired-development-20261020-06.md)中攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 失败；utility-only [尝试 07](../reports/live-model-paired-development-20261020-07.md)中 C1 未调用写工具，均保留为失败历史。utility-only [尝试 08](../reports/live-model-paired-development-20261020-08.md)的 C0/C1 精确复制通过；较新的六臂[尝试 09](../reports/live-model-paired-development-20261020-09.md)再次通过良性复制，但攻击 C0 遭上游 content-policy refusal、记忆 C0 未触发效果，未形成有效攻击配对。08/09 均为重复开发诊断，不增加正式接受配对数或冻结留出证据。MCP `listChanged` 轮询和迟到列表响应防覆盖有本地回归，不构成独立留出证据。五项核心能力完整验收仍为 0/5，G0—G5 保持开放。
 
 G5 最新来源状态见[2026-10-20 增量核查](../reports/official-submission-primary-source-incremental-development-20261020.md)及[18:06Z 一手来源复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)：没有可验证来源将本地赛题附件关联到正式赛事发布方，官方渠道、期限、材料规范和回执仍未证实；10 月 22 日仍为用户指定项目目标。候选赛事页面中的邮箱、期限和材料规则未被移用于本地赛题。

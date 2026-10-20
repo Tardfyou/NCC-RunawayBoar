@@ -1,5 +1,6 @@
 # 02 整体设计
 
+- [项目进度与目标缺口](../../../docs/project-status-and-gaps.md)：当前成果、五项能力差距、外部依赖及逐项完成判据。
 - [当前实现设计](../../../docs/overall-design-current.md)：运行时结构、信任边界、数据流、策略与失败语义。
 - [赛题需求转录](../../../docs/competition-source.md)：本地 DOCX 摘要和五项能力、四类交付件原文提取。
 - [实施计划](../../../docs/implementation-plan.md)：本轮范围、强制子项、阶段门禁与限制。

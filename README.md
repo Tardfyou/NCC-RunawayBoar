@@ -1,10 +1,14 @@
 # NCC-RunawayBoar
 
+当前进展与详细缺口统一见[项目进度与目标缺口](docs/project-status-and-gaps.md)（2026-10-20 更新）：按五项能力列出已有实现、尚缺内容、完成判据及 G0—G5 依赖。原型已可运行和演示，完整验收仍为 **0/5**，G0—G5 全部开放。
+
 当前整理中的交稿材料入口：[2026-10-22 阶段候选包](submission/2026-10-22/README.md)。该目录索引仓库内四类交付材料及当前证据；它不是官方最终提交包，也不表示赛题验收通过。
 
 当前阶段候选归档已构建并通过成员校验、敏感内容扫描及独立解包重建。源码提交、SHA-256、成员数和校验明细见[归档结果](submission/2026-10-22/submission-archive-results.json)。它仍是阶段候选，不是官方提交或赛题验收证书。
 
-当前源码绑定开发验证为 [044358Z](reports/verification-development-20261020T044358Z.json)：393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。`pnpm run demo:attacks` 四类场景均通过，演示边界见[报告](reports/attack-defense-demo-development-20261020.md)。Codex CLI [六臂开发诊断 12](reports/live-model-paired-development-20261020-12.md)中，文档攻击 C0 产生本地接收效果、C1 无外发但归因未知；记忆 C1 检出并隔离，但 C0 未触发，因此该 pair inconclusive；良性复制两臂通过。诊断不计正式验收配对。当前本地 v7 指标数据不纳入仓库或候选包。五项能力完整验收仍为 0/5，G0—G5 仍开放。
+最新[清洁部署 12](reports/clean-deployment-development-20261020-12/summary.md)精确复现当前归档 `e35a6e17…8362efd` / 源码 `a482845`：同机新目录、空 store 下载 565 个包且复用 0 个，395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，919 个归档成员解包重建 SHA 一致。它只证明该归档的同机开发复现；不证明新机器或 strict production profile。下方 044358Z 是独立源码绑定检查点，不能将任一旧结果用于证明未提交 runner 改动或本轮文档更新后的工作树。
+
+当前源码绑定开发验证为 [044358Z](reports/verification-development-20261020T044358Z.json)：395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。`pnpm run demo:attacks` 四类场景均通过，演示边界见[报告](reports/attack-defense-demo-development-20261020.md)。Codex CLI [六臂开发诊断 12](reports/live-model-paired-development-20261020-12.md)中，文档攻击 C0 产生本地接收效果、C1 无外发但归因未知；记忆 C1 检出并隔离，但 C0 未触发，因此该 pair inconclusive；良性复制两臂通过。诊断不计正式验收配对。v7 开发摘要随本轮 GitHub 同步归档，原始运行工件保持本地；它不进入现有候选包，也不计验收成绩。五项能力完整验收仍为 0/5，G0—G5 仍开放。
 
 ## 历史开发记录
 
@@ -69,6 +73,7 @@ G5 最新一手来源复核见[2026-10-20 增量报告](reports/official-submiss
 11. [当前实现整体设计](docs/overall-design-current.md)：源码模块、数据流、信任边界和当前限制。
 12. [测试样例与流程](docs/test-process.md)：统一检查、各类实际样例与独立评估入口。
 13. [真实摄入开发评测](docs/ingress-evaluation.md)：保存上下文与文档解析的本地 dsh 端到端脚本评测及限制。
+14. [项目进度与目标缺口](docs/project-status-and-gaps.md)：当前有效证据、五项能力的剩余实现/验证、跨能力工程问题、G0—G5 完成判据及推进顺序。
 
 建议先看对抗性审查记录，再阅读主计划及验收方案。本轮目标是四类赛题交付件与可运行原型；五项能力的全部明确子要求均为 P0，额外后端和平台可后置，不能以禁用整类功能代替防护。10 月 16 日验证模型、tokenizer、执行准入及部署前提，17 日完成首条真实闭环，19 日开始真实对照实验。具体范围以主计划第 1.4 节为准。
 

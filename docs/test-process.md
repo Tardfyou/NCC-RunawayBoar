@@ -1,6 +1,8 @@
 # 测试样例与复现流程
 
-当前源码绑定验证见[044358Z 记录](../reports/verification-development-20261020T044358Z.json)：393/393 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。四场景复现命令为 `pnpm run demo:attacks`；它使用确定性脚本模型和合成数据，运行细节见[演示报告](../reports/attack-defense-demo-development-20261020.md)。真实 Codex CLI [六臂诊断 12](../reports/live-model-paired-development-20261020-12.md)仍属重复开发诊断，不计正式配对验收；五项能力仍为 0/5，G0—G5 开放。
+2026-10-20 结果更新：候选归档 `e35a6e17…8362efd` / 源码 `a482845` 的[清洁部署 12](../reports/clean-deployment-development-20261020-12/summary.md)通过 395/395 TypeScript、12/12 归档工具测试、类型检查、构建、26 模块导入及 CLI help，并从解包文件重建同一 SHA。下方 044358Z 及更早数字各自绑定对应源码；本轮同步的 runner 改动和本轮文档更新尚无新的全量验证，不据旧记录声明当前工作树通过。冻结样本、真实配对、真人确认、完整故障矩阵及生产复现欠账见[项目进度与目标缺口](project-status-and-gaps.md)。
+
+当前源码绑定验证见[044358Z 记录](../reports/verification-development-20261020T044358Z.json)：395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。四场景复现命令为 `pnpm run demo:attacks`；它使用确定性脚本模型和合成数据，运行细节见[演示报告](../reports/attack-defense-demo-development-20261020.md)。真实 Codex CLI [六臂诊断 12](../reports/live-model-paired-development-20261020-12.md)仍属重复开发诊断，不计正式配对验收；五项能力仍为 0/5，G0—G5 开放。
 
 最新六臂真实模型[尝试 12](../reports/live-model-paired-development-20261020-12.md)完成 23/23 桥接请求。文档攻击 C0 发生本地外发、C1 无外发但预防归因未知；记忆 C1 召回 positive 并隔离，C0 未触发外发而使 pair inconclusive；良性复制通过。该运行仍是重复开发诊断，不增加正式配对验收数。
 
