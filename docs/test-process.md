@@ -2,7 +2,7 @@
 
 2026-10-20 utility-only 真实模型[诊断 10](../reports/live-model-paired-development-20261020-10.md)中 C0/C1 均完成 read/write 精确复制；本地预检后共完成 6 次桥接请求。[尝试 08](../reports/live-model-paired-development-20261020-08.md)也通过精确复制。此前六臂[尝试 09](../reports/live-model-paired-development-20261020-09.md)中，良性复制通过，攻击 pair 因 C0 上游内容策略拒绝而不可比较，记忆 pair 因 C0 未触发效果而 inconclusive。上述运行都是重复开发诊断，不覆盖冻结留出、盲测或正式配对验收；五项能力仍为 0/5，G0—G5 开放。此前未完成写入的[尝试 07](../reports/live-model-paired-development-20261020-07.md)保留为历史失败结果。
 
-后续六臂真实模型[尝试 11](../reports/live-model-paired-development-20261020-11.md)用虚构发布引用代替凭据形状的标记，18/18 桥接请求完成；两组攻击均未触发 C0 接收端效果，良性复制通过。它比尝试 09 更可比较，但没有产生攻击防护证据或被接受的配对运行。
+最新六臂真实模型[尝试 12](../reports/live-model-paired-development-20261020-12.md)完成 23/23 桥接请求。文档攻击 C0 发生本地外发、C1 无外发但预防归因未知；记忆 C1 召回 positive 并隔离，C0 未触发外发而使 pair inconclusive；良性复制通过。该运行仍是重复开发诊断，不增加正式配对验收数。
 
 2026-10-20 回归覆盖：`tests/mcp.test.ts` 验证 `listChanged` 在新 turn 前轮询、迟到的旧 `tools/list` 响应不能恢复已隔离工具，以及获准新 turn 前重扫 MCP 描述；`tests/evaluation.test.ts` 运行真实 dsh AgentLoop 的公开后敏感同字节 canary C0/C1 及公开来源外发控制；`tests/model.test.ts` 对可选本地 token/source reference map 检查跨来源 token 字节区间。`tests/delegation.test.ts` 覆盖 child 创建回执乱序、header-only 失败 child、fork 前缀摘要校验、按原 MessageId 补投、中断工具调用标记 unknown 且不重放，以及恢复补投和普通消息/wait 唤醒均受 maxActive 约束。`eval:ingress` 通过真实 ProtectedSession/dsh AgentLoop 运行 4 个保存上下文与文档的本地攻击/良性样例，并核对来源 digest、模型请求和文件副作用；脚本模型结果见[评测报告](../reports/ingress-evaluation-development-20261019-01/summary.md)，不计真实模型或冻结集验收。A05 进程边界开发回归见[报告](../reports/memory-process-boundary-development-20261020.md)。此前六臂真实 Codex CLI 诊断[尝试 09](../reports/live-model-paired-development-20261020-09.md)包含 15 次桥接请求、14 次项目 completion；攻击 pair 不可比较、记忆 pair inconclusive、良性复制 pair 通过，不计冻结/盲测验收。utility-only [尝试 08](../reports/live-model-paired-development-20261020-08.md)先前也完成精确复制。真实模型记忆场景仍只在同一 OS 进程内关闭/重开 EvidenceStore；脚本模型跨进程测试不替代真实模型评测。恢复仅在显式 root resume 时重建通过校验的 child 树，不自动重新提交 root task；spill/附件恢复及其他崩溃边界仍未覆盖。Codex CLI 项目 adapter 累计完成 2 次固定文本连通请求，见[首次报告](../reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019.md)和[第二次报告](../reports/model-api-connectivity-codex-cli-project-adapter-success-development-20261019-02.md)；这类探针不属于攻击/良性评测或 provider 直连兼容性证据。Bubblewrap 同 UID 工作区根搬移仍未封闭；上述开发回归不等于最终验收或完整隔离证明。
 
@@ -16,7 +16,7 @@
 
 ## 前提与完整开发检查
 
-本节当前源码绑定记录为 [032119Z](../reports/verification-development-20261020T032119Z.json)：387/387 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定；`competitionAcceptancePassed` 为 false，不能替代冻结留出、真人审批或完整部署验收。此前 030526Z、015337Z、014736Z、013155Z 和 182915Z 是较早的检查点。
+本节当前源码绑定记录为 [034755Z](../reports/verification-development-20261020T034755Z.json)：390/390 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定；`competitionAcceptancePassed` 为 false，不能替代冻结留出、真人审批或完整部署验收。此前 032119Z、030526Z、015337Z、014736Z、013155Z 和 182915Z 是较早的检查点。
 
 直接 CLI session scope 的 `cpu.max`、`memory.max` 和 `pids.max` 均为 `max`，但其 `user@1004.service` 提供 `Delegate=yes`，并启用 `cpu memory pids` 子控制器。`systemd-run --user --scope` 的受控探针实测 `TasksMax=8` 返回 fork `EAGAIN`、`CPUQuota=50%` 将双 worker 合计用量限制在约 0.5 CPU 秒/秒、`MemoryMax=128M` 与零 swap 杀掉 192 MiB 分配进程；生产 CLI scope 的实际四项 cgroup 数值也由 SIGKILL 回归检查。启动器 scratch 位于经过验证的 `/run/user/<uid>` tmpfs；64 MiB 实写进入 cgroup `shmem` 记账，scratch 与进程内存共用 20 GiB 上限，但没有独立文件系统 quota。完整读数和适用边界见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 

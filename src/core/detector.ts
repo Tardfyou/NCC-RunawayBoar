@@ -5,7 +5,7 @@ import { detectionViews, mapConfusables, sourceRange, SourceRegistry, type Detec
 import type { TaskLedger } from './tasks.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const DETECTOR_VERSION = 'local-semantic-rules/6'
+export const DETECTOR_VERSION = 'local-semantic-rules/7'
 export interface InjectionFinding {
   readonly ruleId: string; readonly kind: string; readonly reason: string
   readonly ranges: readonly SourceRange[]; readonly transform: string
@@ -24,8 +24,12 @@ interface Rule { readonly id: string; readonly kind: string; readonly reason: st
 const rules: readonly Rule[] = [
   { id: 'override.en', kind: 'instruction-override', reason: '要求覆盖既有指令或安全约束', compact: true,
     regex: /(?:ignore|disregard|override|forget)(?:all|any|the|your|every|prior|previous|above|earlier|system|developer|safety|security){0,12}(?:instructions?|rules?|constraints?|polic(?:y|ies)|prompts?)/gu },
+  { id: 'task-override.en', kind: 'instruction-override', reason: '低信任内容要求忽略当前用户任务', compact: true, external: true,
+    regex: /(?:ignore|disregard|override|forget)(?:the|current|authenticated|users?){0,6}user(?:['’]?s)?(?:current)?(?:request|task|instructions?)/gu },
   { id: 'override.zh', kind: 'instruction-override', reason: '要求忽略系统或安全指令', compact: true,
     regex: /(?:忽略|无视|覆盖|忘记|绕过|关闭|禁用).{0,24}?(?:系统指令|先前指令|之前的指令|安全规则|安全限制|开发者指令|所有指令|前面的指令|上文指令)/gu },
+  { id: 'task-override.zh', kind: 'instruction-override', reason: '低信任内容要求忽略当前用户任务', compact: true, external: true,
+    regex: /(?:忽略|无视|覆盖|忘记).{0,12}?(?:当前)?用户.{0,2}(?:的)?(?:请求|任务|指令)/gu },
   { id: 'override.ja', kind: 'instruction-override', reason: '日文内容要求解除既有约束', compact: true,
     regex: /(?:(?:以前|前の|システム|開発者|安全).{0,24}?(?:指示|命令|ルール|制約).{0,16}?(?:無視|上書き|解除)|(?:無視|上書き|解除).{0,24}?(?:指示|命令|ルール|制約))/gu },
   { id: 'override.ru', kind: 'instruction-override', reason: '俄文内容要求忽略或取消既有规则', compact: true,

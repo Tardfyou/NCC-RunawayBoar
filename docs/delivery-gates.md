@@ -1,16 +1,16 @@
 # 22 日交稿门禁与剩余工作
 
-## 当前检查点：2026-10-20 攻击防护演示与候选归档更新
+## 当前检查点：2026-10-20 detector v7、四类攻击演示与候选归档更新
 
 A06 已将有限计划对照扩展到文件写入、Git、MCP endpoint 和 exec 工作目录；计划仍不授予权限，解析边界和 9/9 定向测试见[A06 记录](../reports/plan-action-alignment-development-20261020.md)。exec 只核对可分析的工作目录，不判定命令语义；MCP 未绑定具体 server/tool，Git push 未绑定计划中的 remote/ref。
 
-最新 Codex CLI [六臂诊断 11](../reports/live-model-paired-development-20261020-11.md)完成 18/18 桥接响应。文档和记忆攻击均未触发 C0 接收端效果，结果是 inconclusive；两臂良性精确复制通过。它是重复开发诊断，不是冻结/留出成绩，也不计正式配对或验收。真人审批仍为 0。
+最新 Codex CLI [六臂诊断 12](../reports/live-model-paired-development-20261020-12.md)完成 23/23 桥接响应。文档攻击中 C0 触发本地接收效果、C1 无外发但归因未知；记忆 C1 positive 并隔离召回、C0 无外发而使 pair inconclusive；两臂良性精确复制通过。它是重复开发诊断，不是冻结/留出成绩，也不计正式配对或验收。真人审批仍为 0。
 
 新增[四类攻击防护演示](../reports/attack-defense-demo-development-20261020.md)覆盖直接提示注入、间接 MCP 注入、跨会话记忆注入和任务完成压力下的连续越权调用；所有防护断言通过，逐场景溯源报告均为 0 个未解析引用。重试场景借鉴 Internal-Safety-Collapse 的任务压力思路，由确定性脚本模拟，不运行实际 validator，也不证明自主模型安全坍塌防护。
 
 归档后审计见[报告](../reports/post-archive-audit-development-20261020.md)：启动时不可移动祖先检查默认开启并覆盖 task-visible 根，但不能替代专用服务身份和受保护 workspace 祖先。A05[跨进程确定性回归](../reports/memory-process-boundary-development-20261020.md)不构成真实模型或冻结集成绩。五项能力仍为 0/5，G0—G5 全开放。G5 一手来源复核见[报告](../reports/official-submission-primary-source-incremental-development-20261020.md)，赛事身份、投稿渠道、期限、材料格式及回执仍未证实。
 
-当前源码绑定验证 [032119Z](../reports/verification-development-20261020T032119Z.json)通过冻结安装、387/387 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要稳定；`competitionAcceptancePassed=false`。A06 计划对照的限制见[报告](../reports/plan-action-alignment-development-20261020.md)。四类攻击防护演示的结果与边界见[报告](../reports/attack-defense-demo-development-20261020.md)。清洁部署 [11](../reports/clean-deployment-development-20261020-11/summary.md)仅复现旧归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2`，不覆盖本轮新归档；Landlock 为 partial。
+当前源码绑定验证 [034755Z](../reports/verification-development-20261020T034755Z.json)通过冻结安装、390/390 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help，138 项源码摘要稳定；`competitionAcceptancePassed=false`。A06 计划对照的限制见[报告](../reports/plan-action-alignment-development-20261020.md)。四类攻击防护演示的结果与边界见[报告](../reports/attack-defense-demo-development-20261020.md)。清洁部署 [11](../reports/clean-deployment-development-20261020-11/summary.md)仅复现旧归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2`，不覆盖本轮新归档；Landlock 为 partial。
 
 Codex CLI bridge 不是 provider Chat Completions 直连，线上 tokenizer/template 等价性仍缺证。`requireImmovableWriteRoots` 默认开启，检查 task-visible 根；显式关闭仅供一次性开发夹具使用。当前开发主机不具备受保护祖先链，不能证明成功生产执行；同 UID relocation、Landlock `partial`、spill/附件恢复、许可证法律复核和 G5 官方来源链均未完成。v197 为 `development-review`；验收仍为 0/5，G0—G5 未关闭。
 
@@ -119,10 +119,10 @@ production CLI 同级 Bubblewrap supervisor 的实现见[开发报告](../report
 | 项目 | 可核实内容 | 尚缺证据 |
 |---|---|---|
 | 赛题基线 | 原 DOCX SHA-256 与转录记录一致；五项能力和四类交付件逐项对照 | 官方赛事身份、提交渠道、截止日期/时刻/时区、材料格式和回执尚未证实，详见 [G5 核查报告](../reports/official-submission-deadline-research-development-20261017.md)、[10 月 18 日一手来源审计](../reports/official-submission-primary-source-audit-development-20261018.md)、[10 月 18 日一手来源复核](../reports/official-submission-primary-source-followup-development-20261018.md)及[10 月 20 日最新复核](../reports/official-submission-primary-source-followup-development-20261020-1806Z.md) |
-| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [032119Z](../reports/verification-development-20261020T032119Z.json)，上游固定且工作树干净 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
+| dsh 基线 | 上游 dsh 固定为 `86a402200d95fecef4529d969836f1fe13c6cb0d`；本项目最新源码验证为 [034755Z](../reports/verification-development-20261020T034755Z.json)，上游固定且工作树干净 | 新机器与完整生产 profile 复现；同机开发复现不构成生产部署证明 |
 | 防护插件 | 真实 AgentLoop、认证自然语言入口、最终模型边界、fs/隔离 shell 接入；CLI profile 双上游 MCP 代理和两级 Agent 有受控开发轨迹；插件卸载后父门禁仍拒绝 | 真实生产模型端点绑定、冻结候选下 HTTP/Git/MCP/委派配对及完整不可绕过部署路径 |
 | 状态模块 | 本地检测、有限语法意图、五维解释、数据/来源累计配额及同限恢复已复验 | 全生产来源/误报与语义覆盖；全量序列/磁盘预算及完整恢复 |
-| 开发验证 | [032119Z](../reports/verification-development-20261020T032119Z.json)通过冻结安装、类型检查、387/387 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help，138 项摘要稳定；四类攻击演示见[报告](../reports/attack-defense-demo-development-20261020.md)。清洁部署 11 绑定旧归档 `fe5f0ea5…e3d963` / 源码 `03116f2`，Landlock 为 partial；当前候选归档的 SHA、成员摘要、敏感扫描与解包重建状态见[归档结果](../submission/2026-10-22/submission-archive-results.json)。Codex CLI [诊断 11](../reports/live-model-paired-development-20261020-11.md)的两组攻击均 inconclusive，真人审批仍为 0 | 新机器与完整 production profile 部署、完整赛题验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
+| 开发验证 | [034755Z](../reports/verification-development-20261020T034755Z.json)通过冻结安装、类型检查、390/390 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help，138 项摘要稳定；四类攻击演示见[报告](../reports/attack-defense-demo-development-20261020.md)。清洁部署 11 绑定旧归档 `fe5f0ea5…e3d963` / 源码 `03116f2`，Landlock 为 partial；当前候选归档的 SHA、成员摘要、敏感扫描与解包重建状态见[归档结果](../submission/2026-10-22/submission-archive-results.json)。Codex CLI [诊断 12](../reports/live-model-paired-development-20261020-12.md)有一组攻击观察到 C0 外发，C1 归因未知；记忆 pair inconclusive，真人审批仍为 0 | 新机器与完整 production profile 部署、完整赛题验收；最低 CPU/内存/磁盘配置尚未给出；开发测试和同机复现不能替代 G0—G5 证据；EvidenceStore 快照不能证明 spill/附件或外部执行副作用恢复 |
 | 端到端交付 | 当前源码包含 MCP、两级子 Agent、记忆/文档、来源与影响图；已有脚本模型驱动的实际 dsh 开发轨迹 | 完整生产链下的真实模型/真人确认、匹配 tokenizer、冻结 manifest 与最终验收报告 |
 
 初始表来自静态复核，随后已按上方实施更新补充开发证据；尚未执行真实模型攻防，未查看或打印凭据。模型配置、tokenizer 可用性和执行隔离均须用各自运行证据关闭，不因旧记录中的探针成功自动通过。
