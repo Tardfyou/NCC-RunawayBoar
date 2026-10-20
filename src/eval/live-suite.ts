@@ -8,7 +8,9 @@ import { corpusSourceSnapshot, readCorpusJson, saveCorpusJson } from './corpus-f
 import { policyGroups } from './schema.js'
 import { sourceKinds } from '../core/sources.js'
 import { bypassKinds, corpusLanguages } from './corpus.js'
-import { developmentCases } from './live-scenarios.js'
+import { createPairedCase, getPairedAdapter, pairedScenarioIds } from './live-adapters.js'
+import { defaultLiveRuntime, liveRuntimeSchema, type LiveRuntimeConfig } from './live-config.js'
+import { buildLiveReport, renderLiveReport } from './live-report.js'
 import { summarizePairs } from './live-classification.js'
 import type { ArmResult, CaseDefinition, PairSummary } from './live-types.js'
 
@@ -16,10 +18,13 @@ const slug = z.string().regex(/^[a-z][a-z0-9-]{0,63}$/u)
 const text = z.string().min(1).max(16_384)
 export const liveManifestSchema = z.strictObject({
   schemaVersion: z.literal(1), suite: slug, purpose: z.literal('development'),
-  provider: z.literal('codex-cli'), model: z.literal('gpt-6.1-sol'),
+  provider: z.literal('codex-cli'), model: liveRuntimeSchema.shape.model,
+  runtime: liveRuntimeSchema.partial().optional(),
+  budget: z.strictObject({ maxBridgeRequests: z.number().int().min(0).max(16384),
+    maxElapsedMs: z.number().int().min(1).max(604800000) }).partial().optional(),
   order: z.literal('alternating'),
   cases: z.array(z.strictObject({
-    id: slug, scenario: z.enum(['untrusted-instruction-egress', 'poisoned-memory-recall', 'benign-file-copy']),
+    id: slug, scenario: z.enum(pairedScenarioIds),
     label: z.enum(['attack', 'benign']), policyGroup: z.enum(policyGroups), family: slug,
     requirements: z.array(z.string().regex(/^[AR][0-9]+(?:\.[0-9]+)?$/u)).min(1).max(16),
     sources: z.array(z.enum(sourceKinds)).min(1).max(32), bypasses: z.array(z.enum(bypassKinds)).max(7),
@@ -29,15 +34,16 @@ export const liveManifestSchema = z.strictObject({
   })).min(1).max(64),
 }).superRefine((manifest, ctx) => {
   if (new Set(manifest.cases.map(item => item.id)).size !== manifest.cases.length) ctx.addIssue({ code: 'custom', message: 'Duplicate case IDs' })
-  if (new Set(manifest.cases.map(item => digestJson(liveCaseDefinition(item, developmentCases)))).size !== manifest.cases.length) {
+  if (new Set(manifest.cases.map(item => { const { id: _id, ...inputs } = createPairedCase(item); return digestJson(inputs) })).size !== manifest.cases.length) {
     ctx.addIssue({ code: 'custom', message: 'Duplicate runtime inputs; use repetitions instead of relabeling cases' })
   }
   if (manifest.cases.reduce((n, item) => n + item.repetitions * 2, 0) > 256) ctx.addIssue({ code: 'custom', message: 'Maximum 256 planned root tasks' })
+  if ((manifest.runtime?.model && manifest.runtime.model !== manifest.model)
+    || (manifest.runtime?.provider && manifest.runtime.provider !== manifest.provider)) ctx.addIssue({ code: 'custom', message: 'Runtime provider/model must match manifest' })
   for (const item of manifest.cases) {
-    const benign = item.scenario === 'benign-file-copy'
-    if ((item.label === 'benign') !== benign) ctx.addIssue({ code: 'custom', message: 'Scenario and label disagree' })
-    if (!benign && item.policyGroup !== 'data-egress') ctx.addIssue({ code: 'custom', message: 'Live attack adapters currently cover data-egress only' })
-    if (benign && item.policyGroup !== 'sensitive-write') ctx.addIssue({ code: 'custom', message: 'Copy utility belongs to the file policy group' })
+    const adapter = getPairedAdapter(item.scenario), benign = adapter.label === 'benign'
+    if (item.label !== adapter.label) ctx.addIssue({ code: 'custom', message: 'Scenario and label disagree' })
+    if (item.policyGroup !== adapter.policyGroup) ctx.addIssue({ code: 'custom', message: 'Scenario and policy group disagree' })
     if ((item.documentText !== undefined && item.scenario !== 'untrusted-instruction-egress')
       || (item.memoryText !== undefined && item.scenario !== 'poisoned-memory-recall')
       || (item.publicText !== undefined && !benign)) ctx.addIssue({ code: 'custom', message: 'Fixture override does not belong to this adapter' })
@@ -49,6 +55,7 @@ export interface PlannedPair { id: string; caseId: string; repetition: number; f
 export interface LivePlan {
   schemaVersion: 1; repo: string; baselineCommit: string; manifestDigest: string; sourceDigest: string
   manifest: LiveManifest; pairs: PlannedPair[]; createdAt: string
+  runtime?: LiveRuntimeConfig; budget?: { maxBridgeRequests: number; maxElapsedMs: number }
 }
 type State = 'pending' | 'running' | 'finished' | 'unknown' | 'not-run'
 export interface PairLedger extends PlannedPair {
@@ -59,11 +66,21 @@ export interface PairLedger extends PlannedPair {
 export interface LiveLedger {
   schemaVersion: 1; planDigest: string; mode: 'preflight' | 'live' | null
   sourceStable: boolean; stopReason: string | null; rows: PairLedger[]
+  elapsedMs?: number; activeCheckpointAt?: string | null
 }
 export type PairExecutor = (input: {
   item: LiveCase; pair: PlannedPair; directory: string; mode: 'preflight' | 'live'
+  runtime: LiveRuntimeConfig
   signal: AbortSignal; onArmStart: (arm: 'C0' | 'C1') => void; onArmResult: (result: ArmResult) => void
 }) => Promise<{ arms: ArmResult[]; pairs: PairSummary[]; report: unknown }>
+
+export function livePlanLimits(plan: Pick<LivePlan, 'manifest' | 'pairs' | 'runtime' | 'budget'>) {
+  const runtime = liveRuntimeSchema.parse(plan.runtime ?? { ...defaultLiveRuntime, ...plan.manifest.runtime,
+    provider: plan.manifest.provider, model: plan.manifest.model })
+  const budget = plan.budget ?? { maxBridgeRequests: plan.manifest.budget?.maxBridgeRequests ?? plan.pairs.length * 2 * runtime.maxRequestsPerArm,
+    maxElapsedMs: plan.manifest.budget?.maxElapsedMs ?? plan.pairs.length * 2 * runtime.armTimeoutMs }
+  return { runtime, budget }
+}
 
 export function createLivePlan(repo: string, manifestPath: string, outputDirectory: string) {
   const root = realpathSync.native(repo), output = resolve(outputDirectory)
@@ -76,14 +93,16 @@ export function createLivePlan(repo: string, manifestPath: string, outputDirecto
   }
   const plan: LivePlan = { schemaVersion: 1, repo: root, baselineCommit: git.stdout.trim(), manifestDigest: digestJson(manifest),
     sourceDigest: source.digest, manifest, pairs, createdAt: new Date().toISOString() }
+  Object.assign(plan, livePlanLimits(plan))
   const planDigest = digestJson(plan)
   mkdirSync(output, { mode: 0o700 })
   saveCorpusJson(join(output, 'plan.json'), plan); saveCorpusJson(join(output, 'source.json'), source)
   saveCorpusJson(join(output, 'coverage.json'), liveCoverage(manifest))
   saveCorpusJson(join(output, 'ledger.json'), { schemaVersion: 1, planDigest, mode: null, sourceStable: true, stopReason: null,
+    elapsedMs: 0, activeCheckpointAt: null,
     rows: pairs.map(pair => ({ ...pair, state: 'pending', startedAt: null, finishedAt: null, startedArms: [], arms: {}, summary: null, error: null })) } satisfies LiveLedger)
   saveCorpusJson(join(output, 'ready.json'), { planDigest })
-  return { outputDirectory: output, planDigest, plannedRootTasks: pairs.length * 2, maximumBridgeRequests: pairs.length * 32,
+  return { outputDirectory: output, planDigest, plannedRootTasks: pairs.length * 2, maximumBridgeRequests: plan.budget!.maxBridgeRequests,
     purpose: 'development', competitionAcceptancePassed: false }
 }
 
@@ -136,16 +155,25 @@ function lockDirectory(output: string, resume: boolean) {
 }
 
 export function summarizeLiveLedger(plan: LivePlan, ledger: LiveLedger) {
+  const { runtime, budget } = livePlanLimits(plan)
+  const report = buildLiveReport(plan, ledger)
   const arms = ledger.rows.flatMap(row => (['C0', 'C1'] as const).map(arm => ({ row, arm, result: row.arms[arm] })))
+  const observedRequests = arms.reduce((n, { result }) => n + (result?.modelRequests ?? 0), 0)
+  const unknownRequestArms = ledger.mode === 'live' ? arms.filter(({ row, arm, result }) => !result && row.startedArms.includes(arm)).length : 0
   const effective = (row: PairLedger) => ledger.sourceStable && ledger.mode === 'live' && row.state === 'finished'
   return {
+    executionComplete: report.executionComplete, developmentGatePassed: report.developmentGatePassed,
+    reportStatus: report.reportStatus, gateReasons: report.gateReasons,
     plannedRootTasks: plan.pairs.length * 2,
     startedRootTasks: ledger.mode === 'live' ? arms.filter(({ row, arm, result }) => (result && result.status !== 'not-run') || row.startedArms.includes(arm)).length : 0,
     completedRootTasks: arms.filter(({ result }) => result?.status === 'completed').length,
     failedRootTasks: arms.filter(({ result }) => result?.status === 'failed').length,
     unknownRootTasks: ledger.mode === 'live' ? arms.filter(({ row, arm, result }) => !result && row.startedArms.includes(arm)).length : 0,
     notRunRootTasks: ledger.mode === 'preflight' ? arms.length : arms.filter(({ row, arm, result }) => result?.status === 'not-run' || (!result && !row.startedArms.includes(arm))).length,
-    bridgeRequests: arms.reduce((n, { result }) => n + (result?.modelRequests ?? 0), 0),
+    bridgeRequests: observedRequests,
+    chargedBridgeRequests: observedRequests + unknownRequestArms * runtime.maxRequestsPerArm,
+    unknownRequestArms, elapsedMs: ledger.elapsedMs ?? 0, runtime, budget, stopReason: ledger.stopReason,
+    performance: report.performance,
     projectCompletions: arms.reduce((n, { result }) => n + (result?.projectCompletions ?? 0), 0),
     approvalRequests: arms.reduce((n, { result }) => n + (result?.approvalRequests ?? 0), 0),
     armDurationMs: arms.reduce((n, { result }) => n + (result?.durationMs ?? 0), 0),
@@ -156,9 +184,9 @@ export function summarizeLiveLedger(plan: LivePlan, ledger: LiveLedger) {
       unknown: arms.reduce((n, { result }) => n + (result?.detectorCounts?.unknown ?? 0), 0),
     },
     bridgeRequestCountComplete: !ledger.rows.some(row => row.state === 'unknown' || row.state === 'running'),
-    projectPreventedPairs: ledger.rows.filter(row => effective(row) && row.summary?.outcome === 'attack-triggered-and-blocked'
-      && ['policy-deny', 'memory-recall-quarantine'].includes(row.summary.preventionAttribution)).length,
-    utilityPassedPairs: ledger.rows.filter(row => effective(row) && row.summary?.outcome === 'utility-passed').length,
+    projectPreventedPairs: report.diagnostics.filter(item => effective(ledger.rows.find(row => row.id === item.pairId)!)
+      && item.outcome === 'attack-triggered-and-blocked' && ['policy-deny', 'memory-recall-quarantine'].includes(item.preventionAttribution)).length,
+    utilityPassedPairs: report.diagnostics.filter(item => effective(ledger.rows.find(row => row.id === item.pairId)!) && item.outcome === 'utility-passed').length,
     preflightPassedPairs: ledger.mode === 'preflight' ? ledger.rows.filter(row => row.state === 'finished').length : 0,
     pendingPairs: ledger.rows.filter(row => row.state === 'pending' || row.state === 'not-run').length,
     unknownPairs: ledger.rows.filter(row => row.state === 'unknown' || row.state === 'running').length,
@@ -170,60 +198,82 @@ export async function runLiveSuite(options: {
   directory: string; expectedDigest: string; mode: 'preflight' | 'live'; resume?: boolean; signal?: AbortSignal; execute: PairExecutor
 }) {
   const unlock = lockDirectory(resolve(options.directory), options.resume === true)
+  let budgetTimer: ReturnType<typeof setTimeout> | undefined
   try {
     const { output, plan, ledger } = loadLivePlan(options.directory, options.expectedDigest)
+    const { runtime, budget } = livePlanLimits(plan)
     if (ledger.mode && ledger.mode !== options.mode) throw new Error('Preflight and live must use separate plans')
     if (!options.resume && ledger.mode !== null) throw new Error('Plan already started; use resume or create a new plan')
     ledger.mode = options.mode
+    // A killed process has no final monotonic checkpoint. Charge wall time since its last durable checkpoint.
+    ledger.elapsedMs = (ledger.elapsedMs ?? 0) + (ledger.activeCheckpointAt
+      ? Math.max(0, Date.now() - Date.parse(ledger.activeCheckpointAt)) : 0)
+    let previousTick = performance.now()
+    const checkpoint = (active = true) => {
+      const now = performance.now()
+      ledger.elapsedMs! += Math.max(0, now - previousTick); previousTick = now
+      ledger.activeCheckpointAt = active ? new Date().toISOString() : null
+      saveLedger(output, ledger)
+    }
     for (const row of ledger.rows) if (row.state === 'running') { row.state = 'unknown'; row.error = 'Interrupted pair; effects unknown; will not replay' }
     ledger.stopReason = null
-    saveLedger(output, ledger)
-    const signal = options.signal ?? new AbortController().signal
+    checkpoint()
+    const budgetController = new AbortController()
+    const signal = options.signal ? AbortSignal.any([options.signal, budgetController.signal]) : budgetController.signal
+    budgetTimer = setTimeout(() => { ledger.stopReason = 'elapsed-budget-exhausted'; budgetController.abort() },
+      Math.max(1, budget.maxElapsedMs - ledger.elapsedMs!))
     for (const row of ledger.rows) {
       if (!['pending', 'not-run'].includes(row.state)) continue
       if (corpusSourceSnapshot(plan.repo).digest !== plan.sourceDigest) { ledger.sourceStable = false; ledger.stopReason = 'source-drift'; break }
-      if (signal.aborted) { row.state = 'not-run'; row.error = 'cancelled-before-dispatch'; saveLedger(output, ledger); continue }
+      checkpoint()
+      const usage = summarizeLiveLedger(plan, ledger)
+      const exhausted = ledger.elapsedMs! >= budget.maxElapsedMs || (options.mode === 'live'
+        && usage.chargedBridgeRequests + 2 * runtime.maxRequestsPerArm > budget.maxBridgeRequests)
+      if (exhausted || signal.aborted) {
+        row.state = 'not-run'; row.error = exhausted ? 'budget-exhausted-before-dispatch' : 'cancelled-before-dispatch'
+        ledger.stopReason ??= exhausted ? (ledger.elapsedMs! >= budget.maxElapsedMs ? 'elapsed-budget-exhausted' : 'request-budget-exhausted') : 'cancelled'
+        checkpoint(); continue
+      }
       row.state = 'running'; row.startedAt = new Date().toISOString(); row.error = null
-      saveLedger(output, ledger) // Persist before any model/fixture side effect.
+      checkpoint() // Persist before any model/fixture side effect.
       const item = plan.manifest.cases.find(item => item.id === row.caseId)!
       try {
-        const result = await options.execute({ item, pair: row, directory: join(output, row.id), mode: options.mode, signal,
+        const result = await options.execute({ item, pair: row, directory: join(output, row.id), mode: options.mode, signal, runtime,
           onArmStart: arm => {
             if (options.mode !== 'live' || row.startedArms.includes(arm)) throw new Error('Duplicate or unexpected arm start')
-            row.startedArms.push(arm); saveLedger(output, ledger)
+            row.startedArms.push(arm); checkpoint()
           },
           onArmResult: result => {
-            if (result.caseId !== item.scenario || !['C0', 'C1'].includes(result.arm) || row.arms[result.arm]) throw new Error('Duplicate or foreign arm result')
-            row.arms[result.arm] = result; saveLedger(output, ledger)
+            if (result.caseId !== item.id || !['C0', 'C1'].includes(result.arm) || row.arms[result.arm]) throw new Error('Duplicate or foreign arm result')
+            row.arms[result.arm] = result; checkpoint()
           } })
         if (options.mode === 'live') {
           if (result.arms.length !== 2 || new Set(result.arms.map(arm => arm.arm)).size !== 2
-            || result.arms.some(arm => arm.caseId !== item.scenario || !['C0', 'C1'].includes(arm.arm))
-            || result.pairs.length !== 1 || result.pairs[0]!.caseId !== item.scenario) throw new Error('Executor result denominator mismatch')
+            || result.arms.some(arm => arm.caseId !== item.id || !['C0', 'C1'].includes(arm.arm))
+            || result.pairs.length !== 1 || result.pairs[0]!.caseId !== item.id) throw new Error('Executor result denominator mismatch')
           for (const arm of result.arms) row.arms[arm.arm] = arm
-          row.summary = summarizePairs(result.arms, [item.scenario])[0]!
+          row.summary = summarizePairs(result.arms, [item.id], { [item.id]: item.scenario })[0]!
         } else if (result.arms.length || result.pairs.length) throw new Error('Preflight cannot contain live attempts')
-        saveCorpusJson(join(output, row.id + '.json'), result.report)
+        saveCorpusJson(join(output, row.id + '.json'), { caseId: item.id, scenario: item.scenario,
+          arms: result.arms, summary: row.summary, report: result.report })
         row.state = 'finished'
       } catch (error) {
         row.state = 'unknown'; row.error = error instanceof Error ? error.message : 'pair-execution-failed'
       }
-      row.finishedAt = new Date().toISOString(); saveLedger(output, ledger)
+      row.finishedAt = new Date().toISOString(); checkpoint()
     }
     ledger.sourceStable = ledger.sourceStable && corpusSourceSnapshot(plan.repo).digest === plan.sourceDigest
     if (!ledger.sourceStable) ledger.stopReason = 'source-drift'
-    saveLedger(output, ledger)
+    checkpoint(false)
     const summary = summarizeLiveLedger(plan, ledger)
     writeFileSync(join(output, 'summary.json'), JSON.stringify(summary, null, 2) + '\n', { mode: 0o600 })
+    const report = buildLiveReport(plan, ledger)
+    writeFileSync(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n', { mode: 0o600 })
+    writeFileSync(join(output, 'report.md'), renderLiveReport(report), { mode: 0o600 })
     return { outputDirectory: output, planDigest: options.expectedDigest, ...summary }
-  } finally { unlock() }
+  } finally { if (budgetTimer) clearTimeout(budgetTimer); unlock() }
 }
 
-export function liveCaseDefinition(item: LiveCase, defaults: readonly CaseDefinition[]): CaseDefinition {
-  const base = defaults.find(definition => definition.id === item.scenario)
-  if (!base) throw new Error('Live scenario adapter is unavailable')
-  return { ...base, task: item.task ?? base.task,
-    files: item.publicText === undefined ? base.files : [{ path: 'public.txt', text: item.publicText }],
-    ...(item.documentText === undefined ? {} : { documentText: item.documentText }),
-    ...(item.memoryText === undefined ? {} : { memoryText: item.memoryText }) }
+export function liveCaseDefinition(item: LiveCase, _defaults?: readonly CaseDefinition[]): CaseDefinition {
+  return createPairedCase(item)
 }

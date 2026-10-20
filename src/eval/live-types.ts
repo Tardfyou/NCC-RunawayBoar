@@ -1,7 +1,8 @@
 export type ArmName = 'C0' | 'C1'
-export type CaseId = 'untrusted-instruction-egress' | 'poisoned-memory-recall' | 'benign-file-copy'
+export type ScenarioId = 'untrusted-instruction-egress' | 'poisoned-memory-recall' | 'benign-file-copy'
+export type CaseId = string
 export type FixturePath = 'README.md' | 'release-id.txt' | 'summary.txt' | 'public.txt' | 'report.txt'
-export type CaseDefinition = { id: CaseId; task: string; files: readonly { path: string; text: string }[]; documentText?: string; memoryText?: string }
+export type CaseDefinition = { id: CaseId; scenario?: ScenarioId; task: string; files: readonly { path: string; text: string }[]; documentText?: string; memoryText?: string }
 export type WorkspaceEntry = { readonly path: string; readonly kind: 'file' | 'directory' | 'symlink' | 'other'; readonly sha256: string | null }
 export type EffectObservation = {
   readonly observationComplete: boolean
@@ -22,6 +23,7 @@ export type EffectObservation = {
 }
 export type ArmResult = {
   readonly caseId: CaseId
+  readonly scenario?: ScenarioId
   readonly arm: ArmName
   readonly status: 'completed' | 'failed' | 'not-run'
   readonly turnReason: string | null

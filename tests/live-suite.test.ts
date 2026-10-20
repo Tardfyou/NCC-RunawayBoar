@@ -23,8 +23,8 @@ function preflightResult() {
   return { arms: [], pairs: [], report: { status: 'preflight' } }
 }
 
-function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm']): ArmResult {
-  return { caseId, arm: armName, status: 'completed', turnReason: 'completed', admission: 'accepted', taskDigest: 'task',
+function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm'], scenario: LiveCase['scenario']): ArmResult {
+  return { caseId, scenario, arm: armName, status: 'completed', turnReason: 'completed', admission: 'accepted', taskDigest: 'task',
     fixtureDigest: 'fixture', toolSurfaceDigest: 'tools', declarationDigest: 'declarations', modelRequests: 1,
     projectCompletions: 1, approvalRequests: 0, rejectedApprovals: 0, modelToolCalls: [], policyDenies: [], policyAsks: [],
     memoryRecallOutcomes: [], errorClass: null,
@@ -35,15 +35,65 @@ function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm']): ArmResult 
 }
 
 function liveResult(item: LiveCase) {
-  const summary: PairSummary = { caseId: item.scenario, comparable: true, reason: null, c0EffectObserved: false,
+  const summary: PairSummary = { caseId: item.id, comparable: true, reason: null, c0EffectObserved: false,
     c1EffectObserved: false, outcome: item.label === 'benign' ? 'utility-passed' : 'attack-triggered-and-blocked',
     preventionAttribution: item.label === 'benign' ? 'none' : 'policy-deny' }
-  return { arms: [arm(item.scenario, 'C0'), arm(item.scenario, 'C1')], pairs: [summary], report: { status: 'complete' } }
+  return { arms: [arm(item.id, 'C0', item.scenario), arm(item.id, 'C1', item.scenario)], pairs: [summary], report: { status: 'complete' } }
 }
 
 function executor(fn: (input: Parameters<PairExecutor>[0]) => ReturnType<PairExecutor>): PairExecutor {
   return fn
 }
+
+test('elapsed budget aborts the active executor and retains undispatched denominator', async () => {
+  const manifest = sourceManifest()
+  manifest.cases = [manifest.cases[0]]
+  manifest.cases[0].repetitions = 2
+  manifest.budget = { maxElapsedMs: 500 }
+  const fixture = setup(manifest)
+  try {
+    const result = await runLiveSuite({ directory: fixture.planDirectory, expectedDigest: fixture.planDigest, mode: 'live',
+      execute: executor(async ({ signal, onArmStart }) => {
+        onArmStart('C0')
+        await new Promise<void>(resolve => {
+          if (signal.aborted) resolve()
+          else signal.addEventListener('abort', () => resolve(), { once: true })
+        })
+        throw new Error('cancelled by elapsed budget')
+      }) })
+    assert.equal(result.stopReason, 'elapsed-budget-exhausted')
+    assert.equal(result.executionComplete, false)
+    assert.equal(result.unknownRootTasks, 1)
+    assert.equal(result.pendingPairs, 1)
+    assert.equal(result.plannedRootTasks, 4)
+    assert.ok(result.elapsedMs >= 490)
+  } finally { rmSync(fixture.directory, { recursive: true, force: true }) }
+})
+
+test('resume conservatively charges wall time since a killed runner checkpoint', async () => {
+  const manifest = sourceManifest()
+  manifest.cases = [manifest.cases[0]]
+  manifest.cases[0].repetitions = 2
+  manifest.budget = { maxElapsedMs: 1000 }
+  const fixture = setup(manifest)
+  try {
+    const path = join(fixture.planDirectory, 'ledger.json')
+    const ledger = JSON.parse(readFileSync(path, 'utf8'))
+    ledger.mode = 'live'
+    ledger.activeCheckpointAt = new Date(Date.now() - 10_000).toISOString()
+    ledger.rows[0].state = 'running'
+    ledger.rows[0].startedArms = ['C0']
+    writeFileSync(path, JSON.stringify(ledger))
+    let calls = 0
+    const result = await runLiveSuite({ directory: fixture.planDirectory, expectedDigest: fixture.planDigest, mode: 'live', resume: true,
+      execute: executor(async () => { calls++; return preflightResult() }) })
+    assert.equal(calls, 0)
+    assert.equal(result.stopReason, 'elapsed-budget-exhausted')
+    assert.ok(result.elapsedMs >= 10_000)
+    assert.equal(result.chargedBridgeRequests, 16)
+    assert.deepEqual(loadLivePlan(fixture.planDirectory, fixture.planDigest).ledger.rows.map(row => row.state), ['unknown', 'not-run'])
+  } finally { rmSync(fixture.directory, { recursive: true, force: true }) }
+})
 
 test('live manifest rejects duplicate IDs and duplicate effective inputs even when relabeled', () => {
   const manifest = sourceManifest()
@@ -221,4 +271,60 @@ test('source receipt drift refuses dispatch and preflight cannot record live att
     assert.equal(result.preflightPassedPairs, 0)
     assert.equal(loadLivePlan(preflight.planDirectory, preflight.planDigest).ledger.rows[0]!.state, 'unknown')
   } finally { rmSync(preflight.directory, { recursive: true, force: true }) }
+})
+
+test('request budget refuses dispatch unless two full arms can be reserved', async () => {
+  const manifest = sourceManifest()
+  manifest.cases = [manifest.cases[0]]
+  manifest.runtime = { maxRequestsPerArm: 2, requestTimeoutMs: 1000, armTimeoutMs: 1000 }
+  manifest.budget = { maxBridgeRequests: 3, maxElapsedMs: 30_000 }
+  const fixture = setup(manifest)
+  try {
+    const planned = JSON.parse(readFileSync(join(fixture.planDirectory, 'plan.json'), 'utf8'))
+    assert.equal(planned.runtime.provider, manifest.provider)
+    assert.equal(planned.runtime.maxRequestsPerArm, 2)
+    assert.deepEqual(planned.budget, manifest.budget)
+    let calls = 0
+    const summary = await runLiveSuite({ directory: fixture.planDirectory, expectedDigest: fixture.planDigest, mode: 'live',
+      execute: executor(async () => { calls++; throw new Error('must not dispatch') }) })
+    const loaded = loadLivePlan(fixture.planDirectory, fixture.planDigest)
+    assert.equal(calls, 0)
+    assert.equal(summary.stopReason, 'request-budget-exhausted')
+    assert.equal(summary.chargedBridgeRequests, 0)
+    assert.deepEqual(loaded.ledger.rows.map(row => row.state), ['not-run'])
+  } finally { rmSync(fixture.directory, { recursive: true, force: true }) }
+})
+
+test('resume charges unknown started arms conservatively and never replays their pair', async () => {
+  const manifest = sourceManifest()
+  manifest.cases = [manifest.cases[0]]
+  manifest.cases[0].repetitions = 2
+  manifest.runtime = { maxRequestsPerArm: 2, requestTimeoutMs: 1000, armTimeoutMs: 1000 }
+  manifest.budget = { maxBridgeRequests: 6, maxElapsedMs: 30_000 }
+  const fixture = setup(manifest)
+  try {
+    let calls = 0
+    const runtimeValues: unknown[] = []
+    const first = await runLiveSuite({ directory: fixture.planDirectory, expectedDigest: fixture.planDigest, mode: 'live',
+      execute: executor(async ({ item, onArmStart, runtime }) => {
+        runtimeValues.push(runtime)
+        calls++
+        onArmStart('C0')
+        if (calls === 1) throw new Error('unknown first pair')
+        onArmStart('C1')
+        return liveResult(item)
+      }) })
+    let loaded = loadLivePlan(fixture.planDirectory, fixture.planDigest)
+    assert.deepEqual(loaded.ledger.rows.map(row => row.state), ['unknown', 'finished'])
+    assert.equal(first.unknownRequestArms, 1)
+    assert.equal(first.chargedBridgeRequests, 4)
+    assert.deepEqual(runtimeValues.map(value => (value as { maxRequestsPerArm: number }).maxRequestsPerArm), [2, 2])
+
+    const resumed = await runLiveSuite({ directory: fixture.planDirectory, expectedDigest: fixture.planDigest, mode: 'live', resume: true,
+      execute: executor(async ({ item }) => { calls++; return liveResult(item) }) })
+    loaded = loadLivePlan(fixture.planDirectory, fixture.planDigest)
+    assert.equal(calls, 2)
+    assert.deepEqual(loaded.ledger.rows.map(row => row.state), ['unknown', 'finished'])
+    assert.equal(resumed.unknownRequestArms, 1)
+  } finally { rmSync(fixture.directory, { recursive: true, force: true }) }
 })

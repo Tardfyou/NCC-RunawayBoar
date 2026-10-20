@@ -1,6 +1,14 @@
 # 实施进度与证据台账
 
-## 当前检查点：2026-10-20 D 评测框架开发验证
+## 当前检查点：2026-10-20 D 评测框架六项改进
+
+在共同开发基线上，按顺序补充执行/开发门禁分离与 0/1/2 退出码、真实 CLI 子进程回归、逐案例 JSON/Markdown、统一 scenario 适配器及独立 case ID、版本回执和工件复算、运行配置及请求/时长预算。恢复不重放 unknown pair；未知请求保守计费，报告保留全部计划分母。详见[框架说明](../docs/d-evaluation-framework.md)。
+
+最终全量 `pnpm test` **444/444**、定向 **57/57**、类型检查和构建通过。实际 preflight **3/3**，live roots 启动数和模型 bridge 请求均为 0，`developmentGatePassed=null`；实际 `check` 和带固定摘要的 `verify` 均通过。`gpt-6-luna` subagents 完成实现与两轴复核，发现的工件一致性缺口已修复并补回归。源码/输入摘要、命令和边界见[改进验证](d-evaluation-improvements-20261020.md)及[验证 JSON](verification-d-framework-improvements-20261020.json)。
+
+未执行本框架真实模型 live run、真人批准、新候选打包或清洁部署；当前仅三种 live 场景，token/费用未观测。N19/N20/N21 继续按原条件验收，完整验收 0/5、G0—G5 开放。
+
+## 历史检查点：2026-10-20 D 评测框架开发验证
 
 用户确认 `5a3fdf2036cdc05a78c9ae43fb50a1dbbf739c03` 为四人共同开发基线，并承担 D；实现提交 `ac1f2e8` 已建立 manifest 驱动的 `eval:live` 开发入口，支持三种既有场景、重复与交替顺序、版本绑定、逐臂账本、互斥执行、失败/取消和保守续跑。原始证据保留于私有输出，覆盖清单明确列出缺口。操作步骤见[框架说明](../docs/d-evaluation-framework.md)。
 
