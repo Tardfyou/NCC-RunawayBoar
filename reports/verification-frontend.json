@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-20T21:22:08.964392+08:00",
+  "createdAt": "2026-10-20T21:40:37.805287+08:00",
   "passed": true,
   "httpStatus": 200,
   "staleSections": 0,
@@ -53,10 +53,10 @@
     1440
   ],
   "fullVerification": "reports/verification-a-runtime.json",
-  "baseCommit": "fb8fc28ed53d89313230c7d110610f012a96ab29",
+  "baseCommit": "8c0a58b67aeff3713d3666997cf93b24dbe3e267",
   "typescriptTests": {
-    "tests": 416,
-    "passed": 416,
+    "tests": 457,
+    "passed": 457,
     "failed": 0,
     "skipped": 0
   },
@@ -108,12 +108,12 @@
     "docs/assets/observatory-mobile-detail.png"
   ],
   "screenshotSha256": {
-    "docs/assets/observatory-desktop-light.png": "d0f634601b902981dfb425c6adc8095be399d0794048af2c36ee2d0c7a2ae6f8",
-    "docs/assets/observatory-desktop-dark.png": "1c83caf9f659da2d1c0a3f539580cbfb8574f2593f5c11ae7cf910437541e000",
-    "docs/assets/observatory-evidence.png": "cc52f92e2d298bda79df365efce4d1d48b52df1a7a7e8391e185074802bbf52b",
-    "docs/assets/observatory-activity.png": "860022eed92b123a255bf7bc69ebb715a70b2a133a826c4e3d7226dd200f2c83",
-    "docs/assets/observatory-focus.png": "0d0e4768ae7b006187544ef7ac2eedd5f4cf298db8b20b51ee303b1330f21e44",
-    "docs/assets/observatory-mobile.png": "22d4ce724443229b9be5fa34fb91cf0267e89259d3b970c9295004b36d960b08",
-    "docs/assets/observatory-mobile-detail.png": "87d3a614ddb7f5aca322aec45bc04816c3a4916ffda56504e7a43907e78d1d9e"
+    "docs/assets/observatory-desktop-light.png": "3750df64f206d51d131baaa449edab50b157720a48b02adfc608283c13fdf878",
+    "docs/assets/observatory-desktop-dark.png": "3d464000912f749b2f799da0b92998f21fad31f13567e25b556a9dd5c5b1db72",
+    "docs/assets/observatory-evidence.png": "355841d3c5eebca69c6fb0bd3f6e7e13d54d758078893d3dabf486d0d1d03338",
+    "docs/assets/observatory-activity.png": "4a41ccbb21d624c9384a059d10a275f74c8c4d4caa1eecced25e79ba59606272",
+    "docs/assets/observatory-focus.png": "bbcb688bbdb9e47f740100c1853be90dfdf05589557243f1c95e9b9637e4711d",
+    "docs/assets/observatory-mobile.png": "e02794ceed7a418e7552bd61b79d327f5f2ed6c593666953fa2753dc60882e61",
+    "docs/assets/observatory-mobile-detail.png": "dfadfd3aea180815f143ad974637ca4e0257371f5acf37fff971599555c430f5"
   }
 }
