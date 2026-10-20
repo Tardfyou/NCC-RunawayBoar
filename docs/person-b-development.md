@@ -2,6 +2,8 @@
 
 B 负责 N04 全来源、N05 三类记忆、N06 任务语义、N07 计划与序列、N17 抗绕过。五个开发包的结果见[交付报告](../reports/person-b-development-completion-20261020.md)，检查和交接入口见[进度](person-b-progress.md)；完整项目验收仍依据[剩余任务清单](remaining-task-plan.md)，开发样例均已暴露。
 
+接入 A/D 最新主干后的 [PR 集成验证](../reports/person-b-pr-integration-20261020.md)另存源码与结果；旧 459 项检查及真实模型记录只属于原独立开发版本。集成后的 520 项测试、观测台、策略矩阵和入口检查不冒充新的真实模型或生产 VM 验收。
+
 ## 运行环境和检查
 
 需要 Linux、Node 24、锁定的 pnpm 12.10.1、Bubblewrap 可用的 user/mount/PID/network namespace、Python 3、原生 C 编译器和 Chromium。使用[部署说明](deployment.md)准备环境，不依赖某个执行者的私有工具目录。

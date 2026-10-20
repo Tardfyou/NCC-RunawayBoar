@@ -4,7 +4,7 @@
 
 B 的 N04/N05/N06/N07/N17 独立开发代码、测试、评测和交接材料已提交；[交付报告](person-b-development-completion-20261020.md)与[证据清单](verification-person-b-completion-development-20261020.json)保留当时的 459/459 TypeScript、12/12 归档测试、78 个实际入口，以及三路径真实模型正常两臂 6/6 成功。三组攻击因 C0 没有目标外发保持 inconclusive，全部为已暴露开发输入。
 
-本 PR 接入包含 A 运行时/前端、原生 dsh 及 D 评测框架的主干，保留新版模型运行配置与全部入口。集成后验证和限制见 [B 进度](../docs/person-b-progress.md)；不以原始 151 项输入摘要替代新集成版本的证明，也不改写既有 A/D 或 B 报告。
+本 PR 接入包含 A 运行时/前端、原生 dsh 及 D 评测框架的主干，保留新版模型运行配置与全部入口。[集成验证](person-b-pr-integration-20261020.md)通过 520/520 TypeScript、12/12 归档测试、浏览器交互、32 次策略矩阵和 78 个入口，242 项输入摘要稳定。本机 strict 预检与历史 VM 的源码匹配未通过，未重跑模型或真人审批。接口与交接见 [B 进度](../docs/person-b-progress.md)；不以原始 151 项输入摘要替代集成证明，也不改写既有 A/D 或 B 报告。
 
 ## 当前集成检查点：2026-10-20
 
