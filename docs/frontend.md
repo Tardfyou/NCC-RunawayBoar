@@ -40,6 +40,8 @@
 
 Mac 在本地执行 SSH 转发后访问回环地址；VS Code Remote SSH 已配置 4173 自动转发。自包含 HTML 也可直接复制到 Mac 离线打开。视口/主题、筛选、原文高亮、导入拒绝、导出、DAG、CSP 与零外连检查由 `pnpm a:verify` 中的浏览器阶段执行。
 
+本地与远端端口可以不同，例如 Mac 的 `127.0.0.1:14173` 转发至服务器的 `127.0.0.1:4173`。预览服务校验 Host 为 loopback 主机（`localhost`、`127.0.0.1` 或 `[::1]`），端口允许与服务器监听端口不同；其它主机名与写入方法仍拒绝。报告测试使用保留 Host 的实际 HTTP 转发验证这一行为。
+
 ## 当前截图
 
 [浅色桌面](assets/observatory-desktop-light.png) · [深色桌面](assets/observatory-desktop-dark.png) · [事件详情](assets/observatory-evidence.png) · [移动端](assets/observatory-mobile.png)

@@ -14,7 +14,9 @@ if (!Number.isSafeInteger(port) || port < 1024 || port > 65535)
 const filename = resolve(values.file!)
 readFileSync(filename) // Fail startup before listening if the initial report is missing.
 const server = createServer((req, res) => {
-  if (req.headers.host !== `127.0.0.1:${port}` && req.headers.host !== `localhost:${port}`) {
+  // SSH and editor forwarding may assign a different local port on the client.
+  const host = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/iu.exec(req.headers.host ?? '')
+  if (!host || (host[1] !== undefined && (Number(host[1]) < 1 || Number(host[1]) > 65535))) {
     res.writeHead(403)
     res.end()
     return

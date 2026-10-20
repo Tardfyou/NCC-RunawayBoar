@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-20T11:52:35.554228+00:00",
-  "sourceCommit": "64a1697ebdfba547b896fff75818d97b6e291df7",
+  "recordedAt": "2026-10-20T12:24:07.735245+00:00",
+  "sourceCommit": "c6dba133af8e57efb227b8ede970df5a8bb84c67",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -43,7 +43,7 @@
     "scripts/parse-document.py": "4f556635013c5a266bed6a6302083bb57a5e49ec57fd10dba1f4bacc8c544702",
     "scripts/production-bwrap.py": "3093956852e965f520ee8237660f10b049998fe6ca9fb224e140cd9194ff6634",
     "scripts/rebuild-submission-archive.py": "46c70ee2cf594af3caac80091f65d5a3fae964cb48a0bc058ac1ac8b93fb55a5",
-    "scripts/serve-observatory.ts": "140e55c5a2ff6a28c5916861195c5116ed321124c4effdae7b2af9b1717f1862",
+    "scripts/serve-observatory.ts": "57efab87facd47b9af043ecdd08be943e251a1a94e40be93da8ea35f7d39d1e7",
     "scripts/verify-a.py": "a90149904882a631c0aa99e075e817dcb6330f0525357415f682e7768087b611",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
     "scripts/verify-ui.ts": "631002b7b43ecf98dbc64685b92469b15c94a25f5939c2948cf0be77e65b0057",
@@ -147,7 +147,7 @@
     "tests/policy.test.ts": "dc6becfd8ac94bc36f6d6ac9da68c2103ed79ac8b885264d40f4843bca2e07ef",
     "tests/profile-mcp.test.ts": "a70bc86f9662a749e62833beb77a9b5019111bb3c8e325e291ad215770e585a8",
     "tests/profile.test.ts": "1aa194fb61e49640d4c2d791f2ca2ac3f0f263b4ca36df22cce7b3a657cde7ff",
-    "tests/report.test.ts": "b6fb77ccef160dc9206a73e074e46f12b46d767b0a681c08db7c6ee545eed953",
+    "tests/report.test.ts": "7c646e4a33704bb8731d95b49b809cde612f20821bcba666361159c4f56cd1f7",
     "tests/resources.test.ts": "93d1565666e75fd67aa2ecc0401a53c3e4c55a729694469e056f2279845aec1f",
     "tests/runtime-directory.test.ts": "00c26064f9bebcd3029a8e1dd14f2b8bb9ec6923d16ca364b0ea09e6722a188e",
     "tests/runtime-host.test.ts": "4761307181b1be54c8ae71a625c7556cb008d4de3cd3a63c563601efb56eb72b",
@@ -194,8 +194,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.687,
-      "log": ".runtime/a-verification-20261020T114818Z/ui-build.log"
+      "elapsedSeconds": 0.818,
+      "log": ".runtime/a-verification-20261020T121951Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -205,8 +205,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.541,
-      "log": ".runtime/a-verification-20261020T114818Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.555,
+      "log": ".runtime/a-verification-20261020T121951Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -215,8 +215,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 5.222,
-      "log": ".runtime/a-verification-20261020T114818Z/typecheck.log"
+      "elapsedSeconds": 5.311,
+      "log": ".runtime/a-verification-20261020T121951Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -225,8 +225,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.104,
-      "log": ".runtime/a-verification-20261020T114818Z/native-helper.log"
+      "elapsedSeconds": 0.099,
+      "log": ".runtime/a-verification-20261020T121951Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -283,11 +283,11 @@
         "tests/tasks.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 172.239,
-      "log": ".runtime/a-verification-20261020T114818Z/typescript-tests.log",
+      "elapsedSeconds": 171.555,
+      "log": ".runtime/a-verification-20261020T121951Z/typescript-tests.log",
       "counts": {
-        "tests": 415,
-        "passed": 415,
+        "tests": 416,
+        "passed": 416,
         "failed": 0,
         "skipped": 0
       }
@@ -306,8 +306,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.09,
-      "log": ".runtime/a-verification-20261020T114818Z/archive-tests.log"
+      "elapsedSeconds": 0.089,
+      "log": ".runtime/a-verification-20261020T121951Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -316,8 +316,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.425,
-      "log": ".runtime/a-verification-20261020T114818Z/production-build.log"
+      "elapsedSeconds": 4.468,
+      "log": ".runtime/a-verification-20261020T121951Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -326,8 +326,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 5.3,
-      "log": ".runtime/a-verification-20261020T114818Z/observatory-demo.log"
+      "elapsedSeconds": 5.229,
+      "log": ".runtime/a-verification-20261020T121951Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -338,8 +338,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 10.634,
-      "log": ".runtime/a-verification-20261020T114818Z/browser-interactions.log"
+      "elapsedSeconds": 10.513,
+      "log": ".runtime/a-verification-20261020T121951Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -352,13 +352,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T114818Z/branches",
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T121951Z/branches",
         "--history",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T114818Z/history"
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261020T121951Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 56.588,
-      "log": ".runtime/a-verification-20261020T114818Z/policy-branches.log"
+      "elapsedSeconds": 56.639,
+      "log": ".runtime/a-verification-20261020T121951Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -368,8 +368,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.743,
-      "log": ".runtime/a-verification-20261020T114818Z/cli-help.log"
+      "elapsedSeconds": 0.706,
+      "log": ".runtime/a-verification-20261020T121951Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -379,8 +379,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.021,
-      "log": ".runtime/a-verification-20261020T114818Z/whitespace.log"
+      "elapsedSeconds": 0.009,
+      "log": ".runtime/a-verification-20261020T121951Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -391,13 +391,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.488,
-      "log": ".runtime/a-verification-20261020T114818Z/strict-preflight.log"
+      "elapsedSeconds": 0.531,
+      "log": ".runtime/a-verification-20261020T121951Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-20T11:52:35.507Z",
+    "generatedAt": "2026-10-20T12:24:07.684Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -445,8 +445,8 @@
     ]
   },
   "typescriptTests": {
-    "tests": 415,
-    "passed": 415,
+    "tests": 416,
+    "passed": 416,
     "failed": 0,
     "skipped": 0
   },
@@ -462,7 +462,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-20T11:51:37.531Z",
+    "createdAt": "2026-10-20T12:23:09.664Z",
     "passed": true,
     "browser": "/home/yichengzhi/揭榜挂帅-华为杯/工具/浏览器/chromium-1194/chrome-linux/chrome",
     "checks": [

@@ -1,11 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { existsSync, mkdtempSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { execFile } from 'node:child_process'
+import { execFile, spawn } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer, request } from 'node:http'
 import { promisify } from 'node:util'
 import { EvidenceStore, evidenceEvent } from '../src/evidence/store.js'
 import { SourceRegistry } from '../src/core/sources.js'
@@ -14,6 +16,59 @@ import { InjectionDetector } from '../src/core/detector.js'
 import { projectReport, renderReport, reportFromEvidence } from '../src/report/report.js'
 import { PersistentMemory } from '../src/ingress/memory.js'
 import { browser } from './fixtures/browser.js'
+
+test('preview accepts a different forwarded local port while retaining host and method restrictions', { timeout: 20_000 }, async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-preview-')), filename = join(directory, 'index.html')
+  const html = '<!doctype html><title>Local observatory</title><p>Forwarded report</p>'
+  writeFileSync(filename, html, { mode: 0o600 })
+  const reservation = createServer()
+  reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening')
+  const port = (reservation.address() as { port: number }).port
+  await new Promise<void>(resolve => reservation.close(() => resolve()))
+  const child = spawn(process.execPath, ['--import', 'tsx', 'scripts/serve-observatory.ts', '--port', String(port), '--file', filename], {
+    cwd: new URL('..', import.meta.url), stdio: ['ignore', 'pipe', 'pipe']
+  })
+  const proxy = createServer((req, res) => {
+    const upstream = request({ hostname: '127.0.0.1', port, path: req.url, method: req.method, headers: req.headers }, reply => {
+      res.writeHead(reply.statusCode!, reply.headers); reply.pipe(res)
+    })
+    upstream.on('error', () => res.writeHead(502).end())
+    req.pipe(upstream)
+  })
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Preview did not start')), 10_000)
+      child.stdout.on('data', chunk => { if (String(chunk).includes('RunawayBoar observatory:')) { clearTimeout(timer); resolve() } })
+      child.once('error', error => { clearTimeout(timer); reject(error) })
+      child.once('exit', () => { clearTimeout(timer); reject(new Error('Preview exited before readiness')) })
+    })
+    proxy.listen(0, '127.0.0.1'); await once(proxy, 'listening')
+    const proxyPort = (proxy.address() as { port: number }).port
+    assert.notEqual(proxyPort, port)
+    const response = await fetch('http://127.0.0.1:' + proxyPort)
+    assert.equal(response.status, 200)
+    assert.equal(await response.text(), html)
+    const status = (host: string, method = 'HEAD') => new Promise<number>((resolve, reject) => {
+      const req = request({ hostname: '127.0.0.1', port: proxyPort, path: '/', method, headers: { Host: host } }, reply => {
+        reply.resume(); reply.once('end', () => resolve(reply.statusCode!))
+      })
+      req.once('error', reject); req.end()
+    })
+    assert.equal(await status('localhost:14173'), 200)
+    assert.equal(await status('[::1]:14173'), 200)
+    assert.equal(await status('outside.example:14173'), 403)
+    assert.equal(await status('localhost.outside.example:14173'), 403)
+    assert.equal(await status('localhost:65536'), 403)
+    assert.equal(await status('localhost:14173', 'POST'), 405)
+  } finally {
+    proxy.closeAllConnections()
+    if (proxy.listening) await new Promise<void>(resolve => proxy.close(() => resolve()))
+    if (child.exitCode === null) {
+      const closed = once(child, 'exit'); child.kill('SIGTERM'); await closed
+    }
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 function fixture() {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-report-')), key = randomBytes(32), store = new EvidenceStore(directory, key), sources = new SourceRegistry(store), data = new DataFlowLedger(store), detector = new InjectionDetector(sources, store)

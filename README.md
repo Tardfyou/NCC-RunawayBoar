@@ -39,6 +39,8 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 yichengzhi@2
 
 保持终端运行，在 Mac 打开 `http://127.0.0.1:4173`。VS Code Remote SSH 可直接转发远端 4173；仓库已提供端口属性配置。
 
+本地端口被占用时，可将转发参数改为 `-L 127.0.0.1:14173:127.0.0.1:4173`，然后打开 `http://127.0.0.1:14173`。服务接受不同本地端口的 loopback Host。连接异常时，在 Mac 本地用 `lsof -nP -iTCP:4173 -sTCP:LISTEN` 确认监听，再用 `curl --noproxy '*' --connect-timeout 5 -v http://127.0.0.1:4173/ -o /dev/null` 排除浏览器代理影响；如果使用 14173，两处端口也改为 14173。
+
 ## A 人员验证
 
 ```bash
