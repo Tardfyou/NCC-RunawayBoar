@@ -11,7 +11,7 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261020T042205Z.json",
+  "sourceVerification": "reports/verification-development-20261020T042953Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-11/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-11/evidence/results.json",

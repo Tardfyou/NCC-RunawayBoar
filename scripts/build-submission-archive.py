@@ -260,6 +260,9 @@ def collect_payload(source_paths: list[Path], root: Path = ROOT) -> tuple[dict[s
                 raise ValueError(f'local Markdown link escapes repository: {path}') from error
             reject_symlink_components(target, root)
             if not target.exists():
+                if target not in tracked:
+                    omitted_links.setdefault(path, set()).add(target)
+                    continue
                 raise ValueError(f'Missing local Markdown target: {path} -> {target}')
             if exclusion_reason(relative):
                 omitted_links.setdefault(path, set()).add(target)

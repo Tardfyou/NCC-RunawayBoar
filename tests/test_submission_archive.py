@@ -58,6 +58,16 @@ class SubmissionArchiveTests(unittest.TestCase):
             self.assertEqual(redacted, 1)
             self.assertIn(b'local generated evidence omitted from archive', payload['README.md'][0])
 
+    def test_markdown_closure_redacts_missing_untracked_targets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            readme = root / 'README.md'
+            readme.write_text('[local evidence](reports/generated/results.json)\n', encoding='utf8')
+            payload, _, redacted = BUILDER.collect_payload([readme], root)
+            self.assertEqual(set(payload), {'README.md'})
+            self.assertEqual(redacted, 1)
+            self.assertIn(b'[local evidence] (local generated evidence omitted from archive)', payload['README.md'][0])
+
     def test_markdown_closure_rejects_symlinked_parent_directories(self):
         with tempfile.TemporaryDirectory() as temporary:
             base = Path(temporary)
