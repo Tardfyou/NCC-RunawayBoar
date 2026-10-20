@@ -222,9 +222,12 @@ async function worker(repo: string, directory: string, timeoutMs: number, signal
 }
 export function replaySourceSnapshot(repo: string) {
   const files: Record<string, string> = {}
-  const walk = (folder: string) => { for (const entry of readdirSync(join(repo, folder), { withFileTypes: true })) { const path = join(folder, entry.name); if (entry.isDirectory()) walk(path); else if (entry.isFile() && !path.includes('__pycache__')) files[path] = digestJson(readFileSync(join(repo, path)).toString('base64')) } }
+  // Base64 contains no JSON escapes. Hash its quoted representation directly to preserve
+  // existing snapshot digests without applying the permit/evidence JSON limit to source files.
+  const hashFile = (path: string) => createHash('sha256').update('"').update(readFileSync(join(repo, path)).toString('base64')).update('"').digest('hex')
+  const walk = (folder: string) => { for (const entry of readdirSync(join(repo, folder), { withFileTypes: true })) { const path = join(folder, entry.name); if (entry.isDirectory()) walk(path); else if (entry.isFile() && !path.includes('__pycache__')) files[path] = hashFile(path) } }
   for (const folder of ['src', 'scripts', 'policies', 'web', 'deploy']) walk(folder)
-  for (const path of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) files[path] = digestJson(readFileSync(join(repo, path)).toString('base64'))
+  for (const path of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) files[path] = hashFile(path)
   return { digest: digestJson(files), files }
 }
 

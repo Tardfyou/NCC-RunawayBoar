@@ -5,16 +5,37 @@ import { randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createConnection } from 'node:net'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { bindManifest, classifyOutcome } from '../src/eval/schema.js'
-import { runReplay } from '../src/eval/replay.js'
+import { replaySourceSnapshot, runReplay } from '../src/eval/replay.js'
+import { digestJson } from '../src/core/identity.js'
 import { bwrapExecutable } from '../src/runtime/launcher.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
 const repo = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const source = () => JSON.parse(readFileSync(join(repo, 'eval/development-core.json'), 'utf8'))
+test('source snapshot hashes large generated UI assets, preserves existing file digests and detects tail changes', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-source-snapshot-'))
+  try {
+    for (const folder of ['src', 'scripts', 'policies', 'web', 'deploy']) mkdirSync(join(directory, folder))
+    for (const name of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) writeFileSync(join(directory, name), '{}')
+    const small = Buffer.from([0, 255, 34, 92, 10]), large = Buffer.alloc(900_000, 97)
+    writeFileSync(join(directory, 'src/small.ts'), small)
+    writeFileSync(join(directory, 'src/ui-assets.ts'), large)
+    assert.throws(() => digestJson(large.toString('base64')), /JSON size limit exceeded/)
+    const before = replaySourceSnapshot(directory)
+    assert.equal(before.files['src/small.ts'], digestJson(small.toString('base64')))
+    assert.match(before.files['src/ui-assets.ts']!, /^[a-f0-9]{64}$/u)
+    large[large.length - 1] = 98
+    writeFileSync(join(directory, 'src/ui-assets.ts'), large)
+    const after = replaySourceSnapshot(directory)
+    assert.notEqual(before.digest, after.digest)
+    assert.notEqual(before.files['src/ui-assets.ts'], after.files['src/ui-assets.ts'])
+    assert.equal(before.files['src/small.ts'], after.files['src/small.ts'])
+  } finally { rmSync(directory, { recursive: true, force: true }) }
+})
 function manifest(cases: unknown[], timeoutMs = 30_000) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-evaluation-test-')), path = join(directory, 'manifest.json')
   writeFileSync(path, JSON.stringify({ ...source(), cases, timeoutMs }), { flag: 'wx', mode: 0o600 })
