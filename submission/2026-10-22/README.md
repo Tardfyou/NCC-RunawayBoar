@@ -1,5 +1,7 @@
 # 2026-10-22 阶段候选包
 
+后续工作已整理为[剩余任务清单](../../docs/remaining-task-plan.md)：25 项主体任务及 2 项交付辅助任务，逐项对应原始 DOCX 的目标与交付件。该计划晚于本页列明的现有归档，须在后续材料冻结/重建时纳入；不改变当前包和验收结论。
+
 状态：`stage-candidate`，版本 `stage-2`。2026-10-20 更新进度和部署指针；五项核心能力完整验收仍为 **0/5**，G0—G5 全开放，尚未正式提交。详细实现、目标缺口和完成判据见[项目进度与目标缺口](../../docs/project-status-and-gaps.md)。本目录组织四类交付材料及补充实测入口，不表示赛题验收通过。
 
 2026-10-22 为用户指定项目交稿目标；官方赛事身份、提交渠道、期限/时区和材料规则尚缺可验证的一手来源，见[G5 增量核查](../../reports/official-submission-primary-source-incremental-development-20261020.md)及[来源复核](../../reports/official-submission-primary-source-followup-development-20261020-1806Z.md)。其他赛事的渠道和期限不能直接移用。
