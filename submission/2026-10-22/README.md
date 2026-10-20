@@ -14,7 +14,7 @@
 
 A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-memory-cross-session-20261017.md)在同一 OS 进程中验证污染隔离；新的[跨进程回归](../../reports/memory-process-boundary-development-20261020.md)已用本机脚本模型增加 C0/C1 进程边界验证。真实模型场景没有形成有效配对，完整 A05 验收仍未完成。
 
-候选版本为 `stage-1`，其历史 v197 源码基线为 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`；该字段不表示本候选归档的精确源码提交。归档精确提交见[归档结果](submission-archive-results.json)中的 `sourceCommit` 及包内 `PACKAGE-MANIFEST.json`。适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录见下方“复现入口”；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
+候选版本为 `stage-2`，其历史 v197 源码基线为 `53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1`；该字段不表示本候选归档的精确源码提交。归档精确提交见[归档结果](submission-archive-results.json)中的 `sourceCommit` 及包内 `PACKAGE-MANIFEST.json`。适用范围以[部署说明](01-部署说明/README.md)列明的 Linux x86_64 环境和已实现入口为限。当前源码验证记录见下方“复现入口”；它只证明对应开发检查通过，不代表系统赛题验收通过。此前 v197 开发审阅归档的摘要为 `652d0dafd01bad24d771924d41ba4a93c43ac3f3c62a8b07af603eb6e55b8eba`，说明见 [v197](../../reports/delivery-preview-development-20261019-85/README.md)。
 
 ## 材料分区
 
