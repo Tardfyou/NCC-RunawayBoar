@@ -27,6 +27,10 @@ pnpm ui:serve
 
 点击概览指标或策略卡片可直接筛选关联事件；事件详情优先展示原文与关键信息，支持中英文搜索、`/` 聚焦、`Esc` 清空，以及滚动导航和来源手动切换。
 
+观测台采用 AIHOT 的暖白/深青与炭黑/亮青主题，复用点阵标题、大幅证据流、决策点阵和轻量过渡组件。
+
+[![安全观测台](docs/assets/observatory-desktop-light.png)](docs/frontend.md)
+
 Mac 通过 SSH 转发访问：
 
 ```bash

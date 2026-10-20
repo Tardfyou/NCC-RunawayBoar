@@ -13,6 +13,9 @@ import type { ReportNode, SecurityReport } from '../src/report/report.js'
 import type { ImpactObject, ImpactOccurrence } from '../src/evidence/impacts.js'
 import { SignalRiver, type RiverSource } from './vendor/aihot/SignalRiver.js'
 import { Sparkline } from './vendor/aihot/Sparkline.js'
+import { Halftone } from './vendor/aihot/Halftone.js'
+import { IssueDots, type IssueGrid } from './vendor/aihot/IssueDots.js'
+import { Presence } from './vendor/aihot/Presence.js'
 import {
   IconList,
   IconFlame,
@@ -312,12 +315,32 @@ function App() {
     }, 5500)
     return () => clearInterval(timer)
   }, [paused, scanSources])
-  const selectedNode = report.nodes.find((n) => n.id === selected) ?? null
   const scans = scanSources
     .slice(scanIndex, scanIndex + 3)
     .concat(scanSources.slice(0, Math.max(0, 3 - (scanSources.length - scanIndex))))
     .slice(0, 3)
-  const currentScan = scans[0] ?? selectedNode
+  const lanes = useMemo(() => new Set(report.nodes.map((n) => n.lane)).size, [report])
+  const recentDecisions = useMemo(
+    () => report.nodes.filter((n) => n.kind === 'tool.decision').slice(-48),
+    [report]
+  )
+  const decisionGrid = useMemo<IssueGrid>(
+    () => ({
+      columns: 16,
+      cells: Array.from({ length: Math.max(32, recentDecisions.length) }, (_, i) => {
+        const node = recentDecisions[i]
+        return node
+          ? {
+              key: node.id,
+              label: `#${node.sequence} · ${decisionName[node.decision ?? ''] ?? '工具决策'} · ${beijing(node.time)}`,
+              state: node.id === selected ? 'current' : 'issue',
+              decision: node.decision
+            }
+          : { key: `empty-${i}`, label: '', state: 'none' }
+      })
+    }),
+    [recentDecisions, selected]
+  )
   const policyMatches = useMemo(
     () =>
       new Map(
@@ -453,6 +476,13 @@ function App() {
         ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth', block: 'start' })
     },
     [paused]
+  )
+  const chooseDecision = useCallback(
+    (id: string) => {
+      const node = report.nodes.find((n) => n.id === id)
+      if (node) graphSelect(node)
+    },
+    [report, graphSelect]
   )
   const go = (id: string) => {
     setActiveNav(id)
@@ -597,11 +627,10 @@ function App() {
             <IconSun size={14} />
           </button>
         </div>
-        <div className="eyebrow">AI AGENT SAFETY · OBSERVATORY</div>
         <header className="topbar">
-          <div>
-            <h1>{context.title ?? '智能体安全观测台'}</h1>
-            <p className="subtitle">从不可信输入，到每一次工具执行。</p>
+          <div className="page-context">
+            <span className="dot" /> 工作空间 <span className="context-separator">/</span>{' '}
+            <strong>安全观测台</strong>
           </div>
           <div className="top-actions">
             <div className="search" role="search">
@@ -650,18 +679,88 @@ function App() {
             if (f) void importFile(f)
           }}
         />
+        <section className="hero" aria-label="智能体安全总览">
+          <div className="hero-copy">
+            <div className="eyebrow">
+              <span className="eyebrow-line" /> AGENT SECURITY OBSERVATORY
+            </div>
+            <h1>
+              <Halftone seed={report.generatedAt} paused={paused}>
+                {context.title ?? (
+                  <>
+                    智能体安全
+                    <br />
+                    <span data-accent>观测台</span>
+                  </>
+                )}
+              </Halftone>
+            </h1>
+            <p className="subtitle">
+              串联来源、决策与执行。
+              <br />
+              让每一次工具调用，都有迹可循。
+            </p>
+            <button className="btn hero-cta" onClick={() => go('timeline')}>
+              探索本次运行 <IconArrowUpRight size={15} />
+            </button>
+            <div className="hero-caption">
+              <span className="dot live" /> {report.nodes.length.toLocaleString()} 条事件已归档{' '}
+              <span>·</span> {lanes} 个执行通道
+            </div>
+          </div>
+          <div className="hero-flow">
+            <div className="flow-heading">
+              <span className="eyebrow">CONTEXT → ACTION → EVIDENCE</span>
+              <span className="flow-mode">
+                {paused ? 'PAUSED' : 'REPLAY'}
+                <span className="dot" />
+              </span>
+            </div>
+            <SignalRiver
+              key={String(paused)}
+              sources={riverSources}
+              paused={paused}
+              focus={stage}
+              className="river"
+            />
+            <div className="flow-stages">
+              {[
+                { label: '上下文来源', value: sources.length, target: 'overview' },
+                { label: '执行通道', value: lanes, target: 'trace' },
+                { label: '工具决策', value: totals.decisions, target: 'timeline' },
+                {
+                  label: '影响对象',
+                  value: report.impacts.objects.length,
+                  target: 'impacts-section'
+                }
+              ].map((item, i) => (
+                <button
+                  key={item.label}
+                  className={stage === i ? 'active' : ''}
+                  onPointerEnter={() => setStage(i)}
+                  onPointerLeave={() => setStage(null)}
+                  onFocus={() => setStage(i)}
+                  onBlur={() => setStage(null)}
+                  onClick={() => go(item.target)}
+                >
+                  <span className="stage-number">0{i + 1}</span>
+                  <strong>{item.value.toLocaleString()}</strong>
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
         <div className="summary-line">
-          <span>
-            归档事件 <strong>{report.nodes.length.toLocaleString()}</strong> 条
-          </span>
-          <span>
-            {beijing(report.generatedAt, 'day')} · 北京时间 {beijing(report.generatedAt)}
+          <span className="summary-date">
+            {beijing(report.generatedAt, 'day')}{' '}
+            <span className="muted">/ 北京时间 {beijing(report.generatedAt)}</span>
           </span>
           <span className="row">
-            <span className="dot hot" />
+            <span className="dot" />
             {imported ? '已导入报告' : (context.modelLabel ?? '模型来源未标注')}
           </span>
-          <span className="grow report-badge">READ ONLY · EVIDENCE REPLAY</span>
+          <span className="grow report-badge">SESSION ARCHIVE / NCC 2026</span>
         </div>
         {importError && (
           <p role="alert" className="notice error-message">
@@ -728,28 +827,14 @@ function App() {
             </button>
           ))}
         </div>
-        <section className="panel" aria-label="安全观测回放">
+        <section className="panel intelligence-panel" aria-label="安全观测回放">
           <div className="panel-header">
-            <span className="panel-title">防护观测台</span>
-            <div className="stages">
-              {['来源扫描', '关联星图', '执行流', '影响复盘'].map((s, i) => (
-                <span className="row" key={s}>
-                  <button
-                    className={stage === i ? 'active' : ''}
-                    aria-pressed={stage === i}
-                    onClick={() => {
-                      setStage(stage === i ? null : i)
-                      if (i === 3) go('impacts-section')
-                    }}
-                  >
-                    <span className="mono">0{i + 1}</span>　{s}
-                  </button>
-                  {i < 3 && <IconArrowRight size={11} />}
-                </span>
-              ))}
+            <div className="panel-heading">
+              <span className="eyebrow">SOURCE INTELLIGENCE</span>
+              <h2>从输入，看到关联。</h2>
             </div>
             <span className="replay-state row">
-              <span className="dot hot" />
+              <span className="dot" />
               归档回放
             </span>
           </div>
@@ -810,7 +895,7 @@ function App() {
             <div className="network-col">
               <div className="section-tag">
                 <span className="mono">02 / 关联星图</span>
-                <span>{new Set(report.nodes.map((n) => n.lane)).size} 个执行通道</span>
+                <span>{lanes} 个执行通道</span>
               </div>
               <Constellation
                 report={report}
@@ -819,69 +904,73 @@ function App() {
                 paused={paused}
               />
             </div>
-            <div className="read-col">
-              <div className="follow">
-                <span className={`dot ${paused ? '' : 'live'}`} />
-                跟随归档来源扫描
-                <span className="mono">
-                  {String(scanSources.length ? scanIndex + 1 : 0).padStart(2, '0')} /{' '}
-                  {scanSources.length}
+            <div className="decision-col">
+              <div className="section-tag">
+                <span className="mono">03 / 决策索引</span>
+                <span>最近 {recentDecisions.length} 项</span>
+              </div>
+              <IssueDots grid={decisionGrid} onSelect={chooseDecision} paused={paused} />
+              <div className="decision-legend">
+                <span>
+                  <i className="legend-dot allow" />
+                  放行
+                </span>
+                <span>
+                  <i className="legend-dot ask" />
+                  确认
+                </span>
+                <span>
+                  <i className="legend-dot deny" />
+                  阻断
                 </span>
               </div>
-              <h3>
-                {currentScan?.source
-                  ? (sourceName[currentScan.source.kind] ?? currentScan.source.kind) +
-                    ' · 来源已关联'
-                  : currentScan
-                    ? (kindName[currentScan.kind] ?? currentScan.kind)
-                    : '等待证据'}
-              </h3>
-              <p>{currentScan?.source?.preview?.slice(0, 170) ?? '原文已加密保存'}</p>
-              <dl>
-                <dt>来源类型</dt>
-                <dd>{currentScan?.source?.kind === 'user' ? '用户输入' : '外部来源'}</dd>
-                <dt>原文定位</dt>
-                <dd>{currentScan?.source?.ranges.length ?? 0} 处 UTF-8 字节区间</dd>
-                <dt>事件类型</dt>
-                <dd>{currentScan ? (kindName[currentScan.kind] ?? currentScan.kind) : '—'}</dd>
-                <dt>执行通道</dt>
-                <dd>{currentScan?.lane ?? '—'}</dd>
-              </dl>
-              <button className="text-link" onClick={() => currentScan && graphSelect(currentScan)}>
-                定位完整证据 <IconArrowUpRight size={11} />
-              </button>
+              <div className="recent-decisions">
+                {recentDecisions
+                  .slice(-3)
+                  .reverse()
+                  .map((node) => (
+                    <button key={node.id} onClick={() => graphSelect(node)}>
+                      <span className="decision-sequence">
+                        #{String(node.sequence).padStart(3, '0')}
+                      </span>
+                      <span className="decision-meta">
+                        <strong>{decisionName[node.decision ?? ''] ?? '工具决策'}</strong>
+                        <small>{beijing(node.time)}</small>
+                      </span>
+                      <IconArrowUpRight size={13} />
+                    </button>
+                  ))}
+                {!recentDecisions.length && <p className="empty">当前报告暂无工具决策</p>}
+              </div>
+              <select
+                id="decision-jump"
+                aria-label="定位工具决策"
+                value=""
+                disabled={!recentDecisions.length}
+                onChange={(e) => chooseDecision(e.target.value)}
+              >
+                <option value="">定位一条决策…</option>
+                {recentDecisions.map((n) => (
+                  <option key={n.id} value={n.id}>
+                    #{n.sequence} · {decisionName[n.decision ?? ''] ?? '工具决策'} ·{' '}
+                    {beijing(n.time)}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
           <div className="panel-foot">
-            <span>▷ {paused ? '动画已暂停' : '自动浏览归档来源'}</span>
-            <button onClick={() => go('trace')}>查看完整调用链 ↗</button>
-          </div>
-          <div className="river-panel">
-            <div className="river-title">
-              <span className="dot hot" />
-              03 / 执行流 <span className="muted">从来源，经过守卫，到归档</span>
-            </div>
-            <SignalRiver
-              key={String(paused)}
-              sources={riverSources}
-              paused={paused}
-              focus={stage}
-              className="river"
-            />
-            <div className="river-labels">
-              <span>
-                <b className="mono">01</b> 多源上下文
-              </span>
-              <span>
-                <b className="mono">02</b> 意图与调用关联
-              </span>
-              <span>
-                <b className="mono">03</b> 策略准入
-              </span>
-              <span>
-                <b className="mono">04</b> 证据归档
+            <div className="follow">
+              <span className={`dot ${paused ? '' : 'live'}`} />
+              {paused ? '来源扫描已暂停' : '自动浏览归档来源'}
+              <span className="mono">
+                {String(scanSources.length ? scanIndex + 1 : 0).padStart(2, '0')} /{' '}
+                {scanSources.length}
               </span>
             </div>
+            <button onClick={() => go('trace')}>
+              查看完整调用链 <IconArrowUpRight size={12} />
+            </button>
           </div>
         </section>
         <section id="timeline">
@@ -928,7 +1017,12 @@ function App() {
               {items.length} / {report.nodes.length} 条
             </span>
           </div>
-          {(activePolicy || eventKind) && (
+          <Presence
+            show={!!(activePolicy || eventKind)}
+            enter="filter-enter"
+            exit="filter-exit"
+            duration={180}
+          >
             <div className="filter-chip-row">
               {eventKind && (
                 <button
@@ -950,7 +1044,7 @@ function App() {
                 </button>
               )}
             </div>
-          )}
+          </Presence>
           {activeImpact && (
             <div className="notice">
               正在查看选中影响对象的关联事件。

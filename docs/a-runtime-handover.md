@@ -1,6 +1,6 @@
 # A 人员：运行时与工具防护交接
 
-更新：2026-10-20。仓库基线 `5afb5433a8300bd4070d4d64e116e3301281c39c`，工作分支 `feat/a-runtime-observatory`。今后本工作区按 A 角色维护；原始任务和完成条件仍使用 [四人计划](four-person-work-plan.md) 与 [剩余清单](remaining-task-plan.md)，不把开发验证改称正式验收。
+更新：2026-10-20。初始仓库基线 `5afb5433a8300bd4070d4d64e116e3301281c39c`，当前维护分支 `main`。今后本工作区按 A 角色维护；原始任务和完成条件仍使用 [四人计划](four-person-work-plan.md) 与 [剩余清单](remaining-task-plan.md)，不把开发验证改称正式验收。
 
 ## 任务与交付
 

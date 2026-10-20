@@ -24,8 +24,8 @@ export const Constellation = memo(function Constellation({
     }
     const sorted = [...groups.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 12)
     const points = sorted.map(([name, nodes], i) => {
-      const a = (i / sorted.length) * Math.PI * 2 - Math.PI / 2,
-        r = i === 0 ? 0 : i < 5 ? 75 : 119
+      const a = ((i - 1) / Math.max(1, sorted.length - 1)) * Math.PI * 2 - Math.PI / 2,
+        r = i === 0 ? 0 : 108
       return { name, nodes, x: 190 + Math.cos(a) * r, y: 146 + Math.sin(a) * r, index: i }
     })
     const membership = new Map(points.flatMap((p) => p.nodes.map((n) => [n.id, p.index] as const)))
@@ -70,13 +70,16 @@ export const Constellation = memo(function Constellation({
         const a = graph.points[p.a]!,
           b = graph.points[p.b]!
         return (
-          <path
-            key={`${p.a}-${p.b}`}
-            d={`M${a.x} ${a.y} Q190 146 ${b.x} ${b.y}`}
-            className="cluster-link"
-          >
-            <title>{p.count} 条显式关联</title>
-          </path>
+          <g key={`${p.a}-${p.b}`}>
+            <path d={`M${a.x} ${a.y} Q190 146 ${b.x} ${b.y}`} className="cluster-link">
+              <title>{p.count} 条显式关联</title>
+            </path>
+            <path
+              d={`M${a.x} ${a.y} Q190 146 ${b.x} ${b.y}`}
+              className="cluster-flow"
+              aria-hidden="true"
+            />
+          </g>
         )
       })}
       {graph.points.map((p) => {
@@ -98,6 +101,7 @@ export const Constellation = memo(function Constellation({
               }
             }}
           >
+            <circle cx={p.x} cy={p.y} r="23" fill="transparent" />
             {Array.from({ length: Math.min(23, p.nodes.length) }, (_, i) => {
               const a = i * 2.39996,
                 r = 9 + Math.sqrt(i) * 2.2,
@@ -129,7 +133,7 @@ export const Constellation = memo(function Constellation({
         )
       })}
       <text x="190" y="295" textAnchor="middle" className="label">
-        点击来源，定位真实事件 · 连线来自显式关联
+        点击节点，查看关联事件
       </text>
     </svg>
   )

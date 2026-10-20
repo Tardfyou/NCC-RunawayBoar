@@ -30,9 +30,13 @@ try {
   checks.push('desktop-render-and-glass')
   await app.evaluate('document.querySelector("[role=radio][aria-label=浅色]").click()')
   await until('document.documentElement.dataset.theme === "light"')
+  await until('document.querySelector(".halftone").dataset.ready === "true"')
+  // Capture the settled upstream canvas entrance, not its intentionally partial first frame.
+  await new Promise((r) => setTimeout(r, 2100))
   writeFileSync(resolve(directory, 'desktop-light.png'), await app.screenshot())
   await app.evaluate('document.querySelector("[role=radio][aria-label=深色]").click()')
   await until('document.documentElement.dataset.theme === "dark"')
+  await new Promise((r) => setTimeout(r, 250))
   writeFileSync(resolve(directory, 'desktop-dark.png'), await app.screenshot())
   checks.push('light-dark-theme')
   await app.input('filter', 'tool.decision')
@@ -77,6 +81,35 @@ try {
     stillCanvas
   )
   checks.push('manual-animation-pause')
+  await app.evaluate(
+    'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+  )
+  const canvases = await app.evaluate(
+    '[...document.querySelectorAll(".halftone-canvas,.issue-dots")].map(c => c.toDataURL())'
+  )
+  await new Promise((r) => setTimeout(r, 180))
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll(".halftone-canvas,.issue-dots")].map(c => c.toDataURL())'
+    ),
+    canvases
+  )
+  checks.push('halftone-and-decision-dots-pause')
+  const decisions = report.nodes.filter((n) => n.kind === 'tool.decision').slice(-48)
+  assert.ok(decisions.length)
+  await app.evaluate(
+    '(() => { const canvas = document.querySelector(".issue-dots"), r = canvas.getBoundingClientRect(); canvas.dispatchEvent(new MouseEvent("click", {clientX:r.left + r.width / 32, clientY:r.top + 10, bubbles:true})) })()'
+  )
+  await until(
+    'document.querySelector(".inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + decisions[0]!.sequence)
+  )
+  await app.input('decision-jump', decisions.at(-1)!.id, 'change')
+  await until(
+    'document.querySelector(".inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + decisions.at(-1)!.sequence)
+  )
+  checks.push('decision-dot-and-accessible-select-navigation')
   await app.input('filter', '  工具策略决策  ')
   await until(
     'document.querySelectorAll("#events button").length === ' +
