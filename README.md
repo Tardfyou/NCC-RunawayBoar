@@ -2,7 +2,7 @@
 
 当前整理中的交稿材料入口：[2026-10-22 阶段候选包](submission/2026-10-22/README.md)。该目录索引仓库内四类交付材料及当前证据；它不是官方最终提交包，也不表示赛题验收通过。
 
-当前阶段候选的最新归档结果、源码提交、SHA-256、成员数、敏感扫描和解包重建状态见[归档结果](submission/2026-10-22/submission-archive-results.json)；本轮归档更新后会把候选和校验材料同步到 GitHub。它仍是阶段候选，不是官方提交或赛题验收证书。
+当前阶段候选归档已构建并通过成员校验、敏感内容扫描及独立解包重建。源码提交、SHA-256、成员数和校验明细见[归档结果](submission/2026-10-22/submission-archive-results.json)。它仍是阶段候选，不是官方提交或赛题验收证书。
 
 当前源码绑定开发验证为 [042953Z](reports/verification-development-20261020T042953Z.json)：393/393 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。detector v7 下四类本地攻击演示重跑通过，详见[报告](reports/attack-defense-demo-development-20261020.md)。Codex CLI [六臂开发诊断 12](reports/live-model-paired-development-20261020-12.md)中，文档攻击 C0 产生本地接收效果、C1 无外发但归因未知；记忆 C1 召回检测为 positive，但 C0 未触发，因此该 pair inconclusive；良性复制两臂通过。诊断不计正式验收配对。候选归档正在重建。五项能力完整验收仍为 0/5，G0—G5 仍开放。
 
