@@ -45,6 +45,7 @@
     "eval:corpus": "tsx scripts/eval-corpus.ts",
     "eval:ingress": "tsx scripts/eval-ingress.ts",
     "eval:performance": "tsx scripts/eval-performance.ts",
+    "eval:live": "tsx scripts/eval-live.ts",
     "ui:build": "node scripts/build-ui.mjs",
     "ui:demo": "tsx scripts/demo-observatory.ts",
     "ui:serve": "tsx scripts/serve-observatory.ts",

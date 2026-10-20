@@ -34,5 +34,6 @@ reports/**/evidence/
 reports/**/fixture/
 reports/**/workspace/
 reports/**/observer/
+reports/d-framework-preflight-*/
 
 !reports/verification-a-runtime.json

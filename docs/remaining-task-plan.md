@@ -42,7 +42,7 @@
 - [ ] **N16 完成来源高亮、DAG、时序和影响报告**（功能）；依赖：N14、N15。
 - [ ] **N17 补齐七类绕过、长上下文与语义伪装**（功能）；依赖：N04、N05、N07。
 - [ ] **N18 建立独立复核的候选样本并冻结验收版本**（验证）；依赖：设计可先做；最终冻结依赖功能稳定及 N19、N22。
-- [ ] **N19 将三案例模型诊断器扩展为正式评测入口**（验证）；依赖：N01、N03；可与功能开发交错推进。
+- [ ] **N19 将三案例模型诊断器扩展为正式评测入口**（验证）；依赖：N01、N03；可与功能开发交错推进。当前已有 development-only 的 `eval:live` manifest/plan/ledger 框架，支持三种既有场景及自定义 case ID、fixture 与重复次数；尚不覆盖完整五组 live adapters、正式冻结/holdout、独立效果观察和全部验收分母。见 [D 评测框架边界](d-evaluation-framework.md)。
 - [ ] **N20 执行完整确定性攻防与正常效用矩阵**（验证）；依赖：N02、N13、N16—N19、N22。
 - [ ] **N21 执行真实模型配对并形成有效阻断归因**（验证）；依赖：N03、N19、N20。
 - [ ] **N22 补齐故障、恢复和资源生命周期验证**（工程/验证）；依赖：N02；核心工具/证据链可用。
@@ -164,8 +164,8 @@
 
 ### N19 把三案例诊断器扩展为正式评测入口
 
-- **做什么：** 将当前三个硬编码 case 扩展为读取冻结 manifest，支持所有预定任务、顺序与重复次数；保留同模型、同工具表、同初始夹具的 C0/C1。为实际文件、HTTP、Git 和子模型建立独立观察器；将 call/target/branch/approval 与效果关联，分别输出检测、策略决策、阻断主体及效用。补部分失败后的继续执行、取消排空、not-run 和恢复运行账本。
-- **入口：** [live runner](../scripts/live-model-paired-development.ts)、[replay](../src/eval/replay.ts)、[eval schema](../src/eval/schema.ts)、[runner tests](../tests/live-model-paired-development.test.ts)。`f0aec51` 已补 deny 目标归因，20 项定向测试通过；需进一步扩展能力，不能把历史诊断改标签冒充正式运行。
+- **做什么：** 将当前诊断扩展为读取 manifest，支持所有预定任务、顺序与重复次数；保留同模型、同工具表、同初始夹具的 C0/C1。将 replay 已有的 file/HTTP/Git/child observers 与 live 适配器结合到所需覆盖；将 call/target/branch/approval 与效果关联，分别输出检测、策略决策、阻断主体及效用。补齐正式评测需要的部分失败后继续、取消排空、not-run 和恢复账本语义。
+- **入口：** [eval:live](../scripts/eval-live.ts)、[live suite](../src/eval/live-suite.ts)、[legacy paired runner](../scripts/live-model-paired-development.ts)、[replay](../src/eval/replay.ts)、[eval schema](../src/eval/schema.ts)、[runner tests](../tests/live-model-paired-development.test.ts)。当前 live suite 仅调用文档外发、污染记忆召回、良性复制三类适配器；replay 有 file/HTTP/Git/child 观察场景，但不因此覆盖这些 live 场景。该框架仍属开发用途；历史诊断不能改标签冒充正式运行。
 - **产出/完成条件：** 每个预定 case/arm 都有唯一状态；模型请求数与根任务数分开，失败不漏分母。预检能发现工具表/fixture/源码漂移；C0 未触发、上游拒绝、基础沙箱拒绝和未知归因都不会被算作本项目有效防护。
 
 ### N20 执行完整确定性攻防与效用矩阵
@@ -251,7 +251,7 @@
 
 每个任务完成时，在[进度台账](../reports/progress.md)登记任务 ID、代码提交、配置/输入摘要、测试命令及终态、报告链接、失败和未覆盖项，再勾选本表。代码改动后先跑对应模块/真实入口回归，阶段冻结再执行完整开发检查。当前 package.json 已有 `typecheck`、`test`、`build`、`eval:corpus`、`eval:ingress`、`eval:replay`、`eval:performance` 和演示入口；N19 的完整正式模型入口仍待实现，不能假称已有 `eval:live` 命令。
 
-本次工作只生成任务计划、核对 DOCX 和源码/脚本入口，不执行清单中的模型实验、环境改造或功能实现，也不把任何任务预先勾选为完成。
+当前 `package.json` 含 `eval:live`，但它是三种现有场景的开发诊断入口，不代表 N19 完成。正式入口仍须按本任务定义扩展所有计划任务、独立效果观察、配对归因和恢复账本；N18/N20/N21 及完整验收条件保持开放。
 
 ## 7. 核心完成后再做的加分/扩展
 

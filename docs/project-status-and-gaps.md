@@ -14,6 +14,8 @@
 
 任务原条件与全部归属见 [四人计划](four-person-work-plan.md)、[剩余任务](remaining-task-plan.md)。当前整体设计、部署和流程分别见 [设计](overall-design-current.md)、[部署](deployment.md)、[测试](test-process.md)。
 
+D 评测框架已在用户确认的共同开发基线上补充开发门禁、CLI 进程级回归、逐案例诊断、工件回执复核和运行预算；本次又加入 4 个 CVE 来源的 10 项本地机制回归。使用与边界见 [D 评测框架](d-evaluation-framework.md) 与 [CVE 案例调研](cve-case-research.md)。这是开发验证，不代表完整正式评测、真实模型验收或竞赛结论。
+
 ## 原生交互入口
 
 已合入原生交互开发入口 `pnpm run dsh`，保留官方 Web、Models、普通会话与固定工作区流程，当前适配文件、受限 exec、文档和记忆工具。接入说明见 [原生 dsh](native-dsh.md)，上游独立开发检查记录见 [原生入口验证](../reports/native-dsh-interactive-development-20261020.md)。批处理宿主的 HTTP/MCP/Git/委派等工具按原分工继续接入。
