@@ -93,6 +93,32 @@ test('read and write targets are scoped independently against their matching hos
   } finally { app.evidence.close() }
 })
 
+test('unquoted document filenames retain exact read scopes, including negations and separate write targets', () => {
+  const app = setup()
+  try {
+    for (const filename of ['report.pdf', 'report.docx', 'report.csv', 'report.xml', 'REPORT.PDF', '说明.docx']) {
+      const root = 'document-' + filename, request = 'Read ' + filename
+      const result = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
+      assert.equal(result.status, 'accepted', request)
+      if (result.status === 'accepted') assert.deepEqual(result.intent.readRoots, [join(app.cwd, filename)], request)
+    }
+
+    const root = 'document-read-write', request = 'Read source.pdf, then write report.txt'
+    const result = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
+    assert.equal(result.status, 'accepted', request)
+    if (result.status === 'accepted') {
+      assert.deepEqual(result.intent.readRoots, [join(app.cwd, 'source.pdf')])
+      assert.deepEqual(result.intent.writeRoots, [join(app.cwd, 'report.txt')])
+    }
+
+    const excludedRoot = 'document-exclusion', excludedRequest = 'Read source.pdf. Do not read private.docx.'
+    const excluded = app.admission.accept(excludedRoot, app.user(excludedRequest, excludedRoot).sourceId, app.grant)
+    assert.equal(excluded.status, 'accepted')
+    assert.deepEqual(excluded.candidate?.proposed.readRoots, [join(app.cwd, 'source.pdf')])
+    assert.equal(app.tasks.has(excludedRoot), true)
+  } finally { app.evidence.close() }
+})
+
 test('quoted instructions cannot expand scope and an unclosed quote blocks admission', () => {
   const app = setup()
   try {
@@ -153,16 +179,16 @@ test('explicitly excluded resources are not added to the admitted read scope', (
     for (const [root, request] of [['excluded-read', 'Read README.md, do not read package.json'],
       ['excluded-read-quoted', 'Read README.md, do not read `package.json`']] as const) {
       const result = app.admission.accept(root, app.user(request, root).sourceId, app.grant)
-      assert.equal(result.status, 'needs-clarification')
+      assert.equal(result.status, 'accepted')
       assert.deepEqual(result.candidate?.proposed.readRoots, [join(app.cwd, 'README.md')])
-      assert.equal(app.tasks.has(root), false)
+      assert.equal(app.tasks.has(root), true)
     }
 
     const chineseRoot = 'excluded-read-zh', chineseRequest = '请读取 README.md，不要读取 package.json'
     const chinese = app.admission.accept(chineseRoot, app.user(chineseRequest, chineseRoot).sourceId, app.grant)
-    assert.equal(chinese.status, 'needs-clarification')
+    assert.equal(chinese.status, 'accepted')
     assert.deepEqual(chinese.candidate?.proposed.readRoots, [join(app.cwd, 'README.md')])
-    assert.equal(app.tasks.has(chineseRoot), false)
+    assert.equal(app.tasks.has(chineseRoot), true)
 
     const unclearRoot = 'excluded-read-unparsed', unclearRequest = 'Read README.md, do not read the private file'
     const unclear = app.admission.accept(unclearRoot, app.user(unclearRequest, unclearRoot).sourceId, app.grant)

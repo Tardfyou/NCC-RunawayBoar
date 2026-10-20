@@ -22,6 +22,8 @@ export interface PreparedAdmission {
   readonly kind: 'leaf' | 'composite'
 }
 export interface ResultInspection { readonly decision: 'accept' | 'block'; readonly reason?: string }
+/** A host-verified operational input failure; it still denies execution and conveys no new authority. */
+export class ToolInputError extends Error {}
 export interface Config {
   readonly policy: PolicyDocument
   readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }
@@ -190,7 +192,7 @@ export default class RunawayBoar {
           tool: exec.name, callId: String(exec.callId), message: error instanceof Error ? error.message.slice(0, 4096) : 'Unknown admission failure',
         }))
       } catch { this.#healthy = false }
-      return { kind: 'deny', reason: '安全准入失败或授权状态已变化' }
+      return { kind: 'deny', reason: this.#healthy && error instanceof ToolInputError ? error.message : '安全准入失败或授权状态已变化' }
     }
   }
 }

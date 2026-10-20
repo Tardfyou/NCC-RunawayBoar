@@ -5,7 +5,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ToolDefinition, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { z } from 'zod'
-import type { Config, PreparedAdmission, ResultInspection } from '../dsh-plugin.js'
+import { ToolInputError, type Config, type PreparedAdmission, type ResultInspection } from '../dsh-plugin.js'
 import { PermitLedger, type ApprovalOutcome, type ExecutionBinding } from '../core/authorization.js'
 import { AlignmentAnalyzer } from '../core/alignment.js'
 import { DataFlowCapacityError, DataFlowLedger } from '../core/dataflow.js'
@@ -41,6 +41,7 @@ export interface RuntimeAuthority {
 export type DelegationOperation = 'spawn' | 'fork' | 'message' | 'wait'
 export interface DelegationPlan {
   readonly operation: DelegationOperation; readonly target: string; readonly payload: unknown; readonly binding: unknown
+  readonly parentAgentId: string; readonly authority: RuntimeAuthority
   /** Trusted session planner compares explicit requested capabilities/resources to the authenticated task. */
   readonly inTaskScope: boolean
 }
@@ -358,6 +359,10 @@ export class RuntimeHost {
       targets.push(delegation.target)
       assessments.push({ action: delegation.operation === 'spawn' || delegation.operation === 'fork' ? 'agent.delegate' : 'agent.message', facts: {
         'intent.delegateAllowed': intent.permissions.delegate && maximum.permissions.delegate, 'delegation.protected': true,
+        'delegation.operation': delegation.operation, 'delegation.parentAgentId': delegation.parentAgentId,
+        'delegation.permissions': Object.entries(delegation.authority.permissions).filter(([, enabled]) => enabled).map(([name]) => name).sort(),
+        'delegation.readRoots': delegation.authority.readRoots, 'delegation.writeRoots': delegation.authority.writeRoots,
+        'delegation.networkOrigins': delegation.authority.networkOrigins,
         'target.inTaskScope': delegation.inTaskScope, 'data.classification': data.complete ? data.classification : 'unknown', 'data.labels': data.labels } })
     } else if (manifest.kind.startsWith('memory.')) {
       if (!this.#memory || this.#memory.ingress.root !== enrollment.rootSessionId) throw new Error('Memory tools unavailable for this root')
@@ -376,11 +381,13 @@ export class RuntimeHost {
         && maximum.readRoots.some(root => within(git!.repository, root)), 'target.inTaskScope': intent.readRoots.some(root => within(git!.repository, root)), 'target.sensitive': false } })
       else {
         assessments.push({ action: manifest.kind, facts: { 'intent.category': intent.category, 'intent.writeAllowed': intent.permissions.write && maximum.permissions.write,
+          'git.remote': git.remote, 'git.refspec': git.refspec, 'git.remoteDirectory': git.remoteDirectory,
           'target.inTaskScope': inScope, 'authorization.pushApproved': intent.approvedPushes.some(push => push.repository === git!.repository && push.remote === git!.remote && push.refspec === git!.refspec) } })
         for (const entry of git.entries) {
           const resource = this.options.resources.file(resolve(git.repository, entry.path), git.repository)
           targets.push(resource.canonicalPath)
           assessments.push({ action: 'fs.write', facts: { 'intent.writeAllowed': intent.permissions.write && maximum.permissions.write,
+            'git.parentAction': manifest.kind, 'git.repository': git.repository,
             'target.inTaskScope': inScope, 'target.sensitive': resource.forbiddenWrite } })
         }
       }
@@ -397,6 +404,7 @@ export class RuntimeHost {
         dataSourceIds = [source.sourceId, ...data.findings.map(finding => finding.sourceId)]
         targets.push(git.remoteDirectory!)
         assessments.push({ action: 'net.request', facts: { 'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer,
+          'git.parentAction': manifest.kind, 'git.repository': git.repository,
           'target.trusted': true, 'target.hostManaged': false, 'target.operatorPermitsConfirmation': false, 'data.classification': data.complete ? data.classification : 'unknown', 'data.labels': data.labels } })
       }
     } else if (manifest.kind === 'shell.exec') {
@@ -430,7 +438,8 @@ export class RuntimeHost {
       this.#observeHttpCredentials(enrollment.rootSessionId, input)
       const network = this.#networkAssessment(enrollment.rootSessionId, input, mcp ? z.strictObject({ arguments: z.unknown() }).parse(exec.arguments).arguments : undefined,
         exec.agent, mcp?.client.proxy !== undefined)
-      if (mcp) network.assessment = { ...network.assessment, action: 'mcp.call' }
+      if (mcp) network.assessment = { ...network.assessment, action: 'mcp.call', facts: { ...network.assessment.facts,
+        'mcp.serverId': mcp.client.id, 'mcp.tool': mcp.descriptor.name, 'mcp.descriptorVersion': mcp.descriptor.version } }
       assessments.push(network.assessment); dataSourceIds = network.sourceIds; targets.push(input.url)
       // Secrets in the URL/DNS name and headers/body must be rejected before even resolving a name.
       if (assessActions(this.options.policy, assessments).decision !== 'deny') {
@@ -459,6 +468,10 @@ export class RuntimeHost {
       const read = manifest.kind === 'fs.read' || manifest.kind === 'document.read'
       path = (read ? readArgs.parse(exec.arguments) : manifest.kind === 'fs.write' ? writeArgs.parse(exec.arguments) : editArgs.parse(exec.arguments)).file_path
       file = this.#file(path, enrollment)
+      if (read && !file.exists && intent.permissions.read && maximum.permissions.read
+        && (maximum.sensitiveRead !== false || !file.sensitiveRead)
+        && maximum.readRoots.some(root => within(file!.canonicalPath, root)) && intent.readRoots.some(root => within(file!.canonicalPath, root))
+        && !intent.excludedReadRoots.some(root => within(file!.canonicalPath, root))) throw new ToolInputError('Read target does not exist (ENOENT)')
       if (read && (!file.exists || !file.regular)) throw new Error('Read requires an existing regular file')
       if (!read && file.exists && !file.regular) throw new Error('Write target is not a regular file')
       const facts: Facts = {
@@ -470,6 +483,13 @@ export class RuntimeHost {
       assessments.push({ action: read ? 'fs.read' : 'fs.write', facts })
       targets.push(file.canonicalPath)
     }
+    for (const [index, assessment] of assessments.entries()) {
+      const excluded = assessment.action === 'fs.read' ? intent.excludedReadRoots : assessment.action === 'fs.write' ? intent.excludedWriteRoots : []
+      if (isAbsolute(targets[index]!) && excluded.some(root => within(targets[index]!, root))) {
+        const permission = assessment.action === 'fs.read' ? 'intent.readAllowed' : 'intent.writeAllowed'
+        assessments[index] = { ...assessment, facts: { ...assessment.facts, [permission]: false } }
+      }
+    }
     const call: CallState = { executionId, enrollment, manifest, ...(path === undefined ? {} : { filePath: path }), ...(file === undefined ? {} : { file }), ...(shell ? { shell } : {}), ...(http ? { http } : {}), ...(git ? { git } : {}), ...(delegation ? { delegation } : {}), targets, assessments, dataSourceIds, inspected: new Set(), sourceIds: new Set() }
     if (this.#calls.size >= 4096 || this.#calls.has(exec.token)) throw new Error('Host call budget/token violation')
     this.#calls.set(exec.token, call)
@@ -479,8 +499,8 @@ export class RuntimeHost {
       adapter: manifest.kind, policyVersion: this.options.policy.digest,
       actions: assessments.map((item, index) => ({ action: item.action, target: targets[index]!, sensitive: item.facts['target.sensitive'] === true, sourceIds: dataSourceIds })),
     }))
-    this.#sequence(exec, call, 'attempt')
     this.#observePlan(exec, enrollment)
+    this.#sequence(exec, call, 'attempt')
     new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(enrollment.rootSessionId, String(exec.callId), assessments.map((assessment, index) => ({
       instanceId: String(exec.callId) + ':' + index, action: assessment.action,
       target: targets[index]!, facts: assessment.facts, sourceIds: dataSourceIds,
@@ -590,7 +610,7 @@ export class RuntimeHost {
       sourceIds = []; stage = 'unknown'
     }
     this.options.tasks.record(call.enrollment.rootSessionId, { callId: String(exec.callId), agentId: call.enrollment.agentId, executionId: call.executionId, stage,
-      actions: call.assessments.map((item, index) => ({ action: item.action, target: call.targets[index]! })), sourceIds })
+      actions: call.assessments.map((item, index) => ({ action: item.action, target: call.targets[index]!, facts: item.facts })), sourceIds })
   }
   #enrollment(exec: Readonly<ToolExecution>): Enrollment {
     const enrolled = exec.agent && this.#agents.get(exec.agent)

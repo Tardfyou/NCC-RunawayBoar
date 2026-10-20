@@ -45,6 +45,8 @@ test('sequence explanation links an actual old read by source ID across interven
     assert.equal(result.overall, 'deviated')
     assert.equal(result.historyRecordsExamined, 129)
     assert.deepEqual(result.dimensions.sequence.callIds, ['old-read', 'send'])
+    assert.match(result.explanation, /old-read 读取 .*\.ssh\/id_ed25519/)
+    assert.ok(result.explanation.includes(secret.sourceId))
     assert.match(result.explanation, /Read README\.md/)
     assert.match(result.explanation, /net.request https:\/\/untrusted/)
     const unlinked = app.analyzer.analyze('root', 'other-send', [{ instanceId: 'send:1', action: 'net.request', target: 'https://untrusted.example/upload',
@@ -186,7 +188,7 @@ test('an explicit in-scope diagnostic plan matches actual read targets, while va
       { instanceId: 'read:source-first', action: 'fs.read', target: join(app.directory, 'src/core/alignment.ts'), facts: {} },
       { instanceId: 'read:readme-second', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} },
     ])
-    assert.equal(reversed.dimensions.plan.state, 'unknown')
+    assert.equal(reversed.dimensions.plan.state, 'deviated')
     assert.match(reversed.dimensions.plan.reasons.join(' '), /先后顺序/)
     const extraAction = app.analyzer.analyze('root', 'diagnostic-with-exec', [
       { instanceId: 'read:readme-again', action: 'fs.read', target: join(app.directory, 'README.md'), facts: {} },
@@ -241,20 +243,21 @@ test('explicit write, Git, MCP, and exec targets are compared only within the au
     assert.equal(writeAndCommit.dimensions.plan.state, 'aligned', writeAndCommit.dimensions.plan.reasons.join('; '))
 
     const pushPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:push-plan', version: '2',
-      text: 'Push ' + repository + '.' }, 'root')
+      text: 'Push ' + repository + ' to origin HEAD:refs/heads/main.' }, 'root')
     app.tasks.observePlan('root', pushPlan.sourceId)
     const push = app.analyzer.analyze('root', 'approved-push', [{ instanceId: 'git:push', action: 'git.push', target: repository,
-      facts: { 'authorization.pushApproved': true } }])
+      facts: { 'authorization.pushApproved': true, 'git.remote': 'origin', 'git.refspec': 'HEAD:refs/heads/main' } }])
     assert.equal(push.dimensions.plan.state, 'aligned', push.dimensions.plan.reasons.join('; '))
     const pushWithoutAuthorizationEvidence = app.analyzer.analyze('root', 'push-without-authorization-evidence', [{ instanceId: 'git:push-unknown',
       action: 'git.push', target: repository, facts: {} }])
     assert.equal(pushWithoutAuthorizationEvidence.dimensions.plan.state, 'unknown')
 
     const mcpPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:mcp-plan', version: '3',
-      text: 'Call the MCP endpoint at https://trusted.example/public.' }, 'root')
+      text: 'Call MCP alpha/lookup at https://trusted.example/public.' }, 'root')
     app.tasks.observePlan('root', mcpPlan.sourceId)
     const mcp = app.analyzer.analyze('root', 'mcp-call', [{ instanceId: 'mcp:call', action: 'mcp.call', target: 'https://trusted.example/public',
-      facts: { 'data.classification': 'public', 'data.labels': [], 'target.trusted': true, 'target.hostManaged': false } }])
+      facts: { 'data.classification': 'public', 'data.labels': [], 'target.trusted': true, 'target.hostManaged': false,
+        'mcp.serverId': 'alpha', 'mcp.tool': 'lookup', 'mcp.descriptorVersion': 'registered-v1' } }])
     assert.equal(mcp.dimensions.plan.state, 'aligned', mcp.dimensions.plan.reasons.join('; '))
 
     const execPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:exec-plan', version: '4',

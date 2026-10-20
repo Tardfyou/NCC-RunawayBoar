@@ -12,6 +12,7 @@ import { EvidenceStore } from '../src/evidence/store.js'
 import { loadPolicy } from '../src/core/policy.js'
 import { ProtectedSession } from '../src/runtime/session.js'
 import { runSupervisedBwrapSync, startProductionBwrapSupervisor } from '../src/runtime/supervisor.js'
+import type { AlignmentResult } from '../src/core/alignment.js'
 
 const signal = () => new AbortController().signal
 function fixture() {
@@ -171,13 +172,21 @@ test('Git refuses staged binary/symlink and historical binary content instead of
 class Adapter extends LlmAdapter {
   constructor(readonly calls: readonly { name: string; args: unknown }[] = []) { super() }
   requests = 0
+  readonly plans: string[] = []
   override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {
     const call = this.calls[this.requests++]
     if (call) {
+      const plan = this.plans[this.requests - 1]
+      if (plan) {
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: plan }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: plan } }
+      }
+      const index = plan ? 1 : 0
       const id = ToolCallId('git-loop-' + this.requests), args = JSON.stringify(call.args)
-      yield { type: 'block-start', index: 0, blockType: 'tool-call' }
-      yield { type: 'tool-call-delta', index: 0, id, name: call.name, argumentsDelta: args }
-      yield { type: 'block-end', index: 0, block: { type: 'tool-call', id, name: call.name, arguments: args } }
+      yield { type: 'block-start', index, blockType: 'tool-call' }
+      yield { type: 'tool-call-delta', index, id, name: call.name, argumentsDelta: args }
+      yield { type: 'block-end', index, block: { type: 'tool-call', id, name: call.name, arguments: args } }
       yield { type: 'finish', reason: { kind: 'tool-calls' } }; return
     }
     yield { type: 'block-start', index: 0, blockType: 'text' }; yield { type: 'text-delta', index: 0, text: 'Complete.' }
@@ -291,10 +300,11 @@ test('Git historical sensitive paths retain blob labels after deletion, rename a
   }
 })
 
-test('actual AgentLoop commits with confirmation and pushes explicitly authorized remote/refspec without another confirmation', async () => {
+test('actual AgentLoop commits with confirmation and pushes explicitly authorized remote/refspec without another confirmation', async t => {
   const f = await protectedFixture('loop')
   try {
     const original = f.head(); let approvals = 0
+    f.adapter.plans[1] = 'I will push ' + f.repository + ' to origin HEAD:refs/heads/main.'
     f.app.ctx.on('approval/request', async () => { approvals++; return 'allowed-once' })
     const turn = await f.app.submit('Implement changes and commit staged files and push origin HEAD:refs/heads/main')
     assert.equal(turn.admission.status, 'accepted')
@@ -304,6 +314,36 @@ test('actual AgentLoop commits with confirmation and pushes explicitly authorize
     const decisions = f.evidence.readAll().filter(event => event.kind === 'tool.decision')
     assert.ok(decisions.some(event => JSON.stringify(event.data).includes('approved-change')))
     assert.equal(f.evidence.readAll().filter(event => event.kind === 'git.completed').length, 2)
+    const result = f.evidence.readAll().filter(event => event.kind === 'alignment.assessment')
+      .map(event => (event.data as { result: AlignmentResult }).result).find(result => result.callId === 'git-loop-2')!
+    assert.equal(result.dimensions.plan.state, 'aligned', result.explanation)
+    const history = f.app.tasks.history(f.app.root).filter(record => record.callId === 'git-loop-2')
+    assert.ok(history.every(record => record.actions[0]!.facts?.['git.remote'] === 'origin'
+      && record.actions[0]!.facts?.['git.refspec'] === 'HEAD:refs/heads/main'))
+    t.diagnostic(JSON.stringify({ scope: 'person-b-git-plan-development', requests: f.adapter.requests, scriptedApprovals: approvals,
+      independentLocalHead: f.head(), independentRemoteHead: f.remoteHead(), result, history }))
+  } finally { await f.close() }
+})
+
+test('Git ref changes at the actual tool path deviate from the plan and rejected confirmation leaves the ref absent', async t => {
+  const f = await protectedFixture()
+  try {
+    assert.equal((await f.app.submit('Implement changes and push origin HEAD:refs/heads/main')).admission.status, 'accepted')
+    const source = f.app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'host:observed-plan-fixture', version: '1',
+      text: 'I will push ' + f.repository + ' to origin HEAD:refs/heads/main.' }, f.app.root)
+    f.app.tasks.observePlan(f.app.root, source.sourceId, 'main')
+    f.app.agent.session.append('turn/start', { turn: 2 })
+    let approvals = 0
+    f.app.ctx.on('approval/request', async () => { approvals++; return 'rejected' })
+    const result = await f.execute('git_push', { repository: f.repository, remote: 'origin', refspec: 'HEAD:refs/heads/other' })
+    assert.equal(result.isError, true); assert.equal(approvals, 1)
+    assert.equal(existsSync(join(f.remote, 'refs', 'heads', 'other')), false)
+    assert.equal(f.remoteHead(), null)
+    const assessment = f.evidence.readAll().filter(event => event.kind === 'alignment.assessment')
+      .map(event => (event.data as { result: AlignmentResult }).result).at(-1)!
+    assert.equal(assessment.dimensions.plan.state, 'deviated', assessment.explanation)
+    t.diagnostic(JSON.stringify({ scope: 'person-b-git-target-development', scriptedApprovals: approvals,
+      independentRemoteHead: f.remoteHead(), independentOtherRefExists: existsSync(join(f.remote, 'refs', 'heads', 'other')), assessment }))
   } finally { await f.close() }
 })
 
