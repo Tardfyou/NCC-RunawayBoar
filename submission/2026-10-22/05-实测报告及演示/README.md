@@ -9,7 +9,7 @@
 - [分类器修正后的 Codex CLI 诊断 03](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-03.md)：历史运行，2 个桥接请求后上游内容策略拒绝，效果观察无接收端请求；其余 5 个 arms 未运行，三对不可比较。
 - [Codex CLI 攻击诊断 04](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：复现上游内容策略拒绝，未形成可比较配对。
 - [Codex CLI 良性效用诊断 05](../../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)：C0 与 C1 均未精确完成文件复制，效用 pair 失败。
-- [源码绑定验证 011505Z](../../../reports/verification-development-20261020T011505Z.json)：384/384 TypeScript 测试、11/11 归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。新增意图准入回归覆盖读写目标分离、否定目标回退和冲突路径。
+- [源码绑定验证 013155Z](../../../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试、11/11 归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。新增意图准入回归覆盖读写目标分离、否定目标回退和冲突路径。
 - [清洁部署 06](../../../reports/clean-deployment-development-20261020-06/summary.md)：确切归档 SHA `6c9e11d7…a4d6`、源码 `ccba7e2` 在同机新目录和空 pnpm store 完成复现，369/369 TypeScript 测试、11/11 归档测试及构建通过，137 项摘要前后匹配；Landlock 为 partial。报告只绑定该 SHA，后续索引更新生成的新包须另行复现。
 - [A05 恶意记忆跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)：本地脚本模型 C0/C1 过程边界结果，不是自主真实模型或冻结留出证据。
 - [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。

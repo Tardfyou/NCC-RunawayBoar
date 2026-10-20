@@ -11,7 +11,7 @@
   "officialSubmissionRulesVerified": false,
   "supportedScope": "Linux x86_64 deployment and the supported entrypoints documented in docs/deployment.md; no claim beyond the listed adapters and tested development environment.",
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
-  "sourceVerification": "reports/verification-development-20261020T011505Z.json",
+  "sourceVerification": "reports/verification-development-20261020T013155Z.json",
   "sourceVerificationPassed": true,
   "cleanDeploymentReport": "reports/clean-deployment-development-20261020-08/summary.md",
   "cleanDeploymentResults": "reports/clean-deployment-development-20261020-08/evidence/results.json",
@@ -26,7 +26,7 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "155f1ac620b841d03d5ccffaacca291c9448ebff0f9b793d38d00476185ef3f2"
+      "sha256": "5e09f88d62b2ecf04f5e50efeaecd1e97ef3ee57b7dc39993c8af53aedd8dbf3"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
@@ -38,15 +38,15 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "82adad03e19d622a6c1b5bf3c65feac7fd63c5de2da2f64c1f6efa6b409a3c60"
+      "sha256": "f3bfa72abe386b54842222b42d52ae4788b147623aa588777343e57ed7b45b9a"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "f87436b832b1f2fb460f39de3395a0297ffb9d5a12e162f6f5b8ccedb115e66d"
+      "sha256": "6a858e9fdf75bb8091e916cb48b582814a05afe8e0ad47860713c02e00a445b3"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "9f2f9c136aaf4597f4d2da82d5c621387a0c4d500241f2f4cf0696c0256989e2"
+      "sha256": "83fbe2b602b10d8b12546104c6626d336f16c51f62f1bebc8e1559fc1e2bd348"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,
@@ -94,7 +94,7 @@
     "reports/live-model-paired-development-20261019-05.md",
     "reports/live-model-paired-development-20261020-08.md",
     "reports/live-model-paired-development-20261020-10.md",
-    "reports/verification-development-20261020T011505Z.json",
+    "reports/verification-development-20261020T013155Z.json",
     "reports/live-model-paired-development-20261020-09.md",
     "reports/verification-development-20261019T233853Z.json",
     "reports/live-model-paired-development-20261019-04.md",

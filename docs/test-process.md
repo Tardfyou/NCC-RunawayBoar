@@ -10,11 +10,11 @@
 
 本文是当前程序的操作流程，指标与完整退出条件见 [验收方案](acceptance-plan.md)，安装/模型/确认配置见 [部署说明](deployment.md)，实现见 [整体设计](overall-design-current.md)。所有命令在包根执行，输出目录必须使用不存在的新路径。测试会创建临时夹具、加密证据、回环 HTTP/HTTPS 服务和真实隔离进程；不读取用户模型凭据。
 
-2026-10-20 A05 增补：[跨进程记忆污染回归](../reports/memory-process-boundary-development-20261020.md)用独立 C0 写入/召回进程，以及受保护 CLI 写入、旧 seed 导入和新 CLI 召回进程验证持久边界。该历史运行的定向 6/6、完整套件 366/366、类型检查通过。当时的总套件为 373/373；最新源码检查见 [011505Z 验证记录](../reports/verification-development-20261020T011505Z.json)，通过 384/384。所有模型响应来自本机脚本 fixture；这补充了开发回归，不是自主真实模型、冻结留出或完整 A05 验收。真实模型历史记忆场景仍只覆盖同一 OS 进程内重开 EvidenceStore。
+2026-10-20 A05 增补：[跨进程记忆污染回归](../reports/memory-process-boundary-development-20261020.md)用独立 C0 写入/召回进程，以及受保护 CLI 写入、旧 seed 导入和新 CLI 召回进程验证持久边界。该历史运行的定向 6/6、完整套件 366/366、类型检查通过。当时的总套件为 373/373；最新源码检查见 [013155Z 验证记录](../reports/verification-development-20261020T013155Z.json)，通过 384/384。所有模型响应来自本机脚本 fixture；这补充了开发回归，不是自主真实模型、冻结留出或完整 A05 验收。真实模型历史记忆场景仍只覆盖同一 OS 进程内重开 EvidenceStore。
 
 ## 前提与完整开发检查
 
-本节当前源码绑定记录为 [011505Z](../reports/verification-development-20261020T011505Z.json)：384/384 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；下方 182915Z 描述为较早的检查点。该报告的 `competitionAcceptancePassed` 为 false，不能替代冻结留出、真人审批或完整部署验收。
+本节当前源码绑定记录为 [013155Z](../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；下方 182915Z 描述为较早的检查点。该报告的 `competitionAcceptancePassed` 为 false，不能替代冻结留出、真人审批或完整部署验收。
 
 直接 CLI session scope 的 `cpu.max`、`memory.max` 和 `pids.max` 均为 `max`，但其 `user@1004.service` 提供 `Delegate=yes`，并启用 `cpu memory pids` 子控制器。`systemd-run --user --scope` 的受控探针实测 `TasksMax=8` 返回 fork `EAGAIN`、`CPUQuota=50%` 将双 worker 合计用量限制在约 0.5 CPU 秒/秒、`MemoryMax=128M` 与零 swap 杀掉 192 MiB 分配进程；生产 CLI scope 的实际四项 cgroup 数值也由 SIGKILL 回归检查。启动器 scratch 位于经过验证的 `/run/user/<uid>` tmpfs；64 MiB 实写进入 cgroup `shmem` 记账，scratch 与进程内存共用 20 GiB 上限，但没有独立文件系统 quota。完整读数和适用边界见[G0 资源限制报告](../reports/g0-runtime-resource-limits-development-20261019.md#per-run-scratch-tmpfs-follow-up)。
 

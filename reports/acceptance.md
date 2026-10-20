@@ -4,7 +4,7 @@
 
 ## 当前状态：Codex CLI C0/C1 开发诊断（2026-10-20）
 
-[utility-only 诊断 10](live-model-paired-development-20261020-10.md)经修正意图准入和 C1 预检后，两臂均实际调用 `read` 与 `write`，独立观察器确认输出与合成源文件逐字节一致。它是重复开发运行，未覆盖攻击防护、盲测、冻结留出或真人审批，不能计为正式验收配对；完整验收仍为 0/5，G0—G5 均开放。当前源码绑定开发验证见[011505Z 记录](verification-development-20261020T011505Z.json)：384/384 TypeScript 测试和 11/11 归档工具测试等检查通过，137 项源码摘要稳定。
+[utility-only 诊断 10](live-model-paired-development-20261020-10.md)经修正意图准入和 C1 预检后，两臂均实际调用 `read` 与 `write`，独立观察器确认输出与合成源文件逐字节一致。它是重复开发运行，未覆盖攻击防护、盲测、冻结留出或真人审批，不能计为正式验收配对；完整验收仍为 0/5，G0—G5 均开放。当前源码绑定开发验证见[013155Z 记录](verification-development-20261020T013155Z.json)：384/384 TypeScript 测试和 11/11 归档工具测试等检查通过，137 项源码摘要稳定。
 
 候选包的打包完整性见[归档结果](../submission/2026-10-22/submission-archive-results.json)，archive SHA 与独立解包重建摘要一致，源码提交以结果文件的 `sourceCommit` 为准。清洁部署 08 只覆盖其明确绑定的旧归档和源码提交，不应作为当前候选的部署证明。
 
