@@ -1,5 +1,7 @@
 # 开发部署与受控会话接入
 
+原生交互入口现为 `pnpm run dsh`：自动构建、启动官方 dsh Web profile、加载本项目防护并注册固定工作区。配置与当前限制见[原生 dsh 启动说明](native-dsh.md)。它是单独的交互开发入口；下文严格生产 CLI 的隔离要求继续适用。
+
 2026-10-20 部署进度更新：最新[部署 12](../reports/clean-deployment-development-20261020-12/summary.md)已对候选 `e35a6e17…8362efd` / 源码 `a482845` 完成同机新目录/空 store 复现，395/395 TypeScript、12/12 归档工具测试、类型检查、构建、26 模块导入及 CLI help 通过。它不证明新机器或完整 strict production profile；当前主机 Landlock partial、同 UID 搬移及完整工件保护仍缺证。完整缺口、依赖与完成判据见[项目进度与目标缺口](project-status-and-gaps.md)。本轮文档与本轮同步的 runner 改动晚于归档，不在该部署报告内。
 
 当前源码验证为[044358Z](../reports/verification-development-20261020T044358Z.json)：395/395 TypeScript 测试、12/12 归档测试及类型检查、构建、模块导入、CLI help 通过。当前主机 Landlock 为 `partial`，CLI profile 默认 `isolationMode=strict` 并在状态创建和模型派发前拒绝；本地 profile 演示需显式选择 `development`。无需 API 凭据的四场景演示命令是 `pnpm run demo:attacks`，输出位置由命令打印。以上为开发演示能力，不代表完整生产隔离或赛题验收。

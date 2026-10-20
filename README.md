@@ -1,5 +1,15 @@
 # NCC-RunawayBoar
 
+**启动自动加载防护的原生交互式 dsh：**
+
+```sh
+pnpm run dsh
+```
+
+启动原生 Web 界面，默认 `127.0.0.1:3080`，访问终端打印的完整链接。模型凭据在原生 Models 设置中配置，默认工作区为 `.runtime/workspace`。这是交互开发模式；参数、保护范围及使用说明见[原生 dsh 启动说明](docs/native-dsh.md)。
+
+本次接入的全量回归为 **407/407**，包含真实原生 CLI/浏览器及 AgentLoop 开发测试，详见[验证记录](reports/native-dsh-interactive-development-20261020.md)。模型为本地模拟服务；下方历史归档与源码绑定检查点仍对应各自记录的版本。
+
 下一步执行入口：[达成赛题目标的剩余任务清单](docs/remaining-task-plan.md)。该清单已直接核对原始 DOCX，按当前 `f0aec51` 基线列出 25 项主体任务和 2 项交付辅助任务，每项包含具体工作、代码入口、依赖、产出及完成条件。
 
 四人协作建议见[四人分工与协作计划](docs/four-person-work-plan.md)：明确全部任务的主责、跨模块交接、启动工作、集成顺序及复核责任。

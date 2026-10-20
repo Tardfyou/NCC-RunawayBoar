@@ -51,6 +51,13 @@ export async function browser() {
         const loaded = new Promise<void>(resolve => waiters.push({ method: 'Page.loadEventFired', session, resolve }))
         await send('Page.navigate', { url }, session); await loaded
       }, evaluate,
+      async click(selector: string): Promise<void> {
+        const point = await evaluate('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2} })()')
+        await send('Page.bringToFront', {}, session)
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }, session)
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }, session)
+      },
+      async type(text: string): Promise<void> { await send('Input.insertText', { text }, session) },
       async screenshot(): Promise<Buffer> { const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, session); return Buffer.from(result.data, 'base64') },
       async close() { try { await send('Browser.close') } catch { child.kill('SIGKILL') } finally { socket.close(); if (child.exitCode === null) child.kill('SIGKILL') } },
     }

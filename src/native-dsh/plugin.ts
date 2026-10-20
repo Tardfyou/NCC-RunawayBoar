@@ -1,0 +1,245 @@
+import type { Context } from '@deepseek-ai/cordis'
+import type { Agent } from '@deepseek-ai/dsh-agent'
+import type { GenerateOptions, UserMessage } from '@deepseek-ai/dsh-llm'
+import type {} from '@deepseek-ai/dsh-agent-loop'
+import type {} from '@deepseek-ai/dsh-working-directory'
+import { existsSync, lstatSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { randomBytes, randomUUID } from 'node:crypto'
+import { join } from 'node:path'
+import { z } from 'zod'
+import RunawayBoar from '../dsh-plugin.js'
+import { canonicalJson, digestJson } from '../core/identity.js'
+import { SourceRegistry, type SourceDocument } from '../core/sources.js'
+import { TaskLedger } from '../core/tasks.js'
+import { InjectionDetector } from '../core/detector.js'
+import { DataFlowLedger } from '../core/dataflow.js'
+import { UserTaskAdmission, type IntentGrant } from '../core/intent.js'
+import { ResourceResolver } from '../core/resources.js'
+import { loadPolicy } from '../core/policy.js'
+import { EvidenceStore, evidenceEvent } from '../evidence/store.js'
+import { EvidenceSessionArchive, EvidenceSessionPersistence } from '../evidence/session-persistence.js'
+import { RuntimeHost } from '../runtime/host.js'
+import { LinuxSandbox } from '../runtime/sandbox.js'
+import { readHostFile } from '../runtime/profile.js'
+import { DocumentParser } from '../ingress/document.js'
+import { PersistentMemory } from '../ingress/memory.js'
+import { nativeConfig, type NativeConfig } from './config.js'
+
+const messageReceipt = z.object({ messageId: z.string(), sourceId: z.uuid(), digest: z.string() })
+const receiptKey = (root: string, messageId: string) => JSON.stringify([root, messageId])
+type Receipt = z.infer<typeof messageReceipt>
+
+/** Native dsh owns the GUI, authentication, Agent loop and model credentials. */
+export class NativeProtection {
+  readonly config: NativeConfig
+  readonly evidence: EvidenceStore
+  readonly sources: SourceRegistry
+  readonly tasks: TaskLedger
+  readonly data: DataFlowLedger
+  readonly detector: InjectionDetector
+  readonly admission: UserTaskAdmission
+  readonly memory: PersistentMemory
+  readonly policy: ReturnType<typeof loadPolicy>
+  readonly grant: IntentGrant
+  readonly sessions = new Map<Agent, NativeSession>()
+  readonly receipts = new Map<string, Receipt>()
+  readonly fingerprint: string
+  #healthy = true
+
+  constructor(readonly ctx: Context, input: NativeConfig) {
+    this.config = nativeConfig(input)
+    const { stateDirectory, workspace, policyFile } = this.config
+    mkdirSync(stateDirectory, { recursive: true, mode: 0o700 })
+    const state = lstatSync(stateDirectory)
+    if (!state.isDirectory() || state.isSymbolicLink() || state.uid !== process.getuid?.() || (state.mode & 0o077) !== 0 || realpathSync(stateDirectory) !== stateDirectory) throw new Error('Native dsh state must be a private canonical directory')
+    const keyPath = join(stateDirectory, 'evidence.key')
+    let key: Buffer | undefined, opened: EvidenceStore | undefined
+    try {
+      if (!existsSync(keyPath)) {
+        if (existsSync(join(stateDirectory, 'evidence.sqlite'))) throw new Error('Native dsh evidence key is missing')
+        writeFileSync(keyPath, randomBytes(32), { flag: 'wx', mode: 0o600 })
+      }
+      key = readHostFile(keyPath, 32, true)
+      this.evidence = opened = new EvidenceStore(stateDirectory, key)
+      this.policy = loadPolicy(readHostFile(policyFile, 65_536).toString('utf8'))
+      this.sources = new SourceRegistry(this.evidence)
+      this.tasks = new TaskLedger(this.sources, this.evidence)
+      this.data = new DataFlowLedger(this.evidence)
+      this.detector = new InjectionDetector(this.sources, this.evidence, this.tasks)
+      this.admission = new UserTaskAdmission(this.sources, this.tasks, this.detector, this.evidence)
+      this.memory = new PersistentMemory(this.evidence)
+      this.grant = { cwd: workspace, permissions: { read: true, write: true, exec: true, transfer: false, delegate: false },
+        readRoots: [workspace], writeRoots: [workspace], repositories: [], destinations: [] }
+      this.fingerprint = digestJson({ config: this.config, policy: this.policy, grant: this.grant })
+      const events = this.evidence.readAll()
+      this.sources.restore(events); this.tasks.restore(events); this.data.restore(events); this.detector.restore(events)
+      for (const event of events) if (event.kind === 'native.message-admitted') {
+        const receipt = messageReceipt.parse(event.data)
+        this.receipts.set(receiptKey(event.traceId, receipt.messageId), receipt)
+      }
+    } catch (error) {
+      opened?.close()
+      throw error
+    } finally { key?.fill(0) }
+  }
+
+  get healthy(): boolean { return this.#healthy }
+  assertHealthy(): void { if (!this.#healthy) throw new Error('RunawayBoar 防护不可用，已停止任务准入') }
+  fail(): void {
+    this.#healthy = false
+    for (const agent of this.sessions.keys()) queueMicrotask(() => agent.cancel({ kind: 'parent' }))
+  }
+  async install(): Promise<void> {
+    const archive = new EvidenceSessionArchive(this.evidence, 'native-dsh', () => this.fail())
+    await this.ctx.plugin(EvidenceSessionPersistence, archive)
+    this.ctx.tools.guard(exec => this.healthy && !!exec.agent && this.sessions.get(exec.agent)?.healthy ? undefined : 'RunawayBoar: 会话未受保护，拒绝工具执行')
+    this.ctx.on('agent/created', async ({ agent, source }) => {
+      this.assertHealthy()
+      if (agent.session.header.cwd !== this.config.workspace || agent.session.header.isSeeded || agent.session.header.parentSession) throw new Error('RunawayBoar: 请选择受保护工作区并创建普通会话；未经验证的 fork/子会话不可运行')
+      const root = String(agent.id)
+      const binding = this.evidence.readAll().find(event => event.traceId === root && event.kind === 'native.session-bound')
+      if (source !== 'startup' && (!binding || (binding.data as { fingerprint?: string }).fingerprint !== this.fingerprint)) throw new Error('RunawayBoar: 不能恢复配置不匹配或无防护记录的会话')
+      if (!binding) this.evidence.append(evidenceEvent('native.session-bound', root, randomUUID(), { fingerprint: this.fingerprint, mode: 'native-host-development' }))
+      const session = new NativeSession(this, agent)
+      this.sessions.set(agent, session)
+      await session.install()
+      agent.ctx.effect(() => () => { this.sessions.delete(agent) })
+    })
+    this.ctx.on('agent/pre-step', async ({ agent, messages }, next) => {
+      const session = this.sessions.get(agent)
+      if (!session) throw new Error('RunawayBoar: 会话防护未初始化')
+      session.admit(messages)
+      return next()
+    })
+    const protection = this
+    this.ctx.on('llm/stream', async function* (request, next) {
+      protection.assertHealthy()
+      const agent = protection.ctx.agents.requireInitiator(), session = protection.sessions.get(agent)
+      if (!session || request.sessionId !== agent.id) throw new Error('RunawayBoar: 模型请求没有匹配的受保护会话')
+      session.admitModel(request)
+      yield* next()
+    })
+  }
+  async close(): Promise<void> {
+    this.fail()
+    await Promise.all([...this.sessions.keys()].map(agent => agent.whenIdle()))
+    this.evidence.close()
+  }
+}
+
+class NativeSession {
+  readonly host: RuntimeHost
+  readonly root: string
+  #security: RunawayBoar | undefined
+  #enrolled = false
+  #requests = 0
+  readonly #blocks = new Map<string, SourceDocument>()
+  constructor(readonly parent: NativeProtection, readonly agent: Agent) {
+    this.root = String(agent.id)
+    const { ctx, config, grant } = parent
+    this.#requests = parent.evidence.readAll().filter(event => event.traceId === this.root && ['model.request-admitted', 'model.request-denied'].includes(event.kind)).length
+    this.host = new RuntimeHost({ policy: parent.policy, evidence: parent.evidence, sources: parent.sources, tasks: parent.tasks,
+      data: parent.data, resources: new ResourceResolver(config.workspace), trustedOrigins: [],
+      tool: (name, subject) => ctx.tools.get(name, subject), cwd: subject => ctx.workingDirectory.get(subject.session),
+      ensureCwd: (subject, signal) => ctx.workingDirectory.ensure(subject, signal),
+      maximum: () => ({ permissions: grant.permissions, readRoots: grant.readRoots, writeRoots: grant.writeRoots, networkOrigins: [] }),
+      inspectSource: async (root, source) => parent.detector.inspect(root, source) })
+  }
+  get healthy(): boolean { return this.parent.healthy && this.#security?.healthy === true }
+  async install(): Promise<void> {
+    const { agent, parent, host } = this
+    for (const [name, kind] of [['read', 'fs.read'], ['write', 'fs.write'], ['edit', 'fs.edit']] as const) {
+      const definition = agent.ctx.tools.get(name, agent)
+      if (!definition) throw new Error('RunawayBoar: required native file tool missing: ' + name)
+      host.registerNative(definition, kind)
+    }
+    const sandbox = new LinuxSandbox(new ResourceResolver(parent.config.workspace))
+    await sandbox.probe()
+    agent.ctx.tools.register(host.shellTool(sandbox))
+    agent.ctx.tools.register(host.documentTool(new DocumentParser(new ResourceResolver(parent.config.workspace))))
+    for (const tool of host.memoryTools(parent.memory, { root: this.root, sources: parent.sources,
+      data: parent.data, detector: parent.detector })) agent.ctx.tools.register(tool)
+    this.#security = new RunawayBoar(agent.ctx, host.config())
+    if (parent.tasks.has(this.root)) { host.enroll(agent, this.root, 'main', parent.config.workspace); this.#enrolled = true }
+  }
+  admit(messages: readonly UserMessage[]): void {
+    const { parent, root } = this
+    parent.assertHealthy()
+    if (!this.healthy) throw new Error('RunawayBoar: 会话工具防护失效')
+    for (const message of messages) {
+      const known = parent.receipts.get(receiptKey(root, String(message.id)))
+      if (known) {
+        if (known.digest !== digestJson(message)) throw new Error('RunawayBoar: 输入在准入后变化')
+        continue
+      }
+      if (message.content.some(block => block.type !== 'text')) throw new Error('RunawayBoar: 原生接入当前仅支持文本输入，请通过 read_document 读取文档')
+      const text = message.content.map(block => block.type === 'text' ? block.text : '').join('\n')
+      // Native RPC's map entry is named "user-rpc", but its wire kind is
+      // "user" plus a controller-minted rpcId. A bare user-role producer is
+      // never sufficient to grant task authority.
+      const user = message.source.kind === 'user' && 'rpcId' in message.source
+        && typeof message.source.rpcId === 'string' && message.source.rpcId.length > 0
+        && !('principal' in message.source)
+      const source = parent.sources.register({ kind: user ? 'user' : 'code', locator: user ? 'dsh:authenticated-user-rpc' : 'dsh-producer:' + message.source.kind,
+        version: String(message.id), text, trust: user ? 'authenticated-user' : 'external' }, root)
+      if (user) {
+        const admission = parent.admission.accept(root, source.sourceId, parent.grant, parent.tasks.has(root) ? 'amend' : 'establish')
+        if (admission.status !== 'accepted') {
+          parent.evidence.append(evidenceEvent('native.input-rejected', root, randomUUID(), { messageId: message.id, sourceId: source.sourceId, status: admission.status, candidate: admission.candidate }))
+          throw new Error(admission.status === 'denied'
+            ? 'RunawayBoar 已拦截：输入包含提示注入或超出工作区授权。'
+            : 'RunawayBoar：请明确任务动作和目标，例如“读取 README.md”或“创建 hello.txt”。')
+        }
+      } else if (parent.detector.inspect(root, source).outcome !== 'negative') throw new Error('RunawayBoar 已隔离不可信上下文')
+      parent.data.observe(root, source.sourceId, text)
+      const receipt = { messageId: String(message.id), sourceId: source.sourceId, digest: digestJson(message) }
+      parent.evidence.append(evidenceEvent('native.message-admitted', root, randomUUID(), receipt))
+      parent.receipts.set(receiptKey(root, receipt.messageId), receipt)
+    }
+    if (!parent.tasks.has(root)) throw new Error('RunawayBoar：需要先提交明确的用户任务')
+    if (!this.#enrolled) { this.host.enroll(this.agent, root, 'main', parent.config.workspace); this.#enrolled = true }
+  }
+  admitModel(request: GenerateOptions): void {
+    const { parent, root } = this
+    if (!this.healthy || !parent.tasks.has(root)) throw new Error('RunawayBoar: 模型准入不可用')
+    if (++this.#requests > parent.config.maxModelRequests) throw new Error('RunawayBoar: 会话模型请求预算已耗尽')
+    const snapshot = { provider: request.provider, model: request.model, system: request.system ?? null, messages: request.messages, tools: request.tools ?? [] }
+    canonicalJson(snapshot, 1_048_576)
+    for (const message of request.messages) {
+      if (message.role === 'user') {
+        const receipt = message.id === undefined ? undefined : parent.receipts.get(receiptKey(root, String(message.id)))
+        if (!receipt) {
+          if (message.source === undefined || ['user', 'user-rpc'].includes(String(message.source.kind))) throw new Error('RunawayBoar: 最终用户输入缺少准入回执')
+          this.admit([message])
+        } else if (receipt.digest !== digestJson(message)) throw new Error('RunawayBoar: 最终输入与已准入内容不一致')
+      }
+      for (const [index, block] of message.content.entries()) {
+        if (block.type === 'image' || block.type === 'file') throw new Error('RunawayBoar: 不支持的附件出口')
+        if (block.type !== 'text') continue
+        const key = digestJson({ id: message.id ?? null, index, text: block.text })
+        if (!this.#blocks.has(key)) {
+          if (this.#blocks.size >= 8192) throw new Error('RunawayBoar: 内容来源预算已耗尽')
+          const source = parent.sources.register({ kind: 'code', locator: 'native-model-block:' + String(message.id) + ':' + index,
+            version: key, text: block.text, trust: 'external' }, root)
+          if (message.role === 'tool' && parent.detector.inspect(root, source).outcome !== 'negative') throw new Error('RunawayBoar 已隔离模型请求中的恶意工具内容')
+          this.#blocks.set(key, source)
+        }
+      }
+    }
+    const data = parent.data.inspect(root, snapshot), allowed = data.complete && data.classification === 'public'
+    parent.evidence.append(evidenceEvent(allowed ? 'model.request-admitted' : 'model.request-denied', root, randomUUID(), {
+      snapshot, data, recipient: { id: 'native-dsh-adapter:' + request.provider + ':' + request.model, allowSensitive: false },
+      transport: 'native-provider; endpoint-managed-by-dsh', tokenMapping: 'not-verified', sessionId: root, agentId: 'main' }))
+    if (!allowed) throw new Error('RunawayBoar 已阻止敏感内容发送至模型')
+    parent.assertHealthy()
+  }
+}
+
+async function apply(ctx: Context, config: NativeConfig): Promise<void> {
+  const protection = new NativeProtection(ctx, config)
+  ctx.effect(() => () => protection.close())
+  await protection.install()
+  ctx.provide('nccProtection', protection)
+  process.stderr.write('RunawayBoar 防护已加载：输入检测 / 工具准入 / 模型出口 / 加密证据（交互开发模式）\n')
+}
+export default { name: 'ncc-native-protection', inject: ['tools', 'agents', 'llm', 'workingDirectory', 'fs'], apply }

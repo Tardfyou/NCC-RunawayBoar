@@ -30,6 +30,8 @@
     "./report": "./dist/src/report/report.js"
   },
   "scripts": {
+    "dsh": "pnpm run build && node dist/src/native-dsh/launcher.js",
+    "test:native": "tsx --test tests/native-dsh.test.ts tests/native-web.test.ts",
     "eval:replay": "tsx scripts/eval-replay.ts",
     "demo:report": "tsx scripts/demo-report.ts",
     "demo:chain": "tsx scripts/demo-chain.ts",
