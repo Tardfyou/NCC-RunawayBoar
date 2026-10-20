@@ -24,7 +24,7 @@ export async function browser() {
     const socket = new WebSocket(endpoint)
     await new Promise<void>((resolve, reject) => { socket.addEventListener('open', () => resolve(), { once: true }); socket.addEventListener('error', () => reject(new Error('CDP unavailable')), { once: true }) })
     let serial = 0
-    const pending = new Map<number, { resolve(value: any): void; reject(error: Error): void }>()
+    const pending = new Map<number, { method: string; resolve(value: any): void; reject(error: Error): void }>()
     const waiters: { method: string; session?: string; resolve(): void }[] = []
     const exceptions: string[] = []
     const requests: string[] = []
@@ -32,7 +32,7 @@ export async function browser() {
       const packet = JSON.parse(String(event.data))
       if (typeof packet.id === 'number') {
         const request = pending.get(packet.id); pending.delete(packet.id)
-        if (packet.error) request?.reject(new Error('CDP request failed'))
+        if (packet.error) request?.reject(new Error('CDP ' + request.method + ' failed: ' + packet.error.message))
         else request?.resolve(packet.result)
       } else {
         if (packet.method === 'Network.requestWillBeSent') requests.push(String(packet.params?.request?.url ?? ''))
@@ -42,7 +42,7 @@ export async function browser() {
     })
     const send = (method: string, params: Record<string, unknown> = {}, sessionId?: string): Promise<any> => {
       const id = ++serial
-      return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })) })
+      return new Promise((resolve, reject) => { pending.set(id, { method, resolve, reject }); socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) })) })
     }
     const target = await send('Target.createTarget', { url: 'about:blank' }), attached = await send('Target.attachToTarget', { targetId: target.targetId, flatten: true }), session = String(attached.sessionId)
     await send('Page.enable', {}, session); await send('Runtime.enable', {}, session); await send('Network.enable', {}, session)
@@ -78,6 +78,13 @@ export async function browser() {
         await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }, session)
       },
       async type(text: string): Promise<void> { await send('Input.insertText', { text }, session) },
+      async drag(selector: string, distance: number): Promise<void> {
+        const point = await evaluate('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2} })()')
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point }, session)
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }, session)
+        for (let step = 1; step <= 4; step++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y + distance * step / 4, buttons: 1 }, session)
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y + distance, button: 'left', clickCount: 1 }, session)
+      },
       async screenshot(): Promise<Buffer> { const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, session); return Buffer.from(result.data, 'base64') },
       async close() { try { await send('Browser.close') } catch { child.kill('SIGKILL') } finally { socket.close(); if (child.exitCode === null) child.kill('SIGKILL'); await new Promise<void>(resolve => { if(child.exitCode !== null || child.signalCode !== null) resolve(); else child.once('close', () => resolve()) }); rmSync(profile, { recursive: true, force: true }) } },
     }

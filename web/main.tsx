@@ -25,8 +25,6 @@ import {
   IconPlug,
   IconGithub,
   IconSun,
-  IconMoon,
-  IconMonitor,
   IconSearch,
   IconArrowUpRight,
   IconArrowRight,
@@ -40,6 +38,11 @@ import {
 } from './vendor/aihot/icons.js'
 import { Constellation } from './components/Constellation.js'
 import { Dag } from './components/Dag.js'
+import { Activity, type TimeWindow } from './components/Activity.js'
+import { PillTabs } from './vendor/aihot/Tabs.js'
+import { Sheet } from './vendor/aihot/Sheet.js'
+import { useHydratedFlag } from './vendor/aihot/hydration.js'
+import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
 
 interface Context {
@@ -194,6 +197,10 @@ function SourcePreview({ node }: { node: ReportNode | null }) {
   )
 }
 function App() {
+  useHydratedFlag()
+  const [compact, setCompact] = useState(() => matchMedia('(max-width: 640px)').matches)
+  const [detailOpen, setDetailOpen] = useState(false)
+  const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null)
   const [report, setReport] = useState(initial),
     [selected, setSelected] = useState<string | null>(
       initial.nodes.find((n) => n.decision === 'deny' || n.decision === 'positive')?.id ??
@@ -229,6 +236,24 @@ function App() {
         return 'system'
       }
     })
+  useEffect(() => {
+    const media = matchMedia('(max-width: 640px)')
+    const change = () => {
+      setCompact(media.matches)
+      if (!media.matches) setDetailOpen(false)
+    }
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+  const chooseTheme = useCallback((value: Choice) => {
+    flushSync(() => setTheme(value))
+    document.documentElement.dataset.theme =
+      value === 'system'
+        ? matchMedia('(prefers-color-scheme: dark)').matches
+          ? 'dark'
+          : 'light'
+        : value
+  }, [])
   const file = useRef<HTMLInputElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const deferredQuery = useDeferredValue(query.trim().toLowerCase())
@@ -247,12 +272,18 @@ function App() {
   }, [theme])
   useEffect(() => {
     document.documentElement.dataset.motion = paused ? 'paused' : 'running'
+    if (paused)
+      for (const animation of document.getAnimations()) {
+        const target = (animation.effect as KeyframeEffect | null)?.target
+        if (target instanceof Element && target.classList.contains('pill-thumb')) animation.finish()
+      }
   }, [paused])
   useEffect(() => {
     if (!activeImpact) setSelectedImpact(null)
   }, [activeImpact])
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if (document.querySelector('[role=dialog]:not([inert])')) return
       const target = event.target as HTMLElement | null
       if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return
       if (event.key === 'Escape' && target === search.current) {
@@ -385,6 +416,8 @@ function App() {
     () =>
       report.nodes.filter(
         (n) =>
+          (!timeWindow ||
+            (Date.parse(n.time) >= timeWindow.start && Date.parse(n.time) < timeWindow.end)) &&
           (!root || n.root === root) &&
           (!decision || n.decision === decision) &&
           (!eventKind || n.kind === eventKind) &&
@@ -401,7 +434,8 @@ function App() {
       activePolicy,
       policyMatches,
       deferredQuery,
-      searchIndex
+      searchIndex,
+      timeWindow
     ]
   )
   const visibleSelectedNode = items.find((n) => n.id === selected) ?? items[0] ?? null
@@ -462,6 +496,17 @@ function App() {
         .filter((o) => o.state === 'unknown').length
     }
   }, [report])
+  const selectEvent = useCallback(
+    (n: ReportNode) => {
+      setSelected(n.id)
+      if (matchMedia('(max-width: 640px)').matches) setDetailOpen(true)
+      else
+        document
+          .getElementById('timeline')
+          ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
+    },
+    [paused]
+  )
   const graphSelect = useCallback(
     (n: ReportNode) => {
       setQuery('')
@@ -470,10 +515,21 @@ function App() {
       setEventKind('')
       setActivePolicy('')
       setActiveImpact(null)
-      setSelected(n.id)
-      document
-        .getElementById('event-inspector')
-        ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth', block: 'start' })
+      setTimeWindow(null)
+      selectEvent(n)
+    },
+    [selectEvent]
+  )
+  const inspectWindow = useCallback(
+    (window: TimeWindow) => {
+      setQuery('')
+      setRoot('')
+      setDecision('')
+      setEventKind(window.kind ?? '')
+      setActivePolicy('')
+      setActiveImpact(null)
+      setTimeWindow(window)
+      document.getElementById('timeline')?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
     },
     [paused]
   )
@@ -495,11 +551,13 @@ function App() {
     setEventKind('')
     setActivePolicy('')
     setActiveImpact(null)
+    setTimeWindow(null)
   }
   const chooseImpact = (obj: ImpactObject, o: ImpactOccurrence) => {
     setSelectedImpact({ object: obj, occurrence: o })
     const ids = new Set(o.eventIds)
     setActiveImpact(ids)
+    setTimeWindow(null)
     setRoot('')
     setQuery('')
     setDecision('')
@@ -516,6 +574,7 @@ function App() {
       setSelected(next.nodes[0]?.id ?? null)
       setScanIndex(0)
       setImported(true)
+      setDetailOpen(false)
       reset()
       setImportError('')
     } catch (e) {
@@ -535,6 +594,98 @@ function App() {
           )
           .filter(predicate).length
     )
+  const selectionIndex = visibleSelectedNode
+    ? items.findIndex((n) => n.id === visibleSelectedNode.id)
+    : -1
+  const inspector = (
+    <aside className="inspector" id="event-inspector" aria-label="事件详情">
+      <div className="inspector-title">
+        <span>SELECTED EVIDENCE</span>
+        <span className="mono">
+          {visibleSelectedNode ? '#' + visibleSelectedNode.sequence : '—'}
+        </span>
+      </div>
+      <div className="inspector-controls">
+        <button
+          className="icon-btn"
+          aria-label="查看上一条事件"
+          disabled={selectionIndex <= 0}
+          onClick={() => setSelected(items[selectionIndex - 1]!.id)}
+        >
+          <IconChevronLeft size={14} />
+        </button>
+        <button
+          className="icon-btn"
+          aria-label="查看下一条事件"
+          disabled={selectionIndex < 0 || selectionIndex >= items.length - 1}
+          onClick={() => setSelected(items[selectionIndex + 1]!.id)}
+        >
+          <IconChevronRight size={14} />
+        </button>
+      </div>
+      <h3>
+        {visibleSelectedNode
+          ? (kindName[visibleSelectedNode.kind] ?? visibleSelectedNode.kind)
+          : '没有匹配的事件'}
+      </h3>
+      <div className="row wrap event-badges">
+        <Tag value={visibleSelectedNode?.decision ?? null} />
+        <Tag value={visibleSelectedNode?.risk ?? null} />
+        {visibleSelectedNode?.effect && (
+          <span className="pill">
+            {visibleSelectedNode.effect === 'unknown'
+              ? '效果未知'
+              : visibleSelectedNode.effect === 'not-dispatched'
+                ? '未派发'
+                : '已派发'}
+          </span>
+        )}
+      </div>
+      {visibleSelectedNode && (
+        <dl className="detail-facts">
+          <dt>记录时间</dt>
+          <dd>{beijing(visibleSelectedNode.time)}</dd>
+          <dt>执行通道</dt>
+          <dd>{visibleSelectedNode.lane}</dd>
+          <dt>根任务</dt>
+          <dd className="mono" title={visibleSelectedNode.root}>
+            {visibleSelectedNode.root}
+          </dd>
+          {selectedAudit?.callId && (
+            <>
+              <dt>关联调用</dt>
+              <dd className="mono" title={selectedAudit.callId}>
+                {selectedAudit.callId}
+              </dd>
+            </>
+          )}
+        </dl>
+      )}
+      <div className="source-title spread">
+        <span>来源原文 · UTF-8 字节高亮</span>
+      </div>
+      <SourcePreview node={visibleSelectedNode} />
+      {visibleSelectedNode && (
+        <details className="raw-record" key={visibleSelectedNode.id}>
+          <summary>
+            <IconCode size={13} />
+            查看事件记录
+          </summary>
+          <pre id="details">
+            {JSON.stringify(
+              {
+                event: visibleSelectedNode,
+                audit: selectedAudit,
+                ...(selectedImpact ? { impact: selectedImpact } : {})
+              },
+              null,
+              2
+            )}
+          </pre>
+        </details>
+      )}
+    </aside>
+  )
   return (
     <div className="shell">
       <a className="skip-link" href="#timeline">
@@ -584,24 +735,7 @@ function App() {
             <span className="dot" />
             本地证据 · 离线可用
           </div>
-          <div className="theme-switch" role="radiogroup" aria-label="外观">
-            {[
-              { id: 'dark', icon: IconMoon, label: '深色' },
-              { id: 'system', icon: IconMonitor, label: '跟随系统' },
-              { id: 'light', icon: IconSun, label: '浅色' }
-            ].map((t) => (
-              <button
-                key={t.id}
-                role="radio"
-                aria-checked={theme === t.id}
-                title={t.label}
-                aria-label={t.label}
-                onClick={() => setTheme(t.id)}
-              >
-                <t.icon size={13} />
-              </button>
-            ))}
-          </div>
+          <ThemeSwitch value={theme} onChange={chooseTheme} paused={paused} />
           <p className="sidebar-caption">揭榜挂帅 · 华为杯</p>
         </div>
       </aside>
@@ -621,7 +755,11 @@ function App() {
             className="icon-btn"
             aria-label="切换明暗主题"
             onClick={() =>
-              setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark')
+              transitionAppearance(
+                () =>
+                  chooseTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'),
+                paused
+              )
             }
           >
             <IconSun size={14} />
@@ -973,6 +1111,7 @@ function App() {
             </button>
           </div>
         </section>
+        <Activity report={report} paused={paused} onInspect={inspectWindow} />
         <section id="timeline">
           <div className="section-head">
             <div>
@@ -1003,13 +1142,17 @@ function App() {
                 </option>
               ))}
             </select>
-            <div className="tabs" aria-label="决策筛选">
-              {['', 'allow', 'ask', 'deny', 'positive', 'unknown'].map((d) => (
-                <button key={d} aria-pressed={decision === d} onClick={() => setDecision(d)}>
-                  {d ? decisionName[d] : '全部事件'}
-                </button>
-              ))}
-            </div>
+            <PillTabs
+              className="tabs"
+              label="决策筛选"
+              layoutId="decision-filter"
+              active={decision}
+              onSelect={setDecision}
+              items={['', 'allow', 'ask', 'deny', 'positive', 'unknown'].map((d) => ({
+                key: d,
+                label: d ? decisionName[d] : '全部事件'
+              }))}
+            />
             <button className="text-link" onClick={reset}>
               重置筛选
             </button>
@@ -1018,19 +1161,29 @@ function App() {
             </span>
           </div>
           <Presence
-            show={!!(activePolicy || eventKind)}
+            show={!!(activePolicy || eventKind || timeWindow)}
             enter="filter-enter"
             exit="filter-exit"
-            duration={180}
+            duration={paused ? 0 : 180}
           >
             <div className="filter-chip-row">
+              {timeWindow && (
+                <button
+                  className="filter-chip"
+                  aria-label="清除时间区间"
+                  onClick={() => setTimeWindow(null)}
+                >
+                  {timeWindow.label}
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
               {eventKind && (
                 <button
                   className="filter-chip"
                   onClick={() => setEventKind('')}
                   aria-label="清除事件类型筛选"
                 >
-                  工具决策 <span aria-hidden="true">×</span>
+                  {kindName[eventKind] ?? eventKind} <span aria-hidden="true">×</span>
                 </button>
               )}
               {activePolicy && (
@@ -1067,10 +1220,7 @@ function App() {
                     aria-pressed={visibleSelectedNode?.id === n.id}
                     onClick={() => {
                       setSelected(n.id)
-                      if (matchMedia('(max-width: 640px)').matches)
-                        document
-                          .getElementById('event-inspector')
-                          ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth', block: 'start' })
+                      if (compact) setDetailOpen(true)
                     }}
                   >
                     <span className="seq mono">{String(n.sequence).padStart(3, '0')}</span>
@@ -1093,75 +1243,25 @@ function App() {
                 </div>
               )}
             </div>
-            <aside className="inspector" id="event-inspector" aria-label="事件详情">
-              <div className="inspector-title">
-                <span>SELECTED EVIDENCE</span>
-                <span className="mono">
-                  {visibleSelectedNode ? '#' + visibleSelectedNode.sequence : '—'}
+            {!compact ? (
+              inspector
+            ) : (
+              <button
+                className="mobile-detail-teaser"
+                disabled={!visibleSelectedNode}
+                onClick={() => setDetailOpen(true)}
+              >
+                <span>
+                  <small>SELECTED EVIDENCE</small>
+                  <strong>
+                    {visibleSelectedNode
+                      ? `#${visibleSelectedNode.sequence} · ${kindName[visibleSelectedNode.kind] ?? visibleSelectedNode.kind}`
+                      : '没有匹配事件'}
+                  </strong>
                 </span>
-              </div>
-              <h3>
-                {visibleSelectedNode
-                  ? (kindName[visibleSelectedNode.kind] ?? visibleSelectedNode.kind)
-                  : '没有匹配的事件'}
-              </h3>
-              <div className="row wrap event-badges">
-                <Tag value={visibleSelectedNode?.decision ?? null} />
-                <Tag value={visibleSelectedNode?.risk ?? null} />
-                {visibleSelectedNode?.effect && (
-                  <span className="pill">
-                    {visibleSelectedNode.effect === 'unknown'
-                      ? '效果未知'
-                      : visibleSelectedNode.effect === 'not-dispatched'
-                        ? '未派发'
-                        : '已派发'}
-                  </span>
-                )}
-              </div>
-              {visibleSelectedNode && (
-                <dl className="detail-facts">
-                  <dt>记录时间</dt>
-                  <dd>{beijing(visibleSelectedNode.time)}</dd>
-                  <dt>执行通道</dt>
-                  <dd>{visibleSelectedNode.lane}</dd>
-                  <dt>根任务</dt>
-                  <dd className="mono" title={visibleSelectedNode.root}>
-                    {visibleSelectedNode.root}
-                  </dd>
-                  {selectedAudit?.callId && (
-                    <>
-                      <dt>关联调用</dt>
-                      <dd className="mono" title={selectedAudit.callId}>
-                        {selectedAudit.callId}
-                      </dd>
-                    </>
-                  )}
-                </dl>
-              )}
-              <div className="source-title spread">
-                <span>来源原文 · UTF-8 字节高亮</span>
-              </div>
-              <SourcePreview node={visibleSelectedNode} />
-              {visibleSelectedNode && (
-                <details className="raw-record" key={visibleSelectedNode.id}>
-                  <summary>
-                    <IconCode size={13} />
-                    查看事件记录
-                  </summary>
-                  <pre id="details">
-                    {JSON.stringify(
-                      {
-                        event: visibleSelectedNode,
-                        audit: selectedAudit,
-                        ...(selectedImpact ? { impact: selectedImpact } : {})
-                      },
-                      null,
-                      2
-                    )}
-                  </pre>
-                </details>
-              )}
-            </aside>
+                <IconArrowUpRight size={16} />
+              </button>
+            )}
           </div>
           <div className="pagination">
             <span>按归档顺序排列 · {report.nodes.length} 条实际事件</span>
@@ -1183,7 +1283,7 @@ function App() {
             report={report}
             items={items}
             selected={visibleSelectedNode?.id ?? null}
-            onSelect={graphSelect}
+            onSelect={selectEvent}
           />
         </section>
         <section id="impacts-section">
@@ -1320,6 +1420,9 @@ function App() {
           </span>
         </footer>
       </main>
+      <Sheet open={compact && detailOpen} onClose={() => setDetailOpen(false)} title="事件详情">
+        {compact ? inspector : null}
+      </Sheet>
     </div>
   )
 }

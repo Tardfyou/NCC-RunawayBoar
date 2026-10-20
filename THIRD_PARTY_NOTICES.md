@@ -10,6 +10,10 @@
 
 `web/theme.css` 的浅/深主题颜色直接取自上游 `apps/web/app/app.css`，补充本地使用的边线别名。四阶段计数与悬停聚焦沿用上游 about 页与 SignalRiver 的组合方式，数据来自当前报告。
 
+本轮继续直接复用 `features/story/HeatChart.tsx`、`components/ui/Tabs.tsx`、`components/ui/Sheet.tsx`、`components/ui/modal.ts`、`components/shell/ThemeSwitch.tsx` 与 `lib/hydration.ts`，对应 `web/vendor/aihot/` 下同名文件。HeatChart 保留刻度、单调曲线、渐变面积、最近点拾取与键盘浏览，数据改为当前报告的时间窗口及记录条数；Tabs 保留选中滑块的位置缓存与 Web Animations 位移，采用本地筛选回调；Sheet/modal 保留抽屉拖拽、顶层焦点圈定、滚动锁与焦点恢复，增加宽屏图形视图、离开手柄后的拖拽跟踪和原生 summary 焦点入口；ThemeSwitch 保留滑动开关和原生 View Transition 渐变，接入本地外观状态。移除未使用的路由、站点依赖与工具导出，样式映射到本项目 CSS。
+
+Presence 增加零时长立即退出，供暂停/减少动效使用；新增组件都接入手动暂停与系统减少动效偏好。上游许可证、版本和版权同上。
+
 ## React / React DOM / Zod
 
 离线 UI 包含 React 19.2.0、React DOM 19.2.0、Zod（版本由 pnpm-lock 固定）；均为 MIT。构建保留依赖的 license 注释，完整许可位于 `web/vendor/licenses/`。其余运行时依赖按各自许可分发。

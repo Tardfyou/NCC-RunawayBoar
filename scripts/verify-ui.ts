@@ -82,6 +82,24 @@ try {
   )
   checks.push('manual-animation-pause')
   await app.evaluate(
+    'document.querySelector("#timeline .pill-track button").focus(); document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}))'
+  )
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => n.decision === 'allow').length
+  )
+  assert.equal(
+    await app.evaluate(
+      'document.getAnimations().filter(a => a.playState === "running" && a.effect?.target?.classList?.contains("pill-thumb")).length'
+    ),
+    0
+  )
+  await app.evaluate(
+    'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true}))'
+  )
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('sliding-tabs-keyboard-and-motion-pause')
+  await app.evaluate(
     'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
   )
   const canvases = await app.evaluate(
@@ -188,6 +206,120 @@ try {
   assert.equal(await app.evaluate('document.querySelector(".raw-record").open'), true)
   await app.evaluate('document.querySelector(".raw-record summary").click()')
   checks.push('scroll-navigation-and-structured-evidence')
+  await app.evaluate(
+    'document.querySelector(".activity-panel").scrollIntoView({behavior:"instant"})'
+  )
+  const interval = await app.evaluate(
+    '(() => { const b = document.querySelector(".activity-readout button"); return {start:Number(b.dataset.start),end:Number(b.dataset.end)} })()'
+  )
+  const intervalNodes = report.nodes.filter(
+    (n) => Date.parse(n.time) >= interval.start && Date.parse(n.time) < interval.end
+  )
+  assert.ok(intervalNodes.length > 0)
+  await app.evaluate('document.querySelector(".activity-readout button").click()')
+  await until('document.querySelectorAll("#events button").length === ' + intervalNodes.length)
+  assert.ok(await app.evaluate('!!document.querySelector("[aria-label=清除时间区间]")'))
+  await app.evaluate(
+    'document.querySelector("#graph .graph-node").dispatchEvent(new MouseEvent("click",{bubbles:true}))'
+  )
+  assert.equal(
+    await app.evaluate('document.querySelectorAll("#events button").length'),
+    intervalNodes.length
+  )
+  await app.evaluate('document.querySelector("[aria-label=清除时间区间]").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('activity-time-window-and-graph-selection-preserve-filters')
+  await app.evaluate(
+    'document.querySelector(".activity-panel .pill-track button:nth-child(2)").click()'
+  )
+  await until(
+    'document.querySelector(".activity-panel .pill-track [aria-pressed=true]").textContent.includes("工具决策")'
+  )
+  const toolInterval = await app.evaluate(
+    '(() => { const b = document.querySelector(".activity-readout button"); return {start:Number(b.dataset.start),end:Number(b.dataset.end)} })()'
+  )
+  await app.evaluate('document.querySelector(".activity-readout button").click()')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter(
+        (n) =>
+          n.kind === 'tool.decision' &&
+          Date.parse(n.time) >= toolInterval.start &&
+          Date.parse(n.time) < toolInterval.end
+      ).length
+  )
+  await app.evaluate(
+    'document.querySelector("#timeline .filters > .text-link").click(); document.querySelector(".activity-panel .pill-track button").click()'
+  )
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await app.evaluate(
+    'document.querySelector(".activity-plot").focus(); document.querySelector(".activity-plot").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}))'
+  )
+  await until('!!document.querySelector(".activity-tooltip")')
+  await app.evaluate(
+    'document.querySelector(".activity-plot").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true})); document.querySelector(".activity-panel").scrollIntoView({behavior:"instant"})'
+  )
+  await until('!document.querySelector(".activity-tooltip")')
+  await app.evaluate('document.activeElement.blur()')
+  writeFileSync(resolve(directory, 'activity.png'), await app.screenshot())
+  checks.push('activity-series-and-keyboard-selection')
+  await app.evaluate(
+    'document.getElementById("graph-focus-trigger").focus(); document.getElementById("graph-focus-trigger").click()'
+  )
+  await until(
+    '!!document.querySelector("[role=dialog] #graph") && document.querySelector("[role=dialog]").contains(document.activeElement)'
+  )
+  assert.equal(await app.evaluate('document.documentElement.style.overflow'), 'hidden')
+  await app.evaluate('document.querySelector("[role=dialog] .tabs button:nth-child(2)").click()')
+  await until(
+    'document.querySelector("[role=dialog] #graph svg").getAttribute("aria-label").includes("时序图")'
+  )
+  for (let i = 0; i < 7; i++)
+    await app.evaluate(
+      'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Tab",bubbles:true}))'
+    )
+  assert.ok(
+    await app.evaluate('document.querySelector("[role=dialog]").contains(document.activeElement)')
+  )
+  await app.evaluate('document.querySelector("[role=dialog] .tabs button").click()')
+  await until(
+    'document.querySelector("[role=dialog] #graph svg").getAttribute("aria-label").includes("因果图")'
+  )
+  await app.evaluate('document.querySelector("[role=dialog]").focus()')
+  writeFileSync(resolve(directory, 'focus.png'), await app.screenshot())
+  await app.evaluate('document.querySelector("[role=dialog] .tabs button:nth-child(2)").click()')
+  await until(
+    'document.querySelector("[role=dialog] #graph svg").getAttribute("aria-label").includes("时序图")'
+  )
+  await app.evaluate(
+    'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))'
+  )
+  await until('!document.querySelector("[role=dialog]")')
+  assert.equal(await app.evaluate('document.activeElement.id'), 'graph-focus-trigger')
+  assert.equal(await app.evaluate('document.documentElement.style.overflow'), '')
+  await until('document.querySelector("#graph svg").getAttribute("aria-label").includes("时序图")')
+  await app.evaluate('document.querySelector("#trace .tabs button").click()')
+  checks.push('graph-focus-sheet-layout-focus-trap-and-restore')
+  await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
+  await until('document.documentElement.dataset.motion === "running"')
+  await app.evaluate(
+    'document.getElementById("graph-focus-trigger").focus();document.getElementById("graph-focus-trigger").click()'
+  )
+  await until('!!document.querySelector("[role=dialog] #graph")')
+  await app.evaluate('document.querySelector("[role=dialog] .sheet-close").click()')
+  await until('!document.querySelector("[role=dialog]")')
+  await app.evaluate(
+    '(() => { const nodes=[...document.querySelectorAll("#graph .node-circle")];const node=nodes.reduce((a,b)=>Number(a.getAttribute("cy"))>Number(b.getAttribute("cy"))?a:b);node.parentElement.dispatchEvent(new MouseEvent("click",{bubbles:true})) })()'
+  )
+  await app.evaluate(
+    'document.getElementById("graph").scrollTo({top:0,left:0});document.querySelector("#trace .graph-toolbar .btn:last-child").click()'
+  )
+  await until(
+    '(() => { const view=document.getElementById("graph").getBoundingClientRect(),node=document.querySelector("#graph .node-circle.selected").getBoundingClientRect(); return node.top>=view.top && node.bottom<=view.bottom })()'
+  )
+  await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
+  await until('document.documentElement.dataset.motion === "paused"')
+  checks.push('animated-sheet-exit-retains-inline-graph-controls')
   for (const width of [320, 768]) {
     await app.viewport(width, 844, true)
     await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
@@ -199,6 +331,53 @@ try {
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   writeFileSync(resolve(directory, 'mobile.png'), await app.screenshot())
   checks.push('mobile-no-horizontal-overflow')
+  await app.evaluate(
+    'document.querySelectorAll("#events button")[' +
+      index +
+      '].focus(); document.querySelectorAll("#events button")[' +
+      index +
+      '].click()'
+  )
+  await until('!!document.querySelector("[role=dialog] #preview")')
+  assert.equal(
+    await app.evaluate('document.querySelector("[role=dialog] #preview").textContent'),
+    source.source!.preview
+  )
+  await app.evaluate(
+    'document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"/",bubbles:true}))'
+  )
+  assert.ok(
+    await app.evaluate('document.querySelector("[role=dialog]").contains(document.activeElement)')
+  )
+  await app.evaluate('document.querySelector("[role=dialog] [aria-label=查看下一条事件]").click()')
+  await until(
+    'document.querySelector(".inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + report.nodes[index + 1]!.sequence)
+  )
+  await app.evaluate('document.querySelector("[role=dialog] [aria-label=查看上一条事件]").click()')
+  await until(
+    'document.querySelector(".inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + source.sequence)
+  )
+  for (let i = 0; i < 4; i++)
+    await app.evaluate(
+      'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Tab",bubbles:true}))'
+    )
+  assert.equal(await app.evaluate('document.activeElement.tagName'), 'SUMMARY')
+  await app.evaluate('document.querySelector("[role=dialog]").focus()')
+  writeFileSync(resolve(directory, 'mobile-detail.png'), await app.screenshot())
+  await app.drag('.sheet-grip', 150)
+  await until('!document.querySelector("[role=dialog]")')
+  assert.equal(await app.evaluate('document.documentElement.style.overflow'), '')
+  assert.ok(await app.evaluate('!!document.activeElement.closest("#events")'))
+  await app.evaluate(
+    'document.querySelector(".mobile-detail-teaser").focus(); document.querySelector(".mobile-detail-teaser").click()'
+  )
+  await until('!!document.querySelector("[role=dialog]")')
+  await app.evaluate('document.querySelector(".sheet-backdrop").click()')
+  await until('!document.querySelector("[role=dialog]")')
+  assert.ok(await app.evaluate('document.activeElement.classList.contains("mobile-detail-teaser")'))
+  checks.push('mobile-detail-sheet-source-navigation-keyboard-and-drag-dismiss')
   const invalid = resolve(directory, 'invalid.json')
   writeFileSync(
     invalid,
@@ -250,7 +429,15 @@ try {
         passed: true,
         browser: app.executable,
         checks,
-        screenshots: ['desktop-light.png', 'desktop-dark.png', 'evidence.png', 'mobile.png'],
+        screenshots: [
+          'desktop-light.png',
+          'desktop-dark.png',
+          'evidence.png',
+          'activity.png',
+          'focus.png',
+          'mobile.png',
+          'mobile-detail.png'
+        ],
         events: report.nodes.length,
         edges: report.edges.length
       },

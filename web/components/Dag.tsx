@@ -1,6 +1,8 @@
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
-import { IconMinus, IconPlus } from '../vendor/aihot/icons.js'
+import { IconExternal, IconMinus, IconPlus } from '../vendor/aihot/icons.js'
+import { PillTabs } from '../vendor/aihot/Tabs.js'
+import { Sheet } from '../vendor/aihot/Sheet.js'
 
 export const Dag = memo(function Dag({
   report,
@@ -15,8 +17,10 @@ export const Dag = memo(function Dag({
 }) {
   const [order, setOrder] = useState(false),
     [zoom, setZoom] = useState(1),
+    [expanded, setExpanded] = useState(false),
     [layout, setLayout] = useState<'dag' | 'sequence'>('dag')
   const view = useRef<HTMLDivElement>(null)
+  const expandedView = useRef<HTMLDivElement>(null)
   const diagram = useMemo(() => {
     const visible = new Set(items.map((n) => n.id)),
       lanes = [...new Set(items.map((n) => n.lane))],
@@ -57,32 +61,44 @@ export const Dag = memo(function Dag({
   }, [report, items, order, layout])
   const reset = () => {
     setZoom(1)
-    view.current?.scrollTo({ top: 0, left: 0 })
+    const element = expanded ? expandedView.current : view.current
+    element?.scrollTo({ top: 0, left: 0 })
   }
-  return (
+  const locate = () => {
+    const point = selected ? diagram.positions.get(selected) : null
+    const element = expanded ? expandedView.current : view.current
+    if (point && element)
+      element.scrollTo({
+        left: Math.max(0, point.x * zoom - element.clientWidth / 2),
+        top: Math.max(
+          0,
+          point.y * zoom + (layout === 'sequence' ? 28 : 0) - element.clientHeight / 2
+        )
+      })
+  }
+  useEffect(locate, [selected, expanded, diagram])
+  const select = (node: ReportNode) => {
+    setExpanded(false)
+    onSelect(node)
+  }
+  const chart = (
     <div className="panel">
       <div className="graph-toolbar">
         <small>实线：显式来源 / 调用关系　·　虚线：记录顺序</small>
-        <div className="tabs" aria-label="图形布局">
-          <button
-            aria-pressed={layout === 'dag'}
-            onClick={() => {
-              setLayout('dag')
-              reset()
-            }}
-          >
-            因果 DAG
-          </button>
-          <button
-            aria-pressed={layout === 'sequence'}
-            onClick={() => {
-              setLayout('sequence')
-              reset()
-            }}
-          >
-            时序链路
-          </button>
-        </div>
+        <PillTabs
+          className="tabs"
+          label="图形布局"
+          layoutId="graph-layout"
+          active={layout}
+          onSelect={(key) => {
+            setLayout(key as 'dag' | 'sequence')
+            reset()
+          }}
+          items={[
+            { key: 'dag', label: '因果 DAG' },
+            { key: 'sequence', label: '时序链路' }
+          ]}
+        />
         <button className="btn" aria-pressed={order} onClick={() => setOrder(!order)}>
           {order ? '隐藏' : '显示'}记录顺序
         </button>
@@ -103,8 +119,20 @@ export const Dag = memo(function Dag({
         <button className="btn" onClick={reset}>
           复位
         </button>
+        <button className="btn" disabled={!selected} onClick={locate}>
+          定位选中节点
+        </button>
       </div>
-      <div id="graph" className="dag" ref={view}>
+      <div id="graph" className="dag" ref={expanded ? expandedView : view}>
+        {items.length > 0 && layout === 'sequence' && (
+          <div className="lane-strip" style={{ width: diagram.width * zoom }} aria-label="执行通道">
+            {diagram.lanes.map((lane, i) => (
+              <span key={lane} style={{ left: (105 + i * 210) * zoom }} title={lane}>
+                {lane}
+              </span>
+            ))}
+          </div>
+        )}
         {!items.length ? (
           <div className="empty">没有符合条件的节点</div>
         ) : (
@@ -125,15 +153,9 @@ export const Dag = memo(function Dag({
                 markerHeight="5"
                 orient="auto-start-reverse"
               >
-                <path d="M0 0L6 3L0 6" fill="var(--hot)" />
+                <path d="M0 0L6 3L0 6" fill="var(--accent)" />
               </marker>
             </defs>
-            {layout === 'sequence' &&
-              diagram.lanes.map((lane, i) => (
-                <text key={lane} x={105 + i * 210} y="20" className="lane-label">
-                  {lane}
-                </text>
-              ))}
             {diagram.edges.map((e, i) => {
               const a = diagram.positions.get(e.from)!,
                 b = diagram.positions.get(e.to)!,
@@ -143,7 +165,7 @@ export const Dag = memo(function Dag({
                   key={i}
                   d={`M${a.x + 7} ${a.y} C${middle} ${a.y} ${middle} ${b.y} ${b.x - 7} ${b.y}`}
                   markerEnd={e.kind === 'recorded-after' ? undefined : 'url(#arrow)'}
-                  className={`dag-edge ${e.kind === 'recorded-after' ? 'order' : 'causal'}`}
+                  className={`dag-edge ${e.kind === 'recorded-after' ? 'order' : 'causal'} ${e.from === selected || e.to === selected ? 'active-edge' : ''}`}
                 >
                   <title>{e.kind}</title>
                 </path>
@@ -158,14 +180,17 @@ export const Dag = memo(function Dag({
                   tabIndex={0}
                   className="graph-node"
                   aria-label={`事件 ${n.sequence} ${n.kind}`}
-                  onClick={() => onSelect(n)}
+                  onClick={() => select(n)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
-                      onSelect(n)
+                      select(n)
                     }
                   }}
                 >
+                  {n.id === selected && (
+                    <circle cx={p.x} cy={p.y} r="13" className="selected-ring" />
+                  )}
                   <circle
                     cx={p.x}
                     cy={p.y}
@@ -182,6 +207,30 @@ export const Dag = memo(function Dag({
           </svg>
         )}
       </div>
+    </div>
+  )
+  return (
+    <div className="graph-workbench">
+      <div className="graph-focusbar">
+        <span>
+          {items.length.toLocaleString()} 个事件 · {diagram.edges.length.toLocaleString()}{' '}
+          条可见关联
+        </span>
+        <button className="btn" id="graph-focus-trigger" onClick={() => setExpanded(true)}>
+          <IconExternal size={13} />
+          放大查看调用链
+        </button>
+      </div>
+      {expanded ? <div className="graph-placeholder">调用链已在专注视图中打开</div> : chart}
+      <Sheet
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        title="调用链 · 专注视图"
+        centered
+        wide
+      >
+        {expanded ? chart : null}
+      </Sheet>
     </div>
   )
 })

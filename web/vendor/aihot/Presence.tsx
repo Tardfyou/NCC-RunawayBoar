@@ -28,11 +28,12 @@ export function Presence({ show, children, enter, exit, duration }: {
       setPhase("in");
       return;
     }
+    if (duration <= 0) { setPhase("gone"); return; }
     setPhase((p) => (p === "gone" ? p : "out"));
     const timer = setTimeout(() => setPhase((p) => (p === "out" ? "gone" : p)), duration);
     return () => clearTimeout(timer);
   }, [show, duration]);
-  if (!show && phase === "gone") return null;
+  if (!show && (phase === "gone" || duration <= 0)) return null;
   const child = show ? children : last.current;
   const cls = !show ? exit : phase === "in" ? enter : "";
   return cloneElement(child, { className: `${child.props.className ?? ""} ${cls}`.trim() });
