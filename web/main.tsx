@@ -41,6 +41,8 @@ import { Dag } from './components/Dag.js'
 import { Activity, type TimeWindow } from './components/Activity.js'
 import { PillTabs } from './vendor/aihot/Tabs.js'
 import { Sheet } from './vendor/aihot/Sheet.js'
+import { OutlineSheet } from './vendor/aihot/OutlineSheet.js'
+import { useCurrentSection } from './vendor/aihot/motion.js'
 import { useHydratedFlag } from './vendor/aihot/hydration.js'
 import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
@@ -220,7 +222,7 @@ function App() {
   const [impactQuery, setImpactQuery] = useState(''),
     [impactState, setImpactState] = useState(''),
     [sourceQuery, setSourceQuery] = useState(''),
-    [activeNav, setActiveNav] = useState('overview'),
+    [outlineOpen, setOutlineOpen] = useState(false),
     [importError, setImportError] = useState(''),
     [imported, setImported] = useState(false)
   const [paused, setPaused] = useState(
@@ -300,31 +302,7 @@ function App() {
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
-  useEffect(() => {
-    let frame = 0
-    const update = () => {
-      frame = 0
-      let current = 'overview'
-      for (const item of nav.slice(1)) {
-        if ((document.getElementById(item.id)?.getBoundingClientRect().top ?? Infinity) <= 100)
-          current = item.id
-      }
-      if (scrollY > 0 && innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
-        current = nav[nav.length - 1]!.id
-      setActiveNav(current)
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update)
-    }
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('resize', schedule)
-    update()
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('resize', schedule)
-    }
-  }, [])
+  const [activeNav, go] = useCurrentSection(nav.map((item) => item.id))
   const sources = useMemo(() => report.nodes.filter((n) => n.source), [report])
   const scanSources = useMemo(
     () =>
@@ -540,10 +518,6 @@ function App() {
     },
     [report, graphSelect]
   )
-  const go = (id: string) => {
-    setActiveNav(id)
-    document.getElementById(id)?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
-  }
   const reset = () => {
     setQuery('')
     setRoot('')
@@ -744,13 +718,36 @@ function App() {
           <a className="wordmark" href="#overview">
             RUNAWAY<i>BOAR</i>
           </a>
-          <select aria-label="移动端导航" value={activeNav} onChange={(e) => go(e.target.value)}>
-            {nav.map((n) => (
-              <option key={n.id} value={n.id}>
-                {n.label}
-              </option>
-            ))}
-          </select>
+          <button
+            className="btn outline-trigger"
+            id="outline-trigger"
+            aria-label="打开区块导航"
+            aria-haspopup="dialog"
+            aria-expanded={outlineOpen}
+            onClick={() => setOutlineOpen(true)}
+          >
+            <IconList size={14} />
+            <span>{nav.find((n) => n.id === activeNav)?.label ?? '区块导航'}</span>
+          </button>
+          <OutlineSheet
+            open={outlineOpen}
+            onClose={() => setOutlineOpen(false)}
+            title="浏览观测台"
+            current={activeNav}
+            go={go}
+            outline={nav.map((n, i) => ({
+              id: n.id,
+              text: n.label,
+              level: 2,
+              note: [
+                report.nodes.length + ' 个事件',
+                report.nodes.filter((n) => n.decision).length + ' 项决策',
+                report.edges.filter((e) => e.kind !== 'recorded-after').length + ' 条显式关联',
+                report.impacts.objects.length + ' 个对象',
+                policies.length + ' 类策略'
+              ][i]!
+            }))}
+          />
           <button
             className="icon-btn"
             aria-label="切换明暗主题"

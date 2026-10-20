@@ -14,6 +14,8 @@
 
 Presence 增加零时长立即退出，供暂停/减少动效使用；新增组件都接入手动暂停与系统减少动效偏好。上游许可证、版本和版权同上。
 
+继续直接迁移 `components/ui/OutlineSheet.tsx` 与 `lib/motion.ts`，保留目录编号、当前区块标记、抽屉关闭后跳转，以及滚动/布局追踪与底部短区块定位逻辑。改为与桌面导航共用 current/go，Tailwind 类映射到本地 CSS；锚点使用 hash 相对地址以兼容离线中文路径，定位同时计入页面 scroll-padding，滚动监听合并至动画帧，并接入手动暂停。
+
 ## React / React DOM / Zod
 
 离线 UI 包含 React 19.2.0、React DOM 19.2.0、Zod（版本由 pnpm-lock 固定）；均为 MIT。构建保留依赖的 license 注释，完整许可位于 `web/vendor/licenses/`。其余运行时依赖按各自许可分发。

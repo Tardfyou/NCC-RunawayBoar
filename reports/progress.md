@@ -8,7 +8,7 @@
 
 - [A 人员交接](../docs/a-runtime-handover.md)：N02/N08/N09/N10/N11/N13/N22 的源码、运行入口及外部条件。
 - [A 验证摘要](a-runtime-validation.md) 与 [结构化记录](verification-a-runtime.json)：同版测试、分支矩阵、浏览器、预检及源码摘要。
-- [前端说明](../docs/frontend.md) 与 [前端验证](verification-frontend.json)：观测台、离线报告、开源组件与 Mac 访问；新增交互事件曲线、区间联动、滑动筛选、调用链专注视图与可拖拽详情抽屉，更新桌面、曲线、专注视图和移动端截图。
+- [前端说明](../docs/frontend.md) 与 [前端验证](verification-frontend.json)：观测台、离线报告、开源组件与 Mac 访问；包含交互事件曲线、区间联动、滑动筛选、调用链专注视图、显式关联邻域、可拖拽详情抽屉与 AIHOT 目录导航，更新桌面、曲线、专注视图和移动端截图。
 - [当前设计](../docs/overall-design-current.md)、[部署](../docs/deployment.md)、[测试流程](../docs/test-process.md)。
 
 本轮新增/修复：JSON/HTTP 字段名和 Base64URL 外发；审批回调不响应取消时的有界退出；恢复 mkdir→owner marker 崩溃窗口；broker 空闲连接和并发关闭排空；中文路径、宿主/worker Node 一致性与浏览器账号路径。前端配色对齐 AIHOT，复用 MIT 点阵标题、决策点阵、证据流、HeatChart、PillTabs、Sheet/modal 与 ThemeSwitch；使用真实归档时间分布与区间联动，强化放大图形与移动端详情体验，保持离线 CSP。

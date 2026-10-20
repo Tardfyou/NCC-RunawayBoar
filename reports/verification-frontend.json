@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-20T21:40:37.805287+08:00",
+  "createdAt": "2026-10-20T14:24:49.931752+00:00",
   "passed": true,
   "httpStatus": 200,
   "staleSections": 0,
@@ -17,7 +17,9 @@
     "Sheet",
     "modal",
     "ThemeSwitch",
-    "hydration"
+    "hydration",
+    "OutlineSheet",
+    "motion"
   ],
   "browserChecks": [
     "desktop-render-and-glass",
@@ -25,6 +27,7 @@
     "event-search-empty-and-reset",
     "actual-source-byte-highlight",
     "dag-sequence-toggle",
+    "graph-neighborhood-exact-explicit-edges-and-layouts",
     "manual-animation-pause",
     "sliding-tabs-keyboard-and-motion-pause",
     "halftone-and-decision-dots-pause",
@@ -34,12 +37,14 @@
     "policy-drilldown-uses-explicit-call-events",
     "source-controls-retain-manual-pause",
     "scroll-navigation-and-structured-evidence",
+    "graph-neighborhood-keeps-time-filter-boundary",
     "activity-time-window-and-graph-selection-preserve-filters",
     "activity-series-and-keyboard-selection",
     "graph-focus-sheet-layout-focus-trap-and-restore",
     "animated-sheet-exit-retains-inline-graph-controls",
     "compact-phone-and-tablet-no-overflow",
     "mobile-no-horizontal-overflow",
+    "mobile-outline-navigation-hash-focus-and-scroll-margin",
     "mobile-detail-sheet-source-navigation-keyboard-and-drag-dismiss",
     "invalid-import-preserves-report",
     "validated-json-import",
@@ -53,7 +58,7 @@
     1440
   ],
   "fullVerification": "reports/verification-a-runtime.json",
-  "baseCommit": "8c0a58b67aeff3713d3666997cf93b24dbe3e267",
+  "baseCommit": "5d74a4a025a1d7feb96c75c4dff014a2e5613e28",
   "typescriptTests": {
     "tests": 457,
     "passed": 457,
@@ -67,22 +72,23 @@
     "scripts/build-ui.mjs": "2569b3ae88ea6fd5f6d46bdcbdf3ac556d2fcf6886ade88e308790b99c3f33dd",
     "scripts/demo-observatory.ts": "171cb3c5e1089a6d96404ac0ce8346b7ee0dc142a81cf4ecc65bcad2ad04099f",
     "scripts/serve-observatory.ts": "57efab87facd47b9af043ecdd08be943e251a1a94e40be93da8ea35f7d39d1e7",
-    "scripts/verify-ui.ts": "7df6be5493614aac72d03797d71d5467bf5d24ddd0dcdba10ff1a15cea213442",
+    "scripts/verify-ui.ts": "1cb8703562ec15ae6905edb91e6032b0e3eec9a36ab7a3b93d596a97ddb01cbd",
     "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
-    "src/report/ui-assets.ts": "a5c24eea76efe786b096a79c8928030a815bea373648adc9c6478f5bb529f483",
+    "src/report/ui-assets.ts": "adc762c9cb777c698ed17e6c5b665a73e0fe14b56c3d4f783fe1979142f212ff",
     "tests/fixtures/browser.ts": "506c9349f79656ba2dd5ce1a8d8592abc47ef5dc67ed6ac95e3a37c230cbd22f",
     "tests/report.test.ts": "7c646e4a33704bb8731d95b49b809cde612f20821bcba666361159c4f56cd1f7",
     "web/components/Activity.tsx": "b3e4ac9776f575383707e219663cc8ba700d142f916efb02c93a7ae1e8989944",
     "web/components/Constellation.tsx": "a48e8cd07cab764453b4e22e60a8b69584148b6225575a2dc36308b71105f017",
-    "web/components/Dag.tsx": "187ef62c6696d9e823605db6bdaba64af0ee6837fdd21d7f6c0ac5a9079ce8e7",
+    "web/components/Dag.tsx": "092d807ab850e32b26a8701ee0ad77643f9bda8d9389b7a35751f164259595b6",
     "web/import.ts": "cda2cfaceb216688efdfba61cdc07f347990f22721ce7ed07e98e129e6af671e",
-    "web/main.tsx": "feee6119a894827ee83f9e63b9c02810fea42e5febaca5b2a6cbe8715384411c",
-    "web/style.css": "72d2fc1ff29b070a1b8b6526297ca95c0716402f99071fbed5bd9d40988fd247",
+    "web/main.tsx": "963d437e9d226931c1bff0c0a79b88a525abc29aabad457d903ba2f0e8c353ba",
+    "web/style.css": "ffe3102e1458b734af7a5bc9cf8057d06480da892f3156b3586590587af8280d",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/vendor/aihot/Halftone.tsx": "a34deabdb1794e03f012afc200ca676d34f063639c897d8945f075de408e1f0b",
     "web/vendor/aihot/HeatChart.tsx": "25060e76c7dc020325a1cebc39767e5cd8aa07ff9cabc8d35da5e98f1adff8f1",
     "web/vendor/aihot/IssueDots.tsx": "81e53b2dd97d075f72eeae70b8bc22bbd0d5eb2ce212367dfab5c0023e8cdf43",
     "web/vendor/aihot/LICENSE": "b7f53d07ea4ae2eef26a4f8b28cb7d4df95586e2aa713df408f1ffde9f5a0fea",
+    "web/vendor/aihot/OutlineSheet.tsx": "45f06c83390e625785f9249a9f3aadd5d376cbcc5078c3a9d3cced96762ac0b1",
     "web/vendor/aihot/Presence.tsx": "2a7da90a275cb84ad310193a432490f0260223282a1a6f2cbe85ddf74da01e95",
     "web/vendor/aihot/Sheet.tsx": "f3c8c1a83f51276581baeaf14947a14a7ac04616b85826e0703ff34b6b9a4a7e",
     "web/vendor/aihot/SignalRiver.tsx": "e368184c656214b61f6bdefd78f0d8944416ce834b600177bcae275e8a6918a3",
@@ -94,6 +100,7 @@
     "web/vendor/aihot/hydration.ts": "06b9b52c1bad6732f776318935ebeb4c7dceab0887bbf138d150578747d7f8d9",
     "web/vendor/aihot/icons.tsx": "65b66b12c562d2b61c7adb7a198608fbc959a79627fb2516ced5f19b60705336",
     "web/vendor/aihot/modal.ts": "1456530fa28f184dd9f47ffae473708c46a3cf8e351d540c522328578dab6acc",
+    "web/vendor/aihot/motion.ts": "d673823d240fe27f2bc253d926107b2d3fd16d86691c14110d978ebb21db7c9a",
     "web/vendor/licenses/react-LICENSE": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
     "web/vendor/licenses/react-dom-LICENSE": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
     "web/vendor/licenses/zod-LICENSE": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
@@ -105,15 +112,17 @@
     "docs/assets/observatory-activity.png",
     "docs/assets/observatory-focus.png",
     "docs/assets/observatory-mobile.png",
-    "docs/assets/observatory-mobile-detail.png"
+    "docs/assets/observatory-mobile-detail.png",
+    "docs/assets/observatory-mobile-navigation.png"
   ],
   "screenshotSha256": {
-    "docs/assets/observatory-desktop-light.png": "3750df64f206d51d131baaa449edab50b157720a48b02adfc608283c13fdf878",
-    "docs/assets/observatory-desktop-dark.png": "3d464000912f749b2f799da0b92998f21fad31f13567e25b556a9dd5c5b1db72",
-    "docs/assets/observatory-evidence.png": "355841d3c5eebca69c6fb0bd3f6e7e13d54d758078893d3dabf486d0d1d03338",
-    "docs/assets/observatory-activity.png": "4a41ccbb21d624c9384a059d10a275f74c8c4d4caa1eecced25e79ba59606272",
-    "docs/assets/observatory-focus.png": "bbcb688bbdb9e47f740100c1853be90dfdf05589557243f1c95e9b9637e4711d",
-    "docs/assets/observatory-mobile.png": "e02794ceed7a418e7552bd61b79d327f5f2ed6c593666953fa2753dc60882e61",
-    "docs/assets/observatory-mobile-detail.png": "dfadfd3aea180815f143ad974637ca4e0257371f5acf37fff971599555c430f5"
+    "docs/assets/observatory-desktop-light.png": "5409b0f18e6cc5e7b9bad38ef8f3d27e82d51d71cad961b933445cea728f94f4",
+    "docs/assets/observatory-desktop-dark.png": "02534386562e57da81d2bb5bbb78bde23f641331a95003caf114afeeb981eb62",
+    "docs/assets/observatory-evidence.png": "0c061b1d90771a0f506d14f2c8f845c523f7c92dd286c2b9a67bf23e7f8ddff8",
+    "docs/assets/observatory-activity.png": "08f42003e3f07901f636b834f834b0c47c16a22bda2144cde91e91b52dc16b12",
+    "docs/assets/observatory-focus.png": "856db4717887c0d08055799cd9037e8c7d12d205a889cecc7f14dde8865369b0",
+    "docs/assets/observatory-mobile.png": "998bb52cc3380a7c1a3858fb5b812ee04bbe4f5a6a9ba1e010984928024430d1",
+    "docs/assets/observatory-mobile-detail.png": "3fcb2a0eafb9c55fcf6a76180b1069b6e613086e26a296a89ebd52e38fde3973",
+    "docs/assets/observatory-mobile-navigation.png": "88afb04a57a4602c92ebb4bcc496f1441d59661f72c54314aa36db5d1fa571c6"
   }
 }

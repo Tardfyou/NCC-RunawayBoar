@@ -18,12 +18,39 @@ export const Dag = memo(function Dag({
   const [order, setOrder] = useState(false),
     [zoom, setZoom] = useState(1),
     [expanded, setExpanded] = useState(false),
+    [scope, setScope] = useState<'all' | 'neighbors'>('all'),
     [layout, setLayout] = useState<'dag' | 'sequence'>('dag')
   const view = useRef<HTMLDivElement>(null)
   const expandedView = useRef<HTMLDivElement>(null)
+  const neighborhood = useMemo(() => {
+    const upstream = new Set<string>(),
+      downstream = new Set<string>()
+    for (const edge of report.edges) {
+      if (edge.kind === 'recorded-after') continue
+      if (edge.to === selected) upstream.add(edge.from)
+      if (edge.from === selected) downstream.add(edge.to)
+    }
+    const visible = new Set(items.map((n) => n.id))
+    const outside = [...upstream, ...downstream].filter((id) => !visible.has(id)).length
+    return { upstream, downstream, outside }
+  }, [report, selected, items])
+  const focused = scope === 'neighbors' && !!selected
+  const graphItems = useMemo(
+    () =>
+      focused
+        ? items.filter(
+            (n) =>
+              n.id === selected ||
+              neighborhood.upstream.has(n.id) ||
+              neighborhood.downstream.has(n.id)
+          )
+        : items,
+    [items, selected, focused, neighborhood]
+  )
+  const selectedNode = items.find((n) => n.id === selected)
   const diagram = useMemo(() => {
-    const visible = new Set(items.map((n) => n.id)),
-      lanes = [...new Set(items.map((n) => n.lane))],
+    const visible = new Set(graphItems.map((n) => n.id)),
+      lanes = [...new Set(graphItems.map((n) => n.lane))],
       positions = new Map<string, { x: number; y: number }>()
     const edges = report.edges.filter(
       (e) => visible.has(e.from) && visible.has(e.to) && (order || e.kind !== 'recorded-after')
@@ -37,14 +64,14 @@ export const Dag = memo(function Dag({
         parentsByNode.set(edge.to, parents)
       }
     // projectReport guarantees forward edges. Imported reports are validated before reaching this view.
-    for (const n of items) {
+    for (const n of graphItems) {
       const parents = parentsByNode.get(n.id) ?? []
       let depth = 0
       for (const parent of parents) depth = Math.max(depth, (depths.get(parent) ?? 0) + 1)
       depths.set(n.id, depth)
     }
     const rows = new Map<number, number>()
-    items.forEach((n, i) => {
+    graphItems.forEach((n, i) => {
       const depth = depths.get(n.id) ?? 0,
         row = rows.get(depth) ?? 0
       rows.set(depth, row + 1)
@@ -58,7 +85,7 @@ export const Dag = memo(function Dag({
     const width = Math.max(760, ...[...positions.values()].map((p) => p.x + 220)),
       height = Math.max(340, ...[...positions.values()].map((p) => p.y + 60))
     return { edges, positions, width, height, lanes }
-  }, [report, items, order, layout])
+  }, [report, graphItems, order, layout])
   const reset = () => {
     setZoom(1)
     const element = expanded ? expandedView.current : view.current
@@ -123,8 +150,42 @@ export const Dag = memo(function Dag({
           定位选中节点
         </button>
       </div>
-      <div id="graph" className="dag" ref={expanded ? expandedView : view}>
-        {items.length > 0 && layout === 'sequence' && (
+      <div className="graph-context" aria-live="polite">
+        <div className="graph-scope" role="group" aria-label="调用链范围">
+          <button className="btn" aria-pressed={!focused} onClick={() => setScope('all')}>
+            全部事件
+          </button>
+          <button
+            className="btn"
+            aria-pressed={focused}
+            disabled={!selectedNode}
+            onClick={() => setScope('neighbors')}
+          >
+            关联邻域
+          </button>
+        </div>
+        <div className="graph-context-label">
+          <strong>
+            {focused && selectedNode
+              ? `#${selectedNode.sequence} · ${selectedNode.kind}`
+              : '浏览当前筛选中的调用关系'}
+          </strong>
+          <span>
+            {focused
+              ? `直接上游 ${neighborhood.upstream.size} · 直接下游 ${neighborhood.downstream.size}${neighborhood.outside ? ` · ${neighborhood.outside} 个关联事件在筛选范围外` : ''}`
+              : '选中事件后，可聚焦其直接上下游'}
+          </span>
+        </div>
+        <span className="graph-count mono">
+          {graphItems.length.toLocaleString()} / {items.length.toLocaleString()}
+        </span>
+      </div>
+      <div
+        id="graph"
+        className={`dag ${focused && layout === 'dag' ? 'neighborhood' : ''}`}
+        ref={expanded ? expandedView : view}
+      >
+        {graphItems.length > 0 && layout === 'sequence' && (
           <div className="lane-strip" style={{ width: diagram.width * zoom }} aria-label="执行通道">
             {diagram.lanes.map((lane, i) => (
               <span key={lane} style={{ left: (105 + i * 210) * zoom }} title={lane}>
@@ -133,7 +194,7 @@ export const Dag = memo(function Dag({
             ))}
           </div>
         )}
-        {!items.length ? (
+        {!graphItems.length ? (
           <div className="empty">没有符合条件的节点</div>
         ) : (
           <svg
@@ -141,7 +202,7 @@ export const Dag = memo(function Dag({
             height={diagram.height * zoom}
             viewBox={`0 0 ${diagram.width} ${diagram.height}`}
             role="img"
-            aria-label={`${items.length} 个事件的${layout === 'dag' ? '因果图' : '时序图'}`}
+            aria-label={`${graphItems.length} 个事件的${layout === 'dag' ? '因果图' : '时序图'}`}
           >
             <defs>
               <marker
@@ -171,14 +232,14 @@ export const Dag = memo(function Dag({
                 </path>
               )
             })}
-            {items.map((n) => {
+            {graphItems.map((n) => {
               const p = diagram.positions.get(n.id)!
               return (
                 <g
                   key={n.id}
                   role="button"
                   tabIndex={0}
-                  className="graph-node"
+                  className={`graph-node ${focused ? (n.id === selected ? 'focus-anchor' : neighborhood.upstream.has(n.id) ? 'focus-upstream' : 'focus-downstream') : ''}`}
                   aria-label={`事件 ${n.sequence} ${n.kind}`}
                   onClick={() => select(n)}
                   onKeyDown={(e) => {
@@ -197,6 +258,15 @@ export const Dag = memo(function Dag({
                     r="6"
                     className={`node-circle ${n.decision ?? ''} ${n.id === selected ? 'selected' : ''}`}
                   />
+                  {focused && (
+                    <text className="node-relation" x={p.x + 11} y={p.y + 14}>
+                      {n.id === selected
+                        ? '当前事件'
+                        : neighborhood.upstream.has(n.id)
+                          ? '直接上游'
+                          : '直接下游'}
+                    </text>
+                  )}
                   <text x={p.x + 11} y={p.y - 9}>
                     {n.sequence} · {n.kind.length > 24 ? n.kind.slice(0, 23) + '…' : n.kind}
                   </text>

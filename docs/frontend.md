@@ -12,7 +12,7 @@
 | 决策索引 | 最近至多 48 条工具决策的点阵，放行/确认/阻断按颜色区分；点选或选择框定位同一实际事件 |
 | 事件节奏 | 按当前报告时间范围划分至多 32 个窗口，显示全部事件、工具决策或来源注册的记录条数；曲线支持指针、键盘与区间定位，列表和 DAG 同步筛选 |
 | 决策与来源 | 中英文搜索事件/来源/通道/决策及公开原文，支持空格修剪；按根任务和三态过滤。详情先展示时间、通道与原文，JSON 收起；无结果时清空详情 |
-| DAG / 时序 | 同一事件/边集合切换布局，显示/隐藏记录顺序，缩放、复位和定位选中节点；放大视图支持焦点圈定与 Escape 关闭。选中节点的显式关联流动高亮，时序通道标题保持可见 |
+| DAG / 时序 | 同一事件/边集合切换布局，显示/隐藏记录顺序，缩放、复位和定位选中节点；放大视图支持焦点圈定与 Escape 关闭。选中节点的显式关联流动高亮，时序通道标题保持可见；关联邻域仅展示选中事件与直接上下游，并显示筛选范围外的关联数量 |
 | 影响对象 | 文件、网络、Git、凭据、记忆、子 Agent；按状态、对象和来源派生链筛选，联动精确调用。unknown 不被改写为阻断成功 |
 | 工具策略 | 五类策略卡片及 allow/ask/deny 状态，按实际动作和显式事件 ID 定位关联记录；筛选标签可单独移除 |
 | 导入/导出 | 导出脱敏 JSON；导入上限 24 MiB，校验结构、预算、唯一 ID、引用和有向无环顺序；非法文件保留当前视图 |
@@ -23,15 +23,17 @@
 
 配色直接沿用 AIHOT：浅色背景 `#faf9f6`、正文 `#202a30`、主色 `#176b75`；深色背景 `#13191c`、正文 `#e7eceb`、主色 `#12ccd8`。风险使用同源砖红和琥珀色。玻璃控件由当前主题色混合，正文和证据使用实底。
 
-直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
+直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration、OutlineSheet、motion。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
 
 布局分为首屏总览、四张可操作指标卡、来源/关联/决策三栏、事件研判与后续溯源。首屏将大幅证据流与标题并排，手机端纵向排列；中等屏幕把决策索引放在关联图下方。原文集中在事件详情中阅读。筛选标签采用轻量入场/退场过渡。
 
 产品导航为安全观测台、检测与决策、全链路溯源、影响对象、工具策略。维护分工、部署与运行验证通过工程文档管理。
 
-导航高亮跟随页面滚动，手机导航固定在顶部。按 `/` 聚焦搜索，`Esc` 清空并退出搜索；清空按钮保留输入焦点。手机事件通过可拖拽抽屉阅读，支持前后记录、背景关闭和焦点恢复；桌面保持并排详情。列表始终将选中行保持可见，DAG 节点选择保留当前筛选。手动暂停后，切换来源卡片仍保持可见。
+导航高亮复用 AIHOT motion 跟随页面滚动，按实际 scroll-padding/scroll-margin 定位，并同步 URL 锚点；滚动事件合并到动画帧，ResizeObserver 跟随布局变化。手机导航固定在顶部，点击展开 AIHOT OutlineSheet 目录抽屉，显示当前区块及报告数量，选择后关闭并恢复触发器焦点。旧的原生 select 与手写滚动追踪已移除。按 `/` 聚焦搜索，`Esc` 清空并退出搜索；清空按钮保留输入焦点。手机事件通过可拖拽抽屉阅读，支持前后记录、背景关闭和焦点恢复；桌面保持并排详情。列表始终将选中行保持可见，DAG 节点选择保留当前筛选。手动暂停后，切换来源卡片仍保持可见。
 
 曲线纵轴为记录条数，横轴为北京时间，区间定位同步所选事件类型；少于三个时间窗口时显示空态。曲线的左右键选择时间段，Enter 定位记录，Escape 取消固定选择。筛选与图布局使用可横向滚动的滑动控件，并支持方向键和 Home/End。外观切换复用原生 View Transition；暂停状态直接完成过渡。弹层关闭后恢复打开它的按钮，页面滚动锁同时释放。
+
+调用链“全部事件 / 关联邻域”保留事件列表与筛选状态。邻域只从显式边提取一跳上下游，记录顺序不产生因果邻居；节点标注上游、当前、下游，并展示局部/当前筛选的事件数量。切换布局和专注视图保持范围，点击邻居可继续沿链阅读；大图可用此范围减少同时绘制的节点和边。
 
 搜索索引与日期格式器复用；查询延后更新，输入框保持即时响应。关联星图和 DAG 避免因无关状态变化重复渲染；筛选结果变化时，图与列表同步使用完整事件集合。
 
@@ -49,8 +51,8 @@ Mac 在本地执行 SSH 转发后访问回环地址；VS Code Remote SSH 已配�
 
 [浅色桌面](assets/observatory-desktop-light.png) · [深色桌面](assets/observatory-desktop-dark.png) · [事件详情](assets/observatory-evidence.png) · [事件曲线](assets/observatory-activity.png) · [调用链专注视图](assets/observatory-focus.png)
 
-[移动端](assets/observatory-mobile.png) · [移动端详情抽屉](assets/observatory-mobile-detail.png)
+[移动端](assets/observatory-mobile.png) · [移动端详情抽屉](assets/observatory-mobile-detail.png) · [移动端目录](assets/observatory-mobile-navigation.png)
 
 前端独立检查：`pnpm ui:build`、`pnpm typecheck`、`pnpm ui:demo`、`pnpm exec tsx scripts/verify-ui.ts`。浏览器结果保存在 `.runtime/ui-review/results.json`；更新界面后覆盖以上截图。
 
-浏览器检查覆盖主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。
+浏览器检查覆盖主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、显式邻域与时间筛选边界、时序通道对齐、目录锚点与固定导航留白、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。

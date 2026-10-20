@@ -72,6 +72,46 @@ try {
   await app.evaluate('document.querySelector("#trace .tabs button:nth-child(1)").click()')
   await until('document.querySelector("#graph svg").getAttribute("aria-label").includes("因果图")')
   checks.push('dag-sequence-toggle')
+  const neighbors = new Set([
+    source.id,
+    ...report.edges
+      .filter((e) => e.kind !== 'recorded-after' && (e.from === source.id || e.to === source.id))
+      .flatMap((e) => [e.from, e.to])
+  ])
+  await app.evaluate('document.querySelector(".graph-scope button:nth-child(2)").click()')
+  await until('document.querySelectorAll("#graph .graph-node").length === ' + neighbors.size)
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll("#graph .graph-node")].map(n => n.getAttribute("aria-label"))'
+    ),
+    report.nodes.filter((n) => neighbors.has(n.id)).map((n) => `事件 ${n.sequence} ${n.kind}`)
+  )
+  assert.equal(
+    await app.evaluate('document.querySelectorAll("#events button").length'),
+    report.nodes.length
+  )
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".graph-context-label").textContent.includes("直接上游")'
+    )
+  )
+  await app.evaluate('document.querySelector("#trace .tabs button:nth-child(2)").click()')
+  await until('document.querySelector("#graph svg").getAttribute("aria-label").includes("时序图")')
+  assert.equal(
+    await app.evaluate('document.querySelectorAll("#graph .graph-node").length'),
+    neighbors.size
+  )
+  assert.ok(
+    await app.evaluate(
+      '(() => { const lanes=document.querySelector("#graph .lane-strip").getBoundingClientRect(), graph=document.querySelector("#graph svg").getBoundingClientRect(); return Math.abs(lanes.left-graph.left)<1 && graph.top>=lanes.bottom-1 })()'
+    )
+  )
+  await app.evaluate(
+    'document.querySelector(".graph-scope button").click();document.querySelector("#trace .tabs button").click()'
+  )
+  await until('document.querySelectorAll("#graph .graph-node").length === ' + report.nodes.length)
+  checks.push('graph-neighborhood-exact-explicit-edges-and-layouts')
+
   await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
   await until('document.documentElement.dataset.motion === "paused"')
   const stillCanvas = await app.evaluate('document.querySelector(".river canvas").toDataURL()')
@@ -226,6 +266,36 @@ try {
     await app.evaluate('document.querySelectorAll("#events button").length'),
     intervalNodes.length
   )
+  const intervalAnchor = intervalNodes[0]!
+  const intervalNeighbors = new Set([
+    intervalAnchor.id,
+    ...report.edges
+      .filter(
+        (e) =>
+          e.kind !== 'recorded-after' &&
+          (e.from === intervalAnchor.id || e.to === intervalAnchor.id)
+      )
+      .flatMap((e) => [e.from, e.to])
+  ])
+  await app.evaluate('document.querySelector(".graph-scope button:nth-child(2)").click()')
+  await until(
+    'document.querySelectorAll("#graph .graph-node").length === ' +
+      intervalNodes.filter((n) => intervalNeighbors.has(n.id)).length
+  )
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll("#graph .graph-node")].map(n => n.getAttribute("aria-label"))'
+    ),
+    intervalNodes
+      .filter((n) => intervalNeighbors.has(n.id))
+      .map((n) => `事件 ${n.sequence} ${n.kind}`)
+  )
+  assert.equal(
+    await app.evaluate('document.querySelectorAll("#events button").length'),
+    intervalNodes.length
+  )
+  await app.evaluate('document.querySelector(".graph-scope button").click()')
+  checks.push('graph-neighborhood-keeps-time-filter-boundary')
   await app.evaluate('document.querySelector("[aria-label=清除时间区间]").click()')
   await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
   checks.push('activity-time-window-and-graph-selection-preserve-filters')
@@ -286,7 +356,16 @@ try {
     'document.querySelector("[role=dialog] #graph svg").getAttribute("aria-label").includes("因果图")'
   )
   await app.evaluate('document.querySelector("[role=dialog]").focus()')
+  await app.evaluate(
+    'document.querySelector("[role=dialog] .graph-scope button:nth-child(2)").click()'
+  )
+  await until(
+    'document.querySelector("[role=dialog] .graph-scope button:nth-child(2)").getAttribute("aria-pressed") === "true"'
+  )
   writeFileSync(resolve(directory, 'focus.png'), await app.screenshot())
+  await app.evaluate('document.querySelector("[role=dialog] .graph-scope button").click()')
+  await until('document.querySelectorAll("#graph .graph-node").length === ' + report.nodes.length)
+
   await app.evaluate('document.querySelector("[role=dialog] .tabs button:nth-child(2)").click()')
   await until(
     'document.querySelector("[role=dialog] #graph svg").getAttribute("aria-label").includes("时序图")'
@@ -331,6 +410,38 @@ try {
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   writeFileSync(resolve(directory, 'mobile.png'), await app.screenshot())
   checks.push('mobile-no-horizontal-overflow')
+  await app.evaluate(
+    'document.getElementById("outline-trigger").focus();document.getElementById("outline-trigger").click()'
+  )
+  await until('!!document.querySelector("[role=dialog] .outline-list")')
+  assert.equal(await app.evaluate('document.querySelectorAll(".outline-entry").length'), 5)
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".outline-entry[aria-current=location]").textContent.includes("安全观测台")'
+    )
+  )
+  writeFileSync(resolve(directory, 'mobile-navigation.png'), await app.screenshot())
+  await app.evaluate('document.querySelectorAll(".outline-entry")[2].click()')
+  await until('!document.querySelector("[role=dialog]") && location.hash === "#trace"')
+  await until('document.querySelector("#outline-trigger").textContent.includes("全链路溯源")')
+  assert.equal(await app.evaluate('document.documentElement.style.overflow'), '')
+  assert.equal(await app.evaluate('document.activeElement.id'), 'outline-trigger')
+  assert.ok(
+    await app.evaluate(
+      'Math.abs(document.getElementById("trace").getBoundingClientRect().top - parseFloat(getComputedStyle(document.getElementById("trace")).scrollMarginTop) - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)) < 3'
+    )
+  )
+  await app.evaluate('document.getElementById("outline-trigger").click()')
+  await until('!!document.querySelector(".outline-entry[aria-current=location]")')
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".outline-entry[aria-current=location]").textContent.includes("全链路溯源")'
+    )
+  )
+  await app.evaluate('document.querySelector(".sheet-close").click()')
+  await until('!document.querySelector("[role=dialog]")')
+  checks.push('mobile-outline-navigation-hash-focus-and-scroll-margin')
+
   await app.evaluate(
     'document.querySelectorAll("#events button")[' +
       index +
