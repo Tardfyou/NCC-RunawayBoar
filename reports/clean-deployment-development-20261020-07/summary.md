@@ -1,0 +1,7 @@
+# Clean Deployment Development 07
+
+Status: passed a same-host clean-directory development rehearsal for the exact standalone archive SHA-256 `cc63d486ce3a35b00a5189e867b3ceabf3832bd10b346068bb9fa200bb737e11`, built from source commit `41f484a01787904052ec84c1f87712cb99fb5e49`. `competitionAcceptancePassed=false`; this is not a production deployment or competition acceptance result.
+
+The archive was extracted to a new directory and installed with a dedicated empty pnpm store. The frozen install downloaded 565 packages and reused 0. Typecheck, native helper build, all 380/380 TypeScript tests, 11/11 archive tests, production build, 26 compiled module imports, and `pnpm start --help` passed. Rebuilding from the extracted package validated all 894 members and reproduced the exact archive SHA. Local run inputs and results are [input.json](evidence/input.json) and [results.json](evidence/results.json); these run artifacts are excluded from the submission archive.
+
+CLI help reported partial Landlock filesystem enforcement on this host. This rehearsal does not establish full filesystem or network isolation, a production profile, new-host deployment, live-model evaluation, human approval, or competition acceptance. This report verifies the archive before the subsequent documentation refresh; the archive rebuilt from that refresh has a different SHA and requires its own clean deployment evidence.
