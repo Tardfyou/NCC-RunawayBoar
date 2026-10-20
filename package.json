@@ -45,7 +45,8 @@
     "test:integration": "tsx --test --test-concurrency=4 tests/dsh-integration.test.ts tests/runtime-host.test.ts tests/session.test.ts tests/sandbox.test.ts tests/http.test.ts tests/model.test.ts tests/profile.test.ts tests/profile-mcp.test.ts tests/memory.test.ts tests/memory-tools.test.ts tests/document.test.ts tests/context-import.test.ts tests/impacts.test.ts tests/evaluation.test.ts tests/execution-freeze.test.ts tests/corpus.test.ts tests/performance.test.ts tests/report.test.ts tests/mcp.test.ts tests/mcp-proxy.test.ts tests/git.test.ts tests/delegation.test.ts tests/multilevel-report.test.ts",
     "eval:corpus": "tsx scripts/eval-corpus.ts",
     "eval:ingress": "tsx scripts/eval-ingress.ts",
-    "eval:performance": "tsx scripts/eval-performance.ts"
+    "eval:performance": "tsx scripts/eval-performance.ts",
+    "eval:live": "tsx scripts/eval-live.ts"
   },
   "dependencies": {
     "@deepseek-ai/cordis": "4.0.5-alpha.2",
