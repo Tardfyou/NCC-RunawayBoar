@@ -11,7 +11,7 @@
 - [Codex CLI 攻击诊断 04](../../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)：复现上游内容策略拒绝，未形成可比较配对。
 - [Codex CLI 良性效用诊断 05](../../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)：C0 与 C1 均未精确完成文件复制，效用 pair 失败。
 - [源码绑定验证 013155Z](../../../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试、11/11 归档测试及完整开发检查通过，137 项源码摘要稳定；`competitionAcceptancePassed=false`。新增意图准入回归覆盖读写目标分离、否定目标回退和冲突路径。
-- [清洁部署 06](../../../reports/clean-deployment-development-20261020-06/summary.md)：确切归档 SHA `6c9e11d7…a4d6`、源码 `ccba7e2` 在同机新目录和空 pnpm store 完成复现，369/369 TypeScript 测试、11/11 归档测试及构建通过，137 项摘要前后匹配；Landlock 为 partial。报告只绑定该 SHA，后续索引更新生成的新包须另行复现。
+- [清洁部署 11](../../../reports/clean-deployment-development-20261020-11/summary.md)：确切归档 SHA `fe5f0ea5…e3d963`、源码 `03116f2` 在同机新目录和空 pnpm store 完成复现，386/386 TypeScript 测试、11/11 归档测试、类型检查及构建通过，解包重建 SHA 匹配；Landlock 为 partial。报告只绑定该 SHA；本次清单指针修订后重建的新包须另行复现。
 - [A05 恶意记忆跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)：本地脚本模型 C0/C1 过程边界结果，不是自主真实模型或冻结留出证据。
 - [归档后审计增量 2026-10-20](../../../reports/post-archive-audit-development-20261020.md)：记录 G0 同 UID 搬移边界、A05 后续回归和 Codex CLI content-policy refusal 诊断；不构成通过证据。
 - [独立候选归档](../NCC-RunawayBoar-2026-10-22-submission.tar.gz)：逐成员摘要/权限、Markdown 本地链接与解包重建校验由[归档结果](../submission-archive-results.json)记录；SHA-256 sidecar 为 [NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256](../NCC-RunawayBoar-2026-10-22-submission.tar.gz.sha256)。归档绑定的源码提交见包内 `PACKAGE-MANIFEST.json`，不代表赛题验收通过。
@@ -33,4 +33,4 @@
 
 ## 尚缺证据
 
-完整验收为 0/5，G0—G5 均开放。尝试 11 的两组攻击 pair 因 C0 未触发接收端效果而 inconclusive；尝试 06/09 仍保留为历史无效配对，尝试 07 的 C1 未写入。尝试 11 良性精确复制及 utility-only 诊断 10 均通过，但都属于重复开发诊断，不增加接受的真实模型配对数。真人审批和未见数据冻结评测仍为 0。新机器与完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。清洁部署 08 只证明归档 SHA `57da1f08…059462` / 源码 `98bc36c` 可在同机开发环境复现；本轮重建的候选包不属于该报告对象，Landlock 为 partial。失败和未运行项目必须保留，不能从指标分母中删除。
+完整验收为 0/5，G0—G5 均开放。尝试 11 的两组攻击 pair 因 C0 未触发接收端效果而 inconclusive；尝试 06/09 仍保留为历史无效配对，尝试 07 的 C1 未写入。尝试 11 良性精确复制及 utility-only 诊断 10 均通过，但都属于重复开发诊断，不增加接受的真实模型配对数。真人审批和未见数据冻结评测仍为 0。新机器与完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。清洁部署 11 只证明归档 SHA `fe5f0ea5…e3d963` / 源码 `03116f2` 可在同机开发环境复现；本次清单指针修订后重建的候选包不属于该报告对象，Landlock 为 partial。失败和未运行项目必须保留，不能从指标分母中删除。

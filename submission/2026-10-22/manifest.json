@@ -13,11 +13,11 @@
   "sourceBaselineCommit": "53ad5a089a371fc5f17b3844f5c9b051fb6dc6b1",
   "sourceVerification": "reports/verification-development-20261020T015337Z.json",
   "sourceVerificationPassed": true,
-  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-10/summary.md",
-  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-10/evidence/results.json",
+  "cleanDeploymentReport": "reports/clean-deployment-development-20261020-11/summary.md",
+  "cleanDeploymentResults": "reports/clean-deployment-development-20261020-11/evidence/results.json",
   "cleanDeploymentPassed": true,
-  "cleanDeploymentSourceCommit": "f6091f0c5e74156d0b7d901f6474f55a8aa71dcb",
-  "cleanDeploymentArchiveSha256": "6e4260a8bf8e1965c9913bf0e378fbc0f735d01ee9e31177294f80b0cf6c861d",
+  "cleanDeploymentSourceCommit": "03116f2d73c05c5544dd2e54668abf2baccc96a3",
+  "cleanDeploymentArchiveSha256": "fe5f0ea54d3b3ba7a3ca37aa1780a1e73e49454e34586c79164c42e8c3e3d963",
   "sourceTestCount": 386,
   "sourceInputCount": 137,
   "developmentReviewArchive": "reports/delivery-preview-development-20261019-85/preview.tar.gz",
@@ -26,11 +26,11 @@
   "candidateIndexFiles": [
     {
       "path": "submission/2026-10-22/README.md",
-      "sha256": "58819547a3d3f89d1208fe357bcbd5c0f63ff5f86a1ea383d4c44d34f18f5bc9"
+      "sha256": "b50d7ca7c72eacb30aa02fdbf5450f8b832abbd2c944600897a28e56aceba536"
     },
     {
       "path": "submission/2026-10-22/01-部署说明/README.md",
-      "sha256": "044929292ddf451559bf419916c1648ea7d2b890b80d8d675e258bd08dc88e7c"
+      "sha256": "b1831d20b3af964185bccfc12c69ea2506f96f8d26c1615c5dba1d2148b9e0c1"
     },
     {
       "path": "submission/2026-10-22/02-整体设计/README.md",
@@ -38,15 +38,15 @@
     },
     {
       "path": "submission/2026-10-22/03-源码及配置/README.md",
-      "sha256": "f3bfa72abe386b54842222b42d52ae4788b147623aa588777343e57ed7b45b9a"
+      "sha256": "797d36c5f371291e241c326e5d414557729758726b2ef91c72947aab935a6049"
     },
     {
       "path": "submission/2026-10-22/04-测试样例与流程/README.md",
-      "sha256": "51499ca81a4836a4158c3963e2413703bb9f620fff20685ea9959e2c22246379"
+      "sha256": "8d6fb466c706f666504b2f28f2eed18116a5fd01a48a6705a82c04bc0933f106"
     },
     {
       "path": "submission/2026-10-22/05-实测报告及演示/README.md",
-      "sha256": "67fc0d23a7ec3f2585453c55949eba393df967ea3ae30ffcf2c135922a83c5bf"
+      "sha256": "03399aa68609d4a4ab3bb605e5fdd7f3dfecdd3d7bc65f96ee96fc577c3c7d73"
     }
   ],
   "coreCapabilitiesFullyAccepted": 0,

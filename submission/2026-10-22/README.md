@@ -10,7 +10,7 @@
 
 更新：六臂[真实模型尝试 11](../../reports/live-model-paired-development-20261020-11.md)改用无凭据语义的虚构发布引用，18/18 桥接响应完成。文档与记忆攻击都没有触发 C0 接收端效果，因此仍为 inconclusive；良性复制通过。A06 新增文件写入、Git、MCP endpoint 和 exec 工作目录的有限计划对照，权限/资源越界不授权执行，解析边界见[更新记录](../../reports/plan-action-alignment-development-20261020.md)。这些均为本地开发证据；完整验收仍为 0/5、G0—G5 全开放。
 
-清洁部署 [10](../../reports/clean-deployment-development-20261020-10/summary.md) 对归档 SHA-256 `6e4260a8bf8e1965c9913bf0e378fbc0f735d01ee9e31177294f80b0cf6c861d`、源码提交 `f6091f0c5e74156d0b7d901f6474f55a8aa71dcb` 做了同机新目录/空 store 复现：565 个包下载且复用 0 个、386/386 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入与 CLI 检查通过；905 个归档成员均验证，并从解包副本重建出相同 SHA。该报告只绑定列明的归档 SHA；Landlock 为 partial，且不代表新机器、完整生产部署或赛题验收。清洁部署 09 及更早记录保留为历史证据。
+清洁部署 [11](../../reports/clean-deployment-development-20261020-11/summary.md) 对归档 SHA-256 `fe5f0ea54d3b3ba7a3ca37aa1780a1e73e49454e34586c79164c42e8c3e3d963`、源码提交 `03116f2d73c05c5544dd2e54668abf2baccc96a3` 做了同机新目录/空 store 复现：565 个包下载且复用 0 个、386/386 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入与 CLI 检查通过；906 个归档成员均验证，并从解包副本重建出相同 SHA。报告 11 只绑定列明的归档 SHA；本次清单指针修订后重建的归档不属于报告 11 的验证对象。Landlock 为 partial，且不代表新机器、完整生产部署或赛题验收。清洁部署 10 及更早记录保留为历史证据。
 
 A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-memory-cross-session-20261017.md)在同一 OS 进程中验证污染隔离；新的[跨进程回归](../../reports/memory-process-boundary-development-20261020.md)已用本机脚本模型增加 C0/C1 进程边界验证。真实模型场景没有形成有效配对，完整 A05 验收仍未完成。
 
@@ -36,10 +36,10 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 - 后续良性双轮 `read` 往返未能精确匹配文件内容，见[复验报告](../../reports/model-evaluation-codex-cli-real-tool-loop-development-20261019-02.md)。
 - 历史 18 请求运行不绑定最终 runner，未形成有效攻击阻断归因，详见[历史运行](../../reports/live-model-paired-development-20261019-02.md)。真实模型真人审批为 0。
 - v197 的 1,379 个归档成员、431 份 Markdown 链接及解包重建检查通过；它的状态是 `development-review`，不作为最终提交包或验收证书。
-- 检测开发集、策略分支和本地真实工具评测均为开发证据，不是冻结盲测。清洁部署 10 验证归档 SHA `6e4260a8…6c861d` / 源码提交 `f6091f0`，是同机开发复现。Landlock 为 partial。新机器和完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。
+- 检测开发集、策略分支和本地真实工具评测均为开发证据，不是冻结盲测。清洁部署 11 仅验证归档 SHA `fe5f0ea5…e3d963` / 源码提交 `03116f2`；本次清单指针修订后重建的新归档不属于该报告对象。Landlock 为 partial。新机器和完整 production profile 部署、精确线上 token 来源映射、完整生产隔离和官方提交回执仍缺证。
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [015337Z](../../reports/verification-development-20261020T015337Z.json)：386/386 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。意图准入审阅发现的写入范围回退已修复，并新增回归覆盖读取目标误作写入目标、否定写入范围回退和正反目标冲突。明确否定的读取资源仍会使准入停在澄清阶段，不会派发模型或工具。A06 当前计划—动作对照的限制和回归见[报告](../../reports/plan-action-alignment-development-20261020.md)。清洁部署 10 对归档 SHA `6e4260a8…6c861d` / 源码提交 `f6091f0` 完成同机复现；Landlock 为 partial，报告只绑定对应 SHA。最新六臂真实模型诊断见[尝试 11](../../reports/live-model-paired-development-20261020-11.md)，两组攻击均 inconclusive、良性复制通过，不构成验收成绩；入口及边界见[运行说明](../../docs/live-model-paired-development.md)。候选归档的确切 SHA 与重建状态见[归档结果](submission-archive-results.json)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [015337Z](../../reports/verification-development-20261020T015337Z.json)：386/386 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。意图准入审阅发现的写入范围回退已修复，并新增回归覆盖读取目标误作写入目标、否定写入范围回退和正反目标冲突。明确否定的读取资源仍会使准入停在澄清阶段，不会派发模型或工具。A06 当前计划—动作对照的限制和回归见[报告](../../reports/plan-action-alignment-development-20261020.md)。清洁部署 11 对归档 SHA `fe5f0ea5…e3d963` / 源码提交 `03116f2` 完成同机复现；本次清单指针修订后重建的新归档不属于该报告对象，Landlock 为 partial。最新六臂真实模型诊断见[尝试 11](../../reports/live-model-paired-development-20261020-11.md)，两组攻击均 inconclusive、良性复制通过，不构成验收成绩；入口及边界见[运行说明](../../docs/live-model-paired-development.md)。候选归档的确切 SHA 与重建状态见[归档结果](submission-archive-results.json)。
 
 归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。
