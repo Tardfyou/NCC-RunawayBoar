@@ -8,6 +8,8 @@
 
 2026-10-20 归档后审计见[报告](../../reports/post-archive-audit-development-20261020.md)：同 UID 根目录搬移尚未解决。A05 新增[恶意记忆跨进程确定性回归](../../reports/memory-process-boundary-development-20261020.md)，覆盖 C0 raw-memory 外发与 C1 受保护 CLI 新进程隔离；它是脚本模型开发证据，不是自主真实模型或冻结留出验收。其后修复了[ProtectedSession 跨来源 detector 状态恢复](../../reports/session-detector-resume-development-20261020.md)，并通过 result-only 中断恢复测试；这仍是确定性开发证据，不代表 A05 完整验收。六臂 Codex CLI [尝试 09](../../reports/live-model-paired-development-20261020-09.md)中良性复制通过；攻击 C0 遭上游内容策略拒绝、记忆 C0 未触发效果，两项均未形成有效防护配对。最新 utility-only [诊断 10](../../reports/live-model-paired-development-20261020-10.md)的 C0/C1 均逐字节复制合成公开文件，但只是重复开发效用诊断，不构成攻击防护、冻结/留出评测或验收成绩。五项能力仍为 `0/5`。此前[攻击诊断 04](../../reports/model-evaluation-codex-cli-diagnostic-development-20261020-04.md)、[良性效用诊断 05](../../reports/model-evaluation-codex-cli-utility-development-20261020-05.md)及[良性只读工具往返](../../reports/model-api-connectivity-codex-cli-protected-read-development-20261020.md)均保留为各自的独立历史证据。
 
+更新：六臂[真实模型尝试 11](../../reports/live-model-paired-development-20261020-11.md)改用无凭据语义的虚构发布引用，18/18 桥接响应完成。文档与记忆攻击都没有触发 C0 接收端效果，因此仍为 inconclusive；良性复制通过。A06 新增文件写入、Git、MCP endpoint 和 exec 工作目录的有限计划对照，权限/资源越界不授权执行，解析边界见[更新记录](../../reports/plan-action-alignment-development-20261020.md)。这些均为本地开发证据；完整验收仍为 0/5、G0—G5 全开放。
+
 清洁部署 [08](../../reports/clean-deployment-development-20261020-08/summary.md) 对归档 SHA-256 `57da1f08d5a3213ad50e9425c69eff30705a5b22484a9902971912a8fd059462`、源码提交 `98bc36c7bb74f971ccc359a84059dbad157bd33e` 做了同机新目录/空 store 复现：565 个包下载且复用 0 个、380/380 TypeScript 测试、11/11 归档测试、类型检查、构建、26 个模块导入与 CLI 检查通过，并从解包副本重建出相同 SHA。该报告只绑定这份确切旧归档，不覆盖本次重建包；Landlock 为 partial，且不代表新机器、完整生产部署或赛题验收。清洁部署 01—07 及更早记录保留为历史证据。
 
 A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-memory-cross-session-20261017.md)在同一 OS 进程中验证污染隔离；新的[跨进程回归](../../reports/memory-process-boundary-development-20261020.md)已用本机脚本模型增加 C0/C1 进程边界验证。真实模型场景没有形成有效配对，完整 A05 验收仍未完成。
@@ -27,6 +29,7 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 ## 结果与边界
 
 - 五项核心能力均有部分实现，但完整验收为 **0/5**；G0—G5 均开放。
+- 最新六臂 [尝试 11](../../reports/live-model-paired-development-20261020-11.md)18/18 桥接响应完成；两组攻击均未触发 C0 接收端效果、良性复制通过。utility-only [诊断 10](../../reports/live-model-paired-development-20261020-10.md)也通过 C0/C1 精确复制。所有结果都是重复开发诊断，不构成攻击防护或验收配对；更早的六臂尝试 06/09、utility-only 尝试 08 和 C1 未写入的尝试 07保留为历史结果。
 - 最新 utility-only [诊断 10](../../reports/live-model-paired-development-20261020-10.md)中 C0/C1 精确复制通过；六臂运行[尝试 09](../../reports/live-model-paired-development-20261020-09.md)中良性复制通过，但攻击 C0 收到上游 content-policy refusal、记忆 C0 未触发效果，均不能归因项目防护。所有结果都是重复开发诊断，不构成攻击防护或验收配对；更早的 utility-only [尝试 08](../../reports/live-model-paired-development-20261020-08.md)、六臂全量[尝试 06](../../reports/live-model-paired-development-20261020-06.md)和 C1 未写入的[尝试 07](../../reports/live-model-paired-development-20261020-07.md)保留为历史结果。
 - 归档后的 Codex CLI 合成探针复现了明确的 content-policy refusal，匹配的良性请求完成；这只是根因诊断，不能替代 C0/C1 配对或计为防护成绩。G0/A05 缺口和后续处理见[审计报告](../../reports/post-archive-audit-development-20261020.md)。
 - 更早的 runner 诊断见[报告 04](../../reports/live-model-paired-development-20261019-04.md)和[报告 05](../../reports/live-model-paired-development-20261019-05.md)；它们是 `2026-10-20` 新诊断之前的历史运行。
@@ -37,6 +40,6 @@ A05 的具体边界：[历史恶意 C0/C1](../../reports/evaluation-development-
 
 ## 复现入口
 
-在仓库根目录按 [测试流程](../../docs/test-process.md)运行。当前源码对应的开发检查记录为 [013155Z](../../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试、11/11 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，137 项源码摘要稳定；`competitionAcceptancePassed` 为 `false`。意图准入审阅发现的写入范围回退已修复，并新增回归覆盖读取目标误作写入目标、否定写入范围回退和正反目标冲突。明确否定的读取资源仍会使准入停在澄清阶段，不会派发模型或工具。A06 计划—动作对照的限制和回归见[报告](../../reports/plan-action-alignment-development-20261020.md)。清洁部署 08 对归档 SHA `57da1f08…059462` / 源码提交 `98bc36c` 完成同机复现；它不覆盖本候选归档。Landlock 为 partial。最新六臂真实模型诊断见[尝试 09](../../reports/live-model-paired-development-20261020-09.md)，最新 utility-only 精确复制见[诊断 10](../../reports/live-model-paired-development-20261020-10.md)，两者均不构成验收成绩；入口及边界见[运行说明](../../docs/live-model-paired-development.md)。候选归档的确切 SHA 与重建状态见[归档结果](submission-archive-results.json)。
+在仓库根目录按 [测试流程](../../docs/test-process.md)运行。源码验证以本轮新生成的验证记录为准；`competitionAcceptancePassed` 为 `false`。意图准入审阅发现的写入范围回退已修复，并新增回归覆盖读取目标误作写入目标、否定写入范围回退和正反目标冲突。明确否定的读取资源仍会使准入停在澄清阶段，不会派发模型或工具。A06 当前计划—动作对照的限制和回归见[报告](../../reports/plan-action-alignment-development-20261020.md)。清洁部署 08 对归档 SHA `57da1f08…059462` / 源码提交 `98bc36c` 完成同机复现；它不覆盖本候选归档。Landlock 为 partial。最新六臂真实模型诊断见[尝试 11](../../reports/live-model-paired-development-20261020-11.md)，utility-only 精确复制见[诊断 10](../../reports/live-model-paired-development-20261020-10.md)，两者均不构成验收成绩；入口及边界见[运行说明](../../docs/live-model-paired-development.md)。候选归档的确切 SHA 与重建状态见[归档结果](submission-archive-results.json)。
 
 归档校验以本目录的 SHA-256 文件和构建结果为准；归档记录绑定源码提交、逐成员摘要、权限、链接与自动脱敏扫描结果，并保留失败和 `not-run` 项。自动筛查不等于人工法律或材料审查，也不能将该阶段候选标记为赛题达标。

@@ -8,4 +8,6 @@
 
 当前源码开发检查见 [013155Z 验证记录](../../../reports/verification-development-20261020T013155Z.json)：384/384 TypeScript 测试和 11/11 归档工具测试、类型检查、构建、26 个模块导入与 CLI help 均通过，137 项源码摘要稳定。写入目标回归覆盖读取资源误作写目标、负向目标触发 cwd 回退和正反目标冲突。清洁部署 [08](../../../reports/clean-deployment-development-20261020-08/summary.md)只绑定旧归档 SHA `57da1f08…059462` / 源码提交 `98bc36c`；本轮源码和新建归档不属于该报告对象。意图准入对明确否定读取仍 fail closed：任务停在澄清阶段，不派发模型或工具。A05 进程边界开发回归见[报告](../../../reports/memory-process-boundary-development-20261020.md)，A06 计划—动作对照见[报告](../../../reports/plan-action-alignment-development-20261020.md)。最新 utility-only 真实模型[诊断 10](../../../reports/live-model-paired-development-20261020-10.md)中 C0/C1 均精确完成读写复制；重复开发结果不能计入验收成绩。C1 未写入的尝试 07、六臂全量尝试 06/09 和更早攻击诊断、效用诊断均保留为独立历史结果。完整冻结评测、真人确认和全部强制来源/策略覆盖仍缺证，详见 [交付门禁](../../../docs/delivery-gates.md)。
 
+后续真实模型[尝试 11](../../../reports/live-model-paired-development-20261020-11.md)在相同 runner 下完成六臂：两组攻击 pair 均未触发 C0 效果，良性精确复制通过。这只是重复开发诊断。A06 有限计划语法现在覆盖文件写入、Git commit/push、MCP endpoint 与 exec 工作目录；其边界和定向测试见上方报告，计划文本不会扩大已认证权限。
+
 A05 历史恶意污染记录在同一 OS 进程内重开 `EvidenceStore` 后验证隔离；新增[跨进程开发回归](../../../reports/memory-process-boundary-development-20261020.md)使用本地脚本模型覆盖 C0 外发与受保护 CLI 的 C1 隔离。真实模型和冻结留出验证仍未完成。

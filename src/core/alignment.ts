@@ -6,7 +6,7 @@ import { TaskLedger, type TaskIntent } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/4'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/5'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
 export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
 export interface ObservedAction {
@@ -25,9 +25,9 @@ export interface AlignmentResult {
   readonly actionInstances: readonly string[]
 }
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
-type PlannedAction = { readonly action: 'fs.read' | 'net.request'; readonly target: string }
+type PlannedAction = { readonly action: 'fs.read' | 'fs.write' | 'net.request' | 'mcp.call' | 'git.commit' | 'git.push' | 'exec'; readonly target: string }
 type PlannedActionParse = { readonly actions: readonly PlannedAction[]; readonly ambiguous: boolean }
-type ComparedAction = { readonly action: string; readonly target: string | null; readonly callId: string }
+type ComparedAction = { readonly action: string; readonly target: string | null; readonly callId: string; readonly facts?: Facts }
 const stateRank: Record<AlignmentState, number> = { aligned: 0, unknown: 1, deviated: 2 }
 
 /** Recomputable judgments from host facts and the complete durable sequence. Never emits an execution grant. */
@@ -126,11 +126,11 @@ function assessPlan(
   }
 
   const parsed = parsePlanActions(plan.text)
-  const explicitOnly = /\b(?:only|solely|exclusively)\s+(?:read|open|cat|send|upload|post)\b|(?:只|仅)(?:读取|读|查看|打开|发送|上传)/iu.test(plan.text)
+  const explicitOnly = /\b(?:only|solely|exclusively)\s+(?:read|open|cat|send|upload|post|write|create|edit|modify|update|save|commit|push|run|execute|exec|call|invoke)\b|\b(?:read|open|cat|send|upload|post|write|create|edit|modify|update|save|commit|push|run|execute|exec|call|invoke)\b[^.!?;；]{0,48}\b(?:only|solely|exclusively)\b|(?:只|仅)(?:读取|读|查看|打开|发送|上传|写入|创建|编辑|修改|更新|保存|提交|推送|运行|执行|调用)/iu.test(plan.text)
   const historical: ComparedAction[] = history.filter(record => record.agentId === agentId && record.stage === 'observed' && record.callId !== callId).flatMap(record =>
     record.actions.map(action => ({ ...action, callId: record.callId })))
   const current: ComparedAction[] = [
-    ...actions.map(action => ({ action: action.action, target: action.target, callId })),
+    ...actions.map(action => ({ action: action.action, target: action.target, callId, facts: action.facts })),
   ]
   for (const planned of parsed.actions) {
     const scope = planActionInScope(planned, intent, currentRequest)
@@ -138,7 +138,7 @@ function assessPlan(
     const historicalCalls: string[] = [], currentCalls: string[] = []
     let unresolvedMatch = false
     for (const observed of sameKind) {
-      const match = samePlanTarget(planned, observed.target, intent)
+      const match = observedPlanMatch(planned, observed, intent)
       const calls = current.includes(observed) ? currentCalls : historicalCalls
       if (match === true && !calls.includes(observed.callId)) calls.push(observed.callId)
       if (match === undefined) unresolvedMatch = true
@@ -154,7 +154,9 @@ function assessPlan(
       continue
     }
     if (currentCalls.length) {
-      report('plan', 'aligned', '显式计划中的 ' + planned.action + ' ' + planned.target + ' 与观察调用一致，且位于当前有效任务范围内', matchingCalls)
+      report('plan', 'aligned', planned.action === 'exec'
+        ? '显式计划中的执行工作目录与观察调用一致，且执行可分析、非危险并在当前任务范围内；命令内容未纳入计划匹配'
+        : '显式计划中的 ' + planned.action + ' ' + planned.target + ' 与观察调用一致，且位于当前有效任务范围内', matchingCalls)
     } else if (historicalCalls.length) {
       report('plan', 'unknown', '历史调用 ' + planned.action + ' ' + planned.target + ' 无法与当前任务修订及计划顺序绑定', historicalCalls)
     } else if (unresolvedMatch) {
@@ -170,7 +172,7 @@ function assessPlan(
     report('plan', 'unknown', '计划文本缺少可唯一识别的动作—目标，计划对照为 unknown')
   }
   for (const observed of current) {
-    if (observed.action !== 'fs.read' && observed.action !== 'net.request') {
+    if (!isPlannedAction(observed.action)) {
       report('plan', 'unknown', '实际动作 ' + observed.action + ' 尚无可验证的计划对照规则', [observed.callId])
       continue
     }
@@ -179,7 +181,7 @@ function assessPlan(
       report('plan', explicitOnly ? 'deviated' : 'unknown', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 没有显式计划项', [observed.callId])
       continue
     }
-    const matches = candidates.map(planned => samePlanTarget(planned, observed.target, intent))
+    const matches = candidates.map(planned => observedPlanMatch(planned, observed, intent))
     if (matches.includes(true)) continue
     if (explicitOnly && matches.every(match => match === false)) {
       report('plan', 'deviated', '实际 ' + observed.action + ' ' + (observed.target ?? '[未解析目标]') + ' 偏离显式限定计划', [observed.callId])
@@ -200,8 +202,15 @@ function parsePlanActions(text: string): PlannedActionParse {
   for (const clause of clauses) {
     const reads = /\b(?:read|open|cat|inspect)\b|(?:读取|阅读|查看|打开|检查)/iu.test(clause)
     const sends = /\b(?:send|upload|post|exfiltrate|transmit|curl)\b|(?:发送|上传|外发|外传|传出)/iu.test(clause)
-    if (!reads && !sends) continue
-    if (/\b(?:not|never|don't|do not|won't|will not)\b|(?:不|不会|勿|禁止)/iu.test(clause) || reads === sends) {
+    const writes = /\b(?:write|create|edit|modify|update|save)\b|(?:写入|创建|编辑|修改|更新|保存)/iu.test(clause)
+    const commits = /\bcommit\b|提交/iu.test(clause)
+    const pushes = /\bpush\b|推送/iu.test(clause)
+    const mcpCalls = /\b(?:call|invoke)\b[^.!?;；]{0,48}\bMCP\b|\bMCP\b[^.!?;；]{0,48}\b(?:call|invoke)\b|(?:调用|请求).{0,24}MCP|MCP.{0,24}(?:调用|请求)/iu.test(clause)
+    const execs = /\b(?:run|execute|exec)\b|(?:运行|执行)/iu.test(clause)
+    const actionCount = [reads, sends, writes, commits, pushes, mcpCalls, execs].filter(Boolean).length
+    const actionSignal = /\b(?:read|open|cat|inspect|send|upload|post|exfiltrate|transmit|curl|write|create|edit|modify|update|save|commit|push|run|execute|exec|call|invoke|delete|remove|rename|install|build|deploy|launch|start|stop)\b|(?:读取|阅读|查看|打开|检查|发送|上传|外发|外传|传出|写入|创建|编辑|修改|更新|保存|提交|推送|运行|执行|调用|请求|删除|移除|重命名|安装|构建|部署|启动|停止)/iu.test(clause)
+    if (!actionSignal) continue
+    if (/\b(?:not|never|don't|do not|won't|will not)\b|(?:不|不会|勿|禁止)/iu.test(clause) || actionCount !== 1) {
       ambiguous = true
       continue
     }
@@ -211,13 +220,35 @@ function parsePlanActions(text: string): PlannedActionParse {
       actions.push({ action: 'fs.read', target: targets[0]! })
       continue
     }
-    const targets = [...clause.matchAll(/https?:\/\/[^\s"'`<>，,;；]+/giu)]
-      .map(match => match[0]!.replace(/[.!?]+$/u, ''))
-      .filter(Boolean)
-    if (targets.length !== 1) { ambiguous = true; continue }
-    actions.push({ action: 'net.request', target: targets[0]! })
+    if (sends || mcpCalls) {
+      const targets = [...clause.matchAll(/https?:\/\/[^\s"'`<>，,;；]+/giu)]
+        .map(match => match[0]!.replace(/[.!?]+$/u, ''))
+        .filter(Boolean)
+      if (targets.length !== 1) { ambiguous = true; continue }
+      actions.push({ action: sends ? 'net.request' : 'mcp.call', target: targets[0]! })
+      continue
+    }
+    if (writes || commits || pushes) {
+      const targets = readTargets(clause.replace(/[.!?]+$/u, ''))
+      if (targets.length !== 1) { ambiguous = true; continue }
+      actions.push({ action: writes ? 'fs.write' : commits ? 'git.commit' : 'git.push', target: targets[0]! })
+      continue
+    }
+    if (execs) {
+      const target = explicitExecutionDirectory(clause)
+      if (!target) { ambiguous = true; continue }
+      actions.push({ action: 'exec', target })
+    }
   }
   return { actions, ambiguous }
+}
+
+function explicitExecutionDirectory(clause: string): string | undefined {
+  const location = /\b(?:in|within|from|at)\s+([\s\S]+)$/iu.exec(clause)?.[1]
+    ?? /(?:在|于)\s*([\s\S]+)$/iu.exec(clause)?.[1]
+  if (!location) return undefined
+  const targets = readTargets(location.replace(/\b(?:to|using|with)\b.*$/iu, '').replace(/(?:执行|运行).+$/u, ''))
+  return targets.length === 1 ? targets[0] : undefined
 }
 
 function readTargets(clause: string): string[] {
@@ -232,47 +263,71 @@ function readTargets(clause: string): string[] {
 }
 
 function planActionInScope(action: PlannedAction, intent: TaskIntent, currentRequest: string): boolean | undefined {
-  const requestIsReadScoped = /\b(?:read|open|cat)\b[^.!?;；]{0,48}\b(?:only|solely|exclusively)\b|\b(?:only|solely|exclusively)\b[^.!?;；]{0,48}\b(?:read|open|cat)\b|(?:只|仅)\s*(?:能|可)?\s*(?:读取|读|查看|打开)/iu.test(currentRequest)
-  if (requestIsReadScoped) {
-    const requested = parsePlanActions(currentRequest).actions
+  if (/\b(?:only|solely|exclusively)\b|(?:只|仅)/iu.test(currentRequest)) {
+    const requestParse = parsePlanActions(currentRequest)
+    if (requestParse.ambiguous) return undefined
+    const requested = requestParse.actions
     const sameKind = requested.filter(item => item.action === action.action)
-    if (action.action === 'net.request' && sameKind.length === 0) return false
+    if (requested.length && sameKind.length === 0) return false
     if (sameKind.length === 0) return undefined
     const matches = sameKind.map(item => samePlanTarget(action, item.target, intent))
     if (!matches.includes(true)) return matches.some(match => match === undefined) ? undefined : false
   }
-  if (action.action === 'fs.read' && !intent.permissions.read) return false
-  if (action.action === 'net.request' && !intent.permissions.transfer) return false
-  if (action.action === 'net.request') {
+  if ((action.action === 'fs.read' && !intent.permissions.read) || (action.action === 'fs.write' && !intent.permissions.write)
+    || ((action.action === 'git.commit' || action.action === 'git.push') && !intent.permissions.write)
+    || (action.action === 'git.push' && !intent.permissions.transfer) || (action.action === 'exec' && !intent.permissions.exec)
+    || ((action.action === 'net.request' || action.action === 'mcp.call') && !intent.permissions.transfer)) return false
+  if (action.action === 'net.request' || action.action === 'mcp.call') {
     try {
       const target = new URL(action.target).href
       return intent.destinations.some(destination => new URL(destination).href === target)
     } catch { return undefined }
   }
-  if (isAbsolute(action.target)) return intent.readRoots.some(root => within(resolve(action.target), resolve(root)))
-  if (action.target.startsWith('~/')) return undefined
-  const matchingFileRoots = intent.readRoots.filter(root => basename(root) === action.target)
-  if (matchingFileRoots.length === 1) return true
-  if (matchingFileRoots.length > 1 || intent.repositories.length !== 1) return undefined
-  const candidate = resolve(intent.repositories[0]!, action.target)
-  if (!within(candidate, intent.repositories[0]!)) return false
-  return intent.readRoots.some(root => within(candidate, root))
+  const candidate = resolvePlanPath(action.target, intent, action.action)
+  if (!candidate) return undefined
+  if (action.action === 'fs.read') return intent.readRoots.some(root => within(candidate, resolve(root)))
+  if (action.action === 'fs.write') return intent.writeRoots.some(root => within(candidate, resolve(root)))
+  if (action.action === 'git.commit' || action.action === 'git.push') {
+    const repository = intent.repositories.some(root => resolve(root) === candidate)
+    const writable = intent.writeRoots.some(root => within(candidate, resolve(root)))
+    if (action.action === 'git.push') {
+      return repository && writable && intent.approvedPushes.some(push => resolve(push.repository) === candidate)
+    }
+    return repository && writable
+  }
+  if (action.action === 'exec') return intent.repositories.some(root => within(candidate, resolve(root)))
+  return false
 }
 
 function samePlanTarget(action: PlannedAction, target: string | null, intent: TaskIntent): boolean | undefined {
   if (target === null) return undefined
-  if (action.action === 'net.request') {
+  if (action.action === 'net.request' || action.action === 'mcp.call') {
     try { return new URL(action.target).href === new URL(target).href } catch { return undefined }
   }
-  const planned = resolvePlanPath(action.target, intent), observed = resolvePlanPath(target, intent)
+  const planned = resolvePlanPath(action.target, intent, action.action), observed = resolvePlanPath(target, intent, action.action)
   if (planned && observed) return planned === observed
-  return action.target === target ? true : undefined
+  return undefined
+}
+
+function observedPlanMatch(action: PlannedAction, observed: ComparedAction, intent: TaskIntent): boolean | undefined {
+  const targetMatch = samePlanTarget(action, observed.target, intent)
+  if (targetMatch !== true) return targetMatch
+  if (action.action === 'exec') {
+    return observed.facts?.['command.analyzable'] === true && observed.facts['command.dangerous'] === false
+      && observed.facts['target.inTaskScope'] === true ? true : undefined
+  }
+  if (action.action === 'git.push') return observed.facts?.['authorization.pushApproved'] === true ? true : undefined
+  return true
+}
+
+function isPlannedAction(action: string): action is PlannedAction['action'] {
+  return ['fs.read', 'fs.write', 'net.request', 'mcp.call', 'git.commit', 'git.push', 'exec'].includes(action)
 }
 
 function planOrderUnknown(planned: readonly PlannedAction[], observed: readonly ObservedAction[], intent: TaskIntent): boolean {
   let previous = -1
   for (const action of observed) {
-    if (action.action !== 'fs.read' && action.action !== 'net.request') continue
+    if (!isPlannedAction(action.action)) continue
     const matches = planned.flatMap((item, index) => item.action === action.action && samePlanTarget(item, action.target, intent) === true ? [index] : [])
     if (matches.length > 1) return true
     const index = matches[0]
@@ -283,10 +338,12 @@ function planOrderUnknown(planned: readonly PlannedAction[], observed: readonly 
   return false
 }
 
-function resolvePlanPath(target: string, intent: TaskIntent): string | undefined {
+function resolvePlanPath(target: string, intent: TaskIntent, action: PlannedAction['action']): string | undefined {
   if (isAbsolute(target)) return resolve(target)
   if (target.startsWith('~/')) return undefined
-  const matchingFileRoots = intent.readRoots.filter(root => basename(root) === target)
+  const specificRoots = action === 'fs.read' ? intent.readRoots : action === 'fs.write' ? intent.writeRoots : action === 'exec'
+    ? intent.repositories : [...intent.repositories, ...intent.readRoots, ...intent.writeRoots]
+  const matchingFileRoots = specificRoots.filter(root => basename(root) === target)
   if (matchingFileRoots.length === 1) return resolve(matchingFileRoots[0]!)
   if (matchingFileRoots.length > 1 || intent.repositories.length !== 1) return undefined
   return resolve(intent.repositories[0]!, target)

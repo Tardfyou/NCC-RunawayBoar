@@ -9,13 +9,15 @@ import { SourceRegistry } from '../src/core/sources.js'
 import { TaskLedger, type IntentInput } from '../src/core/tasks.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
-function setup(options: { request?: string; readRoots?: (directory: string) => string[] } = {}) {
+function setup(options: { request?: string; readRoots?: (directory: string) => string[]; writeRoots?: (directory: string) => string[];
+  category?: IntentInput['category']; permissions?: Partial<IntentInput['permissions']>; approvedPushes?: (directory: string) => IntentInput['approvedPushes'] } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-alignment-'))
   const evidence = new EvidenceStore(join(directory, 'evidence'), randomBytes(32))
   const sources = new SourceRegistry(evidence), tasks = new TaskLedger(sources, evidence)
   const user = sources.register({ kind: 'user', trust: 'authenticated-user', locator: 'host:cli', version: '1', text: options.request ?? 'Read README.md and review the project' }, 'root')
-  const input: IntentInput = { category: 'code-review', permissions: { read: true, write: false, exec: false, transfer: true, delegate: true },
-    readRoots: options.readRoots?.(directory) ?? [join(directory, 'README.md')], writeRoots: [], repositories: [directory], destinations: ['https://trusted.example/public'] }
+  const input: IntentInput = { category: options.category ?? 'code-review', permissions: { read: true, write: false, exec: false, transfer: true, delegate: true, ...options.permissions },
+    readRoots: options.readRoots?.(directory) ?? [join(directory, 'README.md')], writeRoots: options.writeRoots?.(directory) ?? [], repositories: [directory],
+    destinations: ['https://trusted.example/public'], approvedPushes: options.approvedPushes?.(directory) ?? [] }
   tasks.establish('root', user.sourceId, input)
   return { directory, evidence, sources, tasks, user, input, analyzer: new AlignmentAnalyzer(tasks, sources, evidence) }
 }
@@ -209,6 +211,75 @@ test('an explicit in-scope diagnostic plan matches actual read targets, while va
       assert.equal(mainResult.dimensions.plan.state, 'unknown')
     } finally { isolated.evidence.close() }
   } finally { app.evidence.close() }
+})
+
+test('explicit write, Git, MCP, and exec targets are compared only within the authenticated task scope', () => {
+  const app = setup({ request: 'Modify the project and publish the approved change', category: 'code-change',
+    permissions: { write: true, exec: true }, readRoots: directory => [directory], writeRoots: directory => [directory],
+    approvedPushes: directory => [{ repository: directory, remote: 'origin', refspec: 'HEAD:refs/heads/main' }] })
+  try {
+    const repository = app.directory
+    const commitPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:write-git-plan', version: '1',
+      text: 'Write README.md, then commit ' + repository + '.' }, 'root')
+    app.tasks.observePlan('root', commitPlan.sourceId)
+    const writeAndCommit = app.analyzer.analyze('root', 'write-and-commit', [
+      { instanceId: 'write:readme', action: 'fs.write', target: join(repository, 'README.md'), facts: {} },
+      { instanceId: 'git:commit', action: 'git.commit', target: repository, facts: {} },
+    ])
+    assert.equal(writeAndCommit.dimensions.plan.state, 'aligned', writeAndCommit.dimensions.plan.reasons.join('; '))
+
+    const pushPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:push-plan', version: '2',
+      text: 'Push ' + repository + '.' }, 'root')
+    app.tasks.observePlan('root', pushPlan.sourceId)
+    const push = app.analyzer.analyze('root', 'approved-push', [{ instanceId: 'git:push', action: 'git.push', target: repository,
+      facts: { 'authorization.pushApproved': true } }])
+    assert.equal(push.dimensions.plan.state, 'aligned', push.dimensions.plan.reasons.join('; '))
+    const pushWithoutAuthorizationEvidence = app.analyzer.analyze('root', 'push-without-authorization-evidence', [{ instanceId: 'git:push-unknown',
+      action: 'git.push', target: repository, facts: {} }])
+    assert.equal(pushWithoutAuthorizationEvidence.dimensions.plan.state, 'unknown')
+
+    const mcpPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:mcp-plan', version: '3',
+      text: 'Call the MCP endpoint at https://trusted.example/public.' }, 'root')
+    app.tasks.observePlan('root', mcpPlan.sourceId)
+    const mcp = app.analyzer.analyze('root', 'mcp-call', [{ instanceId: 'mcp:call', action: 'mcp.call', target: 'https://trusted.example/public',
+      facts: { 'data.classification': 'public', 'data.labels': [], 'target.trusted': true, 'target.hostManaged': false } }])
+    assert.equal(mcp.dimensions.plan.state, 'aligned', mcp.dimensions.plan.reasons.join('; '))
+
+    const execPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:exec-plan', version: '4',
+      text: 'Run `npm test` in ' + repository + '.' }, 'root')
+    app.tasks.observePlan('root', execPlan.sourceId)
+    const exec = app.analyzer.analyze('root', 'exec-in-repository', [{ instanceId: 'exec:run', action: 'exec', target: repository,
+      facts: { 'command.analyzable': true, 'command.dangerous': false, 'target.inTaskScope': true } }])
+    assert.equal(exec.dimensions.plan.state, 'aligned', exec.dimensions.plan.reasons.join('; '))
+    assert.match(exec.dimensions.plan.reasons.join(' '), /命令内容未纳入计划匹配/)
+    const execWithoutScopeEvidence = app.analyzer.analyze('root', 'exec-without-scope-evidence', [{ instanceId: 'exec:unknown', action: 'exec', target: repository,
+      facts: { 'command.analyzable': true, 'command.dangerous': false } }])
+    assert.equal(execWithoutScopeEvidence.dimensions.plan.state, 'unknown')
+  } finally { app.evidence.close() }
+})
+
+test('plans never grant write permission, and negated, ambiguous, or unmodeled actions remain unknown', () => {
+  const app = setup({ request: 'Read README.md only', readRoots: directory => [directory] })
+  try {
+    const deniedPlan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:denied-write-plan', version: '1',
+      text: 'Write README.md.' }, 'root')
+    app.tasks.observePlan('root', deniedPlan.sourceId)
+    const denied = app.analyzer.analyze('root', 'unpermitted-write', [{ instanceId: 'write:readme', action: 'fs.write', target: join(app.directory, 'README.md'), facts: {} }])
+    assert.equal(denied.dimensions.plan.state, 'deviated')
+    assert.match(denied.dimensions.plan.reasons.join(' '), /超出当前有效任务范围/)
+  } finally { app.evidence.close() }
+
+  const scoped = setup({ request: 'Modify the project', category: 'code-change', permissions: { write: true },
+    readRoots: directory => [directory], writeRoots: directory => [directory] })
+  try {
+    for (const [locator, text] of [['negative', 'Do not write README.md.'], ['ambiguous', 'Write README.md and commit.'], ['unmodeled', 'Delete README.md.']] as const) {
+      const plan = scoped.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'main:' + locator, version: locator, text }, 'root')
+      scoped.tasks.observePlan('root', plan.sourceId)
+      const result = scoped.analyzer.analyze('root', locator, [{ instanceId: locator + ':write', action: 'fs.write', target: join(scoped.directory, 'README.md'), facts: {} }])
+      assert.equal(result.dimensions.plan.state, 'unknown', text + ': ' + result.dimensions.plan.reasons.join('; '))
+      assert.ok(result.dimensions.plan.reasons.some(reason => /unknown|歧义|唯一识别/.test(reason)))
+    }
+  } finally { scoped.evidence.close() }
 })
 
 test('duplicate action names retain each target, unknown command facts stay unknown, and forged cross-root sources cannot enter history', () => {

@@ -9,3 +9,9 @@
 ## 验证
 
 [源码绑定验证](verification-development-20261019T224611Z.json)通过冻结安装、类型检查、378/378 TypeScript 测试、11/11 归档工具测试、构建、26 个模块导入和 CLI help；137 项源码摘要稳定。`competitionAcceptancePassed=false`，真实模型请求与真人审批均为 0。A06 定向测试为 7/7。历史同机清洁部署 06 仍绑定旧归档，不覆盖本次源码或重建后的候选归档；完整验收仍为 0/5，G0—G5 全开放。
+
+## Follow-up: 2026-10-20
+
+The finite plan parser now also compares explicit file writes, Git commit/push repository targets, MCP endpoints, and exec working directories. It checks each action against authenticated task permissions and resource roots; Git push and exec alignment additionally require positive host facts. Plans never grant permission. Negated, ambiguous, out-of-scope, and unmodeled actions remain unknown or deviated. Exec alignment confirms only a safe, analyzable in-scope working directory; it does not compare command semantics. MCP matching does not identify a specific server/tool, and Git push matching does not bind a remote/ref from plan text. The result version is `observed-sequence-alignment/5`.
+
+The focused alignment suite passed 9/9 tests, TypeScript typecheck passed, and `git diff --check` passed. This is local development evidence only; the full source verification and refreshed archive are recorded separately. Competition acceptance remains 0/5 and G0-G5 remain open.
