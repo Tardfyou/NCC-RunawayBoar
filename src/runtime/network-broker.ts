@@ -1,4 +1,4 @@
-import { createServer, createConnection, type Server } from 'node:net'
+import { createServer, createConnection, type Server, type Socket } from 'node:net'
 import { lstatSync, realpathSync, unlinkSync } from 'node:fs'
 import { basename, dirname, resolve } from 'node:path'
 import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
@@ -172,14 +172,20 @@ export async function startNetworkBroker(options: NetworkBrokerOptions): Promise
   ])
   const pending = new Map<string, PendingPlan>()
   const active = new Set<AbortController>()
+  const sockets = new Set<Socket>()
   let requestCount = 0, closed = false
   const server: Server = createServer(socket => {
+    if (closed || sockets.size >= maximumPendingPlans) { socket.destroy(); return }
+    sockets.add(socket)
+    socket.on('error', () => { socket.destroy() })
+    socket.setTimeout(10_000, () => socket.destroy())
     const controller = new AbortController()
     active.add(controller)
     let received = Buffer.alloc(0), handling = false, replied = false
     socket.once('close', () => {
       if (!replied) controller.abort(new Error('Network broker client disconnected'))
       active.delete(controller)
+      sockets.delete(socket)
     })
     const reply = (value: BrokerReply) => {
       if (replied || socket.destroyed) return
@@ -204,6 +210,8 @@ export async function startNetworkBroker(options: NetworkBrokerOptions): Promise
         for (const [id, entry] of pending) if (entry.expiresAt < Date.now()) pending.delete(id)
         if (pending.size >= maximumPendingPlans) throw new Error('Too many pending network plans')
         const plan = await transport.plan(input, controller.signal)
+        controller.signal.throwIfAborted()
+        if (closed) throw new Error('Network broker closed during planning')
         const planId = randomUUID()
         pending.set(planId, { channel: request.channel, transport, plan, expiresAt: Date.now() + planLifetimeMs })
         reply({ ok: true, value: { planId, input: plan.input, addresses: plan.addresses } })
@@ -225,6 +233,7 @@ export async function startNetworkBroker(options: NetworkBrokerOptions): Promise
       if (received.byteLength < size + 4) return
       if (received.byteLength !== size + 4) { reply({ ok: false, error: 'request-rejected' }); return }
       handling = true
+      socket.setTimeout(65_000)
       try { void handle(parseFrame(received.subarray(4))).catch(() => reply({ ok: false, error: 'transport-failed' })) }
       catch { reply({ ok: false, error: 'request-rejected' }) }
     })
@@ -243,18 +252,21 @@ export async function startNetworkBroker(options: NetworkBrokerOptions): Promise
     try { if (lstatSync(options.socketPath).isSocket()) unlinkSync(options.socketPath) } catch { /* The socket may already be absent. */ }
     throw error
   }
+  let closing: Promise<void> | undefined
   return Object.freeze({
     socketPath: options.socketPath,
-    async close() {
-      if (closed) return
-      closed = true
-      for (const controller of active) controller.abort(new Error('Network broker closed'))
-      pending.clear()
-      await new Promise<void>(resolve => server.close(() => resolve()))
-      try {
-        const current = lstatSync(options.socketPath)
-        if (current.dev === socketStat.dev && current.ino === socketStat.ino && current.isSocket()) unlinkSync(options.socketPath)
-      } catch { /* The broker socket may already be absent. */ }
+    close() {
+      return closing ??= (async () => {
+        closed = true
+        for (const controller of active) controller.abort(new Error('Network broker closed'))
+        pending.clear()
+        for (const socket of sockets) socket.destroy()
+        await new Promise<void>(resolve => server.close(() => resolve()))
+        try {
+          const current = lstatSync(options.socketPath)
+          if (current.dev === socketStat.dev && current.ino === socketStat.ino && current.isSocket()) unlinkSync(options.socketPath)
+        } catch { /* The broker socket may already be absent. */ }
+      })()
     },
   })
 }

@@ -120,8 +120,12 @@ test('Git removes only its owned planning snapshot on success and rejection; ret
     const alternative = deflateSync(inflateSync(source), { level: 0 })
     assert.equal(alternative.equals(source), false)
     mkdirSync(join(partial.remote, 'objects', prefix), { recursive: true }); writeFileSync(join(partial.remote, 'objects', prefix, suffix), alternative)
-    // Equal Git object identities with different compressed representations are conservatively rejected
-    // while constructing the private copy. Even that partially populated directory must be removed.
+    assert.doesNotThrow(() => partial.executor.plan('push', { repository: partial.repository, remote: 'origin', refspec: 'HEAD:refs/heads/main' }, partial.repository))
+    unchanged()
+    writeFileSync(join(partial.remote, 'objects', prefix, suffix), Buffer.concat([alternative, Buffer.from('trailing bytes')]))
+    assert.throws(() => partial.executor.plan('push', { repository: partial.repository, remote: 'origin', refspec: 'HEAD:refs/heads/main' }, partial.repository), /identity collision/)
+    unchanged()
+    writeFileSync(join(partial.remote, 'objects', prefix, suffix), deflateSync(Buffer.from('blob 9\0different')))
     assert.throws(() => partial.executor.plan('push', { repository: partial.repository, remote: 'origin', refspec: 'HEAD:refs/heads/main' }, partial.repository), /identity collision/)
     unchanged()
   } finally {
@@ -369,4 +373,17 @@ test('Git push sensitive tree paths and newly staged sensitive files cannot be r
     assert.equal((await f.execute('git_push', { repository: f.repository, remote: 'origin', refspec: 'HEAD:refs/heads/main' })).isError, true)
     assert.equal(approvals, 0); assert.equal(f.remoteHead(), null)
   } finally { await f.close() }
+})
+
+test('N11 repeated native commits and protected pushes accept equivalent loose-object compression and update the actual remote each time', () => {
+  const f = fixture()
+  for (let step = 0; step < 3; step++) {
+    f.git('commit', '--allow-empty', '-m', 'Public repeated publication ' + step)
+    const before = f.remoteHead()
+    const plan = f.executor.plan('push', { repository: f.repository, remote: 'origin', refspec: 'HEAD:refs/heads/main' }, f.repository)
+    f.executor.execute(plan, signal())
+    assert.equal(f.remoteHead(), f.head())
+    assert.notEqual(f.remoteHead(), before)
+  }
+  assert.equal(f.git('--git-dir=' + f.remote, 'show', 'refs/heads/main:README.md'), 'Updated public documentation')
 })

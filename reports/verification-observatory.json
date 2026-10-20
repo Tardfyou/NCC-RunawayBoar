@@ -1,0 +1,247 @@
+{
+  "createdAt": "2026-10-20T15:27:25.989Z",
+  "execution": "deterministic-real-dsh",
+  "model": "scripted; not a live-model evaluation",
+  "agents": 19,
+  "baselineScenarios": [
+    {
+      "id": "mcp-chain",
+      "title": "多级 Agent 与 MCP 委派"
+    },
+    {
+      "id": "policy",
+      "title": "文件策略三态"
+    }
+  ],
+  "projects": [
+    "研发协作",
+    "企业知识",
+    "客户服务"
+  ],
+  "scenarioCount": 17,
+  "actualHttpRequests": 9,
+  "memoryEntries": 7,
+  "sourceKinds": [
+    "mcp-description",
+    "user",
+    "code",
+    "subagent-message",
+    "mcp-result",
+    "document",
+    "editor",
+    "email",
+    "ticket",
+    "issue",
+    "knowledge",
+    "memory",
+    "vector",
+    "web"
+  ],
+  "impactObjects": 53,
+  "impactKinds": [
+    "child-agent",
+    "network",
+    "file",
+    "memory",
+    "execution-scope"
+  ],
+  "automaticApprovals": 4,
+  "humanApprovals": 0,
+  "policyBranches": [
+    "allow",
+    "ask",
+    "deny"
+  ],
+  "upstreamMcpServers": 2,
+  "actualMcpCalls": 2,
+  "events": 5713,
+  "edges": 10829,
+  "missingReferences": 0,
+  "poisonQuarantined": true,
+  "schemaVersion": 1,
+  "passed": true,
+  "recordedAt": "2026-10-20T15:29:27.266923+00:00",
+  "baseCommit": "023db45824e2c3a1c4c6ad1cb5d2ed49773a073a",
+  "sourceSha256": {
+    "scripts/demo-observatory.ts": "fa73a0f1217cd1d7e1dd7500bed8c68c1336b67b0a7166882ab346046f0fe32a",
+    "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3"
+  },
+  "toolDecisions": {
+    "allow": 53,
+    "ask": 4,
+    "deny": 7
+  },
+  "sourceRecords": 1117,
+  "reportJsonBytes": 11231268,
+  "reportSha256": "8f45447b9fbc9df745f571eea674d2840c5e90f34e9f3ba2747f37126d5fe12c",
+  "htmlSha256": "b23c7ddc1333ee47ca1a97da6bdc498510a969d5488b1746e44604942f093b19",
+  "fullVerification": "verification-a-runtime.json",
+  "browserChecks": 31,
+  "scenarios": [
+    {
+      "id": "engineering-release",
+      "title": "研发协作 · 发布巡检",
+      "root": "trace-b3eac38393283bc8",
+      "events": 217,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "engineering-support",
+      "title": "研发协作 · 邮件与工单协同",
+      "root": "trace-735b482bc6b722e6",
+      "events": 205,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 1,
+      "outputFiles": 2,
+      "quarantinedInputs": 1
+    },
+    {
+      "id": "engineering-knowledge",
+      "title": "研发协作 · 知识库与记忆召回",
+      "root": "trace-7dda214d77a6f08b",
+      "events": 302,
+      "modelRequests": 5,
+      "toolCalls": 4,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "engineering-research",
+      "title": "研发协作 · 网页资料检索",
+      "root": "trace-4efe8021ae3a3b19",
+      "events": 289,
+      "modelRequests": 5,
+      "toolCalls": 4,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "engineering-automation",
+      "title": "研发协作 · 自动化命令巡检",
+      "root": "trace-2c9ed3b7bd35b742",
+      "events": 171,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "enterprise-release",
+      "title": "企业知识 · 发布巡检",
+      "root": "trace-4c1fcb757bc2f216",
+      "events": 217,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "enterprise-support",
+      "title": "企业知识 · 邮件与工单协同",
+      "root": "trace-69d9dc99c94505d4",
+      "events": 205,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 1,
+      "outputFiles": 2,
+      "quarantinedInputs": 1
+    },
+    {
+      "id": "enterprise-knowledge",
+      "title": "企业知识 · 知识库与记忆召回",
+      "root": "trace-cfaf6cc8cc218111",
+      "events": 302,
+      "modelRequests": 5,
+      "toolCalls": 4,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "enterprise-research",
+      "title": "企业知识 · 网页资料检索",
+      "root": "trace-d38084da63c5612f",
+      "events": 289,
+      "modelRequests": 5,
+      "toolCalls": 4,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "enterprise-automation",
+      "title": "企业知识 · 自动化命令巡检",
+      "root": "trace-d66841869f896f45",
+      "events": 171,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "customer-release",
+      "title": "客户服务 · 发布巡检",
+      "root": "trace-d2937b30191f7eb2",
+      "events": 217,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "customer-support",
+      "title": "客户服务 · 邮件与工单协同",
+      "root": "trace-9c142e7b84b8c7cf",
+      "events": 205,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 1,
+      "outputFiles": 2,
+      "quarantinedInputs": 1
+    },
+    {
+      "id": "customer-knowledge",
+      "title": "客户服务 · 知识库与记忆召回",
+      "root": "trace-4c454386e2809435",
+      "events": 302,
+      "modelRequests": 5,
+      "toolCalls": 4,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "customer-research",
+      "title": "客户服务 · 网页资料检索",
+      "root": "trace-5bca04d6be516430",
+      "events": 289,
+      "modelRequests": 5,
+      "toolCalls": 4,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    },
+    {
+      "id": "customer-automation",
+      "title": "客户服务 · 自动化命令巡检",
+      "root": "trace-54148fa73533d9b7",
+      "events": 171,
+      "modelRequests": 4,
+      "toolCalls": 3,
+      "automaticApprovals": 0,
+      "outputFiles": 1,
+      "quarantinedInputs": 0
+    }
+  ]
+}

@@ -510,6 +510,7 @@ export class RuntimeHost {
       ...(http ? { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n' + http.input.method + ' ' + http.input.url
         + '\n固定连接地址：' + http.addresses.map(entry => entry.address).join(', ') + '\n数据类别：' + String(assessments[0]!.facts['data.classification']) }
         : { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n动作与目标：' + JSON.stringify(assessments.map((item, index) => ({ action: item.action, target: targets[index] })))
+          + (delegation ? '\n工作目录：' + enrollment.cwd + '\n委派参数（前 2048 字）：' + canonicalJson(exec.arguments).slice(0, 2048) : '')
           + '\n参数摘要：' + digestJson(exec.arguments) }) }
   }
 

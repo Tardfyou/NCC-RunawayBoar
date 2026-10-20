@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
@@ -49,7 +50,7 @@ async function fixture(writeTarget = 'report.txt', hangAfterTool = false, delega
   const address = server.address()
   if (!address || typeof address === 'string') throw new Error('Missing fixture address')
   const origin = 'http://127.0.0.1:' + address.port
-  const input = { schemaVersion: 1, stateDirectory: './state', policyFile: new URL('../policies/default.yaml', import.meta.url).pathname,
+  const input = { schemaVersion: 1, stateDirectory: './state', policyFile: fileURLToPath(new URL('../policies/default.yaml', import.meta.url)),
     grant: { cwd: './workspace', permissions: { read: true, write: true, exec: false, transfer: false, delegate: false }, readRoots: ['./workspace'], writeRoots: ['./workspace'], repositories: [], destinations: [] },
     model: { endpoint: origin + '/chat/completions', provider: 'fixture', model: 'fixture', apiKeyFile: './model.key', allowInsecureLoopback: true,
       transport: { privateAddresses: [{ origin, address: '127.0.0.1' }] } }, isolationMode: 'development', requireImmovableWriteRoots: false, taskTimeoutMs: 5000 }
@@ -518,4 +519,23 @@ test('profile approval answerer has actual zero-effect pending state and a one-t
       finally { evidence.close() }
     } finally { answer(false); await f.close() }
   }
+})
+
+test('N13/N22 an approval answerer ignoring cancellation cannot outlive the root deadline or dispatch the pending write', { timeout: 6000 }, async () => {
+  const f = await fixture('outside.txt')
+  try {
+    f.input.taskTimeoutMs = 1000; f.save()
+    let presented = false
+    const started = performance.now()
+    await assert.rejects(runProfile(loadProfile(f.config), 'Write report.txt', { approve: async question => {
+      presented = true
+      assert.equal(question.originalTask, 'Write report.txt')
+      assert.ok(question.callId); assert.ok(question.rootSessionId)
+      assert.match(question.reason, /风险等级：medium/u)
+      return new Promise<boolean>(() => {})
+    } }))
+    assert.equal(presented, true)
+    assert.ok(performance.now() - started < 4000)
+    assert.equal(existsSync(join(f.workspace, 'outside.txt')), false)
+  } finally { await f.close() }
 })

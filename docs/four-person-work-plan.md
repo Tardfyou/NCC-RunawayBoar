@@ -1,6 +1,8 @@
 # 四人分工与协作计划
 
-更新日期：2026-10-20。依据：[剩余任务清单](remaining-task-plan.md)（规划提交 `1ad7730`，实现基线 `f0aec51`）。以下保留四人配置的建议方案，A/B/C/D 是角色占位，尚未绑定姓名；后续 B 开发实施见[人员 B 进度与证据](person-b-progress.md)。分工不改变原任务的完成条件、依赖和验收状态。
+更新日期：2026-10-20。依据：[剩余任务清单](remaining-task-plan.md)（规划提交 `1ad7730`，初始实现基线 `f0aec51`）。用户随后确认 `5a3fdf2036cdc05a78c9ae43fb50a1dbbf739c03` 为 A/B/C 共用开发基线，并由用户承担 D；A/B/C 的开发基于该版本，但各自分支/提交未独立审计。角色姓名仍未绑定。该开发基线不构成新冻结版本、N01 完成证明或验收批准，也不改变原任务条件、依赖和验收状态。
+
+B 的独立开发证据从实际起点 `5afb543` 记录，本 PR 已接入包含共同基线的最新主干；具体源码、验证和交接见 [B 进度](person-b-progress.md)。历史源码摘要与集成结果分别保留。
 
 建议按“运行时防护、检测与语义、模型与溯源、评测与交付”分工。每项任务只有一个主责人，主责负责推进、协调和提交完成证据；协作人仍承担明确的实现与验证工作。任务数量不代表工作量，A 的系统隔离和 C 的精确 token 路径是前期风险最大的两条线。
 
@@ -11,7 +13,7 @@
 | **A：运行时与工具防护** | 熟悉 Linux、进程/文件系统/网络隔离及后端安全；负责把策略落实为真实执行约束 | **N02、N08、N09、N10、N11、N13、N22** | 严格环境与目录搬移旁路；确认工具准入和效果观察接口 |
 | **B：注入检测与语义研判** | 熟悉文本处理、Agent 任务建模和攻防案例；负责识别来源、任务偏离和绕过 | **N04、N05、N06、N07、N17** | 来源摄入与任务意图；先贯通文档和记忆两条链 |
 | **C：模型接入与全链路溯源** | 熟悉模型 API、tokenizer、Agent/MCP 协议和事件系统；负责模型路径、委派、证据与报告 | **N03、N12、N14、N15、N16** | 确定可验证模型/tokenizer 路径；定义来源和调用关联字段 |
-| **D：评测、集成与交付** | 熟悉自动化测试、实验设计和发布；兼任集成协调人，维护统一验收口径 | **N01、N18、N19、N20、N21、N23、N24、N25、D01、D02** | 当前版本基线、正式评测 runner、覆盖矩阵和复核安排 |
+| **D：评测、集成与交付（用户）** | 负责自动化评测、实验设计和发布；兼任集成协调人，维护统一验收口径 | **N01、N18、N19、N20、N21、N23、N24、N25、D01、D02** | 共同开发基线、评测框架、覆盖矩阵和复核安排 |
 
 任务归属核对：A 7 项、B 5 项、C 5 项、D 8 项主体任务及 2 项辅助任务，合计 25+2，无遗漏、无重复主责。D01 的许可决定由项目负责人作出，D02 的实际投稿由获授权人员执行，D 负责准备资料与跟踪结果。
 
@@ -31,7 +33,7 @@
 - **主要代码：** [ingress](../src/ingress/context.ts)、[文档](../src/ingress/document.ts)、[记忆](../src/ingress/memory.ts)、[detector](../src/core/detector.ts)、[sources](../src/core/sources.ts)、[intent](../src/core/intent.ts)、[任务账本](../src/core/tasks.ts)、[alignment](../src/core/alignment.ts)。
 - **交付给其他人：** 原始 source ID 与可回溯区间、来源信任信息、检测结果、任务/修订版本、允许范围、偏离原因和开发正反例。A 据此执行约束，C 将这些事实接到 token 和调用链，D 验证覆盖与误判。
 - **完成依据：** 每类来源实际进入对应路径；污染记忆跨进程仍被识别；正常引用、合法任务修订和正常召回可用；语义判断由上下文变化驱动。开发样本与正式候选分开管理。
-- **开发交接：** [B 开发包说明](person-b-development.md)提供使用、接口、验证与限制；[B 进度](person-b-progress.md)绑定当前证据。开发交付与 N04/N05/N06/N07/N17 的完整项目验收分别登记。
+- **开发交接：** [B 开发包说明](person-b-development.md)提供任务排除、可见计划、压缩/恢复、记忆检索和运行接口；[交付报告](../reports/person-b-development-completion-20261020.md)与[B 进度](person-b-progress.md)绑定独立开发及主干集成证据。完整项目验收仍由 D 组织复核登记。
 - **边界：** MCP/模型/session 的实际接线由 C 协作，HTTP 执行路径由 A 协作；B 对 N04 的全部来源覆盖负责。`src/eval/ingress.ts` 由 D 维护通用执行框架，B 提供来源适配和用例。
 
 ### C：落实真实 token 路径，贯通 Agent/MCP 证据
@@ -45,8 +47,8 @@
 ### D：从第一天建立可重复评测，统筹集成与最终材料
 
 - **实现范围：** N01 版本基线；N18 样本/冻结；N19 正式 runner；N20 确定性矩阵；N21 模型配对；N23 性能/费用；N24 部署复现；N25 交付；D01/D02 资料跟踪。
-- **主要代码与材料：** [统一验证器](../scripts/verify-development.py)、[live runner](../scripts/live-model-paired-development.ts)、[eval schema](../src/eval/schema.ts)、[replay](../src/eval/replay.ts)、[corpus freeze](../src/eval/corpus-freeze.ts)、[execution freeze](../src/eval/execution-freeze.ts)、[验收方案](acceptance-plan.md)、[归档工具](../scripts/build-submission-archive.py)。
-- **交付给其他人：** 基线结果、可直接运行的 manifest/runner 接口、冻结版本、问题归属单、逐要求验收表。每个失败都带版本、输入、复现命令和预期/实际效果，由对应模块负责人修复。
+- **主要代码与材料：** [统一验证器](../scripts/verify-development.py)、[eval:live](../scripts/eval-live.ts)、[live suite](../src/eval/live-suite.ts)、[legacy paired runner](../scripts/live-model-paired-development.ts)、[eval schema](../src/eval/schema.ts)、[replay](../src/eval/replay.ts)、[corpus freeze](../src/eval/corpus-freeze.ts)、[execution freeze](../src/eval/execution-freeze.ts)、[D 评测框架边界](d-evaluation-framework.md)、[验收方案](acceptance-plan.md)、[归档工具](../scripts/build-submission-archive.py)。
+- **交付给其他人：** 基线记录、开发用 manifest/runner 接口、冻结版本、问题归属单、逐要求验收表。当前 live runner 只覆盖三种既有场景；开发结果不替代冻结候选或正式验收。每个失败都带版本、输入、复现命令和预期/实际效果，由对应模块负责人修复。
 - **完成依据：** 所有计划用例有终态，C0/C1 可比、阻断归因可审计、失败不漏分母；同版报告与归档可重建。D 管理集成分支、报告索引和最终打包，各人提交自己的模块文档和证据。
 - **负荷控制：** N20/N21 各模块的开发验证和问题修复由 A/B/C 承担；N23 由 A 采集系统资源、C 采集模型开销，D 汇总分析。D01/D02 资料先整理，规则信息不足时继续推进本地评测。
 
@@ -86,4 +88,4 @@ N01 运行期间其他人可做阅读、接口约定与环境准备。N15/N16/N1
 - **日常协作：** 每人使用独立分支/worktree；D 维护集成顺序。每日同步已完成证据、下一项交接和阻塞项，发现共享接口变化立即通知相关负责人。各人按任务 ID 提交小范围 PR，附运行命令、结果、来源版本和限制。
 - **完成登记：** 模块负责人提交证据，复核人确认原完成条件，D 更新[进度台账](../reports/progress.md)和剩余任务勾选。A/B/C 分别维护自己的设计、使用及测试说明，D 汇总四类交付件；避免收尾时由一个人补写全部文档。
 
-本分工方案形成时未分派实际人员或执行 N/D 任务。后续实施以各角色证据和进度台账为准；B 的开发交付不表示四人已到位、并行实施或完整项目验收通过。
+当前 A 工作区已交付运行时补强、前端复盘及验证入口；具体源码/证据与剩余外部验收条件见 [A 交接](a-runtime-handover.md)。角色占位不替代真实操作者，自动批准仍不计真人确认。B/C/D 的原职责与验收条件继续有效。

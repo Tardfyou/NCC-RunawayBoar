@@ -5,7 +5,7 @@ import { backup, DatabaseSync } from 'node:sqlite'
 import { z } from 'zod'
 import { canonicalJson } from '../core/identity.js'
 import { publishDirectoryNoReplace } from './atomic-directory.js'
-import { cleanupOrphanedRestoreStaging, markRestoreStaging, releaseRestoreStagingOwner, type RestoreStagingProcessIdentity } from './restore-staging.js'
+import { cleanupOrphanedRestoreStaging, createRestoreStaging, releaseRestoreStagingOwner, type RestoreStagingProcessIdentity } from './restore-staging.js'
 
 export const evidenceEventSchema = z.strictObject({
   schemaVersion: z.literal(1), eventId: z.uuid(), kind: z.string().min(1).max(128),
@@ -163,8 +163,7 @@ export class EvidenceStore {
     let published = false
     let stagingIdentity: { readonly dev: number; readonly ino: number } | undefined
     try {
-      mkdirSync(temporary, { mode: 0o700 })
-      stagingIdentity = markRestoreStaging(temporary, options.guardian)
+      stagingIdentity = createRestoreStaging(temporary, options.guardian)
       privateDirectory(temporary)
       const databasePath = resolve(temporary, 'evidence.sqlite')
       copyFileSync(sourceDatabase, databasePath, constants.COPYFILE_EXCL)
@@ -185,7 +184,9 @@ export class EvidenceStore {
       }
       return restored
     } finally {
-      if (!published && pathExists(temporary)) removeTemporaryDirectory(temporary)
+      // A failed mkdir or marker reservation has not established directory ownership.
+      // Its empty crash-window orphan is handled by the reservation-aware recovery pass.
+      if (!published && stagingIdentity && pathExists(temporary)) removeTemporaryDirectory(temporary)
       if (stagingIdentity && (!published || !options.keepStagingOwner)) releaseRestoreStagingOwner(parent, stagingIdentity)
     }
   }

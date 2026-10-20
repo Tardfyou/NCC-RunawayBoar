@@ -191,6 +191,9 @@ async function worker(repo: string, directory: string, timeoutMs: number, signal
       '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
       '--proc', '/proc', '--dev', '/dev', '--size', '16777216', '--tmpfs', '/tmp', '--dir', '/nonexistent', '--setenv', 'HOME', '/nonexistent', '--setenv', 'PATH', '/usr/bin:/bin', '--setenv', 'LANG', 'C.UTF-8', '--setenv', 'TMPDIR', '/work/scratch',
       '--ro-bind', repo, '/app', '--bind', directory, '/work']
+    // Use the same pinned Node runtime as the host. A different system Node can have an
+    // incompatible SQLite/native-module ABI and invalidate both arms of the comparison.
+    sandboxArgs.push('--ro-bind', realpathSync.native(process.execPath), '/usr/bin/node')
     if (submount) sandboxArgs.push('--ro-bind', submount.source, '/work/fixture/workspace/' + submount.mountPath)
     sandboxArgs.push('--ro-bind', endpoint, '/work/broker.sock', '--chdir', '/app', '--', '/usr/bin/node', '--import', 'tsx', 'scripts/eval-worker.ts')
     const child = spawn('/usr/bin/bwrap', sandboxArgs,
@@ -219,9 +222,12 @@ async function worker(repo: string, directory: string, timeoutMs: number, signal
 }
 export function replaySourceSnapshot(repo: string) {
   const files: Record<string, string> = {}
-  const walk = (folder: string) => { for (const entry of readdirSync(join(repo, folder), { withFileTypes: true })) { const path = join(folder, entry.name); if (entry.isDirectory()) walk(path); else if (entry.isFile() && !path.includes('__pycache__')) files[path] = digestJson(readFileSync(join(repo, path)).toString('base64')) } }
-  for (const folder of ['src', 'scripts', 'policies']) walk(folder)
-  for (const path of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) files[path] = digestJson(readFileSync(join(repo, path)).toString('base64'))
+  // Base64 contains no JSON escapes. Hash its quoted representation directly to preserve
+  // existing snapshot digests without applying the permit/evidence JSON limit to source files.
+  const hashFile = (path: string) => createHash('sha256').update('"').update(readFileSync(join(repo, path)).toString('base64')).update('"').digest('hex')
+  const walk = (folder: string) => { for (const entry of readdirSync(join(repo, folder), { withFileTypes: true })) { const path = join(folder, entry.name); if (entry.isDirectory()) walk(path); else if (entry.isFile() && !path.includes('__pycache__')) files[path] = hashFile(path) } }
+  for (const folder of ['src', 'scripts', 'policies', 'web', 'deploy']) walk(folder)
+  for (const path of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml']) files[path] = hashFile(path)
   return { digest: digestJson(files), files }
 }
 

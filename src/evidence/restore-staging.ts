@@ -1,8 +1,9 @@
-import { lstatSync, readFileSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 
 const stagingPrefix = '.ncc-restore-'
 const ownerPrefix = '.ncc-restore-owner-'
+const reservationPrefix = '.ncc-restore-reservation-'
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 const ownerPattern = /^\.ncc-restore-owner-([0-9a-f-]{36})$/u
 const stagingFiles = new Set(['evidence.sqlite', 'evidence.sqlite-wal', 'evidence.sqlite-shm', 'evidence.sqlite-journal', 'evidence.key'])
@@ -181,6 +182,29 @@ export function markRestoreStaging(path: string, guardian?: RestoreStagingProces
   return identity
 }
 
+/** Reserve before mkdir, so a crash before the inode owner marker leaves an attributable empty directory.
+ * Reservation identity binds the parent, never authorizes deleting unverified directory contents. */
+export function createRestoreStaging(path: string, guardian?: RestoreStagingProcessIdentity): RestoreStagingIdentity {
+  const directory = resolve(path), parent = assertPrivateParent(dirname(directory)), id = basename(directory).slice(stagingPrefix.length)
+  const owner = currentRestoreStagingProcessIdentity(), parentStat = statSync(parent)
+  if (!basename(directory).startsWith(stagingPrefix) || !uuidPattern.test(id) || !owner
+    || guardian !== undefined && !isProcessIdentity(guardian)) throw new Error('Invalid restore staging reservation')
+  const reservation = join(parent, reservationPrefix + id)
+  const record: OwnerRecord = { version: 2, id, ...owner, dev: parentStat.dev, ino: parentStat.ino, ...(guardian ? { guardian } : {}) }
+  writeFileSync(reservation, JSON.stringify(record) + '\n', { flag: 'wx', mode: 0o600 })
+  let created = false
+  try {
+    mkdirSync(directory, { mode: 0o700 })
+    created = true
+    const identity = markRestoreStaging(directory, guardian)
+    unlinkSync(reservation)
+    return identity
+  } catch (error) {
+    if (!created) unlinkSync(reservation)
+    throw error
+  }
+}
+
 export function releaseRestoreStagingOwner(parent: string, identity: RestoreStagingIdentity): void {
   const directory = assertPrivateParent(parent), owner = processStartTime(process.pid)
   if (owner.status !== 'alive') return
@@ -236,5 +260,35 @@ export function cleanupOrphanedRestoreStaging(parent: string, options: { readonl
     if (matchingPaths.length > 1) continue
     if (matchingPaths.length === 1 && !removeOwnedDirectory(matchingPaths[0]!, identity)) continue
     removeOwnerFile(markerPath, parsed.stat)
+  }
+  const parentStat = statSync(directory)
+  for (const name of readdirSync(directory)) {
+    if (!name.startsWith(reservationPrefix)) continue
+    const id = name.slice(reservationPrefix.length)
+    if (!uuidPattern.test(id)) continue
+    const reservation = join(directory, name), parsed = parseOwner(reservation, id)
+    if (!parsed || parsed.record.version !== 2 || !currentNamespace
+      || parsed.record.dev !== parentStat.dev || parsed.record.ino !== parentStat.ino
+      || parsed.record.pidNamespaceDev !== currentNamespace.pidNamespaceDev || parsed.record.pidNamespaceIno !== currentNamespace.pidNamespaceIno) continue
+    const owner = processStartTime(parsed.record.pid)
+    if (owner.status === 'unknown' || owner.status === 'alive' && owner.startTime === parsed.record.startTime) continue
+    const guardian = parsed.record.guardian
+    if (guardian) {
+      if (guardian.pidNamespaceDev !== currentNamespace.pidNamespaceDev || guardian.pidNamespaceIno !== currentNamespace.pidNamespaceIno) continue
+      const alive = processStartTime(guardian.pid)
+      if (alive.status === 'unknown' || alive.status === 'alive' && alive.startTime === guardian.startTime) continue
+    }
+    const path = join(directory, stagingPrefix + id)
+    try { lstatSync(join(directory, ownerPrefix + id)); continue }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') continue }
+    try {
+      // No marker means no proven inode ownership: rmdir only, never recursively remove files.
+      const info = lstatSync(path)
+      if (!info.isDirectory() || info.isSymbolicLink() || info.uid !== process.getuid?.() || (info.mode & 0o077) !== 0) continue
+      rmdirSync(path)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') continue
+    }
+    removeOwnerFile(reservation, parsed.stat)
   }
 }

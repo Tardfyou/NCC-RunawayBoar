@@ -47,6 +47,11 @@ function readFile(path: string, maxBytes: number): Buffer {
   } finally { closeSync(fd) }
 }
 function optional(path: string, max: number): Buffer | null { try { return readFile(path, max) } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error } }
+function inflateObject(bytes: Buffer): Buffer {
+  const result = inflateSync(bytes, { maxOutputLength: 1_048_576, info: true }) as unknown as { buffer: Buffer; engine: { bytesWritten: number } }
+  if (result.engine.bytesWritten !== bytes.length) throw new Error('Trailing compressed Git object data')
+  return result.buffer
+}
 function directory(path: string): string {
   const real = realpathSync.native(path), stat = lstatSync(path)
   if (!stat.isDirectory() || stat.isSymbolicLink() || resolve(path) !== real) throw new Error('Git directory aliases and linked worktrees are unsupported')
@@ -138,7 +143,23 @@ export class GitExecutor {
         const target = join(root, 'objects', object.name)
         mkdirSync(dirname(target), { recursive: true })
         try { writeFileSync(target, object.bytes, { flag: 'wx', mode: 0o600 }) }
-        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || !readFile(target, 16_777_216).equals(object.bytes)) throw new Error('Git object identity collision') }
+        catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+          const existing = readFile(target, 16_777_216)
+          if (existing.equals(object.bytes)) continue
+          // Git object identity hashes the inflated header/content. Native Git and our
+          // publisher may choose different zlib encodings for the same immutable object.
+          // Compare bounded raw bytes AND their OID before merging duplicate loose names.
+          let identical = false
+          if (/^[0-9a-f]{2}\/[0-9a-f]{38}$/u.test(object.name)) {
+            try {
+              const first = inflateObject(existing)
+              const second = inflateObject(object.bytes)
+              identical = first.equals(second) && createHash('sha1').update(first).digest('hex') === object.name.replace('/', '')
+            } catch { /* Invalid or oversized compressed objects remain rejected. */ }
+          }
+          if (!identical) throw new Error('Git object identity collision')
+        }
       }
       return use(root)
     } finally {
@@ -327,7 +348,7 @@ export class GitExecutor {
           const path = '/proc/self/fd/' + fd + '/' + object.oid.slice(2)
           try { writeFileSync(path, object.bytes, { flag: 'wx', mode: 0o444 }) }
           catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST'
-            || !inflateSync(readFile(path, 16_777_216), { maxOutputLength: 1_048_576 }).equals(inflateSync(object.bytes, { maxOutputLength: 1_048_576 }))) throw new Error('Git object changed during import') }
+            || !inflateObject(readFile(path, 16_777_216)).equals(inflateObject(object.bytes))) throw new Error('Git object changed during import') }
         } finally { closeSync(fd) }
       }
       signal.throwIfAborted()
