@@ -38,7 +38,7 @@ test('unshared task networking blocks host TCP while the broker carries a pinned
   const clientKey = randomBytes(32).toString('hex')
   const broker = await startNetworkBroker({ socketPath, clientKey, modelEndpoint: fixture.endpoint,
     networkTransport: { privateAddresses: [{ origin: fixture.origin, address: '127.0.0.1' }] }, networkMaximumOrigins: [fixture.origin] })
-  const project = realpathSync.native(new URL('..', import.meta.url).pathname)
+  const project = realpathSync.native(fileURLToPath(new URL('..', import.meta.url)))
   const loader = fileURLToPath(import.meta.resolve('tsx'))
   const transportModule = new URL('../src/runtime/network-broker.ts', import.meta.url).href
   const source = `import { createConnection } from 'node:net'
@@ -102,7 +102,7 @@ test('a real unshared child cannot use the network broker without its key or out
   const broker = await startNetworkBroker({ socketPath: join(directory, 'broker.sock'), clientKey, modelEndpoint: allowed.endpoint,
     networkTransport: { privateAddresses: [allowed.origin, denied.origin].map(origin => ({ origin, address: '127.0.0.1' })) },
     networkMaximumOrigins: [allowed.origin] })
-  const project = realpathSync.native(new URL('..', import.meta.url).pathname)
+  const project = realpathSync.native(fileURLToPath(new URL('..', import.meta.url)))
   const loader = fileURLToPath(import.meta.resolve('tsx'))
   const transportModule = new URL('../src/runtime/network-broker.ts', import.meta.url).href
   const source = `import { createConnection } from 'node:net'

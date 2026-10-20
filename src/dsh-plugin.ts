@@ -173,7 +173,10 @@ export default class RunawayBoar {
         const approval = this.ctx.get('approval')
         const outcome = approval && exec.agent ? await approval.request({
           agent: exec.agent, toolName: exec.name, callId: exec.callId,
-          reason: decision.reason + (prepared.approvalReason ? '\n' + prepared.approvalReason : '') + (downstream.kind === 'ask' ? '\n' + (downstream.reason ?? '') : ''),
+          reason: '风险等级：' + decision.risk + '\n' + decision.reason + (prepared.approvalReason ? '\n' + prepared.approvalReason : '')
+            + '\n调用标识：' + String(exec.callId) + '\n策略版本：' + binding.policyVersion
+            + '\n单次批准；任务、参数、目标或策略变化后失效。'
+            + (downstream.kind === 'ask' ? '\n' + (downstream.reason ?? '') : ''),
           signal: AbortSignal.any([exec.signal, AbortSignal.timeout(this.config.permitLifetimeMs ?? 60_000)]),
         }) : 'unavailable'
         this.#record(exec, active, 'tool.approval-outcome', { outcome })

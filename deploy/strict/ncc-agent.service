@@ -1,0 +1,42 @@
+[Unit]
+Description=RunawayBoar strict one-shot protected task
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ncc-agent
+Group=ncc-agent
+WorkingDirectory=/opt/ncc/app
+ExecStartPre=/opt/ncc/runtime/bin/node --import tsx /opt/ncc/app/scripts/a-preflight.ts --config /srv/ncc-control/profile.json
+ExecStart=/opt/ncc/runtime/bin/node /opt/ncc/app/dist/src/production-launcher.js --config /srv/ncc-control/profile.json --task-file /srv/ncc-control/task.txt
+CPUQuota=400%
+MemoryMax=20G
+MemorySwapMax=0
+TasksMax=256
+LimitNOFILE=4096
+LimitCORE=0
+TimeoutStartSec=660
+TimeoutStopSec=15
+KillMode=control-group
+SendSIGKILL=yes
+Restart=no
+UMask=0077
+RuntimeDirectory=ncc-agent
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR=/run/ncc-agent
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Keep /proc mountable in the executor's PID namespace; full Landlock confines its reads.
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ReadWritePaths=/srv/ncc/workspace /srv/ncc/git /srv/ncc-control/state
+# Bubblewrap configures loopback through route netlink in its new network namespace.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

@@ -116,7 +116,28 @@ export function loadProfile(filename: string): Profile {
   return { ...input, grant, ...(git ? { git } : {}), contextFiles, stateDirectory, policyFile, model: { ...input.model, apiKeyFile } }
 }
 
-export interface ApprovalQuestion { readonly tool: string; readonly reason: string; readonly signal: AbortSignal }
+export interface ApprovalQuestion {
+  readonly tool: string; readonly reason: string; readonly signal: AbortSignal
+  readonly callId: string | null; readonly rootSessionId: string; readonly originalTask: string
+}
+
+function boundedApproval(question: ApprovalQuestion, answer: ((question: ApprovalQuestion) => Promise<boolean>) | undefined): Promise<boolean> {
+  if (!answer || question.signal.aborted) return Promise.resolve(false)
+  return new Promise(resolve => {
+    let settled = false
+    const finish = (allowed: boolean) => {
+      if (settled) return
+      settled = true
+      question.signal.removeEventListener('abort', cancel)
+      resolve(allowed && !question.signal.aborted)
+    }
+    const cancel = () => finish(false)
+    question.signal.addEventListener('abort', cancel, { once: true })
+    if (question.signal.aborted) { cancel(); return }
+    // Observe even a late rejection, but never let an answerer ignoring cancellation hold the task open.
+    void Promise.resolve().then(() => answer(question)).then(value => finish(value === true), () => finish(false))
+  })
+}
 export interface ProfileResult {
   readonly root: string; readonly admission: string; readonly status: 'completed' | 'denied' | 'failed'
   readonly modelRequests: number; readonly answer: string | null; readonly evidenceHead: { readonly sequence: number; readonly hash: string }
@@ -180,7 +201,8 @@ export async function runProfile(profile: Profile, text: string, options: {
       const span = randomUUID()
       sink.append(evidenceEvent('confirmation.presented', session.root, span, { tool: question.toolName, callId: question.callId ?? null, reason: question.reason ?? '', channel: options.approve ? 'host-answerer' : 'unavailable' }))
       let allowed = false
-      try { allowed = !signal.aborted && await options.approve?.({ tool: question.toolName, reason: question.reason ?? '', signal }) === true && !signal.aborted }
+      try { allowed = await boundedApproval({ tool: question.toolName, reason: question.reason ?? '', signal,
+        callId: question.callId ? String(question.callId) : null, rootSessionId: session.root, originalTask: text }, options.approve) }
       catch { /* No answer is a rejection, never an implicit permit. */ }
       sink.append(evidenceEvent('confirmation.answered', session.root, span, { allowed }))
       return allowed ? 'allowed-once' : 'rejected'

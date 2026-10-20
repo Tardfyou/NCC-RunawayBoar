@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "stateDirectory": "/srv/ncc-control/state",
+  "policyFile": "/opt/ncc/app/policies/default.yaml",
+  "grant": {
+    "cwd": "/srv/ncc/workspace",
+    "permissions": { "read": true, "write": true, "exec": true, "transfer": false, "delegate": false },
+    "readRoots": ["/srv/ncc/workspace"],
+    "writeRoots": ["/srv/ncc/workspace"],
+    "repositories": [],
+    "destinations": []
+  },
+  "model": {
+    "endpoint": "https://model.example/v1/chat/completions",
+    "provider": "replace-with-provider",
+    "model": "replace-with-pinned-model-id",
+    "apiKeyFile": "/srv/ncc-control/model.key",
+    "allowSensitive": false,
+    "maxOutputTokens": 2048
+  },
+  "isolationMode": "strict",
+  "requireImmovableWriteRoots": true,
+  "isolatedShell": true,
+  "maxModelRequests": 16,
+  "taskTimeoutMs": 120000,
+  "memory": true,
+  "documents": true
+}

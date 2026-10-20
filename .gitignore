@@ -26,8 +26,6 @@ reports/**
 !reports/**/*.md
 !reports/*.md
 !reports/verification-*.json
-!reports/example-multilevel-report-20261016T112023Z.html
-!reports/example-multilevel-report-20261016T112023Z.png
 
 # Re-exclude generated workspaces after allowing report Markdown.
 reports/**/run-*/
@@ -37,3 +35,5 @@ reports/**/fixture/
 reports/**/workspace/
 reports/**/observer/
 reports/d-framework-preflight-*/
+
+!reports/verification-a-runtime.json

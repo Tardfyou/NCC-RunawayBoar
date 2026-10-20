@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, writeFileSync, chmodSync, statSync, symlinkSync } from 'node:fs'
@@ -8,7 +9,7 @@ import { freezeCorpus, loadFrozenCorpus, readCorpusJson, openCorpusHistory } fro
 import { runDetection, summarizeDetection } from '../src/eval/detection.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
-const repo = resolve(new URL('..', import.meta.url).pathname), catalog = join(repo, 'eval/detection-development.json')
+const repo = resolve(fileURLToPath(new URL('..', import.meta.url))), catalog = join(repo, 'eval/detection-development.json')
 const original = () => JSON.parse(readFileSync(catalog, 'utf8'))
 function setup() {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-corpus-'))

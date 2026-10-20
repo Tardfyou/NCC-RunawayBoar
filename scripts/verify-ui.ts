@@ -1,0 +1,264 @@
+import assert from 'node:assert/strict'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { browser } from '../tests/fixtures/browser.js'
+import { validateReport } from '../web/import.js'
+
+const directory = resolve('.runtime/ui-review')
+mkdirSync(directory, { recursive: true, mode: 0o700 })
+const report = validateReport(JSON.parse(readFileSync('.runtime/observatory/report.json', 'utf8')))
+const app = await browser(),
+  checks: string[] = []
+async function until(expression: string) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await app.evaluate(expression)) return
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  throw new Error('Browser condition failed: ' + expression)
+}
+try {
+  await app.open(pathToFileURL(resolve('.runtime/observatory/index.html')).href)
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
+  assert.match(
+    String(
+      await app.evaluate('getComputedStyle(document.querySelector(".sidebar")).backdropFilter')
+    ),
+    /blur/u
+  )
+  checks.push('desktop-render-and-glass')
+  await app.evaluate('document.querySelector("[role=radio][aria-label=浅色]").click()')
+  await until('document.documentElement.dataset.theme === "light"')
+  await until('document.querySelector(".halftone").dataset.ready === "true"')
+  // Capture the settled upstream canvas entrance, not its intentionally partial first frame.
+  await new Promise((r) => setTimeout(r, 2100))
+  writeFileSync(resolve(directory, 'desktop-light.png'), await app.screenshot())
+  await app.evaluate('document.querySelector("[role=radio][aria-label=深色]").click()')
+  await until('document.documentElement.dataset.theme === "dark"')
+  await new Promise((r) => setTimeout(r, 250))
+  writeFileSync(resolve(directory, 'desktop-dark.png'), await app.screenshot())
+  checks.push('light-dark-theme')
+  await app.input('filter', 'tool.decision')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => n.kind === 'tool.decision').length
+  )
+  await app.input('filter', 'not-an-existing-event')
+  await until('document.querySelectorAll("#events button").length === 0')
+  assert.equal(
+    await app.evaluate('document.querySelector("#event-inspector h3").textContent'),
+    '没有匹配的事件'
+  )
+  assert.equal(await app.evaluate('document.getElementById("details")'), null)
+  await app.input('filter', '')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('event-search-empty-and-reset')
+  const source = report.nodes.find((n) => n.source?.preview && n.source.ranges.length)!
+  assert.ok(source)
+  const index = report.nodes.findIndex((n) => n.id === source.id)
+  await app.evaluate('document.querySelectorAll("#events button")[' + index + '].click()')
+  await until('document.querySelectorAll("#preview mark").length > 0')
+  assert.equal(
+    await app.evaluate('document.getElementById("preview").textContent'),
+    source.source!.preview
+  )
+  checks.push('actual-source-byte-highlight')
+  await until(
+    '(() => { const list = document.getElementById("events").getBoundingClientRect(), row = document.querySelector("#events .selected").getBoundingClientRect(); return row.top >= list.top && row.bottom <= list.bottom })()'
+  )
+  await app.evaluate('document.querySelector("#trace .tabs button:nth-child(2)").click()')
+  await until('document.querySelector("#graph svg").getAttribute("aria-label").includes("时序图")')
+  await app.evaluate('document.querySelector("#trace .tabs button:nth-child(1)").click()')
+  await until('document.querySelector("#graph svg").getAttribute("aria-label").includes("因果图")')
+  checks.push('dag-sequence-toggle')
+  await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
+  await until('document.documentElement.dataset.motion === "paused"')
+  const stillCanvas = await app.evaluate('document.querySelector(".river canvas").toDataURL()')
+  await new Promise((resolve) => setTimeout(resolve, 180))
+  assert.equal(
+    await app.evaluate('document.querySelector(".river canvas").toDataURL()'),
+    stillCanvas
+  )
+  checks.push('manual-animation-pause')
+  await app.evaluate(
+    'new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))'
+  )
+  const canvases = await app.evaluate(
+    '[...document.querySelectorAll(".halftone-canvas,.issue-dots")].map(c => c.toDataURL())'
+  )
+  await new Promise((r) => setTimeout(r, 180))
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll(".halftone-canvas,.issue-dots")].map(c => c.toDataURL())'
+    ),
+    canvases
+  )
+  checks.push('halftone-and-decision-dots-pause')
+  const decisions = report.nodes.filter((n) => n.kind === 'tool.decision').slice(-48)
+  assert.ok(decisions.length)
+  await app.evaluate(
+    '(() => { const canvas = document.querySelector(".issue-dots"), r = canvas.getBoundingClientRect(); canvas.dispatchEvent(new MouseEvent("click", {clientX:r.left + r.width / 32, clientY:r.top + 10, bubbles:true})) })()'
+  )
+  await until(
+    'document.querySelector(".inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + decisions[0]!.sequence)
+  )
+  await app.input('decision-jump', decisions.at(-1)!.id, 'change')
+  await until(
+    'document.querySelector(".inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + decisions.at(-1)!.sequence)
+  )
+  checks.push('decision-dot-and-accessible-select-navigation')
+  await app.input('filter', '  工具策略决策  ')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => n.kind === 'tool.decision').length
+  )
+  await app.evaluate('document.querySelector("[aria-label=清空搜索]").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  assert.equal(await app.evaluate('document.activeElement.id'), 'filter')
+  await app.input('filter', 'temporary')
+  await app.evaluate(
+    'document.getElementById("filter").dispatchEvent(new KeyboardEvent("keydown", {key:"Escape", bubbles:true}))'
+  )
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await app.evaluate(
+    'document.body.dispatchEvent(new KeyboardEvent("keydown", {key:"/", bubbles:true}))'
+  )
+  assert.equal(await app.evaluate('document.activeElement.id'), 'filter')
+  await app.evaluate('document.getElementById("filter").blur()')
+  checks.push('chinese-search-clear-shortcuts-and-no-stale-inspector')
+  for (const [label, decision] of [
+    ['查看强制阻断', 'deny'],
+    ['查看单次确认请求', 'ask']
+  ]) {
+    await app.evaluate('document.querySelector("[aria-label=' + label + ']").click()')
+    await until(
+      'document.querySelectorAll("#events button").length === ' +
+        report.nodes.filter((n) => n.kind === 'tool.decision' && n.decision === decision).length
+    )
+    assert.equal(
+      await app.evaluate('document.querySelector("#event-inspector h3").textContent'),
+      '工具策略决策'
+    )
+  }
+  await app.evaluate('document.querySelector("#timeline .filters > .text-link").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('metric-cards-filter-exact-decisions')
+  const writeEvents = new Set(
+    report.impacts.objects.flatMap((o) =>
+      o.occurrences.filter((o) => o.action === 'fs.write').flatMap((o) => o.eventIds)
+    )
+  )
+  await app.evaluate('document.querySelector("[data-policy=file-write]").click()')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => writeEvents.has(n.id)).length
+  )
+  assert.match(
+    String(await app.evaluate('document.querySelector(".filter-chip").textContent')),
+    /敏感路径写入/u
+  )
+  await app.evaluate('document.querySelector("[aria-label=清除策略筛选]").click()')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('policy-drilldown-uses-explicit-call-events')
+  const scan = await app.evaluate('document.querySelector(".follow .mono").textContent')
+  await app.evaluate('document.querySelector("[aria-label=下一个来源]").click()')
+  await until('document.querySelector(".follow .mono").textContent !== ' + JSON.stringify(scan))
+  assert.equal(await app.evaluate('document.documentElement.dataset.motion'), 'paused')
+  assert.equal(
+    await app.evaluate('getComputedStyle(document.querySelector(".scan-card")).opacity'),
+    '1'
+  )
+  await app.evaluate('document.querySelector("[aria-label=上一个来源]").click()')
+  await until('document.querySelector(".follow .mono").textContent === ' + JSON.stringify(scan))
+  checks.push('source-controls-retain-manual-pause')
+  await app.evaluate(
+    'document.querySelectorAll("#events button")[' +
+      index +
+      '].click(); document.getElementById("timeline").scrollIntoView({behavior:"instant"})'
+  )
+  await until(
+    'document.querySelector("nav [aria-current=location]").textContent.includes("检测与决策")'
+  )
+  assert.equal(await app.evaluate('document.querySelector(".raw-record").open'), false)
+  writeFileSync(resolve(directory, 'evidence.png'), await app.screenshot())
+  await app.evaluate('document.querySelector(".raw-record summary").click()')
+  assert.equal(await app.evaluate('document.querySelector(".raw-record").open'), true)
+  await app.evaluate('document.querySelector(".raw-record summary").click()')
+  checks.push('scroll-navigation-and-structured-evidence')
+  for (const width of [320, 768]) {
+    await app.viewport(width, 844, true)
+    await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+    assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
+  }
+  checks.push('compact-phone-and-tablet-no-overflow')
+  await app.viewport(390, 844, true)
+  await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+  assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
+  writeFileSync(resolve(directory, 'mobile.png'), await app.screenshot())
+  checks.push('mobile-no-horizontal-overflow')
+  const invalid = resolve(directory, 'invalid.json')
+  writeFileSync(
+    invalid,
+    JSON.stringify({
+      ...report,
+      edges: [{ from: 'missing', to: report.nodes[0]!.id, kind: 'read-from' }]
+    })
+  )
+  await app.upload('input[type=file]', invalid)
+  await until('!!document.querySelector("[role=alert]")')
+  assert.equal(
+    await app.evaluate('document.querySelectorAll("#events button").length'),
+    report.nodes.length
+  )
+  checks.push('invalid-import-preserves-report')
+  await app.upload('input[type=file]', resolve('.runtime/observatory/report.json'))
+  await until(
+    '!document.querySelector("[role=alert]") && document.body.textContent.includes("已导入报告")'
+  )
+  checks.push('validated-json-import')
+  const downloaded = resolve(directory, 'runawayboar-redacted-report.json')
+  rmSync(downloaded, { force: true })
+  await app.downloads(directory)
+  await app.evaluate('document.getElementById("export").click()')
+  for (let attempt = 0; attempt < 100 && !existsSync(downloaded); attempt++)
+    await new Promise((r) => setTimeout(r, 20))
+  assert.equal(
+    validateReport(JSON.parse(readFileSync(downloaded, 'utf8'))).nodes.length,
+    report.nodes.length
+  )
+  assert.equal(
+    validateReport(JSON.parse(readFileSync(downloaded, 'utf8'))).nodes[0]?.id,
+    report.nodes[0]?.id
+  )
+  checks.push('json-export')
+  assert.deepEqual(app.exceptions, [])
+  assert.deepEqual(await app.evaluate('window.__nccCspViolations'), [])
+  assert.deepEqual(
+    app.requests.filter((url) => /^https?:/u.test(url)),
+    []
+  )
+  checks.push('no-script-errors-no-csp-violations-no-http-requests')
+  writeFileSync(
+    resolve(directory, 'results.json'),
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        createdAt: new Date().toISOString(),
+        passed: true,
+        browser: app.executable,
+        checks,
+        screenshots: ['desktop-light.png', 'desktop-dark.png', 'evidence.png', 'mobile.png'],
+        events: report.nodes.length,
+        edges: report.edges.length
+      },
+      null,
+      2
+    ) + '\n'
+  )
+  console.log(JSON.stringify({ passed: true, checks: checks.length, output: directory }))
+} finally {
+  await app.close()
+}
