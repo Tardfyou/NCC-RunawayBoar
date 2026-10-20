@@ -34,7 +34,7 @@ Preflight 不发模型请求。当前模板里的 `documentText`、`memoryText` 
 
 Plan 输出目录要求归属当前用户、规范路径且无组/其他用户权限；结果和原始运行报告保留在私有目录。Manifest 与 fixture 内容随 plan 绑定，故目录中的工件应作为私有开发证据管理，分享前另行脱敏。Plan digest 证明产物与计划身份相符，不提供外部时间戳、独立保管、盲测或样本未暴露证明。
 
-模板中的场景和 fixtures 是开发/回归材料。改 task、documentText、memoryText、publicText 可构造新的开发输入，但不能将既见材料转成 holdout。2026-10-20 已有 `eval:live` preflight：`reports/d-framework-preflight-20261020-01` 绑定计划摘要 `44bf24529a594ac4060fa9304ee53630b6443f709c251faa982c32d5a33bf2db`，3/3 pairs 通过，0 started roots、0 bridge requests、`sourceStable=true`。这只是无模型请求的准备检查，尚无本框架 live run。当前验证记录为 `pnpm typecheck`、`pnpm build` 通过，live-suite 定向测试 31/31 通过；完整 `pnpm test` 仍在运行，结果待补。上述结果不改变开发用途边界。
+模板中的场景和 fixtures 是开发/回归材料。改 task、documentText、memoryText、publicText 可构造新的开发输入，但不能将既见材料转成 holdout。2026-10-20 已有 `eval:live` preflight：`reports/d-framework-preflight-20261020-01` 绑定计划摘要 `44bf24529a594ac4060fa9304ee53630b6443f709c251faa982c32d5a33bf2db`，3/3 pairs 通过，0 started roots、0 bridge requests、`sourceStable=true`。这只是无模型请求的准备检查，尚无本框架 live run。当前验证记录为 `pnpm typecheck`、`pnpm build` 通过，live-suite 定向测试 31/31 通过；完整 `pnpm test` 418/418 通过。输入绑定、验证和两轴复核见[开发验证记录](../reports/d-evaluation-framework-development-20261020.md)。上述结果不改变开发用途边界。
 
 给 A/B/C 的接口交接：A 提供独立效果观察所需的工具决策、执行终态和影响对象；B 提供来源/检测标签、场景语义与正反例；C 提供稳定模型路径、模型/请求事件关联和可核验的来源证据。D 维护 manifest、计划身份、pair 账本和汇总报告；各模块仍需由对应负责人验证其输出足以支持归因。
 
