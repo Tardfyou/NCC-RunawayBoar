@@ -329,6 +329,17 @@ function App() {
     .concat(scanSources.slice(0, Math.max(0, 3 - (scanSources.length - scanIndex))))
     .slice(0, 3)
   const lanes = useMemo(() => new Set(report.nodes.map((n) => n.lane)).size, [report])
+  const rootOptions = useMemo(() => {
+    const groups = new Map<string, { id: string; label: string | null; count: number }>()
+    for (const node of report.nodes) {
+      const group = groups.get(node.root) ?? { id: node.root, label: null, count: 0 }
+      group.count++
+      if (!group.label && node.source?.kind === 'user' && node.source.preview)
+        group.label = node.source.preview.split('。')[0]!.slice(0, 64)
+      groups.set(node.root, group)
+    }
+    return [...groups.values()]
+  }, [report])
   const recentDecisions = useMemo(
     () => report.nodes.filter((n) => n.kind === 'tool.decision').slice(-48),
     [report]
@@ -1133,9 +1144,9 @@ function App() {
               onChange={(e) => setRoot(e.target.value)}
             >
               <option value="">全部根任务</option>
-              {[...new Set(report.nodes.map((n) => n.root))].map((r) => (
-                <option value={r} key={r}>
-                  {r}
+              {rootOptions.map((item) => (
+                <option value={item.id} key={item.id} title={item.id}>
+                  {item.label ?? item.id} · {item.count.toLocaleString()} 条
                 </option>
               ))}
             </select>

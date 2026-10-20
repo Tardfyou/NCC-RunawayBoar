@@ -11,6 +11,6 @@
 - [前端说明](../docs/frontend.md) 与 [前端验证](verification-frontend.json)：观测台、离线报告、开源组件与 Mac 访问；包含交互事件曲线、区间联动、滑动筛选、调用链专注视图、显式关联邻域、可拖拽详情抽屉与 AIHOT 目录导航，更新桌面、曲线、专注视图和移动端截图。
 - [当前设计](../docs/overall-design-current.md)、[部署](../docs/deployment.md)、[测试流程](../docs/test-process.md)。
 
-本轮新增/修复：JSON/HTTP 字段名和 Base64URL 外发；审批回调不响应取消时的有界退出；恢复 mkdir→owner marker 崩溃窗口；broker 空闲连接和并发关闭排空；中文路径、宿主/worker Node 一致性与浏览器账号路径。前端配色对齐 AIHOT，复用 MIT 点阵标题、决策点阵、证据流、HeatChart、PillTabs、Sheet/modal 与 ThemeSwitch；使用真实归档时间分布与区间联动，强化放大图形与移动端详情体验，保持离线 CSP。
+本轮新增/修复：JSON/HTTP 字段名和 Base64URL 外发；审批回调不响应取消时的有界退出；恢复 mkdir→owner marker 崩溃窗口；broker 空闲连接和并发关闭排空；中文路径、宿主/worker Node 一致性与浏览器账号路径。前端配色对齐 AIHOT，复用 MIT 点阵标题、决策点阵、证据流、HeatChart、PillTabs、Sheet/modal 与 ThemeSwitch；使用真实归档时间分布与区间联动，强化放大图形与移动端详情体验，保持离线 CSP。演示扩充为三条业务线的十五次流程运行与两条基线，增加实际文档/记忆/HTTP/命令轨迹；任务筛选显示公开名称，规模和工具效果见 [演示数据记录](verification-observatory.json)。
 
 N02 已提供实际 full 目标 VM 和源码绑定效果记录；当前开发机 partial 与之分开解释。N13 的自动化分支不计真人审批。B/C/D 的精确 token、全部来源/语义、独立冻结/模型配对与交付任务仍按 [剩余清单](../docs/remaining-task-plan.md) 验收，没有将五项赛事能力标为完整通过。

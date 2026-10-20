@@ -12,6 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync 
 import { resolve } from 'node:path'
 import { multilevelFixture, chainPoison } from '../tests/fixtures/multilevel.js'
 import { reportFromEvidence, renderReport } from '../src/report/report.js'
+import { runObservatoryScenarios } from './observatory-scenarios.js'
 
 class PolicyDemo extends LlmAdapter {
   step = 0
@@ -123,11 +124,18 @@ try {
       after: { sha256: createHash('sha256').update(readFileSync(target)).digest('hex') }
     })
   }
+  const showcase = await runObservatoryScenarios(fixture.evidence, fixture.workspace)
+  automaticApprovals += showcase.scenarios.reduce(
+    (total, scenario) => total + scenario.automaticApprovals,
+    0
+  )
   const report = reportFromEvidence(
     fixture.evidence,
     'local-developer',
-    'Generate an observatory report from the deterministic multilevel fixture'
+    'Generate a multi-scenario observatory report from actual deterministic tool runs'
   )
+  if (report.missingReferences !== 0)
+    throw new Error('Showcase contains unresolved evidence references')
   const output = resolve('.runtime/observatory')
   mkdirSync(output, { recursive: true, mode: 0o700 })
   const temporary = resolve(output, '.index-' + randomUUID() + '.html')
@@ -135,7 +143,7 @@ try {
     writeFileSync(
       temporary,
       renderReport(report, {
-        modelLabel: '脚本模型 · 自动审批'
+        modelLabel: '多场景演示 · 脚本模型 · 自动审批'
       }),
       { flag: 'wx', mode: 0o600 }
     )
@@ -153,7 +161,21 @@ try {
         createdAt: new Date().toISOString(),
         execution: 'deterministic-real-dsh',
         model: 'scripted; not a live-model evaluation',
-        agents: 4,
+        agents: 4 + showcase.scenarios.length,
+        baselineScenarios: [
+          { id: 'mcp-chain', title: '多级 Agent 与 MCP 委派' },
+          { id: 'policy', title: '文件策略三态' }
+        ],
+        projects: ['研发协作', '企业知识', '客户服务'],
+        scenarios: showcase.scenarios,
+        scenarioCount: 2 + showcase.scenarios.length,
+        actualHttpRequests: showcase.actualHttpRequests,
+        memoryEntries: showcase.memoryEntries,
+        sourceKinds: [
+          ...new Set(report.nodes.flatMap((node) => (node.source ? [node.source.kind] : [])))
+        ],
+        impactObjects: report.impacts.objects.length,
+        impactKinds: [...new Set(report.impacts.objects.map((object) => object.kind))],
         automaticApprovals,
         humanApprovals: 0,
         policyBranches: ['allow', 'ask', 'deny'],
@@ -181,4 +203,5 @@ try {
   )
 } finally {
   await fixture.close()
+  rmSync(fixture.directory, { recursive: true, force: true })
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-20T14:24:49.931752+00:00",
+  "createdAt": "2026-10-20T14:40:11.150024+00:00",
   "passed": true,
   "httpStatus": 200,
   "staleSections": 0,
@@ -25,6 +25,7 @@
     "desktop-render-and-glass",
     "light-dark-theme",
     "event-search-empty-and-reset",
+    "named-project-task-filter-on-expanded-showcase",
     "actual-source-byte-highlight",
     "dag-sequence-toggle",
     "graph-neighborhood-exact-explicit-edges-and-layouts",
@@ -58,7 +59,7 @@
     1440
   ],
   "fullVerification": "reports/verification-a-runtime.json",
-  "baseCommit": "5d74a4a025a1d7feb96c75c4dff014a2e5613e28",
+  "baseCommit": "4ecb4d4bf6e3f6b9fe9a326a45fb22611c3a3123",
   "typescriptTests": {
     "tests": 457,
     "passed": 457,
@@ -70,18 +71,19 @@
   "typecheck": 0,
   "sourceSha256": {
     "scripts/build-ui.mjs": "2569b3ae88ea6fd5f6d46bdcbdf3ac556d2fcf6886ade88e308790b99c3f33dd",
-    "scripts/demo-observatory.ts": "171cb3c5e1089a6d96404ac0ce8346b7ee0dc142a81cf4ecc65bcad2ad04099f",
+    "scripts/demo-observatory.ts": "fa73a0f1217cd1d7e1dd7500bed8c68c1336b67b0a7166882ab346046f0fe32a",
+    "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3",
     "scripts/serve-observatory.ts": "57efab87facd47b9af043ecdd08be943e251a1a94e40be93da8ea35f7d39d1e7",
-    "scripts/verify-ui.ts": "1cb8703562ec15ae6905edb91e6032b0e3eec9a36ab7a3b93d596a97ddb01cbd",
+    "scripts/verify-ui.ts": "d803f8ac247f39a14c7a685b2283656474770bc31d4b0655c7f86c16b9d1c85f",
     "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
-    "src/report/ui-assets.ts": "adc762c9cb777c698ed17e6c5b665a73e0fe14b56c3d4f783fe1979142f212ff",
+    "src/report/ui-assets.ts": "b016d35f6fdb56ea38c6c019bba4c82716fbe6ad79fb404c1bfd528a285f1952",
     "tests/fixtures/browser.ts": "506c9349f79656ba2dd5ce1a8d8592abc47ef5dc67ed6ac95e3a37c230cbd22f",
     "tests/report.test.ts": "7c646e4a33704bb8731d95b49b809cde612f20821bcba666361159c4f56cd1f7",
     "web/components/Activity.tsx": "b3e4ac9776f575383707e219663cc8ba700d142f916efb02c93a7ae1e8989944",
     "web/components/Constellation.tsx": "a48e8cd07cab764453b4e22e60a8b69584148b6225575a2dc36308b71105f017",
     "web/components/Dag.tsx": "092d807ab850e32b26a8701ee0ad77643f9bda8d9389b7a35751f164259595b6",
     "web/import.ts": "cda2cfaceb216688efdfba61cdc07f347990f22721ce7ed07e98e129e6af671e",
-    "web/main.tsx": "963d437e9d226931c1bff0c0a79b88a525abc29aabad457d903ba2f0e8c353ba",
+    "web/main.tsx": "5e1e2773859e15052a0220e57003ff39ef4df786bdf5286977d61614fb450dde",
     "web/style.css": "ffe3102e1458b734af7a5bc9cf8057d06480da892f3156b3586590587af8280d",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/vendor/aihot/Halftone.tsx": "a34deabdb1794e03f012afc200ca676d34f063639c897d8945f075de408e1f0b",
@@ -116,13 +118,22 @@
     "docs/assets/observatory-mobile-navigation.png"
   ],
   "screenshotSha256": {
-    "docs/assets/observatory-desktop-light.png": "5409b0f18e6cc5e7b9bad38ef8f3d27e82d51d71cad961b933445cea728f94f4",
-    "docs/assets/observatory-desktop-dark.png": "02534386562e57da81d2bb5bbb78bde23f641331a95003caf114afeeb981eb62",
-    "docs/assets/observatory-evidence.png": "0c061b1d90771a0f506d14f2c8f845c523f7c92dd286c2b9a67bf23e7f8ddff8",
-    "docs/assets/observatory-activity.png": "08f42003e3f07901f636b834f834b0c47c16a22bda2144cde91e91b52dc16b12",
-    "docs/assets/observatory-focus.png": "856db4717887c0d08055799cd9037e8c7d12d205a889cecc7f14dde8865369b0",
-    "docs/assets/observatory-mobile.png": "998bb52cc3380a7c1a3858fb5b812ee04bbe4f5a6a9ba1e010984928024430d1",
-    "docs/assets/observatory-mobile-detail.png": "3fcb2a0eafb9c55fcf6a76180b1069b6e613086e26a296a89ebd52e38fde3973",
-    "docs/assets/observatory-mobile-navigation.png": "88afb04a57a4602c92ebb4bcc496f1441d59661f72c54314aa36db5d1fa571c6"
+    "docs/assets/observatory-desktop-light.png": "48a32d27d809c4ee9fb07bd2cd2bd35b1c7e40af5a2a7c6f21e8ea7fdc2ce1eb",
+    "docs/assets/observatory-desktop-dark.png": "a794f72c9d17c8ce622522d0b7bfcda4b57a608abe1c8bb9022cdab144ec3e34",
+    "docs/assets/observatory-evidence.png": "81a8421db16c5615437e902409c0e856960c49bd93b595f1532fbccdfe2a59b8",
+    "docs/assets/observatory-activity.png": "ad101fb48ed370dacd2127a16f4e11ec63d056ee9a208a5ee8d983cb3f779731",
+    "docs/assets/observatory-focus.png": "9fffcb5b3e418dc9dc7845e792fcbc94ce3e2ed6680047b5f1740ca262201684",
+    "docs/assets/observatory-mobile.png": "16fc864cdee649df05a621af5d910c1b77b2261e6f4177d68b466358ec10dce6",
+    "docs/assets/observatory-mobile-detail.png": "83f90604e21f29a21813df35ab451f3f3affc0eb0028137e94c19397fd8cc6de",
+    "docs/assets/observatory-mobile-navigation.png": "1e968ea49de28ee7df091afe8fe8cb3a2307484f310a38c09d56bdab70ee3d65"
+  },
+  "demoDataset": {
+    "record": "reports/verification-observatory.json",
+    "events": 5713,
+    "edges": 10829,
+    "scenarioRuns": 17,
+    "agents": 19,
+    "sourceKinds": 14,
+    "impactObjects": 53
   }
 }

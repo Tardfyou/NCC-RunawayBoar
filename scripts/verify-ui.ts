@@ -54,6 +54,28 @@ try {
   await app.input('filter', '')
   await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
   checks.push('event-search-empty-and-reset')
+  const namedTask = report.nodes.find(
+    (n) => n.source?.kind === 'user' && n.source.preview?.includes('研发协作 · 发布巡检')
+  )
+  assert.ok(namedTask, 'Showcase includes named project workflows')
+  await app.input('root', namedTask.root, 'change')
+  await until(
+    'document.querySelectorAll("#events button").length === ' +
+      report.nodes.filter((n) => n.root === namedTask.root).length
+  )
+  assert.ok(
+    await app.evaluate(
+      'document.getElementById("root").selectedOptions[0].textContent.includes("研发协作 · 发布巡检")'
+    )
+  )
+  assert.equal(
+    await app.evaluate('document.querySelectorAll("#graph .graph-node").length'),
+    report.nodes.filter((n) => n.root === namedTask.root).length
+  )
+  await app.input('root', '', 'change')
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  checks.push('named-project-task-filter-on-expanded-showcase')
+
   const source = report.nodes.find((n) => n.source?.preview && n.source.ranges.length)!
   assert.ok(source)
   const index = report.nodes.findIndex((n) => n.id === source.id)
