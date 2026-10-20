@@ -71,6 +71,13 @@ export async function browser() {
       async viewport(width: number, height: number, mobile = false) { await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, session) },
       async upload(selector: string, path: string) { const doc = await send('DOM.getDocument', {}, session); const node = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector }, session); await send('DOM.setFileInputFiles', { nodeId: node.nodeId, files: [path] }, session) },
       async downloads(path: string) { await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: path }) },
+      async click(selector: string): Promise<void> {
+        const point = await evaluate('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2} })()')
+        await send('Page.bringToFront', {}, session)
+        await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }, session)
+        await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }, session)
+      },
+      async type(text: string): Promise<void> { await send('Input.insertText', { text }, session) },
       async screenshot(): Promise<Buffer> { const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, session); return Buffer.from(result.data, 'base64') },
       async close() { try { await send('Browser.close') } catch { child.kill('SIGKILL') } finally { socket.close(); if (child.exitCode === null) child.kill('SIGKILL'); await new Promise<void>(resolve => { if(child.exitCode !== null || child.signalCode !== null) resolve(); else child.once('close', () => resolve()) }); rmSync(profile, { recursive: true, force: true }) } },
     }

@@ -2,6 +2,8 @@
 
 更新：2026-10-20。当前工程按 A 人员维护运行时执行边界，详细交接见 [A 人员文档](a-runtime-handover.md)。开发宿主 Landlock 为 partial；独立 Linux 7 VM 已实际完成 full strict 验证，见 [目标记录](../reports/verification-strict-target.json)。
 
+原生交互入口为 `pnpm run dsh`：自动构建、启动官方 dsh Web profile、加载防护并注册固定工作区。配置与工具范围见 [原生 dsh 启动说明](native-dsh.md)。该交互开发入口与下文 strict 生产 CLI 分开使用。
+
 ## 环境与构建
 
 Linux、Node 24+、pnpm 12.10.1、C 编译器、Python 3、Git、Bubblewrap 和 util-linux。原生文件 provider 要求 `/proc/self/fd`。不具备命名空间权限、native helper、证据写入或执行器保护时拒绝启动，不降级为宿主 shell。

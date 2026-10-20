@@ -13,3 +13,7 @@
 开发回归不等于完整赛事验收，当前没有将五项能力整体勾选完成。开发宿主 partial 与独立 VM full 分开记录；自动批准不计真人；未知外部效果不能归为本项目成功阻断；线上 tokenizer 尚未核验。
 
 任务原条件与全部归属见 [四人计划](four-person-work-plan.md)、[剩余任务](remaining-task-plan.md)。当前整体设计、部署和流程分别见 [设计](overall-design-current.md)、[部署](deployment.md)、[测试](test-process.md)。
+
+## 原生交互入口
+
+已合入原生交互开发入口 `pnpm run dsh`，保留官方 Web、Models、普通会话与固定工作区流程，当前适配文件、受限 exec、文档和记忆工具。接入说明见 [原生 dsh](native-dsh.md)，上游独立开发检查记录见 [原生入口验证](../reports/native-dsh-interactive-development-20261020.md)。批处理宿主的 HTTP/MCP/Git/委派等工具按原分工继续接入。

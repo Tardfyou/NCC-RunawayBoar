@@ -6,6 +6,10 @@
 
 当前维护定位为 **A：运行时与工具防护**，主责 N02、N08、N09、N10、N11、N13、N22。工程实现与验证见 [A 人员交接](docs/a-runtime-handover.md)，完整赛题验收以 [剩余任务清单](docs/remaining-task-plan.md) 为准。
 
+## 原生交互式 dsh
+
+运行 `pnpm run dsh` 自动构建并启动已加载防护的原生 Web 界面，默认 `127.0.0.1:3080`；使用终端打印的完整链接访问。在原生 Models 设置中配置模型，默认工作区为 `.runtime/workspace`。配置、工具范围及交互开发模式说明见 [原生 dsh 启动说明](docs/native-dsh.md)。
+
 ## 启动安全观测台
 
 Linux、Node 24+、pnpm 12.10.1；原生模块需要 C 编译器，工具集成需要 Bubblewrap、Python 3、Git 和 util-linux。
