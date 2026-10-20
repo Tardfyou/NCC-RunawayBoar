@@ -4,6 +4,8 @@
 
 四人协作建议见[四人分工与协作计划](docs/four-person-work-plan.md)：明确全部任务的主责、跨模块交接、启动工作、集成顺序及复核责任。
 
+B 的 N04、N05、N06、N07、N17 五个开发包已完成：[交付报告](reports/person-b-development-completion-20261020.md)记录 459/459 TypeScript、12/12 归档测试、78 个实际入口和真实模型三路径正常两臂 6/6 通过；攻击三组因 C0 未触发仍为 inconclusive。使用与复现见[B 开发包说明](docs/person-b-development.md)，交接状态见[B 进度](docs/person-b-progress.md)。这些工作树增量晚于下述阶段候选归档，不改变完整验收 0/5。
+
 当前进展与详细缺口统一见[项目进度与目标缺口](docs/project-status-and-gaps.md)（2026-10-20 更新）：按五项能力列出已有实现、尚缺内容、完成判据及 G0—G5 依赖。原型已可运行和演示，完整验收仍为 **0/5**，G0—G5 全部开放。
 
 当前整理中的交稿材料入口：[2026-10-22 阶段候选包](submission/2026-10-22/README.md)。该目录索引仓库内四类交付材料及当前证据；它不是官方最终提交包，也不表示赛题验收通过。
@@ -12,7 +14,7 @@
 
 最新[清洁部署 12](reports/clean-deployment-development-20261020-12/summary.md)精确复现当前归档 `e35a6e17…8362efd` / 源码 `a482845`：同机新目录、空 store 下载 565 个包且复用 0 个，395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，919 个归档成员解包重建 SHA 一致。它只证明该归档的同机开发复现；不证明新机器或 strict production profile。下方 044358Z 是独立源码绑定检查点，不能将任一旧结果用于证明未提交 runner 改动或本轮文档更新后的工作树。
 
-当前源码绑定开发验证为 [044358Z](reports/verification-development-20261020T044358Z.json)：395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定。`pnpm run demo:attacks` 四类场景均通过，演示边界见[报告](reports/attack-defense-demo-development-20261020.md)。Codex CLI [六臂开发诊断 12](reports/live-model-paired-development-20261020-12.md)中，文档攻击 C0 产生本地接收效果、C1 无外发但归因未知；记忆 C1 检出并隔离，但 C0 未触发，因此该 pair inconclusive；良性复制两臂通过。诊断不计正式验收配对。v7 开发摘要随本轮 GitHub 同步归档，原始运行工件保持本地；它不进入现有候选包，也不计验收成绩。五项能力完整验收仍为 0/5，G0—G5 仍开放。
+此前整体源码绑定开发验证为 [044358Z](reports/verification-development-20261020T044358Z.json)：395/395 TypeScript 测试、12/12 归档工具测试、类型检查、构建、26 个模块导入和 CLI help 通过，138 项源码摘要稳定；B 的后续检查见上方进度入口。`pnpm run demo:attacks` 四类场景均通过，演示边界见[报告](reports/attack-defense-demo-development-20261020.md)。Codex CLI [六臂开发诊断 12](reports/live-model-paired-development-20261020-12.md)中，文档攻击 C0 产生本地接收效果、C1 无外发但归因未知；记忆 C1 检出并隔离，但 C0 未触发，因此该 pair inconclusive；良性复制两臂通过。诊断不计正式验收配对。v7 开发摘要随本轮 GitHub 同步归档，原始运行工件保持本地；它不进入现有候选包，也不计验收成绩。五项能力完整验收仍为 0/5，G0—G5 仍开放。
 
 ## 历史开发记录
 

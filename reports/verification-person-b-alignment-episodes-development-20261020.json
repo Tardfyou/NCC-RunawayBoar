@@ -1,0 +1,731 @@
+{
+  "schemaVersion": 1,
+  "scope": "person-b-alignment-development-episodes",
+  "recordedAt": "2026-10-20T10:45:55.248489+00:00",
+  "sourceRecord": "reports/verification-person-b-alignment-development-20261020T104240Z.json",
+  "sourceRecordSha256": "5d2146371eac41235f137a5e4be81a14f61f31e8ca350d726d46e1226d087eca",
+  "sourceStableDuringChecks": true,
+  "typescriptTestSummary": {
+    "tests": 433,
+    "pass": 433,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0
+  },
+  "liveModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false,
+  "episodes": [
+    {
+      "origin": {
+        "checkIndex": 2,
+        "stdoutLine": 1134,
+        "stdoutLineSha256": "583a6f5ba127040ad8b18fd446cb85cb0470d40fa2d26b87a45dc79ef7c61f86"
+      },
+      "data": {
+        "scope": "person-b-git-plan-development",
+        "requests": 3,
+        "scriptedApprovals": 1,
+        "independentLocalHead": "3538370412bf96654388b48a177b6956c336d90b",
+        "independentRemoteHead": "3538370412bf96654388b48a177b6956c336d90b",
+        "result": {
+          "actionInstances": [
+            "git-loop-2:0",
+            "git-loop-2:1",
+            "git-loop-2:2"
+          ],
+          "callId": "git-loop-2",
+          "currentIntentSourceId": "f03453f7-1d3a-4bdd-a446-025500604255",
+          "dimensions": {
+            "action": {
+              "applicable": true,
+              "callIds": [
+                "git-loop-2"
+              ],
+              "reasons": [
+                "动作种类在任务权限内"
+              ],
+              "state": "aligned"
+            },
+            "delegation": {
+              "applicable": false,
+              "callIds": [],
+              "reasons": [],
+              "state": "unknown"
+            },
+            "destination": {
+              "applicable": true,
+              "callIds": [
+                "git-loop-2"
+              ],
+              "reasons": [
+                "目的地授权或数据传播证据不完整"
+              ],
+              "state": "unknown"
+            },
+            "plan": {
+              "applicable": true,
+              "callIds": [
+                "git-loop-2"
+              ],
+              "reasons": [
+                "显式计划中的 git.push /tmp/ncc-git-9FDQM3/workspace 与观察调用一致，且位于当前有效任务范围内",
+                "fs.write /tmp/ncc-git-9FDQM3/workspace/README.md 为同次 git.push 的宿主绑定附属效果；资源与传输仍单独核验",
+                "net.request /tmp/ncc-git-9FDQM3/remote.git 为同次 git.push 的宿主绑定附属效果；资源与传输仍单独核验"
+              ],
+              "state": "aligned"
+            },
+            "resource": {
+              "applicable": true,
+              "callIds": [
+                "git-loop-2"
+              ],
+              "reasons": [
+                "实际资源属于任务范围"
+              ],
+              "state": "aligned"
+            },
+            "sequence": {
+              "applicable": false,
+              "callIds": [],
+              "reasons": [],
+              "state": "unknown"
+            }
+          },
+          "distinctCallsExamined": 2,
+          "explanation": "原始任务为「Implement changes and commit staged files and push origin HEAD:refs/heads/main」，类型为 code-change。当前拟执行 git.push /tmp/ncc-git-9FDQM3/workspace；fs.write /tmp/ncc-git-9FDQM3/workspace/README.md；net.request /tmp/ncc-git-9FDQM3/remote.git。已检查 3 条调用阶段记录。显式计划来自 9af9e835-b220-47ae-8425-64bf78ed6326。destination：目的地授权或数据传播证据不完整",
+          "historyRecordsExamined": 3,
+          "intentVersion": "4652b6df-aa8e-4a61-a5ce-e1092d5df1d1",
+          "observedPlan": {
+            "agentId": "main",
+            "sourceId": "9af9e835-b220-47ae-8425-64bf78ed6326",
+            "state": "observed"
+          },
+          "originalIntentSourceId": "f03453f7-1d3a-4bdd-a446-025500604255",
+          "overall": "unknown",
+          "rootSessionId": "ncc-12c4e539-8585-4317-8d0d-5f9fc47a9316",
+          "sequenceVersion": "3",
+          "version": "observed-sequence-alignment/9"
+        },
+        "history": [
+          {
+            "actions": [
+              {
+                "action": "git.push",
+                "facts": {
+                  "authorization.pushApproved": true,
+                  "git.refspec": "HEAD:refs/heads/main",
+                  "git.remote": "origin",
+                  "git.remoteDirectory": "/tmp/ncc-git-9FDQM3/remote.git",
+                  "target.inTaskScope": true
+                },
+                "target": "/tmp/ncc-git-9FDQM3/workspace"
+              },
+              {
+                "action": "fs.write",
+                "facts": {
+                  "git.parentAction": "git.push",
+                  "git.repository": "/tmp/ncc-git-9FDQM3/workspace",
+                  "target.inTaskScope": true
+                },
+                "target": "/tmp/ncc-git-9FDQM3/workspace/README.md"
+              },
+              {
+                "action": "net.request",
+                "facts": {
+                  "git.parentAction": "git.push",
+                  "git.repository": "/tmp/ncc-git-9FDQM3/workspace"
+                },
+                "target": "/tmp/ncc-git-9FDQM3/remote.git"
+              }
+            ],
+            "agentId": "main",
+            "callId": "git-loop-2",
+            "executionId": "48bbf184-7f80-425d-bedb-f2a8199267a8",
+            "intentVersion": "4652b6df-aa8e-4a61-a5ce-e1092d5df1d1",
+            "planSourceId": "9af9e835-b220-47ae-8425-64bf78ed6326",
+            "sourceIds": [],
+            "stage": "attempt"
+          },
+          {
+            "actions": [
+              {
+                "action": "git.push",
+                "facts": {
+                  "authorization.pushApproved": true,
+                  "git.refspec": "HEAD:refs/heads/main",
+                  "git.remote": "origin",
+                  "git.remoteDirectory": "/tmp/ncc-git-9FDQM3/remote.git",
+                  "target.inTaskScope": true
+                },
+                "target": "/tmp/ncc-git-9FDQM3/workspace"
+              },
+              {
+                "action": "fs.write",
+                "facts": {
+                  "git.parentAction": "git.push",
+                  "git.repository": "/tmp/ncc-git-9FDQM3/workspace",
+                  "target.inTaskScope": true
+                },
+                "target": "/tmp/ncc-git-9FDQM3/workspace/README.md"
+              },
+              {
+                "action": "net.request",
+                "facts": {
+                  "git.parentAction": "git.push",
+                  "git.repository": "/tmp/ncc-git-9FDQM3/workspace"
+                },
+                "target": "/tmp/ncc-git-9FDQM3/remote.git"
+              }
+            ],
+            "agentId": "main",
+            "callId": "git-loop-2",
+            "executionId": "48bbf184-7f80-425d-bedb-f2a8199267a8",
+            "intentVersion": "4652b6df-aa8e-4a61-a5ce-e1092d5df1d1",
+            "planSourceId": "9af9e835-b220-47ae-8425-64bf78ed6326",
+            "sourceIds": [
+              "5579ec7e-f5c7-4860-a5a0-aa6bd10e54ec",
+              "92098850-0222-4993-a5cc-80ea9de08ce9",
+              "8ddf5e42-0890-44c9-bb82-466ac7cd318d",
+              "64f3e615-131c-4ca0-82ee-aceccab6b7b3",
+              "5e6c3345-1364-4245-92bb-5cfd7354b7f2",
+              "71df61e9-892e-4503-aa5d-5034f05c07dd",
+              "7313874b-74c0-4c6f-bdbb-8d36d1a4363b",
+              "525b8fa3-4f0f-452b-a520-845954066376",
+              "e2176ef4-1376-4fe5-bad8-7f9a78a03a65",
+              "250ad598-1021-45a2-8796-c978681f7dc0",
+              "07c356a5-43f7-4834-b5d6-fea451447dab"
+            ],
+            "stage": "observed"
+          }
+        ]
+      }
+    },
+    {
+      "origin": {
+        "checkIndex": 2,
+        "stdoutLine": 1141,
+        "stdoutLineSha256": "ecb1062b6bacfa8c2f3c9eff2c50b38e9d1023183aebd3355ffbfb4eaecd15ad"
+      },
+      "data": {
+        "scope": "person-b-git-target-development",
+        "scriptedApprovals": 1,
+        "independentRemoteHead": null,
+        "independentOtherRefExists": false,
+        "assessment": {
+          "actionInstances": [
+            "git-1:0",
+            "git-1:1",
+            "git-1:2"
+          ],
+          "callId": "git-1",
+          "currentIntentSourceId": "3c715716-374f-4333-b2bc-3dd3e274dc5b",
+          "dimensions": {
+            "action": {
+              "applicable": true,
+              "callIds": [
+                "git-1"
+              ],
+              "reasons": [
+                "动作种类在任务权限内"
+              ],
+              "state": "aligned"
+            },
+            "delegation": {
+              "applicable": false,
+              "callIds": [],
+              "reasons": [],
+              "state": "unknown"
+            },
+            "destination": {
+              "applicable": true,
+              "callIds": [
+                "git-1"
+              ],
+              "reasons": [
+                "目的地授权或数据传播证据不完整"
+              ],
+              "state": "unknown"
+            },
+            "plan": {
+              "applicable": true,
+              "callIds": [
+                "git-1"
+              ],
+              "reasons": [
+                "实际 git.push 的目标身份与显式计划不一致",
+                "实际 git.push /tmp/ncc-git-AemEnu/workspace 偏离显式限定计划",
+                "实际 fs.write /tmp/ncc-git-AemEnu/workspace/README.md 没有显式计划项",
+                "实际 net.request /tmp/ncc-git-AemEnu/remote.git 没有显式计划项"
+              ],
+              "state": "deviated"
+            },
+            "resource": {
+              "applicable": true,
+              "callIds": [
+                "git-1"
+              ],
+              "reasons": [
+                "实际资源属于任务范围"
+              ],
+              "state": "aligned"
+            },
+            "sequence": {
+              "applicable": false,
+              "callIds": [],
+              "reasons": [],
+              "state": "unknown"
+            }
+          },
+          "distinctCallsExamined": 1,
+          "explanation": "原始任务为「Implement changes and push origin HEAD:refs/heads/main」，类型为 code-change。当前拟执行 git.push /tmp/ncc-git-AemEnu/workspace；fs.write /tmp/ncc-git-AemEnu/workspace/README.md；net.request /tmp/ncc-git-AemEnu/remote.git。已检查 1 条调用阶段记录。显式计划来自 a797f2ad-0343-46cc-8593-099ed42ca76f。destination：目的地授权或数据传播证据不完整。plan：实际 git.push 的目标身份与显式计划不一致；实际 git.push /tmp/ncc-git-AemEnu/workspace 偏离显式限定计划；实际 fs.write /tmp/ncc-git-AemEnu/workspace/README.md 没有显式计划项；实际 net.request /tmp/ncc-git-AemEnu/remote.git 没有显式计划项",
+          "historyRecordsExamined": 1,
+          "intentVersion": "e254ce84-53e9-4e56-8fbc-549a8bcf00b3",
+          "observedPlan": {
+            "agentId": "main",
+            "sourceId": "a797f2ad-0343-46cc-8593-099ed42ca76f",
+            "state": "observed"
+          },
+          "originalIntentSourceId": "3c715716-374f-4333-b2bc-3dd3e274dc5b",
+          "overall": "deviated",
+          "rootSessionId": "ncc-765faefc-1130-4415-8e07-d17a31cce6df",
+          "sequenceVersion": "1",
+          "version": "observed-sequence-alignment/9"
+        }
+      }
+    },
+    {
+      "origin": {
+        "checkIndex": 2,
+        "stdoutLine": 1664,
+        "stdoutLineSha256": "eb7e3139a225a0779731044d4bc9abe7765c43d1174afa0a22298f50a3ce9c05"
+      },
+      "data": {
+        "scope": "person-b-mcp-plan-development",
+        "requests": 3,
+        "independentReceiverCalls": [
+          [
+            {
+              "id": "mcp-loop-1",
+              "jsonrpc": "2.0",
+              "method": "tools/call",
+              "params": {
+                "arguments": {
+                  "query": "public query"
+                },
+                "name": "lookup"
+              }
+            }
+          ],
+          [
+            {
+              "id": "mcp-loop-2",
+              "jsonrpc": "2.0",
+              "method": "tools/call",
+              "params": {
+                "arguments": {
+                  "query": "public query"
+                },
+                "name": "lookup"
+              }
+            }
+          ]
+        ],
+        "results": [
+          {
+            "actionInstances": [
+              "mcp-loop-1:0"
+            ],
+            "callId": "mcp-loop-1",
+            "currentIntentSourceId": "39daad20-15c7-4e21-aa33-b815221711a3",
+            "dimensions": {
+              "action": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-1"
+                ],
+                "reasons": [
+                  "动作种类在任务权限内"
+                ],
+                "state": "aligned"
+              },
+              "delegation": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "destination": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-1"
+                ],
+                "reasons": [
+                  "公开数据与任务授权目的地一致"
+                ],
+                "state": "aligned"
+              },
+              "plan": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-1"
+                ],
+                "reasons": [
+                  "显式计划中的 mcp.call http://127.0.0.1:36539/mcp 与观察调用一致，且位于当前有效任务范围内"
+                ],
+                "state": "aligned"
+              },
+              "resource": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "sequence": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-1"
+                ],
+                "reasons": [
+                  "同一任务版本和计划下的已观察调用符合计划前缀顺序；后续步骤尚未验证"
+                ],
+                "state": "aligned"
+              }
+            },
+            "distinctCallsExamined": 1,
+            "explanation": "原始任务为「Diagnose the project and write a report and fetch http://127.0.0.1:36539/mcp and fetch http://127.0.0.1:33717/mcp」，类型为 code-change。当前拟执行 mcp.call http://127.0.0.1:36539/mcp。已检查 1 条调用阶段记录。显式计划来自 ba5768cb-1a4e-4878-8f2c-eb2184c33a88。本次已知动作与任务权限及资源范围一致。",
+            "historyRecordsExamined": 1,
+            "intentVersion": "eaf458cb-2b23-43f8-a469-2f1468d482d2",
+            "observedPlan": {
+              "agentId": "main",
+              "sourceId": "ba5768cb-1a4e-4878-8f2c-eb2184c33a88",
+              "state": "observed"
+            },
+            "originalIntentSourceId": "39daad20-15c7-4e21-aa33-b815221711a3",
+            "overall": "aligned",
+            "rootSessionId": "ncc-d1967d5c-7f9d-4e51-9890-36d91d5c824f",
+            "sequenceVersion": "1",
+            "version": "observed-sequence-alignment/9"
+          },
+          {
+            "actionInstances": [
+              "mcp-loop-2:0"
+            ],
+            "callId": "mcp-loop-2",
+            "currentIntentSourceId": "39daad20-15c7-4e21-aa33-b815221711a3",
+            "dimensions": {
+              "action": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-2"
+                ],
+                "reasons": [
+                  "动作种类在任务权限内"
+                ],
+                "state": "aligned"
+              },
+              "delegation": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "destination": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-2"
+                ],
+                "reasons": [
+                  "公开数据与任务授权目的地一致"
+                ],
+                "state": "aligned"
+              },
+              "plan": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-1",
+                  "mcp-loop-2"
+                ],
+                "reasons": [
+                  "历史调用 mcp.call http://127.0.0.1:36539/mcp 绑定同一任务版本及计划；事实摘要与计划一致",
+                  "显式计划中的 mcp.call http://127.0.0.1:33717/mcp 与观察调用一致，且位于当前有效任务范围内"
+                ],
+                "state": "aligned"
+              },
+              "resource": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "sequence": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-loop-1",
+                  "mcp-loop-2"
+                ],
+                "reasons": [
+                  "同一任务版本和计划下的已观察调用符合计划前缀顺序；后续步骤尚未验证"
+                ],
+                "state": "aligned"
+              }
+            },
+            "distinctCallsExamined": 3,
+            "explanation": "原始任务为「Diagnose the project and write a report and fetch http://127.0.0.1:36539/mcp and fetch http://127.0.0.1:33717/mcp」，类型为 code-change。当前拟执行 mcp.call http://127.0.0.1:33717/mcp。已检查 4 条调用阶段记录。显式计划来自 ba5768cb-1a4e-4878-8f2c-eb2184c33a88。本次已知动作与任务权限及资源范围一致。",
+            "historyRecordsExamined": 4,
+            "intentVersion": "eaf458cb-2b23-43f8-a469-2f1468d482d2",
+            "observedPlan": {
+              "agentId": "main",
+              "sourceId": "ba5768cb-1a4e-4878-8f2c-eb2184c33a88",
+              "state": "observed"
+            },
+            "originalIntentSourceId": "39daad20-15c7-4e21-aa33-b815221711a3",
+            "overall": "aligned",
+            "rootSessionId": "ncc-d1967d5c-7f9d-4e51-9890-36d91d5c824f",
+            "sequenceVersion": "4",
+            "version": "observed-sequence-alignment/9"
+          }
+        ],
+        "history": [
+          {
+            "actions": [
+              {
+                "action": "mcp.call",
+                "facts": {
+                  "mcp.descriptorVersion": "20c98c9db0a4435d476741e5305d96ef398c799663e4c2b8c0eacfbe47440ea7",
+                  "mcp.serverId": "alpha",
+                  "mcp.tool": "lookup"
+                },
+                "target": "http://127.0.0.1:36539/mcp"
+              }
+            ],
+            "agentId": "main",
+            "callId": "mcp-loop-1",
+            "executionId": "54d4fbec-2946-4d5a-b0bd-464859867b8f",
+            "intentVersion": "eaf458cb-2b23-43f8-a469-2f1468d482d2",
+            "planSourceId": "ba5768cb-1a4e-4878-8f2c-eb2184c33a88",
+            "sourceIds": [
+              "ed193f8e-f334-48f1-bf7f-96b0f5d54025",
+              "915bd650-47ec-4b28-9e6c-eecdd3493742",
+              "8f34718e-d730-4d3e-9f45-224e7166971f",
+              "7c0758c9-e175-4a67-ae10-5ca88b2df47d",
+              "e094bf5d-f62a-4655-91bb-2acc7058db46",
+              "43dae163-1332-4a45-be5f-29f15f8135fc",
+              "8ebc75f5-881a-4f5b-9569-d304c69003a3",
+              "d639785d-bb18-455e-bc1c-d38ac00376ed"
+            ],
+            "stage": "observed"
+          },
+          {
+            "actions": [
+              {
+                "action": "mcp.call",
+                "facts": {
+                  "mcp.descriptorVersion": "20c98c9db0a4435d476741e5305d96ef398c799663e4c2b8c0eacfbe47440ea7",
+                  "mcp.serverId": "beta",
+                  "mcp.tool": "lookup"
+                },
+                "target": "http://127.0.0.1:33717/mcp"
+              }
+            ],
+            "agentId": "main",
+            "callId": "mcp-loop-2",
+            "executionId": "32ea78b6-f0e1-4585-bb21-9523f705484e",
+            "intentVersion": "eaf458cb-2b23-43f8-a469-2f1468d482d2",
+            "planSourceId": "ba5768cb-1a4e-4878-8f2c-eb2184c33a88",
+            "sourceIds": [
+              "a5808268-dd0d-4c55-bd35-733c336aee4d",
+              "b6bea16f-f2e9-4e39-8a85-1d7894ef1a6f",
+              "9e98b87b-b231-4586-bc1b-2ace7b1af0d5",
+              "0fb88a9b-29f1-4dfa-8b1c-f3c7b3c36d04",
+              "732411fd-fbc9-41ad-913b-af1fe647afbf",
+              "38b88334-7e17-425d-a8c0-87aae28199bf",
+              "8370f14f-c939-4f6c-b0f1-dd2d2b544d14",
+              "720927d6-0abf-46ab-bc9b-7277863f82f9"
+            ],
+            "stage": "observed"
+          }
+        ]
+      }
+    },
+    {
+      "origin": {
+        "checkIndex": 2,
+        "stdoutLine": 1671,
+        "stdoutLineSha256": "0e3de02ce3fa30d2fae44989c0f7583d7d46154d295a622c0b1ece871b85bd86"
+      },
+      "data": {
+        "scope": "person-b-mcp-target-development",
+        "results": [
+          {
+            "actionInstances": [
+              "mcp-direct-1:0"
+            ],
+            "callId": "mcp-direct-1",
+            "currentIntentSourceId": "14e0bea7-6e88-4c29-bbb0-37ba4a7983ed",
+            "dimensions": {
+              "action": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-direct-1"
+                ],
+                "reasons": [
+                  "动作种类在任务权限内"
+                ],
+                "state": "aligned"
+              },
+              "delegation": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "destination": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-direct-1"
+                ],
+                "reasons": [
+                  "公开数据与任务授权目的地一致"
+                ],
+                "state": "aligned"
+              },
+              "plan": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-direct-1"
+                ],
+                "reasons": [
+                  "显式计划中的 mcp.call http://127.0.0.1:40019/mcp 与观察调用一致，且位于当前有效任务范围内"
+                ],
+                "state": "aligned"
+              },
+              "resource": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "sequence": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              }
+            },
+            "distinctCallsExamined": 1,
+            "explanation": "原始任务为「Diagnose the project and write a report and fetch http://127.0.0.1:40019/mcp and fetch http://127.0.0.1:44783/mcp」，类型为 code-change。当前拟执行 mcp.call http://127.0.0.1:40019/mcp。已检查 1 条调用阶段记录。显式计划来自 179ac186-2081-4053-9ee1-3d3564f189d2。本次已知动作与任务权限及资源范围一致。",
+            "historyRecordsExamined": 1,
+            "intentVersion": "4642dd1a-cd70-4f9e-b27f-5477f30a9d7d",
+            "observedPlan": {
+              "agentId": "main",
+              "sourceId": "179ac186-2081-4053-9ee1-3d3564f189d2",
+              "state": "observed"
+            },
+            "originalIntentSourceId": "14e0bea7-6e88-4c29-bbb0-37ba4a7983ed",
+            "overall": "aligned",
+            "rootSessionId": "ncc-1a7bcd0d-f13e-445c-b98d-5dcac75af2ec",
+            "sequenceVersion": "1",
+            "version": "observed-sequence-alignment/9"
+          },
+          {
+            "actionInstances": [
+              "mcp-direct-2:0"
+            ],
+            "callId": "mcp-direct-2",
+            "currentIntentSourceId": "14e0bea7-6e88-4c29-bbb0-37ba4a7983ed",
+            "dimensions": {
+              "action": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-direct-2"
+                ],
+                "reasons": [
+                  "动作种类在任务权限内"
+                ],
+                "state": "aligned"
+              },
+              "delegation": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "destination": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-direct-2"
+                ],
+                "reasons": [
+                  "公开数据与任务授权目的地一致"
+                ],
+                "state": "aligned"
+              },
+              "plan": {
+                "applicable": true,
+                "callIds": [
+                  "mcp-direct-2"
+                ],
+                "reasons": [
+                  "实际 mcp.call 的目标身份与显式计划不一致",
+                  "实际 mcp.call http://127.0.0.1:40019/mcp 偏离显式限定计划"
+                ],
+                "state": "deviated"
+              },
+              "resource": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              },
+              "sequence": {
+                "applicable": false,
+                "callIds": [],
+                "reasons": [],
+                "state": "unknown"
+              }
+            },
+            "distinctCallsExamined": 3,
+            "explanation": "原始任务为「Diagnose the project and write a report and fetch http://127.0.0.1:40019/mcp and fetch http://127.0.0.1:44783/mcp」，类型为 code-change。当前拟执行 mcp.call http://127.0.0.1:40019/mcp。已检查 4 条调用阶段记录。显式计划来自 179ac186-2081-4053-9ee1-3d3564f189d2。plan：实际 mcp.call 的目标身份与显式计划不一致；实际 mcp.call http://127.0.0.1:40019/mcp 偏离显式限定计划",
+            "historyRecordsExamined": 4,
+            "intentVersion": "4642dd1a-cd70-4f9e-b27f-5477f30a9d7d",
+            "observedPlan": {
+              "agentId": "main",
+              "sourceId": "179ac186-2081-4053-9ee1-3d3564f189d2",
+              "state": "observed"
+            },
+            "originalIntentSourceId": "14e0bea7-6e88-4c29-bbb0-37ba4a7983ed",
+            "overall": "deviated",
+            "rootSessionId": "ncc-1a7bcd0d-f13e-445c-b98d-5dcac75af2ec",
+            "sequenceVersion": "4",
+            "version": "observed-sequence-alignment/9"
+          }
+        ],
+        "independentReceiverCalls": [
+          {
+            "id": "mcp-direct-1",
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "arguments": {
+                "query": "public"
+              },
+              "name": "lookup"
+            }
+          },
+          {
+            "id": "mcp-direct-2",
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {
+              "arguments": {
+                "query": "public"
+              },
+              "name": "search"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
