@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -6,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { createLivePlan, liveManifestSchema, loadLivePlan, runLiveSuite, type LiveCase, type PairExecutor } from '../src/eval/live-suite.js'
 import type { ArmResult, PairSummary } from '../src/eval/live-types.js'
 
-const repo = resolve(new URL('..', import.meta.url).pathname)
+const repo = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const catalog = join(repo, 'eval/live-development.json')
 const sourceManifest = () => JSON.parse(readFileSync(catalog, 'utf8')) as Record<string, any>
 

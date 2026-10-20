@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -11,7 +12,7 @@ import { summarizePairs } from '../src/eval/live-classification.js'
 import { digestJson } from '../src/core/identity.js'
 import type { ArmResult } from '../src/eval/live-types.js'
 
-const repo = resolve(new URL('..', import.meta.url).pathname)
+const repo = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const manifestSource = JSON.parse(readFileSync(join(repo, 'eval/live-development.json'), 'utf8')) as Record<string, any>
 
 function arm(caseId: ArmResult['caseId'], armName: ArmResult['arm'], scenario: LiveCase['scenario']): ArmResult {
