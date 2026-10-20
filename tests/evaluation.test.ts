@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -12,7 +13,7 @@ import { runReplay } from '../src/eval/replay.js'
 import { bwrapExecutable } from '../src/runtime/launcher.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
-const repo = resolve(new URL('..', import.meta.url).pathname)
+const repo = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const source = () => JSON.parse(readFileSync(join(repo, 'eval/development-core.json'), 'utf8'))
 function manifest(cases: unknown[], timeoutMs = 30_000) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-evaluation-test-')), path = join(directory, 'manifest.json')

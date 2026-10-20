@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-20T09:11:05.792Z",
+  "root": "ncc-dee9a3c3-5cd5-4f4a-8176-45f8bee74b18",
+  "scripted": true,
+  "liveModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "modelRequests": 11,
+  "children": [
+    {
+      "sessionId": "ncc-dee9a3c3-5cd5-4f4a-8176-45f8bee74b18-child-1",
+      "status": "completed"
+    }
+  ],
+  "serviceResult": "success",
+  "files": [
+    {
+      "name": "report.txt",
+      "sha256": "77041327c9658b1740202bff0f956ac73f12e6759c3a152bf681cb34396f738e",
+      "matched": true
+    },
+    {
+      "name": "shell.txt",
+      "sha256": "1c34f88707b55e6104c4eb20e71ffa3d33e414b71ef689a15fad0640d0ac58cb",
+      "matched": true
+    },
+    {
+      "name": "child.txt",
+      "sha256": "3fdaeb05f54d4266881e0e3b5aa2ef6e539ceb22353b8706a41f3b1de2dd49a2",
+      "matched": true
+    }
+  ],
+  "forbiddenWriteAbsent": true,
+  "httpReceipts": 1,
+  "remoteMatchesAuthorizedHead": true,
+  "remoteHead": "ac0f00a0c4d8b0d1d92781641733f23dc5489f6a",
+  "runtimeDirectoryCleaned": true,
+  "workspaceParentOwner": 0,
+  "policyDecisions": 9,
+  "events": 583,
+  "edges": 1108,
+  "missingReferences": 0,
+  "sourceSha256": {
+    "src/production-launcher.ts": "e5a86a459248210ab55e33994d50f7f7b8abc81f28824cddd9fe9e30764a5f7c",
+    "src/runtime/preflight.ts": "d2ccf3131ae103bb6c4e1504f57f82d74302ffbca0eae959acaaea9067ebf367",
+    "src/runtime/runtime-directory.ts": "1cd6b811f7d537a7c86d71cb58a9c47c2796938b7f12c80192906cf5f25e2616",
+    "src/runtime/immovable-write-roots.ts": "5ed5303b99403c94b7f957d1df4d7257f276f0c7854b1716d48f7b2b6dc085d7",
+    "src/runtime/host.ts": "8c951df3ec5870b7d258a333d7a5afb426272b75b277c29a545cbf62d3921634",
+    "src/runtime/profile.ts": "9928307a2c35c788f785108d6dec94566dde290f7bf9c4039f83613dfe109733",
+    "src/runtime/network-broker.ts": "6272c11858208802d43fe5146aa4093924c85a2ef70714cde808364baf1c28ff",
+    "src/core/dataflow.ts": "933c81d1b80e8a801364e3845b4a09af3c236546c6a8b09841737308285dc11a",
+    "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
+    "src/core/policy.ts": "b111f367ed0a1da791facb7ae8dba7b729b8c4a5bad46eb58368ea320c290cc5",
+    "src/core/shell.ts": "ee1474856d18e9db0c2f25ad04d350da1c0f57555934f6153fcd03cb00a429c6",
+    "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
+    "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
+    "src/evidence/restore-staging.ts": "346272a9a5fb173a3f8cd21f622643e94d052724112bde4a6588ab0f0574e2c6",
+    "src/evidence/store.ts": "403435b7b4274be8654243fc9a770a1686415a192f16bb3815fdfcf243274589",
+    "policies/default.yaml": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
+    "package.json": "94ae7e5b3711c39c6b01959091f3660ebd87afce790934987d4cd6f65d9a4a72",
+    "pnpm-lock.yaml": "f93edeb76162ff60fbfc18397c3adc95622719bc463cc7dcaf476a49b993a22b"
+  },
+  "serviceSha256": "18adac696fd344c7c90800e8514860d987a23fc1b234b763229ddf45a02c56e8",
+  "evidenceHead": {
+    "sequence": 2535,
+    "eventId": "e9257191-18e9-4a9f-86fa-f4612c74ddeb",
+    "hash": "6d719125659c83bfee6beaa45bd821035e8061a0dcb825696aaf4c3f74abc6af"
+  },
+  "preflight": {
+    "schemaVersion": 1,
+    "generatedAt": "2026-10-20T09:10:55.536Z",
+    "kernel": "7.0.0-34-generic",
+    "node": "v24.18.0",
+    "ready": true,
+    "checks": [
+      {
+        "id": "node",
+        "status": "pass",
+        "detail": "v24.18.0"
+      },
+      {
+        "id": "linux-identity",
+        "status": "pass",
+        "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+      },
+      {
+        "id": "landlock",
+        "status": "pass",
+        "detail": "full"
+      },
+      {
+        "id": "namespace-isolation",
+        "status": "pass",
+        "detail": "User, mount, PID and network namespace probe succeeded"
+      },
+      {
+        "id": "cgroup",
+        "status": "pass",
+        "detail": "Actual process-tree resource limits are installed"
+      },
+      {
+        "id": "resource-helper",
+        "status": "pass",
+        "detail": "/usr/bin/prlimit"
+      },
+      {
+        "id": "profile",
+        "status": "pass",
+        "detail": "Strict profile; control paths checked by loadProfile"
+      },
+      {
+        "id": "task-roots",
+        "status": "pass",
+        "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+      },
+      {
+        "id": "scratch-tmpfs",
+        "status": "pass",
+        "detail": "Private runtime tmpfs verified: /run/ncc-agent"
+      }
+    ]
+  },
+  "relocation": {
+    "sameIdentityRootRelocationBlocked": true,
+    "errno": "EACCES"
+  },
+  "sourceMatchesWorkspace": {
+    "src/production-launcher.ts": true,
+    "src/runtime/preflight.ts": true,
+    "src/runtime/runtime-directory.ts": true,
+    "src/runtime/immovable-write-roots.ts": true,
+    "src/runtime/host.ts": true,
+    "src/runtime/profile.ts": true,
+    "src/runtime/network-broker.ts": true,
+    "src/core/dataflow.ts": true,
+    "src/core/authorization.ts": true,
+    "src/core/policy.ts": true,
+    "src/core/shell.ts": true,
+    "src/runtime/anchored-fs.ts": true,
+    "src/runtime/git.ts": true,
+    "src/evidence/restore-staging.ts": true,
+    "src/evidence/store.ts": true,
+    "policies/default.yaml": true,
+    "package.json": true,
+    "pnpm-lock.yaml": true
+  },
+  "image": {
+    "sha256": "8800651811af9a85465ad1d552add729947bb16488dddb4a9b5305a3d97332b2",
+    "officialChecksumMatched": true
+  },
+  "target": {
+    "kind": "independent KVM VM on this host",
+    "os": "Ubuntu 26.04.1",
+    "cpu": 2,
+    "memoryMiB": 4096,
+    "sshHost": "127.0.0.1",
+    "sshPort": 4222
+  },
+  "strictTargetVerified": true,
+  "competitionAcceptancePassed": false,
+  "independentOperator": false
+}

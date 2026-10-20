@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util'
 import { randomBytes } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, rmdirSync, statfsSync } from 'node:fs'
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, rmdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { packageDirectory } from './ingress/document.js'
@@ -12,6 +12,8 @@ import { landlockEnforcement, landlockSystemReadRoots, spawnLandlocked } from '.
 import { startProductionBwrapSupervisor } from './runtime/supervisor.js'
 import { startNetworkBroker, type NetworkBroker } from './runtime/network-broker.js'
 import { assertImmovableTaskRoots } from './runtime/immovable-write-roots.js'
+import { hasProcessTreeLimits, processTreeLimits } from './runtime/preflight.js'
+import { privateRuntimeDirectory } from './runtime/runtime-directory.js'
 
 const options = {
   config: { type: 'string' }, 'task-file': { type: 'string' }, help: { type: 'boolean' }, report: { type: 'boolean' },
@@ -26,30 +28,7 @@ type Values = {
   'state-directory'?: string; output?: string; backup?: boolean; restore?: string; 'key-file'?: string
 }
 
-const processTreeLimits = { cpuQuotaPercent: 400, memoryMaxBytes: 20 * 1024 ** 3, memorySwapMaxBytes: 0, tasksMax: 256 } as const
 const systemdRun = '/usr/bin/systemd-run'
-const tmpfsMagic = 0x01021994
-
-function hasProcessTreeLimits(): boolean {
-  try {
-    const cgroupLine = readFileSync('/proc/self/cgroup', 'utf8').split('\n').find(line => line.startsWith('0::'))
-    if (!cgroupLine) return false
-    const parts = cgroupLine.slice(3).split('/').filter(Boolean)
-    if (parts.length === 0 || parts.some(part => part === '.' || part === '..')) return false
-    const root = realpathSync.native('/sys/fs/cgroup')
-    const directory = realpathSync.native(join(root, ...parts))
-    if (!directory.startsWith(root + '/')) return false
-    const readLimit = (name: string) => readFileSync(join(directory, name), 'utf8').trim()
-    const [quotaText, periodText] = readLimit('cpu.max').split(/\s+/u)
-    const quota = Number(quotaText), period = Number(periodText)
-    const memory = Number(readLimit('memory.max')), swap = Number(readLimit('memory.swap.max')), tasks = Number(readLimit('pids.max'))
-    return quotaText !== 'max' && Number.isSafeInteger(quota) && Number.isSafeInteger(period) && period > 0
-      && quota / period * 100 <= processTreeLimits.cpuQuotaPercent
-      && Number.isSafeInteger(memory) && memory <= processTreeLimits.memoryMaxBytes
-      && Number.isSafeInteger(swap) && swap <= processTreeLimits.memorySwapMaxBytes
-      && Number.isSafeInteger(tasks) && tasks <= processTreeLimits.tasksMax
-  } catch { return false }
-}
 
 function enterProcessTreeScope(argv: readonly string[]): Promise<void> {
   if (!existsSync(systemdRun)) throw new Error('Delegated cgroup resource scope is unavailable')
@@ -131,14 +110,7 @@ function privateKeyFile(path: string): string {
 }
 
 function runScratch(prefix: string): string {
-  const uid = process.getuid?.()
-  if (uid === undefined) throw new Error('Per-run scratch requires a user runtime directory')
-  const base = `/run/user/${uid}`, stat = lstatSync(base)
-  if (!stat.isDirectory() || stat.isSymbolicLink() || stat.uid !== uid || (stat.mode & 0o777) !== 0o700
-    || realpathSync.native(base) !== base || statfsSync(base).type !== tmpfsMagic) {
-    throw new Error('Per-run scratch requires the current user runtime tmpfs')
-  }
-  return mkdtempSync(join(base, prefix))
+  return mkdtempSync(join(privateRuntimeDirectory(), prefix))
 }
 
 function parse(argv: string[]): Values {

@@ -16,7 +16,7 @@ PIN = '86a402200d95fecef4529d969836f1fe13c6cb0d'
 
 def snapshot():
     files = [ROOT / name for name in ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.json', 'tsconfig.build.json']]
-    for folder in ['src', 'tests', 'policies', 'scripts', 'configs', 'eval', 'vendor/python', 'vendor/tokenizers']:
+    for folder in ['src', 'tests', 'policies', 'scripts', 'configs', 'eval', 'web', 'deploy', 'vendor/python', 'vendor/tokenizers']:
         files.extend(path for path in (ROOT / folder).rglob('*') if path.is_file() and '__pycache__' not in path.parts)
     return {str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(files)}
 

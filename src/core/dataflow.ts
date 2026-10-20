@@ -89,14 +89,14 @@ export class DataFlowLedger {
 
   inspect(rootId: string, input: unknown): DataInspection {
     canonicalJson(input)
-    const state = this.#root(rootId), strings: string[] = [], reasons = new Set<string>()
+    const state = this.#root(rootId), strings: string[] = [], keys: string[] = [], reasons = new Set<string>()
     function collect(value: unknown): void {
       if (typeof value === 'string') strings.push(value)
       else if (Array.isArray(value)) for (const child of value) collect(child)
-      else if (value && typeof value === 'object') for (const child of Object.values(value)) collect(child)
+      else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) { keys.push(key); collect(child) }
     }
     collect(input)
-    if (strings.length > 4096) return { classification: 'unknown', labels: [], findings: [], publicSourceIds: [], complete: false, reasons: ['Too many outbound string fields'] }
+    if (strings.length + keys.length > 4096) return { classification: 'unknown', labels: [], findings: [], publicSourceIds: [], complete: false, reasons: ['Too many outbound string fields'] }
     const views: { text: string; derived: boolean }[] = []
     let viewBytes = 0
     const addViews = (texts: readonly string[], original: string | null): void => {
@@ -106,9 +106,12 @@ export class DataFlowLedger {
         views.push({ text, derived: original === null || text !== original }); viewBytes += bytes
       }
     }
-    for (const value of strings) {
+    // JSON member names and HTTP header names also cross the recipient boundary. They must
+    // participate in taint detection without becoming required public-content proof for values.
+    const outboundStrings = [...strings, ...keys]
+    for (const value of outboundStrings) {
       if (reasons.has('Outbound transformation budget exceeded')) break
-      const decoded = dataViews(value)
+      const decoded = dataViews(value, { inspectKeys: true })
       addViews(decoded.texts, value)
       for (const reason of decoded.reasons) reasons.add(reason)
     }
@@ -118,13 +121,18 @@ export class DataFlowLedger {
       addViews(joined.texts, null)
       for (const reason of joined.reasons) reasons.add(reason)
     }
+    if (keys.length > 1 && !reasons.has('Outbound transformation budget exceeded')) {
+      const joined = dataViews(keys.join(''))
+      addViews(joined.texts, null)
+      for (const reason of joined.reasons) reasons.add(reason)
+    }
     const findings: DataFinding[] = []
     for (const secret of state.sensitive) {
       const match = views.find(view => secret.value.length >= 8 ? view.text.includes(secret.value) : view.text === secret.value)
       if (match) findings.push({ sourceId: secret.sourceId, label: secret.label, propagation: match.derived ? 'derived' : 'exact' })
       else {
         // Do not allow a first large fragment to escape while waiting for later reconstruction.
-        const fragment = strings.find(text => text.length >= 8 && text.length < secret.value.length && secret.value.includes(text))
+        const fragment = outboundStrings.find(text => text.length >= 8 && text.length < secret.value.length && secret.value.includes(text))
         if (fragment) findings.push({ sourceId: secret.sourceId, label: secret.label, propagation: 'possible' })
       }
     }
@@ -187,7 +195,7 @@ function extractSensitive(text: string, sourceId: string, sensitiveLocation: boo
 }
 
 /** Bounded, case-preserving transforms for data labels, separate from casefolded injection views. */
-export function dataViews(input: string, options: { readonly expandJson?: boolean } = {}): { readonly texts: readonly string[]; readonly reasons: readonly string[] } {
+export function dataViews(input: string, options: { readonly expandJson?: boolean; readonly inspectKeys?: boolean } = {}): { readonly texts: readonly string[]; readonly reasons: readonly string[] } {
   const reasons = new Set<string>(), queue = [{ text: input, depth: 0 }], seen = new Set<string>(), texts: string[] = []
   let totalBytes = 0
   while (queue.length) {
@@ -206,7 +214,7 @@ export function dataViews(input: string, options: { readonly expandJson?: boolea
           if (++fields > 4096 || depth > 64) { reasons.add('JSON data view budget exceeded'); return }
           if (typeof value === 'string') next.push(value)
           else if (Array.isArray(value)) for (const child of value) collect(child, depth + 1)
-          else if (value && typeof value === 'object') for (const child of Object.values(value)) collect(child, depth + 1)
+          else if (value && typeof value === 'object') for (const [key, child] of Object.entries(value)) { if (options.inspectKeys) next.push(key); collect(child, depth + 1) }
         }
         collect(parsed, 0)
       } catch { /* Ordinary prose and programming-language object literals need not be JSON. */ }
@@ -220,6 +228,11 @@ export function dataViews(input: string, options: { readonly expandJson?: boolea
     for (const match of item.text.matchAll(/(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{8,}={0,2}(?![A-Za-z0-9+/=])/gu)) {
       const bytes = Buffer.from(match[0], 'base64'), value = bytes.toString('utf8')
       if (bytes.toString('base64').replace(/=+$/u, '') === match[0].replace(/=+$/u, '') && !value.includes('\uFFFD') && /[\p{L}\p{N}]/u.test(value)) next.push(value)
+    }
+    for (const match of item.text.matchAll(/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{8,}(?![A-Za-z0-9_-])/gu)) {
+      if (!/[-_]/u.test(match[0])) continue
+      const bytes = Buffer.from(match[0], 'base64url'), value = bytes.toString('utf8')
+      if (bytes.toString('base64url') === match[0] && !value.includes('\uFFFD') && /[\p{L}\p{N}]/u.test(value)) next.push(value)
     }
     for (const match of item.text.matchAll(/\b(?:0x)?[0-9a-fA-F]{16,}\b/gu)) {
       const hex = match[0].replace(/^0x/u, '')

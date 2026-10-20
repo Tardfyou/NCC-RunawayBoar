@@ -83,7 +83,7 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     assert.equal(await app.evaluate('typeof globalThis.pwned'), 'undefined')
     assert.equal(await app.evaluate('document.querySelectorAll("#preview img,#preview script").length'), 0)
     assert.ok(await app.evaluate('document.querySelectorAll("#graph svg circle").length') > 0)
-    await app.evaluate('document.getElementById("filter").value="model.request-denied";document.getElementById("filter").dispatchEvent(new Event("input"))')
+    await app.input('filter', 'model.request-denied')
     assert.equal(await app.evaluate('document.querySelectorAll("#events button").length'), 1)
     assert.deepEqual(app.exceptions, [])
   } finally { await app.close(); f.store.close() }

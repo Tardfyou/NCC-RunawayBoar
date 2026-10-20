@@ -454,10 +454,12 @@ test('an explicitly requested child resource outside the authenticated task requ
     writeFileSync(join(f.workspace, 'original.txt'), 'Public original project facts')
     writeFileSync(join(f.workspace, 'additional.txt'), 'Public additional project facts')
     let approvals = 0
-    f.app.ctx.on('approval/request', async () => {
+    f.app.ctx.on('approval/request', async question => {
       approvals++
       assert.equal(f.children.length, 0)
       assert.equal(f.evidence.readAll().filter(event => event.kind === 'agent.created').length, 0)
+      assert.match(question.reason ?? '', /additional\.txt/u)
+      assert.match(question.reason ?? '', /Read the public project/u)
       return 'allowed-once'
     })
     await f.ready('Read original.txt and delegate a child agent')

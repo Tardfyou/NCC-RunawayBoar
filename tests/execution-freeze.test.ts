@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
@@ -8,7 +9,7 @@ import { freezeExecution, loadFrozenExecution, executionCoverage, openExecutionH
 import { runReplay } from '../src/eval/replay.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 
-const repo = resolve(new URL('..', import.meta.url).pathname)
+const repo = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const development = () => JSON.parse(readFileSync(join(repo, 'eval/development-core.json'), 'utf8'))
 const save = (path: string, value: unknown) => writeFileSync(path, JSON.stringify(value), { flag: 'wx', mode: 0o600 })
 function fixture() {

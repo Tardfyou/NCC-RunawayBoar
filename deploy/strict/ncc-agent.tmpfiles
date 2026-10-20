@@ -1,0 +1,7 @@
+# Task-visible roots have root-owned ancestors. Do not put these trees under the task HOME.
+d /srv/ncc 0755 root root -
+d /srv/ncc/workspace 0700 ncc-agent ncc-agent -
+d /srv/ncc/git 0700 ncc-agent ncc-agent -
+d /srv/ncc-control 0755 root root -
+d /srv/ncc-control/state 0700 ncc-agent ncc-agent -
+d /opt/ncc 0755 root root -

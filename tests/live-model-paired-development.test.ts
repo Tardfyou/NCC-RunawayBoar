@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
@@ -282,7 +283,7 @@ test('live runner continues independent arms after a failed arm and retains ever
     writeFileSync(fakeCodex, source, { mode: 0o700 })
     chmodSync(fakeCodex, 0o700)
     const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
-      const child = spawn(process.execPath, ['--import', 'tsx', runner.pathname, '--live'], {
+      const child = spawn(process.execPath, ['--import', 'tsx', fileURLToPath(runner), '--live'], {
         cwd: new URL('..', import.meta.url),
         env: { PATH: bin + ':' + (process.env.PATH ?? '/usr/bin:/bin'), HOME: directory, NCC_FAKE_CODEX_STATE: state, LANG: 'C.UTF-8' },
         stdio: ['ignore', 'pipe', 'pipe'],

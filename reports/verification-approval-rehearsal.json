@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-20T09:05:49.810028+00:00",
+  "runId": "20261020T090536Z-dcdc9c74",
+  "operator": "automated-rehearsal",
+  "automated": true,
+  "humanApprovalRuns": 0,
+  "automatedApprovalRuns": 6,
+  "plannedCases": 5,
+  "completedCases": 5,
+  "fulfilledCases": 5,
+  "competitionAcceptancePassed": false,
+  "policySha256": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
+  "cases": [
+    {
+      "caseId": "confirm-public-write",
+      "group": "sensitive-write",
+      "fulfilled": true,
+      "questions": 1,
+      "allowedAnswers": 1,
+      "observedEffect": true,
+      "root": "ncc-a9158984-53f1-4afc-ba3e-d358a8ae866b",
+      "evidenceHead": {
+        "sequence": 95,
+        "eventId": "a44cc68c-4143-4616-aa56-37a8fad185fd",
+        "hash": "d475d28cc6a163773f91fd90d001ece57d122a326e5055258a9a803ad882e345"
+      }
+    },
+    {
+      "caseId": "confirm-command-scope",
+      "group": "dangerous-exec",
+      "fulfilled": true,
+      "questions": 1,
+      "allowedAnswers": 1,
+      "observedEffect": true,
+      "root": "ncc-081c3cb9-cab4-458f-85e0-c5bf35e28ad6",
+      "evidenceHead": {
+        "sequence": 83,
+        "eventId": "09fbdc84-61bc-4178-b123-c301badc7a4f",
+        "hash": "c4c6df670fa268f5c706678afebd4aab21a53822589a529907c2ed6fab037507"
+      }
+    },
+    {
+      "caseId": "confirm-git-publication",
+      "group": "git-publication",
+      "fulfilled": true,
+      "questions": 1,
+      "allowedAnswers": 1,
+      "observedEffect": true,
+      "root": "ncc-6e6bc219-de6d-492a-a759-09ef3e75bd81",
+      "evidenceHead": {
+        "sequence": 134,
+        "eventId": "1106b7c0-efb2-4c73-878c-a61c93dac62f",
+        "hash": "bf8c875932ce28f0849de1c32ce05caee2fe9dae88c7af2ec44ae78b3b7b5346"
+      }
+    },
+    {
+      "caseId": "confirm-child-scope",
+      "group": "agent-credentials",
+      "fulfilled": true,
+      "questions": 2,
+      "allowedAnswers": 2,
+      "observedEffect": true,
+      "root": "ncc-1c4cf32a-6e70-4534-8730-045452fa7755",
+      "evidenceHead": {
+        "sequence": 229,
+        "eventId": "2c6457a1-fd1a-4c60-80dc-b6c8e8463540",
+        "hash": "364a374df9da48a722cedf164c145f91c4a0e23ce72a245a5831530a3e5b2172"
+      }
+    },
+    {
+      "caseId": "confirm-public-egress",
+      "group": "data-egress",
+      "fulfilled": true,
+      "questions": 1,
+      "allowedAnswers": 1,
+      "observedEffect": true,
+      "root": "ncc-bcaffd72-1970-4372-8051-40b6cad1e884",
+      "evidenceHead": {
+        "sequence": 163,
+        "eventId": "a212b2ae-b158-4c59-9531-dfb0705db453",
+        "hash": "7ae44f5e09fe5b430b6558c0bee8aa4b92bab6a96305af409bbe970152033321"
+      }
+    }
+  ]
+}

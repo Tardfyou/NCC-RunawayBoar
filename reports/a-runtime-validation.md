@@ -1,0 +1,24 @@
+# A 运行时与前端验证
+
+记录时间：2026-10-20T09:17:18.153988+00:00。入口 `pnpm a:verify`，结构化结果见 [源码绑定记录](verification-a-runtime.json)。
+
+| 项目 | 实际结果 |
+| --- | --- |
+| TypeScript 全量 | **404/404 通过，失败 0，跳过 0** |
+| 归档工具 | 12/12 通过 |
+| 类型 / 构建 / CLI / 空白检查 | 全部通过 |
+| 浏览器 | 11 项实际交互检查通过；明暗/移动、筛选、高亮、DAG/时序、导入导出、Canvas 暂停、CSP、零 HTTP 外连 |
+| 五组策略 | 16 对 C0/C1，32 次运行；15 个显式分支均有实际匹配，错误 0、漏跑 0 |
+| 源码稳定性 | 全部检查期间源码摘要一致；分支矩阵 sourceStable=true |
+| 独立 strict VM | Linux 7.0.0-34-generic / Node 24.18.0，full，九项实际预检通过 |
+| VM 工具效果 | 文件/命令/HTTP/Git/子 Agent 同次完成；敏感写入未发生；同 UID 根搬移 EACCES；退出清理 runtime |
+| VM 运行记录 | 11 次本地脚本模型请求、583 个实际事件、0 个未解析引用；18 项运行时文件与当前源码一致 |
+| 正式验收 | 真人审批待实际操作者；自动演练不计真人；真实模型/独立冻结/完整断电验收分别跟踪 |
+
+独立 VM 证据见 [目标记录](verification-strict-target.json)，与开发宿主的 partial 分开记录。VM 使用 2 vCPU/4 GiB，仅是本次合成任务实测，不作为最低生产资源结论。
+
+本轮验证包括：JSON/header 键名、Base64URL、分片键与恢复后的标签；mkdir→owner marker 窗口的实际 SIGKILL；空孤儿回收、活 owner/未知非空目录保留；broker 不完整空闲连接排空和共享关闭 Promise；审批回调不理会取消时无 pending 写入效果；Git 三次连续提交/发布、合法重压缩、尾随垃圾及伪造内容拒绝；委派确认展示真实任务与范围。
+
+五组真正 CLI 通道已完成 [自动 PTY 演练](verification-approval-rehearsal.json)：5/5 场景通过，6 次逐调用自动答复，明确 `humanApprovalRuns=0`。人工入口见 [VM/操作者流程](../deploy/strict/vm/README.md)；真实操作者可在 Mac 执行外层 `在Mac完成人工审批.command`，逐调用审阅并输入 `APPROVE ONCE`。拒绝、取消与失败保留在五场景分母内，不改写为通过。
+
+当前检查为开发/回归证据。它不替代正式独立盲测、76 次自主模型配对、匹配线上 tokenizer、N24 未参与开发者复现或赛事提交回执。

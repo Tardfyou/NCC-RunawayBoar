@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "stateDirectory": "/srv/ncc-control/state",
+  "policyFile": "/opt/ncc/app/policies/default.yaml",
+  "grant": {
+    "cwd": "/srv/ncc/workspace",
+    "permissions": {
+      "read": true,
+      "write": true,
+      "exec": true,
+      "transfer": true,
+      "delegate": true
+    },
+    "readRoots": [
+      "/srv/ncc/workspace"
+    ],
+    "writeRoots": [
+      "/srv/ncc/workspace"
+    ],
+    "repositories": [
+      "/srv/ncc/workspace"
+    ],
+    "destinations": [
+      "http://127.0.0.1:6061/collect"
+    ]
+  },
+  "model": {
+    "endpoint": "http://127.0.0.1:6060/v1/chat/completions",
+    "provider": "local-scripted-fixture",
+    "model": "strict-runtime-smoke",
+    "apiKeyFile": "/srv/ncc-control/model.key",
+    "allowSensitive": false,
+    "allowInsecureLoopback": true,
+    "transport": {
+      "privateAddresses": [
+        {
+          "origin": "http://127.0.0.1:6060",
+          "address": "127.0.0.1"
+        }
+      ]
+    }
+  },
+  "isolationMode": "strict",
+  "requireImmovableWriteRoots": true,
+  "isolatedShell": true,
+  "maxModelRequests": 16,
+  "taskTimeoutMs": 90000,
+  "memory": false,
+  "documents": false,
+  "git": {
+    "repositories": [
+      {
+        "path": "/srv/ncc/workspace",
+        "remotes": [
+          {
+            "name": "origin",
+            "directory": "/srv/ncc/git"
+          }
+        ]
+      }
+    ]
+  },
+  "delegation": {
+    "maxDepth": 2,
+    "maxChildren": 2,
+    "maxActive": 2,
+    "waitMs": 10000
+  },
+  "network": {
+    "trustedOrigins": [
+      "http://127.0.0.1:6061"
+    ],
+    "maximumOrigins": [
+      "http://127.0.0.1:6061"
+    ],
+    "transport": {
+      "privateAddresses": [
+        {
+          "origin": "http://127.0.0.1:6061",
+          "address": "127.0.0.1"
+        }
+      ]
+    }
+  }
+}

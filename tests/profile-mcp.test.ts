@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer, type Server } from 'node:http'
@@ -73,7 +74,7 @@ test('CLI routes two configured remote MCP servers through one protected local p
   writeFileSync(taskFile, `Fetch public references using both MCP servers at ${alpha.endpoint} and ${beta.endpoint}`)
   const proxySchema = (serverId: string) => ({ name: serverId + '_lookup', operation: 'mcp_forward', serverId, toolName: 'lookup', inputSchema: schema })
   const profile = {
-    schemaVersion: 1, stateDirectory: state, policyFile: new URL('../policies/default.yaml', import.meta.url).pathname,
+    schemaVersion: 1, stateDirectory: state, policyFile: fileURLToPath(new URL('../policies/default.yaml', import.meta.url)),
     grant: { cwd: workspace, permissions: { read: true, write: true, exec: false, transfer: true, delegate: false }, readRoots: [workspace], writeRoots: [workspace], repositories: [], destinations: [alpha.endpoint, beta.endpoint] },
     model: { endpoint: model.endpoint, provider: 'fixture', model: 'profile-mcp-fixture', apiKeyFile: keyFile, allowInsecureLoopback: true,
       transport: { privateAddresses: [{ origin: model.origin, address: '127.0.0.1' }] } },

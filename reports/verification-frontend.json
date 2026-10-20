@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-20T09:36:30.791Z",
+  "passed": true,
+  "httpStatus": 200,
+  "staleSections": 0,
+  "forbiddenProductCopy": 0,
+  "thirdPartyCredit": "AIHOT / MIT",
+  "browserChecks": [
+    "desktop-render-and-glass",
+    "light-dark-theme",
+    "event-search-empty-and-reset",
+    "actual-source-byte-highlight",
+    "dag-sequence-toggle",
+    "manual-animation-pause",
+    "mobile-no-horizontal-overflow",
+    "invalid-import-preserves-report",
+    "validated-json-import",
+    "json-export",
+    "no-script-errors-no-csp-violations-no-http-requests"
+  ],
+  "reportTests": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "build": "passed",
+  "typecheck": "passed",
+  "sourceSha256": {
+    "web/main.tsx": "8617d37cc1aa46c61e55d51afda9172dbc18e6748ca6ece9f42a168038771b0a",
+    "web/style.css": "b38484c4e2b7c8e3bdc931715905bacce218b120887e4735fc0eda00b743a2d2",
+    "web/components/Constellation.tsx": "16f59ea3ee96a48acb19839eb096a2398ff9598c37d3ca16482648ebad70e9df",
+    "web/vendor/aihot/SignalRiver.tsx": "af4a45fe883b5adc7f5981e6779464c678bb734b8cc8f31aa51b3e429bb19445",
+    "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
+    "src/report/ui-assets.ts": "b99db73cd4a7fbf00ac645ab74696d70ae76ea24cffec8b9ac71bda798853515",
+    "scripts/demo-observatory.ts": "171cb3c5e1089a6d96404ac0ce8346b7ee0dc142a81cf4ecc65bcad2ad04099f"
+  },
+  "screenshots": [
+    "docs/assets/observatory-desktop-light.png",
+    "docs/assets/observatory-desktop-dark.png",
+    "docs/assets/observatory-mobile.png"
+  ]
+}
