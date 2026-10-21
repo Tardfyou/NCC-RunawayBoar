@@ -2878,7 +2878,15 @@ mark {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  animation: evidence-focus 0.35s ease-out;
+  animation: replay-evidence 0.26s ease-out;
+}
+@keyframes replay-evidence {
+  from {
+    opacity: 0.72;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .mission-event-mark {
   height: 42px;
@@ -3093,13 +3101,58 @@ mark {
   width: 3px;
   box-shadow: 0 0 10px var(--accent-soft);
 }
-.mission-timeline input {
-  width: 100%;
+.mission-scrubber {
+  position: relative;
+  height: 20px;
+  min-width: 0;
+}
+.mission-progress-rail {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 8px;
   height: 4px;
-  accent-color: var(--accent);
-  display: block;
+  background: var(--line);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.mission-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--replay-progress);
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 380ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.mission-progress-thumb {
+  position: absolute;
+  left: var(--replay-progress);
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-soft);
+  transform: translate(-50%, -50%);
+  transition: left 380ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+.mission-scrubber input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
   margin: 0;
   cursor: pointer;
+}
+.mission-scrubber:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+.mission-scrubber:active .mission-progress-fill,
+.mission-scrubber:active .mission-progress-thumb {
+  transition: none;
 }
 .mission-time-labels {
   display: flex;
@@ -3547,6 +3600,9 @@ mark {
   background: linear-gradient(120deg, color-mix(in srgb, var(--node-tone) 8%, #102029), #111d25);
   color: var(--ink);
   isolation: isolate;
+  transition:
+    border-color 280ms ease,
+    box-shadow 280ms ease;
 }
 .trace-node.danger {
   --node-tone: var(--hot);
@@ -5221,5 +5277,33 @@ mark {
   .dial-orbits,
   .mission-heading h1 {
     animation: none !important;
+  }
+}
+
+/* Replay transitions keep semantic selection immediate and only ease its presentation. */
+[data-motion='paused'] .mission-progress-fill,
+[data-motion='paused'] .mission-progress-thumb,
+[data-motion='paused'] .trace-node {
+  transition: none;
+}
+[data-motion='paused'] .mission-event {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-progress-fill,
+  .mission-progress-thumb,
+  .trace-node {
+    transition: none;
+  }
+  .mission-event {
+    animation: none;
+  }
+}
+@media (forced-colors: active) {
+  .mission-progress-rail {
+    display: none;
+  }
+  .mission-scrubber input {
+    opacity: 1;
   }
 }

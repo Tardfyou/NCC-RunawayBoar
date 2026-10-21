@@ -287,13 +287,22 @@ try {
   const initialRoot = await app.evaluate('document.getElementById("mission-task").value')
   assert.equal(tasks.length, 44)
   assert.deepEqual(
-    await app.evaluate('[...document.querySelectorAll("#mission-task option")].map(option=>option.value)'),
+    await app.evaluate(
+      '[...document.querySelectorAll("#mission-task option")].map(option=>option.value)'
+    ),
     tasks.map((task) => task.id)
   )
-  assert.equal(await app.evaluate('document.querySelectorAll(".mission-task-list > button").length'), tasks.length)
-  await app.evaluate('document.querySelector(".mission-task-list > button:last-child").scrollIntoView({block:"nearest"})')
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".mission-task-list > button").length'),
+    tasks.length
+  )
+  await app.evaluate(
+    'document.querySelector(".mission-task-list > button:last-child").scrollIntoView({block:"nearest"})'
+  )
   await click('.mission-task-list > button:last-child')
-  await until('document.getElementById("mission-task").value === ' + JSON.stringify(tasks.at(-1)!.id))
+  await until(
+    'document.getElementById("mission-task").value === ' + JSON.stringify(tasks.at(-1)!.id)
+  )
   await click('.mission-queue-head button')
   assert.equal(
     await app.evaluate('document.querySelectorAll(".mission-task-list > button").length'),
@@ -307,12 +316,22 @@ try {
   await app.input('mission-task', missingTask.id, 'change')
   await until('document.getElementById("mission-task").value === ' + JSON.stringify(missingTask.id))
   await click('.mission-event-ticks button[data-event-id="' + unadmitted.id + '"]')
-  assert.ok(await app.evaluate('document.querySelector(".mission-event h2").textContent.includes("准入前工具回执")'))
-  assert.ok(await app.evaluate('[...document.querySelectorAll(".trace-node")].some(node=>node.textContent.includes("准入前工具回执"))'))
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".mission-event h2").textContent.includes("准入前工具回执")'
+    )
+  )
+  assert.ok(
+    await app.evaluate(
+      '[...document.querySelectorAll(".trace-node")].some(node=>node.textContent.includes("准入前工具回执"))'
+    )
+  )
   checks.push('missing-attachment-receipt-is-visible-without-a-fabricated-policy-denial')
   await app.input('mission-task', initialRoot, 'change')
   await until('document.getElementById("mission-task").value === ' + JSON.stringify(initialRoot))
-  await app.evaluate('document.querySelector(".mission-task-list").scrollTop=0;window.scrollTo(0,0)')
+  await app.evaluate(
+    'document.querySelector(".mission-task-list").scrollTop=0;window.scrollTo(0,0)'
+  )
   checks.push('expanded-queue-all-roots-last-task-selection-and-attention-filter')
   const summaries = summarizeTasks(report).filter((t) => t.hasUser)
   assert.equal(summaries.length, 44)
@@ -419,6 +438,89 @@ try {
   assert.equal(await app.evaluate('document.getElementById("mission-progress").value'), stopped)
   await app.input('mission-speed', '2', 'change')
   checks.push('task-playback-play-pause-scrub-and-step')
+  // Sample rendered frames: final coordinates alone would also pass with an instant jump.
+  await app.input('mission-task', tasks[0]!.id, 'change')
+  await setRange(0)
+  await until('document.querySelector(".trace-stage-canvas").dataset.following === "false"')
+  const replayFrames = await app.evaluate(`new Promise(resolve => {
+    const viewport = document.querySelector('.trace-viewport')
+    viewport.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}))
+    viewport.scrollTo({left:0,top:0,behavior:'instant'})
+    const thumb = document.querySelector('.mission-progress-thumb')
+    const before = {y:viewport.scrollTop, x:thumb.getBoundingClientRect().x}
+    const select = document.getElementById('mission-node')
+    select.value = [...select.options].filter(o => o.value.startsWith('call:')).at(-1).value
+    select.dispatchEvent(new Event('change',{bubbles:true}))
+    const samples = []
+    function frame() {
+      samples.push({y:viewport.scrollTop,x:thumb.getBoundingClientRect().x})
+      if (samples.length < 55) requestAnimationFrame(frame)
+      else resolve({before,samples,event:document.querySelector('.mission-event').dataset.eventId})
+    }
+    requestAnimationFrame(frame)
+  })`)
+  for (const coordinate of ['x', 'y'] as const) {
+    const values = replayFrames.samples.map(
+      (sample: { x: number; y: number }) => sample[coordinate]
+    )
+    const start = replayFrames.before[coordinate],
+      end = values.at(-1)!
+    assert.ok(Math.abs(end - start) > 20, 'Replay exercise must move the viewport and thumb')
+    assert.ok(
+      new Set(values.map((v: number) => Math.round(v))).size > 4,
+      'Replay must render intermediate positions'
+    )
+    assert.ok(
+      values.some((v: number) => v > Math.min(start, end) + 2 && v < Math.max(start, end) - 2)
+    )
+  }
+  assert.ok(
+    report.nodes.some((node) => node.id === replayFrames.event && node.root === tasks[0]!.id)
+  )
+  checks.push('replay-camera-and-progress-render-intermediate-positions-with-exact-event-selection')
+  const manualScroll = await app.evaluate(`new Promise(resolve => {
+    const viewport=document.querySelector('.trace-viewport')
+    viewport.scrollTo({left:0,top:0,behavior:'instant'})
+    document.querySelector('.trace-zoom .text-link').click()
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      viewport.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:37}))
+      viewport.scrollTo({left:0,top:37,behavior:'instant'})
+      const expected=viewport.scrollTop
+      setTimeout(()=>resolve({expected,actual:viewport.scrollTop}),500)
+    }))
+  })`)
+  assert.equal(manualScroll.actual, manualScroll.expected)
+  assert.equal(manualScroll.expected, 37)
+  checks.push('manual-scroll-interrupts-replay-camera-without-snapback')
+  const fixedPositions = await app.evaluate(
+    `Object.fromEntries([...document.querySelectorAll('.trace-node')].map(n=>[n.dataset.nodeId,[n.style.left,n.style.top]]))`
+  )
+  await click('.trace-filter')
+  await setRange(0)
+  const filteredPositions = await app.evaluate(
+    `Object.fromEntries([...document.querySelectorAll('.trace-node')].map(n=>[n.dataset.nodeId,[n.style.left,n.style.top]]))`
+  )
+  for (const [id, position] of Object.entries(filteredPositions))
+    assert.deepEqual(position, fixedPositions[id])
+  await click('.trace-filter')
+  await app.reducedMotion(true)
+  await app.evaluate(
+    `document.querySelector('.trace-viewport').scrollTo({top:100,left:0,behavior:'instant'})`
+  )
+  await click('.trace-zoom .text-link')
+  assert.equal(
+    await app.evaluate('document.querySelector(".trace-stage-canvas").dataset.following'),
+    'false'
+  )
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.querySelector(".mission-progress-thumb")).transitionDuration'
+    ),
+    '0s'
+  )
+  await app.reducedMotion(false)
+  await app.input('mission-task', initialRoot, 'change')
+  checks.push('replay-neighborhood-keeps-node-coordinates-and-reduced-motion-skips-tween')
   const callNode = await app.evaluate(
     '[...document.querySelectorAll("#mission-node option")].find(option=>option.value.startsWith("call:")).value'
   )

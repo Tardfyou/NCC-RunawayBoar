@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import {
   buildMission,
@@ -88,6 +88,13 @@ export function MissionControl({
   useEffect(() => {
     if (paused || !active) setPlaying(false)
   }, [paused, active])
+  useEffect(() => {
+    const stopWhenHidden = () => {
+      if (document.hidden) setPlaying(false)
+    }
+    document.addEventListener('visibilitychange', stopWhenHidden)
+    return () => document.removeEventListener('visibilitychange', stopWhenHidden)
+  }, [])
   useEffect(() => {
     if (!playing || paused) return
     if (current >= steps.length - 1) {
@@ -529,19 +536,33 @@ export function MissionControl({
               </button>
             ))}
           </div>
-          <input
-            type="range"
-            id="mission-progress"
-            aria-label="任务回放进度"
-            min={0}
-            max={Math.max(0, steps.length - 1)}
-            value={current}
-            onChange={(e) => {
-              setPlaying(false)
-              setFocusId('')
-              setCursor(Number(e.target.value))
-            }}
-          />
+          <div
+            className="mission-scrubber"
+            key={task.id}
+            style={
+              {
+                '--replay-progress': `${steps.length > 1 ? (current / (steps.length - 1)) * 100 : 0}%`
+              } as CSSProperties
+            }
+          >
+            <div className="mission-progress-rail" aria-hidden="true">
+              <span className="mission-progress-fill" />
+              <span className="mission-progress-thumb" />
+            </div>
+            <input
+              type="range"
+              id="mission-progress"
+              aria-label="任务回放进度"
+              min={0}
+              max={Math.max(0, steps.length - 1)}
+              value={current}
+              onChange={(e) => {
+                setPlaying(false)
+                setFocusId('')
+                setCursor(Number(e.target.value))
+              }}
+            />
+          </div>
           <div className="mission-time-labels">
             <span>{steps[0] ? timeText(steps[0].time) : '—'}</span>
             <span>来源 → 决策 → 工具结果</span>

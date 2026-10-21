@@ -10,7 +10,7 @@
 | [React Bits Galaxy](https://github.com/DavidHDev/react-bits/blob/e12c22192ac7b4b452c5e2feb9b586d74765d696/src/content/Backgrounds/Galaxy/Galaxy.jsx)    | WebGL2 shader、层次/景深、入场、显隐调度、减少动效与清理代码         | 直接复用为舞台环境星场，适配本项目命名、手动暂停和系统减少动效                 |
 | [Magic UI BorderBeam](https://github.com/magicuidesign/magicui/blob/efe76fc5755eca1142dd4f74c1d6f0ace2887e3c/apps/www/registry/magicui/border-beam.tsx) | 边框遮罩、渐变光束、offset-path 动画                                 | 保留绘制结构和运动路径，以 CSS 替换 motion 运行时，接入已有暂停开关            |
 | [Jaeger Trace Details](https://github.com/jaegertracing/jaeger-ui)                                                                                      | 项目说明和 Trace Details 实例截图                                    | 借鉴以一次 trace 为上下文的操作结构：选任务、选事件、看关系和具体证据          |
-| [D3 cubic easing](https://github.com/d3/d3-ease/blob/4099c6d715f55874ca4117d94cf4f071376bfb86/src/cubic.js)                                             | 缓动函数与 BSD-3-Clause 许可                                         | 此前用于拓扑入场；本轮移除旧旋转排布，源代码与许可继续保留                     |
+| [D3 cubic easing](https://github.com/d3/d3-ease/blob/4099c6d715f55874ca4117d94cf4f071376bfb86/src/cubic.js)                                             | 缓动函数与 BSD-3-Clause 许可                                         | 复用 cubicInOut 做回放镜头缓动，源码与 BSD-3-Clause 许可保留                     |
 
 AISafetyHot-Hub 提供的公开仓库包含内容、文档和 Skills，未提供该站观测台模块的前端源码。因此新增业务场景几何由本项目实现；实际复用的代码与对应许可证见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
 

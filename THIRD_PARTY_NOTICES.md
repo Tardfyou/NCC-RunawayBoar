@@ -34,7 +34,7 @@ Jaeger UI 的 Trace Details 示例用于研究以单次 trace 为中心的信息
 
 ## D3 easing / BSD-3-Clause
 
-来源：[d3/d3-ease](https://github.com/d3/d3-ease)，获取时 HEAD `4099c6d715f55874ca4117d94cf4f071376bfb86`，文件 `src/cubic.js`。Copyright 2010–2021 Mike Bostock；Copyright 2001 Robert Penner。完整 BSD-3-Clause 文本在 `web/vendor/d3-ease/LICENSE`。`cubic.ts` 仅增加 TypeScript 参数类型，公式保持原样。旧旋转拓扑已替换，当前不再调用该缓动；源代码与许可按已有开源组件保留。
+来源：[d3/d3-ease](https://github.com/d3/d3-ease)，获取时 HEAD `4099c6d715f55874ca4117d94cf4f071376bfb86`，文件 `src/cubic.js`。Copyright 2010–2021 Mike Bostock；Copyright 2001 Robert Penner。完整 BSD-3-Clause 文本在 `web/vendor/d3-ease/LICENSE`。`cubic.ts` 仅增加 TypeScript 参数类型，公式保持原样。旧旋转拓扑已替换；当前回放镜头直接调用 cubicInOut，使视图在约 380 毫秒内平滑跟随事件焦点。源代码与许可保留。
 
 `build-ui.mjs` 将上述许可和已有 AIHOT、React、React DOM、Zod 许可一起嵌入离线 JS 注释，保留自包含报告分发时的通知。
 

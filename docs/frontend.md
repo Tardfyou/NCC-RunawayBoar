@@ -89,6 +89,12 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射](frontend-requirements.md)。
 
+## 回放过渡
+
+切换关键事件时，调用拓扑在约 380 毫秒内缓动到焦点，底部进度指示同步滑向选中事件，关联线和节点边缘渐变切换。证据内容立即对应选中事件；过渡只影响呈现，不插值事件编号、时间或检测状态。关联邻域使用完整拓扑的固定坐标，避免回放时节点重新排布。
+
+滚轮、触摸、指针按下和键盘操作会中断镜头跟随，继续按用户操作浏览；新事件从当前视图位置开始跟随。进度条拖动时直接响应，仍支持原生键盘操作。页面隐藏会暂停任务回放；全局暂停及系统减少动效跳过过渡。缓动复用已保留的 D3 cubicInOut，绘图沿用 AIHOT Canvas 生命周期。
+
 ## 当前截图
 
 [浅色工作台](assets/observatory-desktop-light.png) · [深色工作台](assets/observatory-desktop-dark.png) · [全局星图](assets/observatory-galaxy.png) · [任务时间分布](assets/observatory-event-river.png)

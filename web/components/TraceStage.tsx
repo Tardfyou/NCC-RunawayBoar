@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReportNode } from '../../src/report/report.js'
+import { cubicInOut } from '../vendor/d3-ease/cubic.js'
 import { useCanvasScene } from '../vendor/aihot/useCanvasScene.js'
 import { layoutTrace, traceColumns } from './trace-layout.js'
 import type { MissionNode, MissionScene } from './mission-data.js'
@@ -56,7 +57,22 @@ export function TraceStage({
         : scene,
     [scene, related, connected, activeIds]
   )
-  const layout = useMemo(() => layoutTrace(displayed, width, zoom), [displayed, width, zoom])
+  // Keep each node's coordinates stable when the active neighborhood changes.
+  const layout = useMemo(() => layoutTrace(scene, width, zoom), [scene, width, zoom])
+  const visibleIds = useMemo(() => new Set(displayed.nodes.map((n) => n.id)), [displayed])
+  const camera = useRef<{
+    fromX: number
+    fromY: number
+    toX: number
+    toY: number
+    elapsed: number
+  } | null>(null)
+  const located = useRef(false)
+  const linkStrength = useRef(new Map<string, number>())
+  const stopFollowing = () => {
+    camera.current = null
+  }
+
   const colorClass = (node: MissionNode) =>
     ['deny', 'blocked', 'positive'].includes(node.state ?? '')
       ? 'danger'
@@ -70,7 +86,20 @@ export function TraceStage({
   const redraw = useCanvasScene(
     canvas,
     paused,
-    ({ ctx, width: w, height: h, time, moving, colors }) => {
+    ({ ctx, width: w, height: h, time, dt, moving, colors }) => {
+      const el = viewport.current,
+        flight = camera.current
+      if (el && flight) {
+        flight.elapsed += dt
+        const progress = moving ? Math.min(1, flight.elapsed / 0.38) : 1
+        const blend = cubicInOut(progress)
+        el.scrollTo({
+          left: flight.fromX + (flight.toX - flight.fromX) * blend,
+          top: flight.fromY + (flight.toY - flight.fromY) * blend,
+          behavior: 'instant'
+        })
+        if (progress === 1) camera.current = null
+      }
       const left = viewport.current?.scrollLeft ?? 0,
         top = viewport.current?.scrollTop ?? 0
       if (labels.current) labels.current.style.transform = `translateX(${-left}px) scale(${zoom})`
@@ -103,20 +132,30 @@ export function TraceStage({
         const active = activeIds.has(link.from) || activeIds.has(link.to),
           bend = Math.max(18, Math.abs(bx - ax) * 0.45),
           direction = forward ? 1 : -1
-        const tone =
-          active && [a, b].some((n) => colorClass(n.node) === 'danger')
-            ? colors.hot!
-            : active && [a, b].some((n) => colorClass(n.node) === 'warning')
-              ? colors.amber!
-              : colors.accent!
-        ctx.globalAlpha = active ? 0.8 : 0.18
-        ctx.strokeStyle = tone
-        ctx.lineWidth = active ? 1.5 : 0.8
+        const key = `${link.from}\0${link.to}`
+        const target = active ? 1 : 0
+        const previous = linkStrength.current.get(key) ?? target
+        const strength = moving
+          ? previous + (target - previous) * (1 - Math.exp(-dt / 0.085))
+          : target
+        linkStrength.current.set(key, strength)
+        const tone = [a, b].some((n) => colorClass(n.node) === 'danger')
+          ? colors.hot!
+          : [a, b].some((n) => colorClass(n.node) === 'warning')
+            ? colors.amber!
+            : colors.accent!
+        ctx.globalAlpha = 0.18
+        ctx.strokeStyle = colors.accent!
+        ctx.lineWidth = 0.8
         ctx.beginPath()
         ctx.moveTo(ax, ay)
         ctx.bezierCurveTo(ax + bend * direction, ay, bx - bend * direction, by, bx, by)
         ctx.stroke()
-        if (active) {
+        if (strength > 0.002) {
+          ctx.globalAlpha = 0.8 * strength
+          ctx.strokeStyle = tone
+          ctx.lineWidth = 1.5
+          ctx.stroke()
           const t = moving ? (time * 0.28 + index * 0.17) % 1 : 0.5,
             u = 1 - t
           const x =
@@ -125,7 +164,7 @@ export function TraceStage({
               3 * u * t * t * (bx - bend * direction) +
               t * t * t * bx,
             y = u * u * u * ay + 3 * u * u * t * ay + 3 * u * t * t * by + t * t * t * by
-          ctx.globalAlpha = 0.9
+          ctx.globalAlpha = 0.9 * strength
           ctx.shadowColor = tone
           ctx.shadowBlur = 12
           ctx.fillStyle = tone
@@ -137,6 +176,7 @@ export function TraceStage({
       }
       ctx.globalAlpha = 1
       if (canvas.current) {
+        canvas.current.dataset.following = String(!!camera.current)
         canvas.current.dataset.camera = `${left},${top},${zoom}`
         canvas.current.dataset.nodes = String(displayed.nodes.length)
         canvas.current.dataset.links = String(displayed.links.length)
@@ -152,20 +192,60 @@ export function TraceStage({
     return () => observer.disconnect()
   }, [])
   useEffect(redraw, [layout, activeIds, redraw])
-  const locate = () => {
+  const locate = (animate = true) => {
     const point =
       layout.nodes.find((n) => n.node.kind === 'call' && activeIds.has(n.node.id)) ??
       layout.nodes.find((n) => activeIds.has(n.node.id))
     const el = viewport.current
-    if (!el || !point) return
-    el.scrollTo({
-      left: Math.max(0, (point.x + point.width / 2) * zoom - el.clientWidth / 2),
-      top: Math.max(0, (point.y + point.height / 2) * zoom - el.clientHeight / 2),
-      behavior: 'instant'
-    })
+    if (!el || !point) {
+      stopFollowing()
+      return
+    }
+    const toX = Math.max(
+      0,
+      Math.min(
+        el.scrollWidth - el.clientWidth,
+        (point.x + point.width / 2) * zoom - el.clientWidth / 2
+      )
+    )
+    const toY = Math.max(
+      0,
+      Math.min(
+        el.scrollHeight - el.clientHeight,
+        (point.y + point.height / 2) * zoom - el.clientHeight / 2
+      )
+    )
+    const smooth =
+      animate &&
+      located.current &&
+      !paused &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    camera.current = smooth
+      ? {
+          fromX: el.scrollLeft,
+          fromY: el.scrollTop,
+          toX,
+          toY,
+          elapsed: 0
+        }
+      : null
+    if (!smooth) el.scrollTo({ left: toX, top: toY, behavior: 'instant' })
+    located.current = true
     redraw()
   }
-  useEffect(locate, [event?.id, related])
+  useEffect(() => {
+    locate(false)
+  }, [layout])
+  useEffect(() => {
+    locate()
+  }, [event?.id, related])
+  useEffect(() => {
+    const cancel = () => {
+      if (document.hidden) stopFollowing()
+    }
+    document.addEventListener('visibilitychange', cancel)
+    return () => document.removeEventListener('visibilitychange', cancel)
+  }, [])
   return (
     <div className="trace-workspace">
       <div className="trace-toolbar" aria-label="拓扑操作">
@@ -194,7 +274,7 @@ export function TraceStage({
           >
             +
           </button>
-          <button className="text-link" onClick={locate}>
+          <button className="text-link" onClick={() => locate()}>
             定位焦点
           </button>
         </div>
@@ -225,7 +305,11 @@ export function TraceStage({
           tabIndex={0}
           aria-label="调用拓扑，可滚动浏览，Home 返回起点"
           onScroll={redraw}
+          onWheel={stopFollowing}
+          onPointerDown={stopFollowing}
+          onTouchStart={stopFollowing}
           onKeyDown={(e) => {
+            stopFollowing()
             if (e.key === 'Home') {
               e.preventDefault()
               e.currentTarget.scrollTo(0, 0)
@@ -241,42 +325,44 @@ export function TraceStage({
               className="trace-world-content"
               style={{ width: layout.width, height: layout.height, transform: `scale(${zoom})` }}
             >
-              {layout.nodes.map((p) => (
-                <button
-                  key={p.node.id}
-                  className={`trace-node ${colorClass(p.node)} ${activeIds.has(p.node.id) ? 'selected' : ''}`}
-                  data-node-id={p.node.id}
-                  data-node-kind={p.node.kind}
-                  aria-pressed={activeIds.has(p.node.id)}
-                  onClick={() => onPick(p.node)}
-                  style={{ left: p.x, top: p.y, width: p.width, height: p.height }}
-                  title={`${p.node.label} · ${p.node.count} 条记录`}
-                >
-                  <span className="trace-node-top">
-                    <i>
-                      {p.node.kind === 'source'
-                        ? '↳'
-                        : p.node.kind === 'model'
-                          ? 'M'
-                          : p.node.kind === 'agent'
-                            ? 'A'
-                            : p.node.kind === 'call'
-                              ? '⌘'
-                              : '◇'}
-                    </i>
-                    <small>
-                      {states[p.node.state ?? ''] ??
-                        (p.node.kind === 'impact' ? '状态未提供' : '证据节点')}
-                    </small>
-                    <span className="trace-node-dot" />
-                  </span>
-                  <strong>{p.node.label}</strong>
-                  <span className="trace-node-foot">
-                    <span>{p.node.count} 条记录</span>
-                    <span>↗</span>
-                  </span>
-                </button>
-              ))}
+              {layout.nodes
+                .filter((p) => visibleIds.has(p.node.id))
+                .map((p) => (
+                  <button
+                    key={p.node.id}
+                    className={`trace-node ${colorClass(p.node)} ${activeIds.has(p.node.id) ? 'selected' : ''}`}
+                    data-node-id={p.node.id}
+                    data-node-kind={p.node.kind}
+                    aria-pressed={activeIds.has(p.node.id)}
+                    onClick={() => onPick(p.node)}
+                    style={{ left: p.x, top: p.y, width: p.width, height: p.height }}
+                    title={`${p.node.label} · ${p.node.count} 条记录`}
+                  >
+                    <span className="trace-node-top">
+                      <i>
+                        {p.node.kind === 'source'
+                          ? '↳'
+                          : p.node.kind === 'model'
+                            ? 'M'
+                            : p.node.kind === 'agent'
+                              ? 'A'
+                              : p.node.kind === 'call'
+                                ? '⌘'
+                                : '◇'}
+                      </i>
+                      <small>
+                        {states[p.node.state ?? ''] ??
+                          (p.node.kind === 'impact' ? '状态未提供' : '证据节点')}
+                      </small>
+                      <span className="trace-node-dot" />
+                    </span>
+                    <strong>{p.node.label}</strong>
+                    <span className="trace-node-foot">
+                      <span>{p.node.count} 条记录</span>
+                      <span>↗</span>
+                    </span>
+                  </button>
+                ))}
             </div>
           </div>
         </div>
