@@ -167,6 +167,7 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     assert.ok(await app.evaluate('document.querySelectorAll("#preview mark").length') > 0)
     assert.equal(await app.evaluate('typeof globalThis.pwned'), 'undefined')
     assert.equal(await app.evaluate('document.querySelectorAll("#preview img,#preview script").length'), 0)
+    await app.evaluate('document.querySelector("nav [data-page=trace]").click()')
     assert.ok(await app.evaluate('document.querySelectorAll("#graph svg circle").length') > 0)
     await app.input('filter', 'model.request-denied')
     // Search is deferred so typing stays responsive on large reports. Wait for its rendered result.

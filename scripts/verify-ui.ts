@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { browser } from '../tests/fixtures/browser.js'
+import { summarizeTasks } from '../web/report-tasks.js'
 import { validateReport } from '../web/import.js'
 const directory = resolve('.runtime/ui-review')
 mkdirSync(directory, { recursive: true, mode: 0o700 })
@@ -48,7 +49,7 @@ try {
     false
   )
   assert.equal(
-    await app.evaluate('document.querySelectorAll("#events button").length'),
+    await app.evaluate('Number(document.getElementById("events").dataset.total)'),
     report.nodes.length
   )
   assert.equal(
@@ -68,6 +69,78 @@ try {
   await shot('desktop-dark')
   checks.push('light-and-dark-command-workspace')
   const initialRoot = await app.evaluate('document.getElementById("mission-task").value')
+  const summaries = summarizeTasks(report).filter((t) => t.hasUser)
+  assert.equal(summaries.length, 17)
+  assert.equal(report.nodes.length, 5713)
+  for (const project of ['研发协作', '企业知识', '客户服务'])
+    assert.equal(summaries.filter((t) => t.group === project).length, 5)
+  assert.ok(!report.nodes.some((n) => n.kind === 'demo.scenario'))
+  await app.input('mission-search', '不存在的任务')
+  await until('document.querySelectorAll(".mission-task-list > button").length === 0')
+  await app.input('mission-search', '')
+  await app.input('mission-project', '企业知识', 'change')
+  await until('document.querySelectorAll(".mission-task-list > button").length === 5')
+  await app.input('mission-project', '', 'change')
+  await until('document.querySelectorAll(".mission-task-list > button").length === 17')
+  checks.push('original-17-tasks-only-search-and-project-filter')
+  const originalTask = summaries.find((t) => t.id === initialRoot)!
+  const callCount = originalTask.nodes.filter((n) => n.kind === 'tool.decision').length
+  assert.equal(
+    Number(await app.evaluate('document.querySelector(".dial-value strong").textContent')),
+    callCount
+  )
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".telemetry-call-track > button").length'),
+    callCount
+  )
+  await app.evaluate(
+    'document.querySelector(".analysis-deck").scrollIntoView({behavior:"instant"})'
+  )
+  await shot('telemetry')
+  await click('.telemetry-call-track button:last-child')
+  assert.equal(
+    await app.evaluate('document.querySelector(".mission-event").dataset.eventId'),
+    originalTask.nodes.filter((n) => n.kind === 'tool.decision').at(-1)!.id
+  )
+  await app.evaluate(
+    'window.scrollTo({top:0,behavior:"instant"});document.getElementById("mission-focus-trigger").focus();document.getElementById("mission-focus-trigger").click()'
+  )
+  await until('!!document.querySelector("[role=dialog] .trace-viewport")')
+  assert.equal(await app.evaluate('document.querySelectorAll(".trace-stage-canvas").length'), 1)
+  assert.equal(await app.evaluate('document.documentElement.style.overflow'), 'hidden')
+  await shot('mission-focus')
+  const beforeStep = await app.evaluate(
+    'document.querySelector(".mission-focus-controls > div > span").textContent'
+  )
+  await click('.mission-focus-controls > button:first-child')
+  assert.notEqual(
+    await app.evaluate(
+      'document.querySelector(".mission-focus-controls > div > span").textContent'
+    ),
+    beforeStep
+  )
+  await app.evaluate(
+    'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))'
+  )
+  await until('!document.querySelector("[role=dialog]")')
+  assert.equal(await app.evaluate('document.activeElement.id'), 'mission-focus-trigger')
+  checks.push('telemetry-real-counts-call-selection-and-focus-stage-modal')
+  const pulseInterval = await app.evaluate(
+    '(()=>{const button=document.querySelector(".pulse-instrument .activity-readout button");return {start:Number(button.dataset.start),end:Number(button.dataset.end)}})()'
+  )
+  await click('.pulse-instrument .activity-readout button')
+  await until('!document.getElementById("timeline").hidden')
+  assert.equal(await app.evaluate('document.getElementById("root").value'), initialRoot)
+  assert.equal(
+    Number(await app.evaluate('document.getElementById("events").dataset.total')),
+    originalTask.nodes.filter(
+      (n) => Date.parse(n.time) >= pulseInterval.start && Date.parse(n.time) < pulseInterval.end
+    ).length
+  )
+  await click('#timeline .filters > .text-link')
+  await nav('overview')
+  await app.input('mission-task', initialRoot, 'change')
+  checks.push('task-pulse-chart-opens-exact-recorded-time-window')
   const tickIds = await app.evaluate(
     '[...document.querySelectorAll(".mission-event-ticks button")].map(button=>button.dataset.eventId)'
   )
@@ -127,7 +200,7 @@ try {
   )!
   await app.input('mission-task', named.root, 'change')
   await until(
-    'document.querySelectorAll("#events button").length === ' +
+    'Number(document.getElementById("events").dataset.total) === ' +
       report.nodes.filter((n) => n.root === named.root).length
   )
   assert.ok(
@@ -211,7 +284,7 @@ try {
     'document.querySelector(".stream-lane").focus();document.querySelector(".stream-lane").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));document.querySelector(".stream-lane").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))'
   )
   await until(
-    '!document.getElementById("timeline").hidden && document.querySelectorAll("#events button").length>0'
+    '!document.getElementById("timeline").hidden && Number(document.getElementById("events").dataset.total)>0'
   )
   assert.equal(await app.evaluate('document.getElementById("root").value'), timeRoot)
   assert.ok(
@@ -221,20 +294,20 @@ try {
   )
   checks.push('task-time-window-preserves-root-and-event-type')
   await click('#timeline .filters > .text-link')
-  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await until('Number(document.getElementById("events").dataset.total) === ' + report.nodes.length)
   await app.input('filter', '工具策略决策')
   await until(
-    'document.querySelectorAll("#events button").length === ' +
+    'Number(document.getElementById("events").dataset.total) === ' +
       report.nodes.filter((n) => n.kind === 'tool.decision').length
   )
   await app.input('filter', 'no-such-evidence')
-  await until('document.querySelectorAll("#events button").length === 0')
+  await until('Number(document.getElementById("events").dataset.total) === 0')
   assert.equal(
     await app.evaluate('document.querySelector("#event-inspector h3").textContent'),
     '没有匹配的事件'
   )
   await click('[aria-label=清空搜索]')
-  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await until('Number(document.getElementById("events").dataset.total) === ' + report.nodes.length)
   assert.equal(await app.evaluate('document.activeElement.id'), 'filter')
   await app.evaluate(
     'document.getElementById("filter").blur();document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"/",bubbles:true}))'
@@ -244,9 +317,21 @@ try {
     'document.getElementById("filter").dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))'
   )
   checks.push('search-empty-state-clear-and-keyboard')
-  const source = report.nodes.find((n) => n.source?.preview && n.source.ranges.length)!,
-    sourceIndex = report.nodes.indexOf(source)
-  await app.evaluate('document.querySelectorAll("#events button")[' + sourceIndex + '].click()')
+  assert.ok(await app.evaluate('document.querySelectorAll("#events button").length <= 200'))
+  const firstPage = await app.evaluate('document.querySelector("#events .seq").textContent')
+  await click('[aria-label=下一页事件]')
+  assert.notEqual(
+    await app.evaluate('document.querySelector("#events .seq").textContent'),
+    firstPage
+  )
+  await click('[aria-label=上一页事件]')
+  checks.push('event-pagination-retains-search-over-all-evidence')
+  const source = report.nodes.find((n) => n.source?.preview && n.source.ranges.length)!
+  await app.input('filter', source.id)
+  await until('Number(document.getElementById("events").dataset.total) === 1')
+  await click('#events button')
+  await app.input('filter', '')
+
   await until('document.querySelectorAll("#preview mark").length>0')
   assert.equal(
     await app.evaluate('document.getElementById("preview").textContent'),
@@ -325,7 +410,7 @@ try {
   ] as const) {
     await click('[aria-label=' + label + ']')
     await until(
-      '!document.getElementById("timeline").hidden && document.querySelectorAll("#events button").length === ' +
+      '!document.getElementById("timeline").hidden && Number(document.getElementById("events").dataset.total) === ' +
         report.nodes.filter((n) => n.kind === 'tool.decision' && n.decision === value).length
     )
   }
@@ -334,13 +419,20 @@ try {
   await nav('policies')
   await shot('policies')
   await click('[data-policy=file-write]')
-  const writeEvents = new Set(
+  const writeCalls = new Set(
     report.impacts.objects.flatMap((o) =>
-      o.occurrences.filter((o) => o.action === 'fs.write').flatMap((o) => o.eventIds)
+      o.occurrences.filter((occ) => occ.action === 'fs.write').map((occ) => occ.callId)
     )
   )
+  const writeEvents = new Set(
+    report.nodes
+      .filter(
+        (node) => writeCalls.has(node.span) || node.insight?.call?.actions.includes('fs.write')
+      )
+      .map((node) => node.id)
+  )
   await until(
-    'document.querySelectorAll("#events button").length === ' +
+    'Number(document.getElementById("events").dataset.total) === ' +
       report.nodes.filter((n) => writeEvents.has(n.id)).length
   )
   await click('#timeline .filters > .text-link')
@@ -349,7 +441,7 @@ try {
   await shot('impacts')
   await click('#impacts button')
   await until(
-    '!document.getElementById("timeline").hidden && document.querySelectorAll("#events button").length < ' +
+    '!document.getElementById("timeline").hidden && Number(document.getElementById("events").dataset.total) < ' +
       report.nodes.length
   )
   await click('#timeline .filters > .text-link')
@@ -395,7 +487,7 @@ try {
   await app.input('mission-task', initialRoot, 'change')
   await click('.trace-zoom .text-link')
   const analysisTab = async (index: number) => {
-    await click('.analysis-header .pill-track button:nth-child(' + index + ')')
+    await click('.analysis-header .pill-track button:nth-child(' + (index + 1) + ')')
     await new Promise((r) => setTimeout(r, 50))
   }
   await analysisTab(1)
@@ -469,7 +561,7 @@ try {
   await nav('overview')
   for (const width of [320, 390, 768]) {
     await app.viewport(width, 1000, true)
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 0; i <= 4; i++) {
       await analysisTab(i)
       assert.equal(
         await app.evaluate('document.documentElement.scrollWidth>innerWidth'),
@@ -485,6 +577,22 @@ try {
     await nav('overview')
     assert.equal(await app.evaluate('document.documentElement.scrollWidth>innerWidth'), false)
   }
+  await analysisTab(0)
+  await app.evaluate(
+    'document.querySelector(".analysis-deck").scrollIntoView({behavior:"instant"})'
+  )
+  await shot('mobile-telemetry')
+  await app.evaluate(
+    'window.scrollTo({top:0,behavior:"instant"});document.getElementById("mission-focus-trigger").focus();document.getElementById("mission-focus-trigger").click()'
+  )
+  await until('!!document.querySelector("[role=dialog] .trace-viewport")')
+  assert.equal(await app.evaluate('document.documentElement.scrollWidth>innerWidth'), false)
+  await shot('mobile-mission-focus')
+  await app.evaluate(
+    'document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))'
+  )
+  await until('!document.querySelector("[role=dialog]")')
+  checks.push('mobile-task-instruments-and-focused-stage-fit')
   await click('.mission-viewbar .pill-track button')
   await shot('mobile')
   await app.evaluate(
@@ -500,13 +608,11 @@ try {
   checks.push('mobile-layout-and-workspace-navigation')
   await nav('timeline')
   await click('#timeline .filters > .text-link')
-  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  await until('Number(document.getElementById("events").dataset.total) === ' + report.nodes.length)
+  await app.input('filter', source.id)
+  await until('Number(document.getElementById("events").dataset.total) === 1')
   await app.evaluate(
-    'document.querySelectorAll("#events button")[' +
-      sourceIndex +
-      '].focus();document.querySelectorAll("#events button")[' +
-      sourceIndex +
-      '].click()'
+    'document.querySelector("#events button").focus();document.querySelector("#events button").click()'
   )
   await until('!!document.querySelector("[role=dialog] #preview")')
   assert.equal(
@@ -524,6 +630,8 @@ try {
   await until('!document.querySelector("[role=dialog]")')
   assert.equal(await app.evaluate('document.documentElement.style.overflow'), '')
   checks.push('mobile-evidence-sheet-focus-and-drag-dismiss')
+  await click('#timeline .filters > .text-link')
+  await until('Number(document.getElementById("events").dataset.total) === ' + report.nodes.length)
   const invalid = resolve(directory, 'invalid.json')
   writeFileSync(
     invalid,
@@ -535,7 +643,7 @@ try {
   await app.upload('input[type=file]', invalid)
   await until('!!document.querySelector("[role=alert]")')
   assert.equal(
-    await app.evaluate('document.querySelectorAll("#events button").length'),
+    await app.evaluate('Number(document.getElementById("events").dataset.total)'),
     report.nodes.length
   )
   await app.upload('input[type=file]', resolve('.runtime/observatory/report.json'))

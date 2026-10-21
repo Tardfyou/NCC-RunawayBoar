@@ -2959,6 +2959,7 @@ mark {
   font-size: 10px;
 }
 .border-beam {
+  overflow: clip;
   position: absolute;
   inset: 0;
   border: 1px solid transparent;
@@ -4513,4 +4514,712 @@ mark {
   font:
     10px/1.6 ui-monospace,
     monospace;
+}
+/* Existing evidence, richer instruments: no generated activity or substitute counters. */
+.mission-queue-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  background: var(--bg-sunk);
+  border: 1px solid var(--line-strong);
+  border-top: 0;
+  font-size: 10px;
+}
+.mission-queue-controls label {
+  color: var(--ink-4);
+  white-space: nowrap;
+}
+.mission-queue-controls input {
+  width: 220px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  padding: 6px 9px;
+  font-size: 10px;
+}
+.mission-queue-controls select {
+  font-size: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 5px;
+  padding: 5px 7px;
+  min-width: 0;
+}
+.mission-queue-controls > span {
+  margin-left: auto;
+  color: var(--accent);
+  white-space: nowrap;
+  font:
+    9px ui-monospace,
+    monospace;
+}
+.mission-queue-spark {
+  display: block;
+  height: 20px;
+  padding: 3px 1px;
+  overflow: hidden;
+  margin-top: 9px;
+}
+.queue-spark {
+  display: block;
+  width: 100%;
+  height: 14px;
+  color: var(--accent);
+}
+.mission-task-list button > span:nth-child(2) {
+  min-width: 0;
+  flex: 1;
+}
+.mission-expand {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 9px;
+  color: var(--accent);
+}
+.mission-stage-placeholder {
+  display: grid;
+  place-items: center;
+  height: var(--stage-height);
+  color: var(--ink-4);
+  font-size: 12px;
+  background: var(--bg-sunk);
+}
+.mission-focus {
+  --stage-height: min(72dvh, 850px);
+  min-width: 0;
+}
+.mission-focus .mission-stage {
+  height: var(--stage-height);
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+}
+.mission-focus .mission-stage-label {
+  font-size: 9px;
+}
+.mission-focus-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 2px 2px;
+}
+.mission-focus-controls > div {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.mission-focus-controls strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.mission-focus-controls span {
+  font:
+    10px ui-monospace,
+    monospace;
+  color: var(--ink-4);
+}
+.mission-starfield::after {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  background: conic-gradient(
+    from 45deg,
+    transparent 8%,
+    #12ccd817 27%,
+    transparent 39%,
+    #9b7eea13 64%,
+    transparent 80%
+  );
+  filter: blur(45px);
+  animation: instrument-orbit 48s linear infinite;
+  opacity: 0.7;
+}
+.mission-heading h1 {
+  background: linear-gradient(110deg, var(--ink) 20%, var(--accent) 50%, var(--ink) 80%);
+  background-size: 220%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  animation: title-sheen 14s ease-in-out infinite;
+}
+@keyframes title-sheen {
+  50% {
+    background-position: 100%;
+  }
+}
+.task-telemetry {
+  min-width: 0;
+}
+.telemetry-instruments {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 190px;
+  gap: 18px;
+}
+.telemetry-instruments > article {
+  min-width: 0;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 16px;
+  background: linear-gradient(155deg, var(--accent-softer), transparent 68%);
+}
+.decision-instrument {
+  overflow: hidden;
+}
+.decision-dial {
+  position: relative;
+  width: 164px;
+  height: 164px;
+  margin: 8px auto;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.decision-dial > svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.dial-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 9;
+}
+.dial-segment {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: butt;
+}
+.dial-segment.allow {
+  stroke: var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent-soft));
+}
+.dial-segment.ask {
+  stroke: var(--amber);
+}
+.dial-segment.deny {
+  stroke: var(--hot);
+  filter: drop-shadow(0 0 5px var(--hot-soft));
+}
+.dial-inner {
+  fill: var(--bg);
+  stroke: var(--line-strong);
+  stroke-width: 0.6;
+}
+.dial-orbits {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(var(--accent) 0 1deg, transparent 1deg 10deg);
+  mask-image: radial-gradient(circle, transparent 67%, #000 68% 69%, transparent 70%);
+  opacity: 0.4;
+  animation: instrument-orbit 60s linear infinite;
+}
+.dial-value {
+  display: grid;
+  text-align: center;
+  gap: 6px;
+  position: relative;
+}
+.dial-value strong {
+  font:
+    38px/1 ui-monospace,
+    monospace;
+  letter-spacing: -2px;
+  color: var(--ink);
+}
+.dial-value span {
+  font-size: 9px;
+  color: var(--ink-4);
+}
+.decision-legend {
+  display: grid;
+  gap: 8px;
+}
+.decision-legend button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  text-align: left;
+}
+.decision-legend i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.decision-legend .ask i {
+  background: var(--amber);
+}
+.decision-legend .deny i {
+  background: var(--hot);
+}
+.decision-legend button > span {
+  color: var(--ink-3);
+}
+.decision-legend b {
+  margin-left: auto;
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.telemetry-duration {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 9px;
+  color: var(--ink-4);
+  padding-top: 12px;
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.telemetry-duration strong {
+  font:
+    10px ui-monospace,
+    monospace;
+  color: var(--ink-3);
+}
+.pulse-instrument {
+  container-type: inline-size;
+  container-name: pulse;
+}
+.pulse-instrument > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pulse-instrument h3 {
+  margin: 8px 0;
+  font-size: 16px;
+}
+.pulse-records {
+  color: var(--accent);
+  font:
+    10px ui-monospace,
+    monospace;
+  white-space: nowrap;
+}
+.pulse-instrument .activity-chart {
+  padding: 8px 0 0;
+}
+.pulse-instrument .activity-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  margin-bottom: 16px;
+}
+.pulse-instrument .activity-readout > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: baseline;
+  font-size: 10px;
+}
+.pulse-instrument .activity-readout strong {
+  font:
+    20px ui-monospace,
+    monospace;
+}
+.pulse-instrument .activity-readout small {
+  margin-left: 4px;
+  font-size: 9px;
+  color: var(--ink-4);
+}
+.pulse-instrument .activity-time {
+  flex-basis: 100%;
+  font-size: 9px;
+}
+.pulse-instrument .activity-readout button {
+  font-size: 9px;
+  white-space: nowrap;
+}
+.pulse-instrument .activity-plot-wrap {
+  position: relative;
+  padding-left: 35px;
+  height: 138px;
+}
+.pulse-instrument .activity-plot {
+  position: relative;
+  height: 100%;
+  outline-offset: 5px;
+}
+.pulse-instrument .activity-line {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  color: var(--accent);
+  overflow: visible;
+}
+.pulse-instrument .activity-line path:last-child {
+  filter: drop-shadow(0 0 4px var(--accent-soft));
+}
+.pulse-instrument .activity-tooltip {
+  position: absolute;
+  top: 8px;
+  max-width: calc(42% - 12px);
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  box-shadow: var(--shadow-soft);
+  font-size: 9px;
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.pulse-instrument .activity-tooltip strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 9px;
+}
+.pulse-instrument .activity-axis span {
+  font-size: 8px;
+}
+.pulse-instrument .activity-hint {
+  font-size: 8px;
+}
+@container pulse (max-width:520px) {
+  .activity-axis span:nth-child(even) {
+    display: none;
+  }
+}
+.pulse-source-band {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.pulse-source-band button {
+  padding: 4px 7px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-sunk);
+}
+.pulse-source-band strong {
+  font:
+    9px ui-monospace,
+    monospace;
+  color: var(--accent);
+}
+.footprint-total {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 18px 0 20px;
+}
+.footprint-total strong {
+  font:
+    32px ui-monospace,
+    monospace;
+  color: var(--code-title);
+}
+.footprint-total span {
+  font-size: 9px;
+  color: var(--ink-4);
+}
+.effect-bars {
+  display: grid;
+  gap: 15px;
+}
+.effect-bars button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 7px;
+  text-align: left;
+  width: 100%;
+  font-size: 9px;
+  color: var(--ink-3);
+}
+.effect-bars strong {
+  font:
+    10px ui-monospace,
+    monospace;
+}
+.effect-bars i {
+  grid-column: 1/-1;
+  height: 3px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.effect-bars b {
+  display: block;
+  height: 100%;
+  background: var(--ink-4);
+  border-radius: 4px;
+}
+.effect-bars [data-state='completed'] b {
+  background: var(--ok);
+}
+.effect-bars [data-state='blocked'] b {
+  background: var(--hot);
+}
+.effect-bars [data-state='attempted'] b {
+  background: var(--amber);
+}
+.effect-instrument > p {
+  font-size: 9px;
+  margin: 18px 0 0;
+}
+.telemetry-call-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 19px 0 10px;
+}
+.telemetry-call-header > span:last-child {
+  font-size: 9px;
+  color: var(--ink-4);
+}
+.telemetry-call-track {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+.telemetry-call-track button {
+  --call-color: var(--accent);
+  position: relative;
+  flex: 0 0 160px;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg-sunk);
+}
+.telemetry-call-track button.ask {
+  --call-color: var(--amber);
+}
+.telemetry-call-track button.deny {
+  --call-color: var(--hot);
+}
+.telemetry-call-track button[aria-pressed='true'] {
+  border-color: var(--call-color);
+  box-shadow: inset 0 0 20px color-mix(in srgb, var(--call-color) 7%, transparent);
+}
+.telemetry-call-track .call-order {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font:
+    9px ui-monospace,
+    monospace;
+  color: var(--call-color);
+}
+.call-order i {
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, var(--call-color), transparent);
+}
+.telemetry-call-track strong {
+  font-size: 11px;
+  font-weight: 550;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.telemetry-call-track button > span:last-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 9px;
+  color: var(--call-color);
+}
+.telemetry-call-track small {
+  font:
+    8px ui-monospace,
+    monospace;
+  color: var(--ink-4);
+}
+@keyframes instrument-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.evidence-event-column {
+  min-width: 0;
+}
+.event-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 6px;
+  font-size: 10px;
+  color: var(--ink-4);
+  border-top: 1px solid var(--line);
+}
+.event-pagination button {
+  font-size: 10px;
+}
+.policy-card .branches button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+}
+.policy-card .branches strong {
+  color: var(--ink-3);
+  font:
+    10px ui-monospace,
+    monospace;
+}
+@media (max-width: 1100px) {
+  .telemetry-instruments {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .effect-instrument {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 6px 24px;
+  }
+  .effect-instrument > .micro-label {
+    grid-column: 1;
+  }
+  .effect-instrument h3 {
+    grid-column: 1;
+    margin: 0;
+  }
+  .footprint-total {
+    grid-column: 1;
+    margin: 10px 0;
+  }
+  .effect-bars {
+    grid-column: 2;
+    grid-row: 1/4;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 18px;
+  }
+  .effect-instrument > p {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .decision-dial {
+    width: 144px;
+    height: 144px;
+  }
+  .dial-value strong {
+    font-size: 32px;
+  }
+}
+@media (max-width: 640px) {
+  .mission-queue-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 10px;
+  }
+  .mission-queue-controls input {
+    flex: 1;
+    width: 150px;
+  }
+  .mission-queue-controls select {
+    max-width: 160px;
+  }
+  .mission-viewbar .mission-mode {
+    display: none;
+  }
+  .mission-expand {
+    font-size: 8px;
+  }
+  .mission-focus-controls {
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+  .mission-focus-controls > div {
+    min-width: 100px;
+  }
+  .mission-focus-controls button {
+    font-size: 10px;
+    padding: 8px;
+  }
+  .mission-focus {
+    --stage-height: 60dvh;
+  }
+  .analysis-header .pill-track button {
+    padding: 6px 5px;
+    font-size: 9px;
+  }
+  .telemetry-instruments {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .decision-instrument {
+    display: grid;
+    grid-template-columns: 144px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 12px;
+  }
+  .decision-instrument > .micro-label {
+    grid-column: 1/-1;
+  }
+  .decision-dial {
+    margin: 8px 0;
+  }
+  .decision-legend {
+    gap: 14px;
+  }
+  .telemetry-duration {
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .telemetry-instruments > article {
+    padding: 12px;
+  }
+  .effect-instrument {
+    grid-column: auto;
+    display: block;
+  }
+  .effect-bars {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .effect-instrument h3 {
+    margin: 8px 0;
+  }
+  .footprint-total {
+    margin: 12px 0;
+  }
+  .effect-instrument > p {
+    margin-top: 14px;
+  }
+  .telemetry-call-track button {
+    flex-basis: 150px;
+  }
+  .pulse-instrument .activity-plot-wrap {
+    height: 150px;
+  }
+}
+[data-motion='paused'] .mission-starfield::after,
+[data-motion='paused'] .dial-orbits,
+[data-motion='paused'] .mission-heading h1 {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission-starfield::after,
+  .dial-orbits,
+  .mission-heading h1 {
+    animation: none !important;
+  }
 }

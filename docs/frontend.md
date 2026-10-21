@@ -8,12 +8,13 @@
 
 | 工作区 | 数据与操作 |
 | --- | --- |
-| 任务研判 | 同屏任务队列、调用拓扑、当前证据和回放游标。按根任务切换，选中节点、播放、单步、拖动和速度调整同步更新证据焦点 |
+| 任务研判 | 保留原始 17 个任务；支持名称搜索、业务线与需关注筛选。队列微型曲线显示真实时间分布，拓扑、当前证据与回放共享焦点 |
 | 全局星图 / 时间分布 | 研判舞台内切换视角。星图按来源、工具动作/决策和任务组织三条旋臂；时间分布按当前任务的记录聚合，点击窗口同时带入根任务、事件类型和时间条件 |
-| 证据检视 | 中英文搜索、根任务与决策筛选、结构化详情、原始 UTF-8 字节高亮和折叠 JSON；`/` 聚焦搜索，`Esc` 清空退出 |
+| 证据检视 | 每页 200 条，搜索覆盖完整报告；保留根任务/决策筛选、结构化详情、UTF-8 字节高亮和 JSON。定位事件自动选择所在页；`/` 聚焦搜索，`Esc` 清空退出 |
 | 调用链路 | 完整 DAG / 时序切换、缩放、记录顺序、关联邻域、选中节点定位和专注弹层；显式因果边与记录顺序区分 |
 | 影响对象 | 文件、网络、Git、凭据、记忆、子 Agent 等实际对象，按状态与来源派生关系过滤，联动关联事件；unknown 保留原义 |
 | 工具策略 | 五类策略与实际动作关联，直接定位相应记录 |
+| 任务分析舱 · 任务仪表 | 默认视图：真实决策比例环、AIHOT 时间曲线、来源计数、影响足迹和可点选调用序列；曲线窗口联动精确事件筛选，调用卡片联动回放 |
 | 任务分析舱 · 语义研判 | 原始用户意图、记录中的执行计划、六维对齐状态、根据状态生成的解释；按调用选择并跳转研判证据 |
 | 任务分析舱 · 来源矩阵 | 15 种来源的实际采集和检出数量；未采集项保留空态；点击进入对应来源或检出事件 |
 | 任务分析舱 · 调用档案 | 动作、语义、准入、回执四步，参数/结果 SHA-256、派发状态和影响对象；各步骤直达事件 |
@@ -23,7 +24,7 @@
 
 任务拓扑按报告节点和影响索引建立来源、模型、Agent、MCP、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。全局星图每组最多抽取 180 个真实成员形成背景点，完整数量仍显示在标签中。
 
-拓扑卡片的标题、状态、计数与焦点光环共用完整包围盒；四列之间保留连线通道。密集任务增加图面高度，窄屏在图内滚动，节点不会被压成重叠坐标。缩放范围 85%—160%，同步缩放几何和卡片；列标题、工具栏、图面和图例独立占行。支持全部/关联邻域、定位焦点、Tab 点选、方向键滚动与 Home 回到图面起点。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。
+拓扑卡片的标题、状态、计数与焦点光环共用完整包围盒；四列之间保留连线通道。密集任务增加图面高度，窄屏在图内滚动，节点不会被压成重叠坐标。缩放范围 85%—160%，同步缩放几何和卡片；列标题、工具栏、图面和图例独立占行。支持全部/关联邻域、定位焦点、Tab 点选、方向键滚动与 Home 回到图面起点。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。“展开舞台”复用 AIHOT Sheet，移动同一舞台到大幅专注视图，支持播放/单步和打开证据。Esc 关闭并恢复按钮焦点；背景不滚动，不保留第二份绘图循环。
 
 回放游标选择真实记录中的关键事件，使用原始事件时间。默认每秒推进一个关键事件，可切换 0.5×/1×/2×；这是浏览节奏，不表示原始执行耗时。切换工作区、任务或手动检视时停止播放。界面读取与回放不会执行工具或调用模型。
 
@@ -33,10 +34,10 @@
 
 - 直接复用 React Bits Galaxy 的 WebGL2 星场，作为环境层；保留其 shader 和可见性调度，接入本项目暂停/减少动效逻辑。
 - Magic UI BorderBeam 的遮罩和 offset-path 光束用于当前证据边缘；CSS 驱动，避免额外动画运行时。
-- AIHOT 的 Canvas 生命周期、种子布局算法、曲线、Tabs、Sheet/modal、ThemeSwitch 和 OutlineSheet 继续复用。D3 cubicOut 的源代码和许可按已有组件保留，当前拓扑不再使用旧旋转入场。
-- 数据图中的当前卡片有呼吸边缘，显式关系叠加流光；播放按钮双层错峰波浪。分析舱采用环形研判标记、来源雷达扫光、状态光点与 BorderBeam。背景星场和雷达扫光不计入事件或吞吐量。
+- 新增直接使用已有 AIHOT HeatChart 与 Sparkline：任务脉冲曲线、最近点交互、区间检视、任务队列微型曲线均传入实际时间分箱计数。Canvas 生命周期、种子布局算法、曲线、Tabs、Sheet/modal、ThemeSwitch 和 OutlineSheet 继续复用。D3 cubicOut 的源代码和许可按已有组件保留，当前拓扑不再使用旧旋转入场。
+- 数据图中的当前卡片有呼吸边缘，显式关系叠加流光；播放按钮双层错峰波浪。分析舱新增决策环与刻度轨道，保留环形研判标记、来源雷达扫光、状态光点与 BorderBeam；舞台增加缓慢移动的极光背景，标题提供柔和扫光。背景星场和雷达扫光不计入事件或吞吐量。
 
-WebGL 不可用时，Canvas 数据拓扑、静态背景、回放和全部证据操作仍可使用。暂停、系统减少动效、离屏与页面隐藏会停止对应循环。WebGL2 路径另在 Chromium SwiftShader 中验证，不能代替对用户 Mac GPU 的实测。
+WebGL 不可用时，Canvas 数据拓扑、静态背景、回放和全部证据操作仍可使用。暂停、系统减少动效、离屏与页面隐藏会停止对应循环。WebGL2 路径另在 Chromium SwiftShader 中验证；该后端的 CSS 合成器时钟未推进，CSS 刻度环/雷达的实际运动、暂停和减少动效在默认 Chromium 中分别验证。两者均不能代替对用户 Mac GPU 的实测。
 
 调研过程、选型与原页面问题见 [设计调研](frontend-design-research.md)。代码来源、完整许可和适配说明见 [第三方通知](../THIRD_PARTY_NOTICES.md)。构建会把供应方许可文本嵌入离线 JS 注释，源目录同时保留许可文件。
 
@@ -62,9 +63,11 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 ## 实现与验证
 
-业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析舱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析舱，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
-统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查按新工作区重写，保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，新增任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。本轮还测量全部 17 个任务、4 种屏宽、缩放上下限共 136 组 DOM 几何，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。新增投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。结果见 [前端验证](../reports/verification-frontend.json)。
+完整 DAG 进入调用链工作区后绘制；星图预先按旋臂分组。事件列表有界渲染，搜索和总量仍覆盖所有记录。BorderBeam 增加 overflow clip，防止光束动画扩大页面横向滚动范围。
+
+统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查按新工作区重写，保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，新增任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。本轮还测量全部 17 个任务、4 种屏宽、缩放上下限共 136 组 DOM 几何，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。新增投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。新增验证检查原始 17 任务和 5,713 条事件、名称/业务线筛选、仪表计数、调用卡片与回放、曲线精确时间窗口、专注视图焦点与单实例画布、手机仪表布局，以及时间分箱总数守恒。结果见 [前端验证](../reports/verification-frontend.json)。
 
 DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射](frontend-requirements.md)。
 
@@ -77,3 +80,5 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 [移动端工作台](assets/observatory-mobile.png) · [移动端导航](assets/observatory-mobile-navigation.png) · [移动端证据](assets/observatory-mobile-detail.png)
 
 [语义研判](assets/observatory-alignment.png) · [来源矩阵](assets/observatory-sources.png) · [调用档案](assets/observatory-calls.png) · [绕过线索](assets/observatory-resilience.png)
+
+[任务仪表](assets/observatory-telemetry.png) · [专注研判舞台](assets/observatory-mission-focus.png) · [移动端仪表](assets/observatory-mobile-telemetry.png) · [移动端专注舞台](assets/observatory-mobile-mission-focus.png)

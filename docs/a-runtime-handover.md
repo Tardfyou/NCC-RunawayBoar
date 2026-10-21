@@ -48,6 +48,12 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 跨模块依赖限于报告投影：`src/report/insight.ts` 从现有 B 的意图/研判/检测事件和 A 的工具事件导出白名单状态、固定规则名和 SHA-256。不会在公开报告中释放自由文本理由、参数、结果、目标原文。`web/import.ts` 兼容旧报告且继续禁用 schema JIT。MCP lane 根据真实 server/proxy ID 脱敏生成，拓扑显示其调用关联。C 的在线 token 精确映射和 D 的独立抗绕过评测仍按真实缺口显示。
 
+## 当前展示范围
+
+按最新要求保留原始 17 个流程、5,713 条事件；本轮新增任务的生成器已撤销。前端增加任务仪表（决策比例、真实时间曲线、来源和影响足迹）、调用卡片回放联动、大幅专注舞台、业务线/名称筛选和事件分页。新图表直接复用 AIHOT HeatChart/Sparkline/Sheet，静态计数与原始记录一致；不增加模型请求、工具回执或装饰事件。
+
+完整 DAG 延后到对应工作区绘制，星图按旋臂预分组；策略记录通过显式 callId/动作关联，覆盖其决策记录。报告字段与运行时策略未改，新增显示仅使用原有脱敏投影。
+
 ## 已落地的独立 full 目标
 
 独立 KVM VM 已在 Linux 7.0.0-34 / Node 24.18.0 上实际跑通 strict one-shot；真实九项预检通过，同一次任务完成 native read/write、隔离 exec、回环 HTTP、受控本地 Git push 与子 Agent，敏感 `.ssh/config` 写入被拒。同 UID 外部进程尝试搬移工作区返回 EACCES；运行目录随退出清理。源码和实际效果见 [目标记录](../reports/verification-strict-target.json)。该记录与当前开发机 partial 分开，不冒充独立操作者、真人批准或正式真实模型配对。

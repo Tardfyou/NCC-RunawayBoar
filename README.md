@@ -25,7 +25,7 @@ pnpm ui:serve
 
 访问 `http://127.0.0.1:4173`。`pnpm ui` 会生成演示后启动服务。演示由确定性脚本模型驱动，实际执行 dsh、两级子 Agent、两个上游 MCP 与受保护代理，并补充文件策略 allow/ask/deny。自动批准明确标记，不计作真人审批，不调用付费模型。
 
-默认黑夜的任务工作台提供可滚动调用拓扑、全局星图、事件回放、DAG/时序、字节来源高亮、影响对象与工具策略。任务分析舱进一步展示六维语义研判、15 类来源矩阵、调用参数/结果摘要和七类绕过线索。支持移动端、暂停动效、主题切换和脱敏 JSON 导入/导出，HTML 可离线打开。见 [前端说明](docs/frontend.md) 与 [DOCX 功能映射](docs/frontend-requirements.md)。
+保留最初 17 个完整演示流程。默认黑夜的任务工作台提供可滚动调用拓扑、全局星图、事件回放、DAG/时序、字节来源高亮、影响对象与工具策略。任务分析舱增加真实决策环、AIHOT 时间曲线、影响足迹与调用序列卡片，并保留六维语义研判、来源矩阵、调用参数/结果摘要和绕过线索。支持任务名称/业务线筛选与大幅专注研判。支持移动端、暂停动效、主题切换和脱敏 JSON 导入/导出，HTML 可离线打开。见 [前端说明](docs/frontend.md) 与 [DOCX 功能映射](docs/frontend-requirements.md)。
 
 点击概览指标或策略卡片可直接筛选关联事件；事件详情优先展示原文与关键信息，支持中英文搜索、`/` 聚焦、`Esc` 清空，以及滚动导航和来源手动切换。
 
@@ -36,12 +36,10 @@ pnpm ui:serve
 Mac 通过 SSH 转发访问：
 
 ```bash
-ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:4173:127.0.0.1:4173 yichengzhi@222.20.126.222
+ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -L 127.0.0.1:14173:127.0.0.1:4173 yichengzhi@222.20.126.222
 ```
 
-保持终端运行，在 Mac 打开 `http://127.0.0.1:4173`。VS Code Remote SSH 可直接转发远端 4173；仓库已提供端口属性配置。
-
-本地端口被占用时，可将转发参数改为 `-L 127.0.0.1:14173:127.0.0.1:4173`，然后打开 `http://127.0.0.1:14173`。服务接受不同本地端口的 loopback Host。连接异常时，在 Mac 本地用 `lsof -nP -iTCP:4173 -sTCP:LISTEN` 确认监听，再用 `curl --noproxy '*' --connect-timeout 5 -v http://127.0.0.1:4173/ -o /dev/null` 排除浏览器代理影响；如果使用 14173，两处端口也改为 14173。
+保持终端运行，在 Mac 打开 **http://127.0.0.1:14173**。也可运行 [自动重连脚本](scripts/open-observatory-mac.command)。服务器 `/healthz` 检查报告可读性，连接方法见 [前端说明](docs/frontend.md)。
 
 ## A 人员验证
 

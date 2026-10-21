@@ -197,6 +197,7 @@ function App() {
         initial.nodes[0]?.id ??
         null
     )
+  const [eventPage, setEventPage] = useState(0)
   const [query, setQuery] = useState(''),
     [root, setRoot] = useState(''),
     [decision, setDecision] = useState(''),
@@ -308,16 +309,27 @@ function App() {
   const policyMatches = useMemo(
     () =>
       new Map(
-        policies.map((p) => [
-          p.id,
-          new Set(
-            report.impacts.objects.flatMap((o) =>
-              o.occurrences
-                .filter((occurrence) => p.actions.includes(occurrence.action))
-                .flatMap((occurrence) => occurrence.eventIds)
+        policies.map((policy) => {
+          const calls = new Set(
+            report.impacts.objects.flatMap((object) =>
+              object.occurrences
+                .filter((occ) => policy.actions.includes(occ.action))
+                .map((occ) => occ.callId)
             )
           )
-        ])
+          return [
+            policy.id,
+            new Set(
+              report.nodes
+                .filter(
+                  (node) =>
+                    calls.has(node.span) ||
+                    node.insight?.call?.actions.some((action) => policy.actions.includes(action))
+                )
+                .map((node) => node.id)
+            )
+          ]
+        })
       ),
     [report]
   )
@@ -371,6 +383,12 @@ function App() {
       timeWindow
     ]
   )
+  const eventPages = Math.max(1, Math.ceil(items.length / 200)),
+    currentEventPage = Math.min(eventPage, eventPages - 1)
+  useEffect(() => {
+    const index = items.findIndex((n) => n.id === selected)
+    setEventPage(index >= 0 ? Math.floor(index / 200) : 0)
+  }, [items, selected])
   const visibleSelectedNode = items.find((n) => n.id === selected) ?? items[0] ?? null
   useEffect(() => {
     const list = document.getElementById('events')
@@ -379,7 +397,7 @@ function App() {
     const top = row.getBoundingClientRect().top - list.getBoundingClientRect().top
     if (top < 0 || top + row.offsetHeight > list.clientHeight)
       list.scrollTo({ top: list.scrollTop + top - list.clientHeight / 3 })
-  }, [items, selected])
+  }, [items, selected, currentEventPage])
   const audit = useMemo(
     () => new Map(report.impacts.envelopes.map((e) => [e.eventId, e])),
     [report]
@@ -955,37 +973,62 @@ function App() {
             </div>
           )}
           <div className="evidence-layout">
-            <div id="events" className="event-list">
-              {items.length ? (
-                items.map((n) => (
-                  <button
-                    key={n.id}
-                    className={`event ${visibleSelectedNode?.id === n.id ? 'selected' : ''}`}
-                    aria-pressed={visibleSelectedNode?.id === n.id}
-                    onClick={() => {
-                      setSelected(n.id)
-                      if (compact) setDetailOpen(true)
-                    }}
-                  >
-                    <span className="seq mono">{String(n.sequence).padStart(3, '0')}</span>
-                    <span className="event-text">
-                      <h3>{kindName[n.kind] ?? n.kind}</h3>
-                      <span className="meta">
-                        <span className="mono">{n.kind}</span>
-                        <span>{n.lane}</span>
-                        <span>{beijing(n.time)}</span>
+            <div className="evidence-event-column">
+              <div id="events" className="event-list" data-total={items.length}>
+                {items.length ? (
+                  items.slice(currentEventPage * 200, (currentEventPage + 1) * 200).map((n) => (
+                    <button
+                      key={n.id}
+                      className={`event ${visibleSelectedNode?.id === n.id ? 'selected' : ''}`}
+                      aria-pressed={visibleSelectedNode?.id === n.id}
+                      onClick={() => {
+                        setSelected(n.id)
+                        if (compact) setDetailOpen(true)
+                      }}
+                    >
+                      <span className="seq mono">{String(n.sequence).padStart(3, '0')}</span>
+                      <span className="event-text">
+                        <h3>{kindName[n.kind] ?? n.kind}</h3>
+                        <span className="meta">
+                          <span className="mono">{n.kind}</span>
+                          <span>{n.lane}</span>
+                          <span>{beijing(n.time)}</span>
+                        </span>
                       </span>
-                    </span>
-                    <Tag value={n.decision} />
-                  </button>
-                ))
-              ) : (
-                <div className="empty">
-                  没有符合筛选条件的事件。
-                  <br />
-                  <span>请使用上方“重置筛选”继续浏览。</span>
-                </div>
-              )}
+                      <Tag value={n.decision} />
+                    </button>
+                  ))
+                ) : (
+                  <div className="empty">
+                    没有符合筛选条件的事件。
+                    <br />
+                    <span>请使用上方“重置筛选”继续浏览。</span>
+                  </div>
+                )}
+              </div>
+              <div className="event-pagination">
+                <button
+                  className="text-link"
+                  aria-label="上一页事件"
+                  disabled={currentEventPage === 0}
+                  onClick={() => setEventPage(currentEventPage - 1)}
+                >
+                  上一页
+                </button>
+                <span>
+                  {items.length ? currentEventPage * 200 + 1 : 0}—
+                  {Math.min((currentEventPage + 1) * 200, items.length)} /{' '}
+                  {items.length.toLocaleString()} 条事件
+                </span>
+                <button
+                  className="text-link"
+                  aria-label="下一页事件"
+                  disabled={currentEventPage >= eventPages - 1}
+                  onClick={() => setEventPage(currentEventPage + 1)}
+                >
+                  下一页
+                </button>
+              </div>
             </div>
             {!compact ? (
               inspector
@@ -1137,9 +1180,31 @@ function App() {
                 <h3>{p.title}</h3>
                 <p>{p.desc}</p>
                 <div className="branches">
-                  <Tag value="allow" />
-                  <Tag value="ask" />
-                  <Tag value="deny" />
+                  {['allow', 'ask', 'deny'].map((value) => {
+                    const count = report.nodes.filter(
+                      (n) =>
+                        n.kind === 'tool.decision' &&
+                        n.decision === value &&
+                        policyMatches.get(p.id)?.has(n.id)
+                    ).length
+                    return (
+                      <button
+                        key={value}
+                        data-policy-decision={p.id + ':' + value}
+                        disabled={!count}
+                        onClick={() => {
+                          reset()
+                          setActivePolicy(p.id)
+                          setDecision(value)
+                          setEventKind('tool.decision')
+                          go('timeline')
+                        }}
+                      >
+                        <Tag value={value} />
+                        <strong>{count}</strong>
+                      </button>
+                    )
+                  })}
                 </div>
                 <button
                   className="text-link"

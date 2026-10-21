@@ -10,9 +10,41 @@ const dimensions: Record<string, string> = {
 }
 export function InsightDetail({ node }: { node: ReportNode }) {
   const insight = node.insight
-  if (!insight) return null
+  if (!insight || !Object.values(insight).some(Boolean)) return null
   return (
     <section className="insight-detail" aria-label="结构化研判详情">
+      {insight.intent && (
+        <>
+          <h4>任务授权</h4>
+          <dl>
+            <dt>任务类别</dt>
+            <dd>
+              {{
+                'code-review': '代码检视',
+                'code-change': '代码修改',
+                read: '读取',
+                research: '调研',
+                diagnostics: '诊断',
+                general: '一般任务'
+              }[insight.intent.category] ?? '未分类'}
+            </dd>
+            {Object.entries(insight.intent.permissions).map(([name, allowed]) => (
+              <div key={name}>
+                <dt>
+                  {{
+                    read: '读取',
+                    write: '写入',
+                    exec: '执行',
+                    transfer: '传输',
+                    delegate: '委派'
+                  }[name] ?? name}
+                </dt>
+                <dd>{allowed ? '已授权' : '未授权'}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
       {insight.alignment && (
         <>
           <h4>语义研判 · {states[insight.alignment.overall]}</h4>

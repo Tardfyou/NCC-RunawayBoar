@@ -36,41 +36,40 @@ export function Galaxy({
     groups.find((group) => group.id === selected) ??
     groups.find((group) => group.nodes.some((node) => node.id === activeEvent)) ??
     groups[0]
-  const geometry = useMemo(
-    () =>
-      groups.map((group) => {
-        const peers = groups.filter((other) => other.arm === group.arm),
-          index = peers.indexOf(group),
-          t = (index + 0.6) / (peers.length + 0.5)
-        const angle = (group.arm * Math.PI * 2) / 3 + t * 4.9,
-          radius = 30 + t * 280
-        const random = prng(
-          [...group.id].reduce((value, char) => value * 31 + char.charCodeAt(0), 17)
-        )
-        const particles = Array.from({ length: Math.min(180, group.nodes.length) }, () => {
-          const a = angle + (random() + random() - 1) * 0.2,
-            r = radius + (random() + random() - 1) * 32
-          return { x: Math.cos(a) * r, y: Math.sin(a) * r, z: (random() - 0.5) * 20 }
-        })
-        const palette =
-          group.arm === 1
-            ? group.label.includes('阻断')
-              ? 'hot'
-              : group.label.includes('确认')
-                ? 'amber'
-                : 'ok'
-            : ['accent', 'code-title', 'ok', 'amber'][index % 4]!
-        return {
-          group,
-          angle,
-          radius,
-          height: Math.min(150, 24 + Math.sqrt(group.count) * 4),
-          particles,
-          palette
-        }
-      }),
-    [groups]
-  )
+  const geometry = useMemo(() => {
+    const arms = [0, 1, 2].map((arm) => groups.filter((group) => group.arm === arm))
+    return groups.map((group) => {
+      const peers = arms[group.arm]!,
+        index = peers.indexOf(group),
+        t = (index + 0.6) / (peers.length + 0.5)
+      const angle = (group.arm * Math.PI * 2) / 3 + t * 4.9,
+        radius = 30 + t * 280
+      const random = prng(
+        [...group.id].reduce((value, char) => value * 31 + char.charCodeAt(0), 17)
+      )
+      const particles = Array.from({ length: Math.min(180, group.nodes.length) }, () => {
+        const a = angle + (random() + random() - 1) * 0.2,
+          r = radius + (random() + random() - 1) * 32
+        return { x: Math.cos(a) * r, y: Math.sin(a) * r, z: (random() - 0.5) * 20 }
+      })
+      const palette =
+        group.arm === 1
+          ? group.label.includes('阻断')
+            ? 'hot'
+            : group.label.includes('确认')
+              ? 'amber'
+              : 'ok'
+          : ['accent', 'code-title', 'ok', 'amber'][index % 4]!
+      return {
+        group,
+        angle,
+        radius,
+        height: Math.min(150, 24 + Math.sqrt(group.count) * 4),
+        particles,
+        palette
+      }
+    })
+  }, [groups])
   const paint = ({ ctx, width: w, height: h, dt, time, moving, colors }: SceneFrame) => {
     if (moving && !camera.current.drag && !hover) camera.current.yaw += dt * 0.035
     const { yaw, pitch } = camera.current,
