@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-21T10:11:21.136888+00:00",
-  "sourceCommit": "abb9081381e8fa3836d1add070ced518202e7531",
+  "recordedAt": "2026-10-21T10:32:47.891081+00:00",
+  "sourceCommit": "30c20d7ba14d6ae938282c60671c28054a33fc5e",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -52,7 +52,7 @@
     "scripts/verify-a.py": "a90149904882a631c0aa99e075e817dcb6330f0525357415f682e7768087b611",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
     "scripts/verify-person-b.py": "31f40c2d1663ae1f12ed9fd5e7450d327ef138a3fbae5e7506008f324c7d8566",
-    "scripts/verify-ui.ts": "ea52de9eaeb329fb444cfb4e01bf0863be40e5838f9336b62a63f36e879a39a7",
+    "scripts/verify-ui.ts": "5621e3ff31e593980d5d8f5a4afb70d21d702c317436b608e07394d7732d7b9c",
     "src/cli.ts": "a39cb443c42cbabd9935abf060f03c8493b33185a8218d3adb3eb11de1074e6f",
     "src/core/alignment.ts": "f8c475cb0101cb1b151913493ab4e163057b731a97d41cf476cd4e1f0649c798",
     "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
@@ -108,7 +108,7 @@
     "src/production-launcher.ts": "e5a86a459248210ab55e33994d50f7f7b8abc81f28824cddd9fe9e30764a5f7c",
     "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12",
     "src/report/report.ts": "ef3c65c8bd17f28d4989ee6c54fde70de070276c7690d77e02f86d963fbc6534",
-    "src/report/ui-assets.ts": "8991d415b3777971a87996b2b63974564747cee3fcb0e268101d1ce0e93c8eb3",
+    "src/report/ui-assets.ts": "ee6071466e7f339cd6adb12cc22e48350d3044dca0126735ab18f6aa47c372b1",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "fd2b873091e50c3a25be05db404ad9ee477a07e9618fe1f28966a8336982e71b",
@@ -207,8 +207,8 @@
     "web/components/Dag.tsx": "a9a5e5cc42fdf026b14008d5c10770dc6051522d11cb6dc642dcad7f68db32d8",
     "web/components/EvidenceObservatory.tsx": "b3a1cc774c3335c535d2cbcc1fff5fbc746a9abd5891873f89c6d9108326d2cd",
     "web/components/Galaxy.tsx": "498a76d901b80e0b951fc4bbf16a0076dd64ab6428bc96c00a314d36bcf4a959",
-    "web/components/Home.tsx": "f84633d669b969b3bc0ad27ed2cfef3850e967edb56ee4e82fad7348d68ebd61",
-    "web/components/HomeScene.tsx": "4caf11144c56829032b30f18ecd93f36eeec55da2dca1d4f0463af69512d59d3",
+    "web/components/Home.tsx": "d57abe9329031aa251b0dd8da58cb277c280027f78379a8dc9e3b38036b02473",
+    "web/components/HomeScene.tsx": "036864ed58edb124999c6a723e9d5b7a485875bcc1894209763ff8ab04ba015b",
     "web/components/InsightDetail.tsx": "d0978db7ebfa40c1f179f273ca9ab8c13dfdb53991f0484a61da1ed51730689a",
     "web/components/MissionControl.tsx": "4b3227992624b525a04a81a05aca541970322dff7fbeae081168be6f0d287d1f",
     "web/components/OverviewTimeRiver.tsx": "8b10e6ddceb8d9031bd592df452a06c1d97ff099a0800d8ed660ff1c8197d6a3",
@@ -219,17 +219,17 @@
     "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
     "web/components/task-pulse.ts": "11ed90cdb9cf90e5febc7a287914316a93a2028fccee381279cff3d26930d7d6",
     "web/components/trace-layout.ts": "8c6402188775c5e159ee6fe68483760d5269edff8914cdbe06258797177c8eed",
-    "web/home.css": "3d2c850324b29bd06186fde5361dc3e31b55d3c8232c9fe610f7942986de2818",
+    "web/home.css": "9cb8cc55d588098e9e5a27624367555a45869304da7f03cd540fe26860a6838d",
     "web/import.ts": "c13989cec19222d2921899533202be4ff718555e9d213aae951066f111bb008f",
     "web/main.tsx": "2cffeaa77ec130357ab27678b5f9624b92127a775753f21f7ee119ebf1eb315c",
-    "web/overview.css": "be5ce7ba3e386af6c1a772fa5485adfa927b5580d87f67b5aa3c4ba6eef05b7b",
+    "web/overview.css": "82bcb062dc80da88749552fff0446c91ab63653c66e02ed82ee2da076b4bb430",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
     "web/style.css": "e83b0ced6e6080c65a17025d93a3acd959053d57bd81c6ea366c52bd3df57e08",
-    "web/theme.css": "6c76cb82872d4d4c615d8ec673247901e6d89f6e3c48269282c078c6697411b3",
+    "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/types.ts": "1732fc545799f8c1f65e44b3b427cd2ee69209b6120c35321709a14aebffd9e1",
     "web/use-liquid-glass.ts": "7a73dd9392ca65d005762c088f060e377fa09c9cb782adea028ca261f86f6b8c",
     "web/vendor/academic/NOTICE.md": "f65ae1086089ac7e7d00fd10f42bff44d9bf5a6dcba50474ba1db66504c33d44",
-    "web/vendor/academic/liquid-glass.css": "1e05c5c3e4e05787047861d3830d2845c418e3e5fb2316f740fe70f4fcf6afe8",
+    "web/vendor/academic/liquid-glass.css": "730d51e8f71965fc8f2a7ac15c93a84b6ee8e0b729c94c010f5cfe2fe1da4f9d",
     "web/vendor/academic/liquid-rim.d.ts": "6b2e8b106f43b9e6baa7ef84e61754cfc9bd2701759c4a7463a0146be5de6c9a",
     "web/vendor/academic/liquid-rim.js": "73def3d36ed6692357ad65c35c4851b87194f646a2496c1dff7055793fb10e3f",
     "web/vendor/academic/sliding-glass.d.ts": "8b869e6a27d98ffccbe3d9395ce63f4197d20c59f0f9385488950c1f26806f6a",
@@ -260,11 +260,11 @@
     "web/vendor/aisafety-overview/Reveal.tsx": "8e2df0c383f0ad495c5b860a4dfde29676277bb4cc62b069a53bb8a227a5c2a1",
     "web/vendor/aisafety-overview/avatar.js": "8ed9217207ec8ce8fb1aa4bd5c2669deeefcaf84beb5b40d9382b7800c0abeb8",
     "web/vendor/aisafety-overview/constellation.d.ts": "66cd810e3f5011681d855b0d2f1cb78ada622d41f9cc8464a7d1066892a227f6",
-    "web/vendor/aisafety-overview/constellation.js": "21eb025668557747de7ce1ed1b3a3ada16f0b7498f120c16132a13e4dedae2fb",
+    "web/vendor/aisafety-overview/constellation.js": "deebc0ae07373ff4a0939970c7ede57d10cfe2652d13db8ccce7a8bfb953a97e",
     "web/vendor/aisafety-overview/scan.css": "a6d2ad1df81207f4a261d532b5ab302c933284c1f3b85afe77d8a47acd90f022",
     "web/vendor/aisafety-overview/sphere-engine.d.ts": "57aa37d90d819096281fbb66a511c934d9a048baff1d27709e16b79b232faff0",
     "web/vendor/aisafety-overview/sphere-engine.js": "e6296fe7ba1f1b1de5098cd4986ecdd168cdf31553c8d47373a380da52d68e80",
-    "web/vendor/aisafety-overview/theme.js": "0a35b087f8859d7f56792e46edb49c053523fbd53b1a5d12d6e0ff6b19897999",
+    "web/vendor/aisafety-overview/theme.js": "c3fb155b8a47fc72bea728d5296e57053370d678b81025a31f86b18e40416353",
     "web/vendor/aisafety-overview/time-river.d.ts": "df74bea56dde504edad6e5f414be3c604ba2ecb7cfed0e2b876a2259d2ed1ff9",
     "web/vendor/aisafety-overview/time-river.js": "9cf8751e3130d301e4910225742e02499a9471df2acdd2585e171d2adf2dc830",
     "web/vendor/d3-ease/LICENSE": "b989d9085148d21ff64a75e14462aefa06b2589a55553b07b1460c70081c7d08",
@@ -293,8 +293,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.829,
-      "log": ".runtime/a-verification-20261021T100305Z/ui-build.log"
+      "elapsedSeconds": 0.708,
+      "log": ".runtime/a-verification-20261021T102456Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -304,8 +304,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.589,
-      "log": ".runtime/a-verification-20261021T100305Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.545,
+      "log": ".runtime/a-verification-20261021T102456Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -314,8 +314,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 7.612,
-      "log": ".runtime/a-verification-20261021T100305Z/typecheck.log"
+      "elapsedSeconds": 7.018,
+      "log": ".runtime/a-verification-20261021T102456Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -324,8 +324,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.098,
-      "log": ".runtime/a-verification-20261021T100305Z/native-helper.log"
+      "elapsedSeconds": 0.109,
+      "log": ".runtime/a-verification-20261021T102456Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -402,8 +402,8 @@
         "tests/tasks.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 184.332,
-      "log": ".runtime/a-verification-20261021T100305Z/typescript-tests.log",
+      "elapsedSeconds": 181.904,
+      "log": ".runtime/a-verification-20261021T102456Z/typescript-tests.log",
       "counts": {
         "tests": 524,
         "passed": 524,
@@ -425,8 +425,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.086,
-      "log": ".runtime/a-verification-20261021T100305Z/archive-tests.log"
+      "elapsedSeconds": 0.093,
+      "log": ".runtime/a-verification-20261021T102456Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -435,8 +435,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.607,
-      "log": ".runtime/a-verification-20261021T100305Z/production-build.log"
+      "elapsedSeconds": 4.551,
+      "log": ".runtime/a-verification-20261021T102456Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -445,8 +445,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 154.306,
-      "log": ".runtime/a-verification-20261021T100305Z/observatory-demo.log"
+      "elapsedSeconds": 136.456,
+      "log": ".runtime/a-verification-20261021T102456Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -457,8 +457,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 82.136,
-      "log": ".runtime/a-verification-20261021T100305Z/browser-interactions.log"
+      "elapsedSeconds": 80.401,
+      "log": ".runtime/a-verification-20261021T102456Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -471,13 +471,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T100305Z/branches",
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T102456Z/branches",
         "--history",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T100305Z/history"
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T102456Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 59.418,
-      "log": ".runtime/a-verification-20261021T100305Z/policy-branches.log"
+      "elapsedSeconds": 58.548,
+      "log": ".runtime/a-verification-20261021T102456Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -487,8 +487,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.718,
-      "log": ".runtime/a-verification-20261021T100305Z/cli-help.log"
+      "elapsedSeconds": 0.71,
+      "log": ".runtime/a-verification-20261021T102456Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -498,8 +498,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.009,
-      "log": ".runtime/a-verification-20261021T100305Z/whitespace.log"
+      "elapsedSeconds": 0.008,
+      "log": ".runtime/a-verification-20261021T102456Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -510,13 +510,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.571,
-      "log": ".runtime/a-verification-20261021T100305Z/strict-preflight.log"
+      "elapsedSeconds": 0.51,
+      "log": ".runtime/a-verification-20261021T102456Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-21T10:11:21.045Z",
+    "generatedAt": "2026-10-21T10:32:47.828Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -581,7 +581,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-21T10:10:20.068Z",
+    "createdAt": "2026-10-21T10:31:47.823Z",
     "passed": true,
     "browser": "/home/yichengzhi/揭榜挂帅-华为杯/工具/浏览器/chromium-1194/chrome-linux/chrome",
     "checks": [
@@ -593,6 +593,7 @@
       "overview-time-river-uses-real-key-events-animates-pauses-and-opens-exact-evidence",
       "overview-source-scan-token-reveal-page-turn-and-real-record-arrivals",
       "overview-pause-manual-navigation-reduced-motion-and-responsive-panels",
+      "home-relationship-modules-and-core-fit-without-collisions-in-four-viewports",
       "launch-home-default-dark-and-real-report-counters",
       "home-case-opens-the-exact-original-task",
       "home-capabilities-and-search-open-correct-workspaces",
@@ -601,7 +602,7 @@
       "home-scene-pause-and-reduced-motion",
       "workbench-is-separate-from-launch-home",
       "default-dark-without-system-theme-dependency",
-      "warm-daytime-palette-retains-original-blue-cyan-night-palette",
+      "original-teal-daytime-and-blue-cyan-night-palettes",
       "light-and-dark-command-workspace",
       "missing-attachment-receipt-is-visible-without-a-fabricated-policy-denial",
       "expanded-queue-all-roots-last-task-selection-and-attention-filter",
@@ -662,6 +663,7 @@
       "overview-task-orbits.png",
       "home-path.png",
       "home-mobile.png",
+      "home-scene-mobile.png",
       "home-mobile-path.png",
       "desktop-light.png",
       "desktop-dark.png",

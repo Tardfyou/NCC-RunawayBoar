@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-10-21T10:08:58.035Z",
+  "createdAt": "2026-10-21T10:30:27.496Z",
   "execution": "deterministic-real-dsh",
   "model": "scripted; not a live-model evaluation",
   "agents": 46,
@@ -62,8 +62,8 @@
   "poisonQuarantined": true,
   "schemaVersion": 1,
   "passed": true,
-  "recordedAt": "2026-10-21T10:11:21.136888+00:00",
-  "baseCommit": "abb9081381e8fa3836d1add070ced518202e7531",
+  "recordedAt": "2026-10-21T10:32:47.891081+00:00",
+  "baseCommit": "30c20d7ba14d6ae938282c60671c28054a33fc5e",
   "sourceSha256": {
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
     "scripts/observatory-scenarios.ts": "65391e56d0dacf39489af5ca8d02a3aeb180759bad14e33b9361a4b56fc74271",
@@ -81,10 +81,10 @@
   },
   "sourceRecords": 1627,
   "reportJsonBytes": 16893740,
-  "reportSha256": "83d8e47d9fe8482033d41ecc3beb0803690b0eaaa1881ee00054fb98e0f7d0ce",
-  "htmlSha256": "19e26f0d6ef8e982ac47363b7c383715491ee3bf1b8a7f8ab9c6c8b37c87cf7f",
+  "reportSha256": "ffd6be516fb623cae7723daca62523ffd31a5485e2a7a3e4bae22019bb6b6352",
+  "htmlSha256": "3b16bf438753d2f3e6167b46e2d81da8a4be9eb4e7555ed57d3b4877176e9032",
   "fullVerification": "verification-a-runtime.json",
-  "browserChecks": 63,
+  "browserChecks": 64,
   "scenarios": [
     {
       "id": "engineering-release",
