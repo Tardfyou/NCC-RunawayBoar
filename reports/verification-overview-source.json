@@ -15,7 +15,8 @@
     "text segmentation and reveal",
     "theme palette/conversion",
     "task constellation orbital participants and traveling signals",
-    "time river engine (bands, scan beam, particles, labels and arrival ripples)"
+    "time river engine (bands, scan beam, particles, labels and arrival ripples)",
+    "900ms cubic-out count reveal"
   ],
   "license": "Deployed overview assets have no standalone license declaration; recorded separately from KKKKhazix/AIHOT MIT components."
 }
