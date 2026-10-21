@@ -14,7 +14,6 @@ import type { ImpactObject, ImpactOccurrence } from '../src/evidence/impacts.js'
 import { SignalRiver, type RiverSource } from './vendor/aihot/SignalRiver.js'
 import { Sparkline } from './vendor/aihot/Sparkline.js'
 import { Halftone } from './vendor/aihot/Halftone.js'
-import { IssueDots, type IssueGrid } from './vendor/aihot/IssueDots.js'
 import { Presence } from './vendor/aihot/Presence.js'
 import {
   IconList,
@@ -36,7 +35,9 @@ import {
   IconChevronRight,
   IconGrid
 } from './vendor/aihot/icons.js'
-import { Constellation } from './components/Constellation.js'
+import { Observatory } from './components/Observatory.js'
+import { RiskOrbit } from './components/RiskOrbit.js'
+import { EvidenceWeave } from './components/EvidenceWeave.js'
 import { Dag } from './components/Dag.js'
 import { TaskDeck } from './components/TaskDeck.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
@@ -221,7 +222,6 @@ function App() {
   const [paused, setPaused] = useState(
       () => matchMedia('(prefers-reduced-motion: reduce)').matches
     ),
-    [scanIndex, setScanIndex] = useState(0),
     [stage, setStage] = useState<number | null>(null),
     [theme, setTheme] = useState(() => {
       try {
@@ -297,53 +297,8 @@ function App() {
   }, [])
   const [activeNav, go] = useCurrentSection(nav.map((item) => item.id))
   const sources = useMemo(() => report.nodes.filter((n) => n.source), [report])
-  const scanSources = useMemo(
-    () =>
-      sources
-        .filter((n) => (n.source?.preview?.length ?? 0) >= 20)
-        .sort(
-          (a, b) =>
-            Number(!!b.source?.ranges.length) * 10 +
-            Number(!b.source?.preview?.trimStart().startsWith('{')) -
-            (Number(!!a.source?.ranges.length) * 10 +
-              Number(!a.source?.preview?.trimStart().startsWith('{')))
-        ),
-    [sources]
-  )
-  useEffect(() => {
-    if (paused || scanSources.length < 2) return
-    const timer = setInterval(() => {
-      if (!document.hidden) setScanIndex((i) => (i + 1) % scanSources.length)
-    }, 5500)
-    return () => clearInterval(timer)
-  }, [paused, scanSources])
-  const scans = scanSources
-    .slice(scanIndex, scanIndex + 3)
-    .concat(scanSources.slice(0, Math.max(0, 3 - (scanSources.length - scanIndex))))
-    .slice(0, 3)
   const lanes = useMemo(() => new Set(report.nodes.map((n) => n.lane)).size, [report])
   const rootOptions = useMemo(() => summarizeTasks(report), [report])
-  const recentDecisions = useMemo(
-    () => report.nodes.filter((n) => n.kind === 'tool.decision').slice(-48),
-    [report]
-  )
-  const decisionGrid = useMemo<IssueGrid>(
-    () => ({
-      columns: 16,
-      cells: Array.from({ length: Math.max(32, recentDecisions.length) }, (_, i) => {
-        const node = recentDecisions[i]
-        return node
-          ? {
-              key: node.id,
-              label: `#${node.sequence} · ${decisionName[node.decision ?? ''] ?? '工具决策'} · ${beijing(node.time)}`,
-              state: node.id === selected ? 'current' : 'issue',
-              decision: node.decision
-            }
-          : { key: `empty-${i}`, label: '', state: 'none' }
-      })
-    }),
-    [recentDecisions, selected]
-  )
   const policyMatches = useMemo(
     () =>
       new Map(
@@ -505,13 +460,6 @@ function App() {
     },
     [paused]
   )
-  const chooseDecision = useCallback(
-    (id: string) => {
-      const node = report.nodes.find((n) => n.id === id)
-      if (node) graphSelect(node)
-    },
-    [report, graphSelect]
-  )
   const reset = useCallback(() => {
     setQuery('')
     setRoot('')
@@ -559,7 +507,6 @@ function App() {
       const next = validateReport(JSON.parse(await f.text()))
       setReport(next)
       setSelected(next.nodes[0]?.id ?? null)
-      setScanIndex(0)
       setImported(true)
       setDetailOpen(false)
       reset()
@@ -975,155 +922,19 @@ function App() {
             </button>
           ))}
         </div>
+        <Observatory
+          report={report}
+          selected={selected}
+          paused={paused}
+          onPause={() => setPaused(true)}
+          onSelect={graphSelect}
+          onWindow={inspectWindow}
+        />
+        <RiskOrbit report={report} onSelect={graphSelect} />
         <TaskDeck tasks={rootOptions} paused={paused} onInspect={inspectTask} />
-        <section className="panel intelligence-panel" aria-label="安全观测回放">
-          <div className="panel-header">
-            <div className="panel-heading">
-              <span className="eyebrow">SOURCE INTELLIGENCE</span>
-              <h2>从输入，看到关联。</h2>
-            </div>
-            <span className="replay-state row">
-              <span className="dot" />
-              归档回放
-            </span>
-          </div>
-          <div className="observatory-grid">
-            <div className="scan-col">
-              <div className="section-tag">
-                <span className="mono">01 / 来源扫描</span>
-                <div className="scan-controls">
-                  <span>{sources.length} 条来源</span>
-                  <button
-                    aria-label="上一个来源"
-                    disabled={scanSources.length < 2}
-                    onClick={() => {
-                      setPaused(true)
-                      setScanIndex((scanIndex - 1 + scanSources.length) % scanSources.length)
-                    }}
-                  >
-                    <IconChevronLeft size={13} />
-                  </button>
-                  <button
-                    aria-label="下一个来源"
-                    disabled={scanSources.length < 2}
-                    onClick={() => {
-                      setPaused(true)
-                      setScanIndex((scanIndex + 1) % scanSources.length)
-                    }}
-                  >
-                    <IconChevronRight size={13} />
-                  </button>
-                </div>
-              </div>
-              <div className="scanner">
-                <div className="scan-line" />
-                {scans.length ? (
-                  scans.map((n, i) => (
-                    <button
-                      key={`${n.id}-${i}`}
-                      className={`scan-card ${i === 0 ? 'active' : ''}`}
-                      onClick={() => graphSelect(n)}
-                    >
-                      <div className="source">
-                        <span>{sourceName[n.source!.kind] ?? n.source!.kind}</span>
-                        <span className="mono">{beijing(n.time)}</span>
-                      </div>
-                      <h3>{n.source!.preview?.slice(0, 105) ?? '加密来源'}</h3>
-                      <p>{n.source!.id}</p>
-                      <span className="pill">
-                        {n.source!.ranges.length ? '存在检测区间' : '查看来源关联'}{' '}
-                        <IconArrowUpRight size={10} />
-                      </span>
-                    </button>
-                  ))
-                ) : (
-                  <div className="empty">当前报告没有可回放来源</div>
-                )}
-              </div>
-            </div>
-            <div className="network-col">
-              <div className="section-tag">
-                <span className="mono">02 / 关联星图</span>
-                <span>{lanes} 个执行通道</span>
-              </div>
-              <Constellation
-                report={report}
-                selected={selected}
-                onSelect={graphSelect}
-                paused={paused}
-              />
-            </div>
-            <div className="decision-col">
-              <div className="section-tag">
-                <span className="mono">03 / 决策索引</span>
-                <span>最近 {recentDecisions.length} 项</span>
-              </div>
-              <IssueDots grid={decisionGrid} onSelect={chooseDecision} paused={paused} />
-              <div className="decision-legend">
-                <span>
-                  <i className="legend-dot allow" />
-                  放行
-                </span>
-                <span>
-                  <i className="legend-dot ask" />
-                  确认
-                </span>
-                <span>
-                  <i className="legend-dot deny" />
-                  阻断
-                </span>
-              </div>
-              <div className="recent-decisions">
-                {recentDecisions
-                  .slice(-3)
-                  .reverse()
-                  .map((node) => (
-                    <button key={node.id} onClick={() => graphSelect(node)}>
-                      <span className="decision-sequence">
-                        #{String(node.sequence).padStart(3, '0')}
-                      </span>
-                      <span className="decision-meta">
-                        <strong>{decisionName[node.decision ?? ''] ?? '工具决策'}</strong>
-                        <small>{beijing(node.time)}</small>
-                      </span>
-                      <IconArrowUpRight size={13} />
-                    </button>
-                  ))}
-                {!recentDecisions.length && <p className="empty">当前报告暂无工具决策</p>}
-              </div>
-              <select
-                id="decision-jump"
-                aria-label="定位工具决策"
-                value=""
-                disabled={!recentDecisions.length}
-                onChange={(e) => chooseDecision(e.target.value)}
-              >
-                <option value="">定位一条决策…</option>
-                {recentDecisions.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    #{n.sequence} · {decisionName[n.decision ?? ''] ?? '工具决策'} ·{' '}
-                    {beijing(n.time)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div className="panel-foot">
-            <div className="follow">
-              <span className={`dot ${paused ? '' : 'live'}`} />
-              {paused ? '来源扫描已暂停' : '自动浏览归档来源'}
-              <span className="mono">
-                {String(scanSources.length ? scanIndex + 1 : 0).padStart(2, '0')} /{' '}
-                {scanSources.length}
-              </span>
-            </div>
-            <button onClick={() => go('trace')}>
-              查看完整调用链 <IconArrowUpRight size={12} />
-            </button>
-          </div>
-        </section>
         <Activity report={report} paused={paused} onInspect={inspectWindow} />
         <section id="timeline">
+          <EvidenceWeave report={report} />
           <div className="section-head">
             <div>
               <div className="kicker">DETECTION & DECISION</div>

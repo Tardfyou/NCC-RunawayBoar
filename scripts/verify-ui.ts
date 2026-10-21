@@ -231,6 +231,88 @@ try {
     stillCanvas
   )
   checks.push('manual-animation-pause')
+  await app.evaluate('document.querySelector(".galaxy-stage").scrollIntoView({behavior:"instant"})')
+  await until('document.querySelector(".galaxy-canvas").dataset.ready === "true"')
+  const galaxyStill = await app.evaluate('document.querySelector(".galaxy-canvas").toDataURL()')
+  await new Promise((r) => setTimeout(r, 150))
+  assert.equal(
+    await app.evaluate('document.querySelector(".galaxy-canvas").toDataURL()'),
+    galaxyStill
+  )
+  const cameraBefore = await app.evaluate('document.querySelector(".galaxy-canvas").dataset.camera')
+  await app.drag('.galaxy-canvas', 45)
+  assert.notEqual(
+    await app.evaluate('document.querySelector(".galaxy-canvas").dataset.camera'),
+    cameraBefore
+  )
+  await app.evaluate(
+    'document.querySelector(".galaxy-canvas").dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true}))'
+  )
+  assert.equal(
+    await app.evaluate('document.querySelector(".galaxy-canvas").dataset.camera'),
+    '-0.4000,0.5600'
+  )
+  const galaxyOption = await app.evaluate(
+    'document.querySelector(".galaxy-access option:last-child").value'
+  )
+  await app.evaluate(
+    '(()=>{const select=document.querySelector(".galaxy-access select");select.value=' +
+      JSON.stringify(galaxyOption) +
+      ';select.dispatchEvent(new Event("change",{bubbles:true}))})()'
+  )
+  assert.equal(
+    await app.evaluate('document.querySelector(".galaxy-access select").value'),
+    galaxyOption
+  )
+  await app.evaluate(
+    'document.querySelector(".evidence-atlas").scrollIntoView({behavior:"instant"})'
+  )
+  writeFileSync(resolve(directory, 'atlas.png'), await app.screenshot())
+  checks.push('galaxy-real-groups-drag-keyboard-and-animation-pause')
+  const firstStream = report.nodes.filter((n) => n.kind === 'source.register')
+  assert.equal(
+    await app.evaluate('Number(document.querySelector(".stream-count").textContent)'),
+    firstStream.length
+  )
+  await app.evaluate(
+    'document.querySelector(".stream-lane").focus();document.querySelector(".stream-lane").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));document.querySelector(".stream-lane").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))'
+  )
+  await until(
+    'document.querySelectorAll("#events button").length > 0 && !!document.querySelector("[aria-label=清除时间区间]")'
+  )
+  assert.ok(
+    await app.evaluate(
+      '[...document.querySelectorAll("#events button")].every(button=>button.textContent.includes("注册上下文来源"))'
+    )
+  )
+  await app.evaluate(
+    'document.querySelector("#timeline .filters > .text-link").click();document.querySelector(".event-river").scrollIntoView({behavior:"instant"})'
+  )
+  await until('document.querySelectorAll("#events button").length === ' + report.nodes.length)
+  writeFileSync(resolve(directory, 'event-river.png'), await app.screenshot())
+  checks.push('event-river-counts-keyboard-window-and-type-drilldown')
+  const incidents = report.nodes.filter(
+    (n) => n.kind === 'tool.decision' && ['deny', 'ask'].includes(n.decision ?? '')
+  )
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".incident-tabs button").length'),
+    incidents.length
+  )
+  await app.evaluate('document.querySelector(".incident-tabs button:nth-child(2)").click()')
+  await until(
+    'document.querySelector(".risk-center").textContent === ' +
+      JSON.stringify('#' + incidents[1]!.sequence)
+  )
+  await app.evaluate(
+    'document.querySelector(".risk-dot").dispatchEvent(new MouseEvent("click",{bubbles:true}))'
+  )
+  assert.ok(await app.evaluate('!!document.querySelector(".risk-evidence.active")'))
+  await app.evaluate(
+    'document.querySelector(".risk-observer").scrollIntoView({behavior:"instant"})'
+  )
+  writeFileSync(resolve(directory, 'risk-orbit.png'), await app.screenshot())
+  checks.push('risk-orbit-call-switch-and-linked-evidence')
+
   assert.equal(
     await app.evaluate('getComputedStyle(document.querySelector(".node-wave")).opacity'),
     '0'
@@ -535,6 +617,11 @@ try {
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   writeFileSync(resolve(directory, 'mobile.png'), await app.screenshot())
   checks.push('mobile-no-horizontal-overflow')
+  await app.evaluate('document.querySelector(".galaxy-stage").scrollIntoView({behavior:"instant"})')
+  assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
+  writeFileSync(resolve(directory, 'mobile-atlas.png'), await app.screenshot())
+  await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+
   await app.evaluate('document.getElementById("tasks").scrollIntoView({behavior:"instant"})')
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   writeFileSync(resolve(directory, 'mobile-tasks.png'), await app.screenshot())
@@ -678,7 +765,14 @@ try {
           'activity.png',
           'focus.png',
           'mobile.png',
-          'mobile-detail.png'
+          'mobile-detail.png',
+          'mobile-navigation.png',
+          'tasks.png',
+          'mobile-tasks.png',
+          'atlas.png',
+          'event-river.png',
+          'risk-orbit.png',
+          'mobile-atlas.png'
         ],
         events: report.nodes.length,
         edges: report.edges.length

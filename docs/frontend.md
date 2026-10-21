@@ -9,7 +9,9 @@
 | 概览指标 | 点击决策、阻断、确认卡片直接筛选对应工具决策；影响对象卡片跳转对象列表 |
 | 首屏证据流 | 点阵标题、来源汇聚 Canvas 与四阶段统计；悬停/键盘聚焦突出对应阶段，点击进入相关业务区块 |
 | 任务巡览 | 按实际用户任务聚合，按业务线切换；可仅看有确认、阻断或检出记录的任务。显示真实决策环、来源类别与任务曲线，一键进入该根任务的事件或阻断记录 |
-| 来源扫描 / 关联星图 | 实际来源事件、检测区间和显式边；扫描光线、轨道与关联流动提示。点击定位事件详情，前后按钮切换来源并暂停自动轮播 |
+| 证据观测台 | 单张来源扫描卡片、来源队列与汇入记录；三条旋臂分别按来源种类、工具动作/决策和根任务分组。星图支持拖拽、方向键旋转、Home 复位，选择框和 Enter 进入真实证据；数据频谱显示分组记录数 |
+| 分层事件流 | 八类记录按真实时间分入 32 个窗口；带宽、节点尺寸和数量来自实际记录。点击窗口或使用左右键/Enter，将事件类型与时间条件一起带入列表 |
+| 风险调用观察 | 切换实际 ask/deny 调用；辐射图展示同次调用、显式来源关联和两级上游，最多 40 个节点。节点、证据卡片和底部调用条联动，支持键盘打开详情 |
 | 决策索引 | 最近至多 48 条工具决策的点阵，放行/确认/阻断按颜色区分；点选或选择框定位同一实际事件 |
 | 事件节奏 | 按当前报告时间范围划分至多 32 个窗口，显示全部事件、工具决策或来源注册的记录条数；曲线支持指针、键盘与区间定位，列表和 DAG 同步筛选 |
 | 决策与来源 | 中英文搜索事件/来源/通道/决策及公开原文，支持空格修剪；按根任务和三态过滤。详情先展示时间、通道与原文，JSON 收起；无结果时清空详情 |
@@ -28,9 +30,11 @@
 
 配色直接沿用 AIHOT：浅色背景 `#faf9f6`、正文 `#202a30`、主色 `#176b75`；深色背景 `#13191c`、正文 `#e7eceb`、主色 `#12ccd8`。风险使用同源砖红和琥珀色。玻璃控件由当前主题色混合，正文和证据使用实底。
 
-直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration、OutlineSheet、motion、Controls/ToggleChip、SourceAvatar。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
+对照 AISafetyHot 的整块观测台布局实现业务可视化；该站公开内容仓库未提供对应展示模块源码，新增场景几何为本项目实现。直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration、OutlineSheet、motion、Controls/ToggleChip、SourceAvatar、useCanvasScene。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
 
-布局分为首屏总览、四张可操作指标卡、任务巡览、来源/关联/决策三栏、事件研判与后续溯源。任务巡览采用聚焦面板与可横向浏览的任务卡片，圆环仅表示实际 allow/ask/deny 数量，来源首字标记复用 AIHOT 的颜色算法。首屏将大幅证据流与标题并排，手机端纵向排列；中等屏幕把决策索引放在关联图下方。原文集中在事件详情中阅读。筛选标签采用轻量入场/退场过渡。
+布局分为首屏总览、四张可操作指标卡、完整证据观测台、风险调用观察、任务巡览、事件研判与后续溯源。任务巡览采用聚焦面板与可横向浏览的任务卡片，圆环仅表示实际 allow/ask/deny 数量，来源首字标记复用 AIHOT 的颜色算法。首屏将大幅证据流与标题并排，手机端纵向排列。观测台桌面采用左侧扫描卡、右侧立体星图，下方汇入记录和频谱，再接全宽事件流；手机按模块纵向排列，时间流可横向滚动。事件区顶部使用来源标记和汇聚线建立视觉连接。原文集中在事件详情中阅读。筛选标签采用轻量入场/退场过渡。
+
+星图中的背景点从各分组真实成员抽取，每组最多 48 点，统计标签仍显示完整数量；三条旋臂是三种观察维度，不相加为总事件数。频谱按各维度最大值归一化高度。辐射图保留报告显式边，另外用影响索引中的 callId/sourceIds 表示同次调用来源关联；这类关联单独标为 explicit-call-source。来源扫描只提取已公开片段的 JSON 文本内容，详情页仍显示原始字节及检测区间。旧 Constellation、旧三卡扫描布局和相应样式已移除。
 
 产品导航为安全观测台、检测与决策、全链路溯源、影响对象、工具策略。维护分工、部署与运行验证通过工程文档管理。
 
@@ -40,9 +44,9 @@
 
 调用链“全部事件 / 关联邻域”保留事件列表与筛选状态。邻域只从显式边提取一跳上下游，记录顺序不产生因果邻居；节点标注上游、当前、下游，并展示局部/当前筛选的事件数量。切换布局和专注视图保持范围，点击邻居可继续沿链阅读；大图可用此范围减少同时绘制的节点和边。
 
-搜索索引与日期格式器复用；查询延后更新，输入框保持即时响应。关联星图和 DAG 避免因无关状态变化重复渲染；筛选结果变化时，图与列表同步使用完整事件集合。
+搜索索引与日期格式器复用；查询延后更新，输入框保持即时响应。立体星图复用 SignalRiver 的 Canvas 生命周期，离屏或页面隐藏时停止帧循环，手动暂停和系统减少动效时静态绘制，拖拽仍可操作；DAG 避免因无关状态变化重复渲染；筛选结果变化时，图与列表同步使用完整事件集合。
 
-布局与主题在 `web/style.css`、`web/theme.css`；业务入口 `web/main.tsx`；图组件 `web/components/`；导入校验 `web/import.ts`。`scripts/build-ui.mjs` 用 esbuild 生成 `src/report/ui-assets.ts`，生产报告将 JS/CSS 和投影一起内嵌。修改 web 后执行 `pnpm ui:build`，再生成报告；旧报告不会自动更新。 评测源码快照对文件的 Base64 JSON 表示直接计算 SHA-256，以兼容较大的内嵌页面包；已保存的小文件摘要算法保持一致。
+布局与主题在 `web/style.css`、`web/theme.css`；业务入口 `web/main.tsx`；观测台的 `Observatory/Galaxy/EventRiver/RiskOrbit/EvidenceWeave` 与其他图组件位于 `web/components/`，聚合规则位于 `observatory-data.ts`；导入校验 `web/import.ts`。`scripts/build-ui.mjs` 用 esbuild 生成 `src/report/ui-assets.ts`，生产报告将 JS/CSS 和投影一起内嵌。修改 web 后执行 `pnpm ui:build`，再生成报告；旧报告不会自动更新。 评测源码快照对文件的 Base64 JSON 表示直接计算 SHA-256，以兼容较大的内嵌页面包；已保存的小文件摘要算法保持一致。
 
 ## 浏览器与安全
 
@@ -66,10 +70,12 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 ## 当前截图
 
+[完整证据观测台](assets/observatory-atlas.png) · [分层事件流](assets/observatory-event-river.png) · [风险辐射图](assets/observatory-risk-orbit.png) · [移动端星图](assets/observatory-mobile-atlas.png)
+
 [浅色桌面](assets/observatory-desktop-light.png) · [深色桌面](assets/observatory-desktop-dark.png) · [事件详情](assets/observatory-evidence.png) · [事件曲线](assets/observatory-activity.png) · [调用链专注视图](assets/observatory-focus.png) · [任务巡览](assets/observatory-tasks.png)
 
 [移动端](assets/observatory-mobile.png) · [移动端详情抽屉](assets/observatory-mobile-detail.png) · [移动端目录](assets/observatory-mobile-navigation.png) · [移动端任务巡览](assets/observatory-mobile-tasks.png)
 
 前端独立检查：`pnpm ui:build`、`pnpm typecheck`、`pnpm ui:demo`、`pnpm exec tsx scripts/verify-ui.ts`。浏览器结果保存在 `.runtime/ui-review/results.json`；更新界面后覆盖以上截图。
 
-浏览器检查包含真实帧间波纹变化、系统减少动效切换和手动暂停后的静态选中状态，并覆盖任务巡览的业务线/关注过滤、决策统计、根任务联动与手机布局，以及主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、显式邻域与时间筛选边界、时序通道对齐、目录锚点与固定导航留白、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。
+浏览器检查包含星图暂停/拖拽/键盘复位、事件流计数和窗口联动、风险调用与证据卡片切换、真实帧间波纹变化、系统减少动效切换和手动暂停后的静态选中状态，并覆盖任务巡览的业务线/关注过滤、决策统计、根任务联动与手机布局，以及主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、显式邻域与时间筛选边界、时序通道对齐、目录锚点与固定导航留白、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。

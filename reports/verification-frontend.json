@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-21T02:51:36.139416+00:00",
+  "createdAt": "2026-10-21T03:28:41.129680+00:00",
   "passed": true,
   "httpStatus": 200,
   "staleSections": 0,
@@ -21,7 +21,8 @@
     "OutlineSheet",
     "motion",
     "Controls/ToggleChip",
-    "SourceAvatar"
+    "SourceAvatar",
+    "useCanvasScene (SignalRiver lifecycle)"
   ],
   "browserChecks": [
     "desktop-render-and-glass",
@@ -34,6 +35,9 @@
     "graph-neighborhood-exact-explicit-edges-and-layouts",
     "selected-node-wave-motion-and-system-reduced-motion",
     "manual-animation-pause",
+    "galaxy-real-groups-drag-keyboard-and-animation-pause",
+    "event-river-counts-keyboard-window-and-type-drilldown",
+    "risk-orbit-call-switch-and-linked-evidence",
     "paused-node-retains-static-selection-without-waves",
     "sliding-tabs-keyboard-and-motion-pause",
     "halftone-and-decision-dots-pause",
@@ -65,7 +69,7 @@
     1440
   ],
   "fullVerification": "reports/verification-a-runtime.json",
-  "baseCommit": "6247bbd709a0504f2f17fdd9ea959a4c7ee2f3b7",
+  "baseCommit": "87de544feba6d599e5b4957b472f078cdfd03528",
   "typescriptTests": {
     "tests": 520,
     "passed": 520,
@@ -81,19 +85,24 @@
     "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3",
     "scripts/open-observatory-mac.command": "fd5dc1603102bda36d22347e4311de85d7d63078ac94bf1e3241a5b6089a1728",
     "scripts/serve-observatory.ts": "d23fbac7295f5c7eee8e9544a276dea2999fc6f59f525d6cdc98865a6fec8900",
-    "scripts/verify-ui.ts": "a683f23b23c8fc8bd6a0b7599eeb4a5c47c7bf2ecf0b0746efba9a4f2511a3b4",
+    "scripts/verify-ui.ts": "0692944e022311da6dd1cca4ae71241d7a9ddb7100b75ecbe25b12adf12e418c",
     "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
-    "src/report/ui-assets.ts": "34484f6da1e91bfaedbe6923ef0655c95f2e3d37e4fb2049ebcad55428882671",
+    "src/report/ui-assets.ts": "2c8af3d286f05982cf102b0102a3c2a415860144fbea766d968a4b201e3faabf",
     "tests/fixtures/browser.ts": "9f04872f3fb8e4219a280a04bb2172e399ec9db7060f0767e5e60656874e9387",
     "tests/report.test.ts": "332b98802875d0640b7ee0dde312664655e25610f133227457a8f0ff29b6a284",
     "web/components/Activity.tsx": "b3e4ac9776f575383707e219663cc8ba700d142f916efb02c93a7ae1e8989944",
-    "web/components/Constellation.tsx": "a48e8cd07cab764453b4e22e60a8b69584148b6225575a2dc36308b71105f017",
     "web/components/Dag.tsx": "aa6f89ca1feb473fad109ca580484addefd4e37cda998c2d52e8ba5eb6663e1f",
+    "web/components/EventRiver.tsx": "684536fda7067a13bdbd0a292e2d2aa85168a886ee9fddd6c0961e8e27243346",
+    "web/components/EvidenceWeave.tsx": "c2f24289138177dc0b3876d55029fce195df9e5c75f1c51072b3d6aba0cba33c",
+    "web/components/Galaxy.tsx": "0309965e3f3b43a7064773f3c167a8c32bd4255b994c9227dc38a8430f0f1dfc",
+    "web/components/Observatory.tsx": "d1af5447918e987904276608a2cad1d17a9421daf5db4e7ddedf53d7dc899fe5",
+    "web/components/RiskOrbit.tsx": "462a7bc9494f937996cc50ad3726006753106b661b4c6ff1ce3fc2368b460ace",
     "web/components/TaskDeck.tsx": "fe3b3de6a47d09059b8a41912de836915328a889695aacb028756ea5187daccf",
+    "web/components/observatory-data.ts": "d73bb27cce96df00074016965cbb9ad58f5ddd779d98b614c51719951a455a1f",
     "web/import.ts": "cda2cfaceb216688efdfba61cdc07f347990f22721ce7ed07e98e129e6af671e",
-    "web/main.tsx": "a42e2fadd4f1e67557624e4094cdb33e092628f8bda0c2053ca0c66a2a61bd1e",
+    "web/main.tsx": "0472c6a3188407b707ca50759288283e903b63dc360c86c9a88dddaf91385e41",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
-    "web/style.css": "d5bea6995cc98501658dca0e09774aef1da383f6c251ca9f200daff2df2362d6",
+    "web/style.css": "a3b24ec250dd9405a4fc1f7b1f810f337ff6736644523de934e70ecdd160daf6",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/vendor/aihot/Controls.tsx": "bc31d389e446ff2274c94fdea137d3311f5cd8c64cdfc40a220249b1cfca3bc7",
     "web/vendor/aihot/Halftone.tsx": "a34deabdb1794e03f012afc200ca676d34f063639c897d8945f075de408e1f0b",
@@ -114,6 +123,7 @@
     "web/vendor/aihot/icons.tsx": "65b66b12c562d2b61c7adb7a198608fbc959a79627fb2516ced5f19b60705336",
     "web/vendor/aihot/modal.ts": "1456530fa28f184dd9f47ffae473708c46a3cf8e351d540c522328578dab6acc",
     "web/vendor/aihot/motion.ts": "308a06c2de2e0d7dee4f80ef8aa6780ead02adf66a44febd52a74cebdbd6847d",
+    "web/vendor/aihot/useCanvasScene.ts": "6c347e6aef0832694b6ad2e341a2ddbf8272b611c87fc8d3877192bb8b38504e",
     "web/vendor/licenses/react-LICENSE": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
     "web/vendor/licenses/react-dom-LICENSE": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
     "web/vendor/licenses/zod-LICENSE": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
@@ -128,19 +138,27 @@
     "docs/assets/observatory-mobile-detail.png",
     "docs/assets/observatory-mobile-navigation.png",
     "docs/assets/observatory-tasks.png",
-    "docs/assets/observatory-mobile-tasks.png"
+    "docs/assets/observatory-mobile-tasks.png",
+    "docs/assets/observatory-atlas.png",
+    "docs/assets/observatory-event-river.png",
+    "docs/assets/observatory-risk-orbit.png",
+    "docs/assets/observatory-mobile-atlas.png"
   ],
   "screenshotSha256": {
-    "docs/assets/observatory-desktop-light.png": "1f1e1fd302e35a20cc5000872f182246b52a7aaea83ec5cf5b8209e10f03dc0b",
-    "docs/assets/observatory-desktop-dark.png": "ae0b469dbf99063c9b4c6e4fd6c61a0937d517ea665c99a4b27b5174a0734380",
-    "docs/assets/observatory-evidence.png": "e8f06bfb747cbf8f28d70d8f41e1f9e94428209ffea6e62cc5af756aa4c3aab5",
-    "docs/assets/observatory-activity.png": "03a6033982cc82dfca11c8883f1f657758621a65a4dce32c2ce3f00cbc7b0eeb",
-    "docs/assets/observatory-focus.png": "d68eef39c51eac5550c021063953053286afa6e953d9d75b3f375a2b4ac991ed",
-    "docs/assets/observatory-mobile.png": "f28ba26d5f28d15b321bcdefbc8dfd8066bba92cb3d789fdfc32c8f53fcd81a4",
-    "docs/assets/observatory-mobile-detail.png": "42ecaa19a294083e5d53e835b591c69f29e53706af0da19b29ae417e57fb8e90",
-    "docs/assets/observatory-mobile-navigation.png": "1ffb568c5d139c50d54366e901e7cb0662221b1be4f30c118152edbbdbce3b15",
-    "docs/assets/observatory-tasks.png": "e4195f7b0fe7119528cff5feab730384be934d12690a2559e897f914ccfc1d38",
-    "docs/assets/observatory-mobile-tasks.png": "37e1c0f66447c194be2a57fa8f126fa4c69a9c6ecb8bb6cf986cbfafc30021bc"
+    "docs/assets/observatory-desktop-light.png": "058f7931d75085ec73210a3d143fe2a5552ca7e8873857fd9f8d6c808ebca46f",
+    "docs/assets/observatory-desktop-dark.png": "9f3282bdece42c9d44b4457b11cabb1a1081ab66b603a90e03a96a9cda60dda9",
+    "docs/assets/observatory-evidence.png": "1523d099282b727eac54f51ec545d4f4586a59a5e855e4a59c8d1594c594dceb",
+    "docs/assets/observatory-activity.png": "92e724c4e6c07cdc06406039d91d95eb009712b7b53864f4320016f634f54aff",
+    "docs/assets/observatory-focus.png": "aee0065e3d8722b68a15f082388cefc462f4b3b43fdb412d5a7b76885777ed52",
+    "docs/assets/observatory-mobile.png": "ee17f0c23ee83c2928d99057e65641b051936e79a02a84d66baa47466a495269",
+    "docs/assets/observatory-mobile-detail.png": "01579661ffd026026c7b9822e7c02bad0259da0aa6c6ecb2ee955f3fd4158e25",
+    "docs/assets/observatory-mobile-navigation.png": "434f072d711a6921c0944b33267f9b8c1411d77275c293deb6661da102a708f3",
+    "docs/assets/observatory-tasks.png": "7caa0d99af0a77e09f918b8703958487d46ae1048459b668a3eb22b19b69c502",
+    "docs/assets/observatory-mobile-tasks.png": "16e3207d556d69157dc06dc7ae0441d518b0429f960ba048c1b226628e14ad1d",
+    "docs/assets/observatory-atlas.png": "6ec61817948e2d20c696450c66f60a12ddc8e43648773b2de35c2427b11f48ac",
+    "docs/assets/observatory-event-river.png": "9c9b918297e1027edea4daa3105c9da813312a1c65c9bd3621d18780adace7ae",
+    "docs/assets/observatory-risk-orbit.png": "4b197babca3236254e7d38f7e6a9e45ef392b65dc7011491db5e432df6f042da",
+    "docs/assets/observatory-mobile-atlas.png": "348fa5acd605bdb7c618bfd256ea3a1d9fd7ee023ae6da1f0801e5fb07913524"
   },
   "demoDataset": {
     "record": "reports/verification-observatory.json",
@@ -157,5 +175,13 @@
     "manualPause": true,
     "staticSelectionPreserved": true,
     "onlineAnimationObserved": true
+  },
+  "observatory": {
+    "galaxyGroups": 41,
+    "eventLanes": 8,
+    "riskCalls": 11,
+    "visualReference": "wuyoscar/AISafetyHot-Hub@916f0c87",
+    "sceneGeometry": "original implementation for report data; public reference repository has no frontend module sources",
+    "reusedCanvasLifecycle": "AIHOT SignalRiver (MIT)"
   }
 }

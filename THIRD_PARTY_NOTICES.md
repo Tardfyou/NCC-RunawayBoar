@@ -21,3 +21,9 @@ Presence 增加零时长立即退出，供暂停/减少动效使用；新增组�
 ## React / React DOM / Zod
 
 离线 UI 包含 React 19.2.0、React DOM 19.2.0、Zod（版本由 pnpm-lock 固定）；均为 MIT。构建保留依赖的 license 注释，完整许可位于 `web/vendor/licenses/`。其余运行时依赖按各自许可分发。
+
+## AISafetyHot 观测台的视觉参考与绘制基础
+
+本轮对照 `wuyoscar/AISafetyHot-Hub` 提供的网站与截图（参考仓库提交 `916f0c87a8ee17b8ac9322000f2cffe6b5388202`）组织来源扫描、立体星图、时间流和辐射证据卡片。该公开仓库提供内容、文档和 Skills，没有这些展示模块的前端源码；本仓库 `Galaxy`、`EventRiver`、`RiskOrbit`、`Observatory`、`EvidenceWeave` 是面向报告数据的新实现。
+
+其中 `web/vendor/aihot/useCanvasScene.ts` 的 Canvas 生命周期改编自已有 MIT `SignalRiver.tsx`：保留 DPR 尺寸处理、ResizeObserver、可见区域/页面隐藏调度、外观监听和清理方式，并接入系统减少动效。事件流的单调曲线直接调用原有 AIHOT `curve.ts`；来源标记、滑动控件、决策点阵与小曲线继续调用已迁移的 SourceAvatar、Tabs、IssueDots、Sparkline。新增绘制几何与报告聚合由本项目实现，图形数据来自当前报告。
