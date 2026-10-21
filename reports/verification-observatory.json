@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-10-21T07:56:32.679Z",
+  "createdAt": "2026-10-21T08:07:21.112Z",
   "execution": "deterministic-real-dsh",
   "model": "scripted; not a live-model evaluation",
   "agents": 46,
@@ -62,17 +62,17 @@
   "poisonQuarantined": true,
   "schemaVersion": 1,
   "passed": true,
-  "recordedAt": "2026-10-21T07:58:35.368818+00:00",
-  "baseCommit": "ff1b43b0a2d932e72d289a6b7bbdf68016a7e932",
+  "recordedAt": "2026-10-21T08:09:24.173111+00:00",
+  "baseCommit": "b4d9177119ec1c96262bf9b6ec0be887ea9fa58b",
   "sourceSha256": {
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
     "scripts/observatory-scenarios.ts": "65391e56d0dacf39489af5ca8d02a3aeb180759bad14e33b9361a4b56fc74271",
-    "src/report/report.ts": "8e743e957703ecf8f37cc1b46cc9a04d1a53e8fd9491e91a0289857190b6007b",
+    "src/report/report.ts": "ef3c65c8bd17f28d4989ee6c54fde70de070276c7690d77e02f86d963fbc6534",
     "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
     "web/components/mission-data.ts": "80271e5597df518eb0aca6d3f7b24cf0b419aa1c224f34561c76cae337daf0eb",
     "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
-    "web/main.tsx": "85dd0c74059d1ff8e6b6bf50ac9a6d3b7e3459896618c966dd478f3bb17d5499"
+    "web/main.tsx": "1d2fb9158225df874f234616ccfdcc7f6c0e49ef138ce64193c80139dfa1329c"
   },
   "toolDecisions": {
     "allow": 77,
@@ -81,8 +81,8 @@
   },
   "sourceRecords": 1627,
   "reportJsonBytes": 16893740,
-  "reportSha256": "8029648d332b846c45e940759ed13a1b5621b5383a3202cb62e7ebe79a1f4042",
-  "htmlSha256": "db5ffa03e42fe4f835cba56213e526ff2426228f2faa3886eabb3b45deebaa34",
+  "reportSha256": "fccb045f58c1113c1768b134f5fe4e402e31acb5a5c3792934a2e3880e54820c",
+  "htmlSha256": "4ffdecb0097dfcb80337976ed8d0729eb063b77539623091f13d8e7680d1f9e3",
   "fullVerification": "verification-a-runtime.json",
   "browserChecks": 53,
   "scenarios": [
