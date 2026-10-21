@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-21T05:54:36.455974+00:00",
+  "createdAt": "2026-10-21T06:26:53.466463+00:00",
   "passed": true,
   "httpStatus": 200,
   "defaultTheme": "dark",
@@ -20,7 +20,12 @@
     "D3 cubicOut (BSD-3-Clause)"
   ],
   "browserChecks": [
-    "task-workspace-replaces-editorial-home",
+    "launch-home-default-dark-and-real-report-counters",
+    "home-case-opens-the-exact-original-task",
+    "home-capabilities-and-search-open-correct-workspaces",
+    "homepage-responsive-and-no-component-collisions-at-four-widths",
+    "home-scene-pause-and-reduced-motion",
+    "workbench-is-separate-from-launch-home",
     "default-dark-without-system-theme-dependency",
     "light-and-dark-command-workspace",
     "original-17-tasks-only-search-and-project-filter",
@@ -57,6 +62,7 @@
     "invalid-import-rejected-and-valid-report-restored",
     "redacted-report-export",
     "legacy-system-default-migrates-to-dark-and-explicit-light-persists",
+    "direct-workbench-link-and-hash-navigation",
     "no-script-errors-no-csp-violations-no-http-requests"
   ],
   "viewports": [
@@ -81,7 +87,7 @@
   "requirementsMapping": "docs/frontend-requirements.md",
   "docxSha256": "43843331d4ce09637d80ad09935027c54f884f70218e1edb21c0adb91111728a",
   "fullVerification": "reports/verification-a-runtime.json",
-  "baseCommit": "d4104aede3ba46f2839601b3d4ccfcc1c50e1090",
+  "baseCommit": "00d5cf950f12baa41ddf83e0741dc1b27c7cb92f",
   "typescriptTests": {
     "tests": 523,
     "passed": 523,
@@ -92,15 +98,15 @@
   "build": 0,
   "typecheck": 0,
   "sourceSha256": {
-    "scripts/build-ui.mjs": "2666e35bcfdbb148e892d454f90260c6e4709e9367f7bc75ba4a7c1e68b4efc6",
+    "scripts/build-ui.mjs": "26265b52a66ba23e49ad8e34c993d09f68f006b18cf4c8d5d15d2008ae376ef0",
     "scripts/demo-observatory.ts": "fa73a0f1217cd1d7e1dd7500bed8c68c1336b67b0a7166882ab346046f0fe32a",
     "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3",
     "scripts/open-observatory-mac.command": "fd5dc1603102bda36d22347e4311de85d7d63078ac94bf1e3241a5b6089a1728",
     "scripts/serve-observatory.ts": "d23fbac7295f5c7eee8e9544a276dea2999fc6f59f525d6cdc98865a6fec8900",
-    "scripts/verify-ui.ts": "e1b676455c7bc2b04f41e1176057cc3645c5dd55a4b4470c0fb3e17625730bc3",
+    "scripts/verify-ui.ts": "8f4ceb7d748933f20a75613a256749a5fcb3600a35590f71bd82d3e6117250a2",
     "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12",
     "src/report/report.ts": "8e743e957703ecf8f37cc1b46cc9a04d1a53e8fd9491e91a0289857190b6007b",
-    "src/report/ui-assets.ts": "c68950c19f06ce7010d71eabd4dfbea37115a4b95d34d447e52fb5b3e054174a",
+    "src/report/ui-assets.ts": "f191d34c463e1fa304d07614a0d9785f0aedd647ac55a3b9be20f949784c2938",
     "tests/fixtures/browser.ts": "9f04872f3fb8e4219a280a04bb2172e399ec9db7060f0767e5e60656874e9387",
     "tests/report-insight.test.ts": "d5c00ba4cc06cd6fce4c876641234ac378eb85f4414af3387011820334657b51",
     "tests/report.test.ts": "243f76931fec3285e410092fd27d5d80f53c3498f510b3eb1c6fcd06fc86789c",
@@ -109,6 +115,8 @@
     "web/components/Dag.tsx": "dd4e28b10715e48146d12494e1157816464d7162a9f3e94cf917873722e41a91",
     "web/components/EventRiver.tsx": "8ad5a073b6a488bedcf25011895acd25010f395e5ef918cf7d155d8dcc7b34e1",
     "web/components/Galaxy.tsx": "dcf685f70b587901f5de071b4622eec45818ef509a9b6725f8d6cd592b55c24e",
+    "web/components/Home.tsx": "9ac5784128923ac9ff01683f0f3131c8e22649f55e7021596c2943355e16e65a",
+    "web/components/HomeScene.tsx": "4caf11144c56829032b30f18ecd93f36eeec55da2dca1d4f0463af69512d59d3",
     "web/components/InsightDetail.tsx": "7531a68d930ea2477b347d30b063750f27523d957df663690885cbb699ea218f",
     "web/components/MissionControl.tsx": "81b5811193ed1eccf5c03f274996f35cc31c82334ac4e755d305c9cfbe857394",
     "web/components/TaskTelemetry.tsx": "c4a4628194a4ca224b963c475012660ededf01fee3b7add94c79697eece44753",
@@ -117,8 +125,9 @@
     "web/components/observatory-data.ts": "d73bb27cce96df00074016965cbb9ad58f5ddd779d98b614c51719951a455a1f",
     "web/components/task-pulse.ts": "11ed90cdb9cf90e5febc7a287914316a93a2028fccee381279cff3d26930d7d6",
     "web/components/trace-layout.ts": "8c6402188775c5e159ee6fe68483760d5269edff8914cdbe06258797177c8eed",
+    "web/home.css": "dda3bf922d58f203a52282037d44e29c237db6d9e237dc6577ea7eee88c9ec9d",
     "web/import.ts": "c13989cec19222d2921899533202be4ff718555e9d213aae951066f111bb008f",
-    "web/main.tsx": "20bc0c60643590a3a06d98ae6e8784c5dca7e414af73cc6a555e73ad53d15750",
+    "web/main.tsx": "1f76fbee29ebbdc116744f402e4e37e15567dfdf5086d5b258815c3ce968a184",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
     "web/style.css": "ddb5f62851fceb998eef253b329bc4d5280e962234597cc8395b556f44496939",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
@@ -156,6 +165,11 @@
     "web/vendor/reactbits/Starfield.jsx": "799d76738e61f832f67fdf6901219dc0f31d4b594240a989ca825cc1cbccac5e"
   },
   "screenshots": [
+    "docs/assets/observatory-home-dark.png",
+    "docs/assets/observatory-home-light.png",
+    "docs/assets/observatory-home-path.png",
+    "docs/assets/observatory-home-mobile.png",
+    "docs/assets/observatory-home-mobile-path.png",
     "docs/assets/observatory-desktop-light.png",
     "docs/assets/observatory-desktop-dark.png",
     "docs/assets/observatory-telemetry.png",
@@ -176,30 +190,37 @@
     "docs/assets/observatory-mobile-navigation.png",
     "docs/assets/observatory-mobile-detail.png",
     "docs/assets/observatory-webgl.png",
-    "docs/assets/observatory-dense-trace.png"
+    "docs/assets/observatory-dense-trace.png",
+    "docs/assets/observatory-home-webgl.png"
   ],
   "screenshotSha256": {
-    "docs/assets/observatory-desktop-light.png": "bbd4b802eb0961192511ccec6599d2b58c262aaf82993730ed7b33cc221ed634",
-    "docs/assets/observatory-desktop-dark.png": "e9a7518a0940eadfef2e30c52e90842c5e5eca16466efb9146d003304e4ae6b0",
-    "docs/assets/observatory-telemetry.png": "05656d1396d20512c575afbf89263091cbf0c8bc273f594b18555d3129877fe8",
-    "docs/assets/observatory-mission-focus.png": "407c6b1b8bb4c2623be88828b86d99c1d70cf3eac7ea239879c4d439e5e52dce",
-    "docs/assets/observatory-galaxy.png": "3f099702a3fe1d573347c2fe04a8c07a92bfd413515e240668efc044a45afabf",
-    "docs/assets/observatory-event-river.png": "a59b594653cc70ea2201b13b05f2a788261202ac314837476b13a20820880d4f",
-    "docs/assets/observatory-evidence.png": "922c9a411f4c3d3703bae90af0d670ede12547f9c7499f00d98d2ba0d9ff9b78",
-    "docs/assets/observatory-focus.png": "e32659c47a33abcd5229c762d276bb1ba197a77602de6fab005b11fb8a6e08e9",
-    "docs/assets/observatory-policies.png": "a89754b6ba87fea2170095d4e155f89ac4b4d445bd63331ad4d6e662b36dd1ca",
-    "docs/assets/observatory-impacts.png": "055f46c4dcd81b23df41c4aa3bd014ace6100ae4dd50f7441a8d416e31596a06",
-    "docs/assets/observatory-alignment.png": "d7c71f7a3d2a40eeca960bea9e8fea75d74cc1fa09c4dc7efceaed2532692ef0",
-    "docs/assets/observatory-sources.png": "54d42fa8e207ca845369343583a211d4af2364c5a5dd1135f66ac67478ecc86a",
-    "docs/assets/observatory-calls.png": "a93a9115be64c3bc56cf1282ceab55bc4d472943441feea591f18a864aa108e1",
-    "docs/assets/observatory-resilience.png": "c7a1c5e9c52f8cef322242a68b064408d0411f8cf66c6eb8a3577539c098ee03",
-    "docs/assets/observatory-mobile-telemetry.png": "4c611ffef3d7320229cf2231a2f1bb7efa349dc51d355a352f802339f02e1d76",
-    "docs/assets/observatory-mobile-mission-focus.png": "11530fa87960d41f64d4ac11c2425eba0140873a0e0f15103cb2938c19a67ab8",
+    "docs/assets/observatory-home-dark.png": "a1609bb665eaca81e32b2c7f24f64fe9cd47aafcc68637b441c5550e9121060f",
+    "docs/assets/observatory-home-light.png": "e20493123a0e82d389dfbc012b1dea38708d266dc9c2ed3c3a551c73ae336bd2",
+    "docs/assets/observatory-home-path.png": "0cd59e33c967b08b08ce80b499b3fd54bc606eafe225f53428d515dccbc61e61",
+    "docs/assets/observatory-home-mobile.png": "cf07d2da7d08a52253e58b7cf2c4b5634ff248048b50999542b67942e1c34c58",
+    "docs/assets/observatory-home-mobile-path.png": "f198b16fe88cda169923c6e72f5c54e2177b2ab910f0fff978a48b38f0e9d9f5",
+    "docs/assets/observatory-desktop-light.png": "9ce6170aaf1fe9387492908d2ee5ee3d7c6c6d0e3f45f3236c79ed75d970c3a8",
+    "docs/assets/observatory-desktop-dark.png": "c3a0051548a9668178172998bd71bba91d265880f266186108c9d0cdd8b9b65d",
+    "docs/assets/observatory-telemetry.png": "cf9baf3e11f3d4091bd262b2fee70ca430f7ebd72ea448e2ec4a1a43e960bd90",
+    "docs/assets/observatory-mission-focus.png": "796146e99659d6e7104487c8eb0b13ecd4101504a1ae0d64e513fd138566ec6b",
+    "docs/assets/observatory-galaxy.png": "316da5dbb085ce79a23248f247f7603a3e34739614a34ee7656f466f7036c507",
+    "docs/assets/observatory-event-river.png": "2a99ba9db781b325807a8a4259cb41f6301c6c57a165cccee5d7cf918ef1ff2a",
+    "docs/assets/observatory-evidence.png": "70c0a59c6266a6ddb37008960139a8546aab6aeb2376090d434b2adb5884e55c",
+    "docs/assets/observatory-focus.png": "a1cd3c2642657c7189b827f9da5d76481d29ccc64a98817f49ee1f61320e8af7",
+    "docs/assets/observatory-policies.png": "902188fb3bfbb7f150632384e80b791296b85aa09e0bcce20851ca16ffd60981",
+    "docs/assets/observatory-impacts.png": "9cf48342a33025dd3c73eb47f26daf23ca7998e7de937404ffeee63e6973e184",
+    "docs/assets/observatory-alignment.png": "801a3be49e6f09ca157c1f5bcfa158aacb1eefd430e32d27cc688d02412bf755",
+    "docs/assets/observatory-sources.png": "ecd53b2a7a59ec1cf7b2c09333448ddceedd596f62a006660af813a8113d034a",
+    "docs/assets/observatory-calls.png": "374027fd9043e18dc70cf8bed007c4d5427edc65ac494994a1f4dc6f63c7b1b4",
+    "docs/assets/observatory-resilience.png": "53578ca8260c3f3746aa670d2e808070e12cd13475ca3c9289abfc470d6d5f2f",
+    "docs/assets/observatory-mobile-telemetry.png": "eeb60b7bbb7ebc0e939795cb8ad6bd75b9240bcdf717ac7ac3decdb11fb84e06",
+    "docs/assets/observatory-mobile-mission-focus.png": "1c761799a1a3bd463e04263f194aa0fb1b641d9410357b285fd810125821b0e5",
     "docs/assets/observatory-mobile.png": "6231062dff53fece339a2d9db57b76149d00dccdedef14370ff8a089288b2f66",
-    "docs/assets/observatory-mobile-navigation.png": "248b1f81d22bd3487410096fb8b0a5fe19ab71342f013a6700be8580f2993522",
-    "docs/assets/observatory-mobile-detail.png": "978f89f6e89ba6967b0faec973d4da7a3cbff0bc9772f9cc1baf39b03f080f64",
-    "docs/assets/observatory-webgl.png": "6468c71abce59dc836ecb9cfa0249fcd11342ef08c9929318110ee32a0730e07",
-    "docs/assets/observatory-dense-trace.png": "2e73b685633d3f035d21cffb688d973c264dea03b094688389e738e1ac0052b8"
+    "docs/assets/observatory-mobile-navigation.png": "b61385c61a60e171392aacb3bdc57781314da5a885434751866c3dd4d1f7ae3d",
+    "docs/assets/observatory-mobile-detail.png": "574947351ca685f5b426a553f0164f27e2b84297dd9aa4abc325f9a49124f351",
+    "docs/assets/observatory-webgl.png": "ff459daab0649b5c50be6e97c4880161839c202a07fb6c440c72a9abbd07e9db",
+    "docs/assets/observatory-dense-trace.png": "dceac3ceec66f9ce7fa5c9cac3e9c5bd82af619bc5d2d661a5862516eced3ac0",
+    "docs/assets/observatory-home-webgl.png": "0f76de37d58135e808d59f7e493653f264f71bb98f71698cde9af0c662e75707"
   },
   "demoDataset": {
     "record": "reports/verification-observatory.json",
@@ -213,11 +234,13 @@
   "motionValidation": {
     "webgl": {
       "passed": true,
-      "recordedAt": "2026-10-21T05:59:13.842Z",
-      "renderer": "webgl2",
+      "recordedAt": "2026-10-21T06:27:05.816Z",
       "backend": "Chromium SwiftShader software WebGL2",
-      "pauseVerified": true,
-      "cssAnimationBackend": "separately verified in default Chromium; SwiftShader compositor CSS clock did not advance",
+      "homeStarfieldMotion": true,
+      "homePause": true,
+      "homeSceneUnloadedOnEntry": true,
+      "workbenchStarfieldStarted": true,
+      "screenshotsUseReducedMotion": true,
       "macGpuVerified": false
     },
     "css": {
@@ -233,12 +256,11 @@
   },
   "onlineValidation": {
     "passed": true,
-    "recordedAt": "2026-10-21T05:59:13.843Z",
+    "recordedAt": "2026-10-21T06:27:05.817Z",
     "httpStatus": 200,
     "forwardedHostAccepted": true,
-    "darkHtmlFirstFrame": true,
-    "mcpNodes": 3,
-    "traceNodes": 30,
+    "defaultPage": "home",
+    "originalTasks": 17,
     "macClientVerified": false
   },
   "limitations": [
@@ -262,5 +284,22 @@
     "mobileInstrumentsVerified": true,
     "eventPageSize": 200,
     "searchIncludesAllRecords": true
+  },
+  "homeValidation": {
+    "defaultRoute": "home",
+    "workbenchRoute": "overview",
+    "reportCountersVerified": true,
+    "selectedTaskIdentityVerified": true,
+    "capabilityLinksVerified": true,
+    "hashNavigationVerified": true,
+    "viewports": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "componentCollisions": 0,
+    "pauseAndReducedMotionVerified": true,
+    "sphereGeometry": "decorative; never counted as events"
   }
 }

@@ -35,6 +35,7 @@ import {
 import { Dag } from './components/Dag.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
 import { InsightDetail } from './components/InsightDetail.js'
+import { Home } from './components/Home.js'
 import { MissionControl } from './components/MissionControl.js'
 import type { TimeWindow } from './types.js'
 import { PillTabs } from './vendor/aihot/Tabs.js'
@@ -138,6 +139,7 @@ const policies = [
   }
 ]
 const nav = [
+  { id: 'home', label: '项目首页', icon: IconGrid },
   { id: 'overview', label: '任务研判', icon: IconList },
   { id: 'timeline', label: '证据检视', icon: IconBolt },
   { id: 'trace', label: '调用链路', icon: IconPlug },
@@ -290,6 +292,7 @@ function App() {
         !target?.closest('input, textarea, select, [contenteditable="true"]')
       ) {
         event.preventDefault()
+        flushSync(() => go('timeline'))
         search.current?.focus()
       }
     }
@@ -297,13 +300,22 @@ function App() {
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
   const [activeNav, setActiveNav] = useState(() =>
-    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
+    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : 'home'
   )
   const go = useCallback((id: string) => {
     if (!nav.some((item) => item.id === id)) return
     setActiveNav(id)
     history.replaceState(history.state, '', '#' + id)
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  }, [])
+  useEffect(() => {
+    const route = () => {
+      const id = location.hash.slice(1)
+      setActiveNav(nav.some((item) => item.id === id) ? id : 'home')
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+    window.addEventListener('hashchange', route)
+    return () => window.removeEventListener('hashchange', route)
   }, [])
   const rootOptions = useMemo(() => summarizeTasks(report), [report])
   const policyMatches = useMemo(
@@ -615,7 +627,7 @@ function App() {
     </aside>
   )
   return (
-    <div className="shell command-shell">
+    <div className={`shell command-shell ${activeNav === 'home' ? 'home-shell' : ''}`}>
       <a
         className="skip-link"
         href="#timeline"
@@ -628,11 +640,11 @@ function App() {
       </a>
       <aside className="sidebar">
         <a
-          href="#overview"
+          href="#home"
           className="wordmark"
           onClick={(e) => {
             e.preventDefault()
-            go('overview')
+            go('home')
           }}
         >
           RUNAWAY<i>BOAR</i>
@@ -640,36 +652,40 @@ function App() {
         <div className="sidebar-subtitle">AGENT SECURITY LAB</div>
         <div className="nav-group">观测与研判</div>
         <nav aria-label="主导航">
-          {nav.slice(0, 4).map((n) => (
-            <button
-              key={n.id}
-              title={n.label}
-              data-page={n.id}
-              aria-label={n.label}
-              className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
-              aria-current={activeNav === n.id ? 'location' : undefined}
-              onClick={() => go(n.id)}
-            >
-              <n.icon size={16} />
-              <span className="nav-label">{n.label}</span>
-              {n.id === 'timeline' && <span className="count">{report.nodes.length}</span>}
-            </button>
-          ))}
+          {nav
+            .filter((n) => n.id !== 'policies')
+            .map((n) => (
+              <button
+                key={n.id}
+                title={n.label}
+                data-page={n.id}
+                aria-label={n.label}
+                className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
+                aria-current={activeNav === n.id ? 'location' : undefined}
+                onClick={() => go(n.id)}
+              >
+                <n.icon size={16} />
+                <span className="nav-label">{n.label}</span>
+                {n.id === 'timeline' && <span className="count">{report.nodes.length}</span>}
+              </button>
+            ))}
           <div className="nav-group">策略管理</div>
-          {nav.slice(4).map((n) => (
-            <button
-              key={n.id}
-              title={n.label}
-              data-page={n.id}
-              aria-label={n.label}
-              className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
-              aria-current={activeNav === n.id ? 'location' : undefined}
-              onClick={() => go(n.id)}
-            >
-              <n.icon size={16} />
-              <span className="nav-label">{n.label}</span>
-            </button>
-          ))}
+          {nav
+            .filter((n) => n.id === 'policies')
+            .map((n) => (
+              <button
+                key={n.id}
+                title={n.label}
+                data-page={n.id}
+                aria-label={n.label}
+                className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
+                aria-current={activeNav === n.id ? 'location' : undefined}
+                onClick={() => go(n.id)}
+              >
+                <n.icon size={16} />
+                <span className="nav-label">{n.label}</span>
+              </button>
+            ))}
         </nav>
         <div className="sidebar-foot">
           <div className="row">
@@ -679,14 +695,14 @@ function App() {
           <p className="sidebar-caption">揭榜挂帅 · 华为杯</p>
         </div>
       </aside>
-      <main className="main" id="overview">
+      <main className="main" id="main-content">
         <div className="mobile-top">
           <a
             className="wordmark"
-            href="#overview"
+            href="#home"
             onClick={(event) => {
               event.preventDefault()
-              go('overview')
+              go('home')
             }}
           >
             RUNAWAY<i>BOAR</i>
@@ -708,17 +724,20 @@ function App() {
             title="切换工作区"
             current={activeNav}
             go={go}
-            outline={nav.map((n, i) => ({
+            outline={nav.map((n) => ({
               id: n.id,
               text: n.label,
               level: 2,
-              note: [
-                report.nodes.length + ' 个事件',
-                report.nodes.filter((n) => n.decision).length + ' 项决策',
-                report.edges.filter((e) => e.kind !== 'recorded-after').length + ' 条显式关联',
-                report.impacts.objects.length + ' 个对象',
-                policies.length + ' 类策略'
-              ][i]!
+              note:
+                {
+                  home: 'RunawayBoar · 项目展示',
+                  overview: rootOptions.filter((t) => t.hasUser).length + ' 个任务',
+                  timeline: report.nodes.length + ' 个事件',
+                  trace:
+                    report.edges.filter((e) => e.kind !== 'recorded-after').length + ' 条显式关联',
+                  'impacts-section': report.impacts.objects.length + ' 个对象',
+                  policies: policies.length + ' 类策略'
+                }[n.id] ?? ''
             }))}
           />
           <button
@@ -737,9 +756,9 @@ function App() {
         </div>
         <header className="topbar">
           <div className="page-context">
-            <span className="mini-brand">
+            <button className="mini-brand" aria-label="返回项目首页" onClick={() => go('home')}>
               RUNAWAY<i>BOAR</i>
-            </span>{' '}
+            </button>{' '}
             <span className="context-separator">/</span>{' '}
             <strong>{nav.find((item) => item.id === activeNav)?.label}</strong>
           </div>
@@ -779,7 +798,12 @@ function App() {
               <IconUpload size={14} />
               导入
             </button>
-            <button className="btn round" aria-pressed={paused} onClick={() => setPaused(!paused)}>
+            <button
+              className="btn round"
+              aria-label={paused ? '继续动效' : '暂停动效'}
+              aria-pressed={paused}
+              onClick={() => setPaused(!paused)}
+            >
               {paused ? <IconPlay size={13} /> : <IconPause size={13} />}
               <span className="pause-label">{paused ? '继续动效' : '暂停动效'}</span>
             </button>
@@ -801,7 +825,7 @@ function App() {
             {importError}
           </p>
         )}
-        <div className="stats">
+        <div className="stats" hidden={activeNav === 'home'}>
           {[
             {
               label: '工具准入决策',
@@ -856,6 +880,22 @@ function App() {
             </button>
           ))}
         </div>
+        {activeNav === 'home' && (
+          <Home
+            key={report.generatedAt}
+            report={report}
+            paused={paused}
+            onOpen={(page) => {
+              reset()
+              go(page)
+            }}
+            onTask={(id) => {
+              reset()
+              setRoot(id)
+              go('overview')
+            }}
+          />
+        )}
         <div hidden={activeNav !== 'overview'}>
           <MissionControl
             report={report}

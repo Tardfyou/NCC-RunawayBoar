@@ -54,6 +54,10 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 完整 DAG 延后到对应工作区绘制，星图按旋臂预分组；策略记录通过显式 callId/动作关联，覆盖其决策记录。报告字段与运行时策略未改，新增显示仅使用原有脱敏投影。
 
+## 项目首页入口
+
+默认打开 `#home`，可从大幅视觉首页进入原工作台，`#overview` 仍可直达。首页统计与案例复用当前报告，保留原始 17 个流程；不增加演示事件。场景复用既有星场和 Canvas 生命周期，切换工作区卸载首页场景，核心研判状态与离线/CSP 约束保持有效。
+
 ## 已落地的独立 full 目标
 
 独立 KVM VM 已在 Linux 7.0.0-34 / Node 24.18.0 上实际跑通 strict one-shot；真实九项预检通过，同一次任务完成 native read/write、隔离 exec、回环 HTTP、受控本地 Git push 与子 Agent，敏感 `.ssh/config` 写入被拒。同 UID 外部进程尝试搬移工作区返回 EACCES；运行目录随退出清理。源码和实际效果见 [目标记录](../reports/verification-strict-target.json)。该记录与当前开发机 partial 分开，不冒充独立操作者、真人批准或正式真实模型配对。

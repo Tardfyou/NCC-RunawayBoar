@@ -4,6 +4,14 @@
 
 默认以黑夜主题打开。旧版本自动保存的 system 默认值会迁移为 dark；用户明确选择的浅色、深色与跟随系统仍可保存。HTML 首帧也使用深色，避免载入时闪白。
 
+## 项目首页
+
+默认入口为 `#home`（没有 hash 时也进入首页）。首页使用大幅标题、旋转网格球、React Bits 星场、流光按钮和玻璃控件展示项目身份；网格球与轨道是装饰，不作为事件样本或在线流量。数据带展示加载报告的任务、事件、决策和影响对象数量。
+
+首页案例直接选自原始任务，支持切换多级 Agent/MCP、邮件工单与知识库记忆流程；每项数字和趋势图都从对应根任务计算。“打开这条任务”带上真实任务 ID 进入工作台。四个能力入口分别打开证据检视、工具策略、调用链路和影响对象；`/` 仍可跳到事件搜索。
+
+`#overview` 可直接进入研判工作台；侧栏、品牌按钮和手机导航可返回首页。离开首页会卸载首页绘图与星场，手动暂停和系统减少动效均生效。首页支持深浅主题及 320/390/768/1440 像素布局。
+
 ## 工作区
 
 | 工作区 | 数据与操作 |
@@ -20,7 +28,7 @@
 | 任务分析舱 · 调用档案 | 动作、语义、准入、回执四步，参数/结果 SHA-256、派发状态和影响对象；各步骤直达事件 |
 | 任务分析舱 · 绕过线索 | 按七类手法查看已记录的规则、变换、攻击/引用判定；无分类证据时明确显示缺失 |
 
-顶部计数属于整份报告；舞台内计数属于当前任务。左侧导航切换工作区并同步 URL hash，手机复用 AIHOT 目录抽屉；旧首页式长页面已删除。
+顶部计数属于整份报告；舞台内计数属于当前任务。左侧导航切换工作区并同步 URL hash，手机复用 AIHOT 目录抽屉。项目首页与研判工作台独立；旧资讯式页面实现继续保持删除。
 
 任务拓扑按报告节点和影响索引建立来源、模型、Agent、MCP、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。全局星图每组最多抽取 180 个真实成员形成背景点，完整数量仍显示在标签中。
 
@@ -63,7 +71,7 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 ## 实现与验证
 
-业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析舱，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+业务入口是 `web/main.tsx`；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析舱，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
 完整 DAG 进入调用链工作区后绘制；星图预先按旋臂分组。事件列表有界渲染，搜索和总量仍覆盖所有记录。BorderBeam 增加 overflow clip，防止光束动画扩大页面横向滚动范围。
 
@@ -82,3 +90,5 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 [语义研判](assets/observatory-alignment.png) · [来源矩阵](assets/observatory-sources.png) · [调用档案](assets/observatory-calls.png) · [绕过线索](assets/observatory-resilience.png)
 
 [任务仪表](assets/observatory-telemetry.png) · [专注研判舞台](assets/observatory-mission-focus.png) · [移动端仪表](assets/observatory-mobile-telemetry.png) · [移动端专注舞台](assets/observatory-mobile-mission-focus.png)
+
+[项目首页 · 深色](assets/observatory-home-dark.png) · [项目首页 · 浅色](assets/observatory-home-light.png) · [首页任务案例](assets/observatory-home-path.png) · [手机首页](assets/observatory-home-mobile.png) · [手机案例](assets/observatory-home-mobile-path.png)
