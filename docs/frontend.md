@@ -40,7 +40,7 @@
 
 ## 文案与悬停反馈
 
-页面标题与按钮直接说明功能和操作：首页使用“提示注入检测 / 工具调用审计”，分析区使用“运行概况、事件分布、影响记录”等名称。确认请求按历史记录描述，检测结果的未知、未检出和检出三种状态分别显示。文案调整不改写来源原文、事件内容或 UTF-8 命中位置。
+页面标题与按钮直接说明功能和操作：首页使用“天蓬巡迹——智能体安全防护与行为溯源平台”，分析区使用“运行概况、事件分布、影响记录”等名称。确认请求按历史记录描述，检测结果的未知、未检出和检出三种状态分别显示。文案调整不改写来源原文、事件内容或 UTF-8 命中位置。
 
 玻璃悬停移植自用户指定的 academic 参考页。鼠标靠近边缘时，局部反光与边缘形状跟随位置变化，离开后按弹簧模型回弹；采用参考代码的向内形变方式，文字、布局和点击区域不移动。效果用于首页入口卡片、次要按钮、主题切换、视图切换和策略卡片，事件原文区域保持实底。
 
@@ -83,7 +83,7 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 ## 实现与验证
 
-业务入口是 `web/main.tsx`；研判时间分布与观测页复用 `OverviewTimeRiver.tsx`，保留扫描线、波纹、浮动标题和精确事件跳转；研判页另提供按类型/时间窗口筛选。旧静态 EventRiver 组件已删除。`web/use-liquid-glass.ts` 管理悬停组件的挂载和清理，`web/vendor/academic/` 保存迁移实现与来源说明；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+业务入口是 `web/main.tsx`；研判时间分布与观测页复用 `OverviewTimeRiver.tsx`，保留扫描线、波纹、浮动标题和精确事件跳转；研判页另提供按类型/时间窗口筛选。旧静态 EventRiver 组件已删除。`web/use-liquid-glass.ts` 管理悬停组件的挂载和清理，`web/vendor/academic/` 保存迁移实现与来源说明；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`OverviewTimeRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
 统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，并检查任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。扩容后检查队列全部根任务、末项选择和需关注筛选，并对全部 44 个任务、4 种屏宽、缩放上下限执行共 352 组 DOM 几何检查，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。实际通过结果见 [前端验证](../reports/verification-frontend.json)。
 
@@ -120,3 +120,5 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 [总览 · 深色](assets/observatory-overview-scan-dark.png) · [总览 · 浅色](assets/observatory-overview-scan-light.png) · [手机总览](assets/observatory-overview-mobile.png) · [关键证据时间流](assets/observatory-overview-time-river.png) · [任务观察](assets/observatory-overview-task-orbits.png) · [浅色星图](assets/observatory-galaxy-light.png)
 
 导航、分段切换与主题切换复用 academic 的跟随胶囊：悬停时以位置/形状弹簧移动、拉伸和回弹，离开后回到当前选项。搜索与下拉框使用原生输入控件及玻璃外壳；文字和点击范围不移动。页面隐藏、减少动效、减少透明度和高对比度统一处理。
+
+[玻璃跟随胶囊](assets/observatory-glass-flow-light.png)
