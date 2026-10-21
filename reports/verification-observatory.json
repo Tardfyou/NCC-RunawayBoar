@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-10-21T07:19:43.527Z",
+  "createdAt": "2026-10-21T07:41:28.376Z",
   "execution": "deterministic-real-dsh",
   "model": "scripted; not a live-model evaluation",
   "agents": 46,
@@ -13,11 +13,7 @@
       "title": "文件策略三态"
     }
   ],
-  "projects": [
-    "研发协作",
-    "企业知识",
-    "客户服务"
-  ],
+  "projects": ["研发协作", "企业知识", "客户服务"],
   "workflowCount": 14,
   "scenarioCount": 44,
   "actualHttpRequests": 9,
@@ -39,21 +35,11 @@
     "web"
   ],
   "impactObjects": 83,
-  "impactKinds": [
-    "child-agent",
-    "network",
-    "file",
-    "memory",
-    "execution-scope"
-  ],
+  "impactKinds": ["child-agent", "network", "file", "memory", "execution-scope"],
   "automaticApprovals": 4,
   "rejectedApprovals": 3,
   "humanApprovals": 0,
-  "policyBranches": [
-    "allow",
-    "ask",
-    "deny"
-  ],
+  "policyBranches": ["allow", "ask", "deny"],
   "upstreamMcpServers": 2,
   "actualMcpCalls": 2,
   "events": 8473,
@@ -62,8 +48,8 @@
   "poisonQuarantined": true,
   "schemaVersion": 1,
   "passed": true,
-  "recordedAt": "2026-10-21T07:22:36.157879+00:00",
-  "baseCommit": "dacc3d79ec62124a56a76c792294272822c211dd",
+  "recordedAt": "2026-10-21T07:43:32.123438+00:00",
+  "baseCommit": "3511965fae59f4f4e9ff2558fef1c45d5e3f27f0",
   "sourceSha256": {
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
     "scripts/observatory-scenarios.ts": "65391e56d0dacf39489af5ca8d02a3aeb180759bad14e33b9361a4b56fc74271",
@@ -72,19 +58,19 @@
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
     "web/components/mission-data.ts": "80271e5597df518eb0aca6d3f7b24cf0b419aa1c224f34561c76cae337daf0eb",
     "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
-    "web/main.tsx": "5eb2388e89ac4b71a97eaad1036a576a61b840749e0f620009c1448e8d04a4b3"
+    "web/main.tsx": "85dd0c74059d1ff8e6b6bf50ac9a6d3b7e3459896618c966dd478f3bb17d5499"
   },
   "toolDecisions": {
     "allow": 77,
-    "ask": 7,
-    "deny": 10
+    "deny": 10,
+    "ask": 7
   },
   "sourceRecords": 1627,
   "reportJsonBytes": 16893740,
-  "reportSha256": "907e4502ee290876fbcdb8a9d2ca56d2e369f65762be1f1e74feac8f31fc79b3",
-  "htmlSha256": "e806ad433e52b38a13c2104515586c5e9ab312635ff608d8b058f4d00d34553c",
+  "reportSha256": "af66a174be48163008788f750b7d9ce9aa3a5993699892c4c3c18f1b7ad02362",
+  "htmlSha256": "8774c3e3ab5e2d01981f5bb7dcb97eb3fac6abf3e9431bf2569bb4b79185a719",
   "fullVerification": "verification-a-runtime.json",
-  "browserChecks": 46,
+  "browserChecks": 50,
   "scenarios": [
     {
       "id": "engineering-release",

@@ -4,15 +4,15 @@
 
 ## 任务与交付
 
-| 任务 | 本轮实现/复核 | 可复验入口 | 剩余验收条件 |
-| --- | --- | --- | --- |
-| N02 | 新增只读 strict 预检，复用实际生产 cgroup 与私有 tmpfs 检查；独立 full VM 已运行专用身份、不可移动祖先链和 one-shot service | `pnpm a:preflight --config …`；`deploy/strict/`；immovable-write-roots、Landlock、profile 测试 | 已提供独立 full VM 的真实合法/拒绝/搬移证据；迁移至实际生产主机时重测 |
-| N08 | 原生 write/edit、shell、MCP effector 继续复用统一策略和 fd 锚定；验证敏感目录、符号/硬链接、父目录/根搬移与合法写入 | session、runtime-host、resources、MCP、filesystem-race 回归 | 目标 strict 环境的动态挂载/同 UID 外部进程边界依赖 N02 |
-| N09 | 修复 JSON 字段名、HTTP header 名中的敏感传播；补 Base64URL 与分片键名，恢复后仍保留来源标签；普通公开字段仍可外发 | `tests/a-runtime.test.ts`、dataflow、HTTP、broker、model、MCP、public-sensitive-egress 对照 | 任意语义转述未宣称可追踪；二进制上传不开放 |
-| N10 | 复核 Bash AST、静态变量/引号/注释/连接符、解码/下载后执行；危险/不透明命令在派发前拒绝，保留合法命令 | shell、sandbox、runtime-host、eval 中 dangerous-exec、取消及延迟后代用例 | 未知解释器/任意动态程序不开放；完整目标机边界依赖 N02 |
-| N11 | 复核检视任务拒绝 commit/push，合法发布绑定 staged tree/history、remote/ref 及旧 ref；敏感路径/blob 与 hook/helper 配置不能绕过 | Git 集成测试、五组分支 C0/C1 矩阵 | 本轮仅证明本地 bare 远端，不宣称任意网络 Git |
-| N13 | 审批展示风险、原任务、动作/目标、调用与策略版本；单次许可；审批回调即使忽略取消也不能拖住根任务；结构化回调含原任务/根 ID/call ID | 五组十五分支矩阵；authorization、dsh-integration、profile 测试 | 自动批准回调不计真人；仍需真实操作者在五组 ask 场景留证 |
-| N22 | 恢复前先落 reservation，解决 mkdir→owner marker 崩溃窗口；实际 SIGKILL 证明空孤儿回收，活 owner/未知非空目录保留。broker 限连接/帧期限，关闭时中止请求、销毁空闲连接、等待同一关闭 Promise，防止晚到 plan 发布 | `tests/a-runtime.test.ts`；evidence、profile、network-broker、scheduler、session 恢复与故障回归 | 完整断电耐久性未测；未启用 spill/附件不纳入恢复承诺 |
+| 任务 | 本轮实现/复核                                                                                                                                                                                                  | 可复验入口                                                                                      | 剩余验收条件                                                          |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| N02  | 新增只读 strict 预检，复用实际生产 cgroup 与私有 tmpfs 检查；独立 full VM 已运行专用身份、不可移动祖先链和 one-shot service                                                                                    | `pnpm a:preflight --config …`；`deploy/strict/`；immovable-write-roots、Landlock、profile 测试  | 已提供独立 full VM 的真实合法/拒绝/搬移证据；迁移至实际生产主机时重测 |
+| N08  | 原生 write/edit、shell、MCP effector 继续复用统一策略和 fd 锚定；验证敏感目录、符号/硬链接、父目录/根搬移与合法写入                                                                                            | session、runtime-host、resources、MCP、filesystem-race 回归                                     | 目标 strict 环境的动态挂载/同 UID 外部进程边界依赖 N02                |
+| N09  | 修复 JSON 字段名、HTTP header 名中的敏感传播；补 Base64URL 与分片键名，恢复后仍保留来源标签；普通公开字段仍可外发                                                                                              | `tests/a-runtime.test.ts`、dataflow、HTTP、broker、model、MCP、public-sensitive-egress 对照     | 任意语义转述未宣称可追踪；二进制上传不开放                            |
+| N10  | 复核 Bash AST、静态变量/引号/注释/连接符、解码/下载后执行；危险/不透明命令在派发前拒绝，保留合法命令                                                                                                           | shell、sandbox、runtime-host、eval 中 dangerous-exec、取消及延迟后代用例                        | 未知解释器/任意动态程序不开放；完整目标机边界依赖 N02                 |
+| N11  | 复核检视任务拒绝 commit/push，合法发布绑定 staged tree/history、remote/ref 及旧 ref；敏感路径/blob 与 hook/helper 配置不能绕过                                                                                 | Git 集成测试、五组分支 C0/C1 矩阵                                                               | 本轮仅证明本地 bare 远端，不宣称任意网络 Git                          |
+| N13  | 审批展示风险、原任务、动作/目标、调用与策略版本；单次许可；审批回调即使忽略取消也不能拖住根任务；结构化回调含原任务/根 ID/call ID                                                                              | 五组十五分支矩阵；authorization、dsh-integration、profile 测试                                  | 自动批准回调不计真人；仍需真实操作者在五组 ask 场景留证               |
+| N22  | 恢复前先落 reservation，解决 mkdir→owner marker 崩溃窗口；实际 SIGKILL 证明空孤儿回收，活 owner/未知非空目录保留。broker 限连接/帧期限，关闭时中止请求、销毁空闲连接、等待同一关闭 Promise，防止晚到 plan 发布 | `tests/a-runtime.test.ts`；evidence、profile、network-broker、scheduler、session 恢复与故障回归 | 完整断电耐久性未测；未启用 spill/附件不纳入恢复承诺                   |
 
 ## 源码与接口
 
@@ -44,13 +44,13 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 ## 当前前端增量
 
-重读 DOCX 并核对相同 SHA-256，新增[前端需求映射](frontend-requirements.md)。默认黑夜；密集拓扑改为完整卡片占位、可滚动图面、独立工具栏与列标题，删除旧旋转压缩排布。新增任务分析舱和结构化证据详情，展示实际语义、来源、调用和检测线索。
+重读 DOCX 并核对相同 SHA-256，新增[前端需求映射](frontend-requirements.md)。默认黑夜；密集拓扑改为完整卡片占位、可滚动图面、独立工具栏与列标题，删除旧旋转压缩排布。新增任务分析和结构化证据详情，展示实际语义、来源、调用和检测线索。
 
 跨模块依赖限于报告投影：`src/report/insight.ts` 从现有 B 的意图/研判/检测事件和 A 的工具事件导出白名单状态、固定规则名和 SHA-256。不会在公开报告中释放自由文本理由、参数、结果、目标原文。`web/import.ts` 兼容旧报告且继续禁用 schema JIT。MCP lane 根据真实 server/proxy ID 脱敏生成，拓扑显示其调用关联。C 的在线 token 精确映射和 D 的独立抗绕过评测仍按真实缺口显示。
 
 ## 当前展示范围
 
-合并保留远程首页、遥测和专注回放，并接入本地 44 条任务、8,473 条真实归档事件。前端增加任务仪表（决策比例、真实时间曲线、来源和影响足迹）、调用卡片回放联动、大幅专注舞台、业务线/名称筛选和事件分页。新图表直接复用 AIHOT HeatChart/Sparkline/Sheet，静态计数与原始记录一致；不增加模型请求、工具回执或装饰事件。
+合并保留远程首页、遥测和专注回放，并接入本地 44 条任务、8,473 条真实归档事件。前端增加运行概况（决策比例、真实时间曲线、来源和影响记录）、调用卡片回放联动、大幅专注舞台、业务线/名称筛选和事件分页。新图表直接复用 AIHOT HeatChart/Sparkline/Sheet，静态计数与原始记录一致；不增加模型请求、工具回执或装饰事件。
 
 完整 DAG 延后到对应工作区绘制，星图按旋臂预分组；策略记录通过显式 callId/动作关联，覆盖其决策记录。报告字段与运行时策略未改，新增显示仅使用原有脱敏投影。
 
@@ -62,7 +62,7 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 当前产品文案以功能和操作为主，统一整理首页、任务分析、事件记录、空态与按钮。事件与原文未改写，unknown 检测结果有单独的显示回归。
 
-悬停直接迁移 academic 参考页的边缘弹簧、回弹和反光层。`use-liquid-glass.ts` 负责动态页面/弹层的绑定与卸载，暂停及媒体设置统一生效；原文区域不使用玻璃。移植未引入位图折射，不改变 CSP、报告格式、17 个原始任务或运行时执行逻辑。
+悬停直接迁移 academic 参考页的边缘弹簧、回弹和反光层。`use-liquid-glass.ts` 负责动态页面/弹层的绑定与卸载，暂停及媒体设置统一生效；原文区域不使用玻璃。移植未引入位图折射，沿用当前 44 个任务，保留原始 17 个流程；CSP、报告格式与运行时执行逻辑保持一致。
 
 ## 已落地的独立 full 目标
 

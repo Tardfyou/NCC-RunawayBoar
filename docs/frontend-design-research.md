@@ -4,13 +4,13 @@
 
 ## 实际对照
 
-| 参考 | 本轮实际查看 | 采用方式 |
-| --- | --- | --- |
-| [AISafetyHot](https://aisafetyhot.com/zh) | 1440×1000 浏览器实页、材料切换、星图与新闻流；星图 Canvas 约 714×339 | 对齐密度、纵深、分层粒子、焦点光晕和相互联动的视觉节奏；以任务回放统一当前焦点 |
-| [React Bits Galaxy](https://github.com/DavidHDev/react-bits/blob/e12c22192ac7b4b452c5e2feb9b586d74765d696/src/content/Backgrounds/Galaxy/Galaxy.jsx) | WebGL2 shader、层次/景深、入场、显隐调度、减少动效与清理代码 | 直接复用为舞台环境星场，适配本项目命名、手动暂停和系统减少动效 |
-| [Magic UI BorderBeam](https://github.com/magicuidesign/magicui/blob/efe76fc5755eca1142dd4f74c1d6f0ace2887e3c/apps/www/registry/magicui/border-beam.tsx) | 边框遮罩、渐变光束、offset-path 动画 | 保留绘制结构和运动路径，以 CSS 替换 motion 运行时，接入已有暂停开关 |
-| [Jaeger Trace Details](https://github.com/jaegertracing/jaeger-ui) | 项目说明和 Trace Details 实例截图 | 借鉴以一次 trace 为上下文的操作结构：选任务、选事件、看关系和具体证据 |
-| [D3 cubic easing](https://github.com/d3/d3-ease/blob/4099c6d715f55874ca4117d94cf4f071376bfb86/src/cubic.js) | 缓动函数与 BSD-3-Clause 许可 | 此前用于拓扑入场；本轮移除旧旋转排布，源代码与许可继续保留 |
+| 参考                                                                                                                                                    | 本轮实际查看                                                         | 采用方式                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| [AISafetyHot](https://aisafetyhot.com/zh)                                                                                                               | 1440×1000 浏览器实页、材料切换、星图与新闻流；星图 Canvas 约 714×339 | 对齐密度、纵深、分层粒子、焦点光晕和相互联动的视觉节奏；以任务回放统一当前焦点 |
+| [React Bits Galaxy](https://github.com/DavidHDev/react-bits/blob/e12c22192ac7b4b452c5e2feb9b586d74765d696/src/content/Backgrounds/Galaxy/Galaxy.jsx)    | WebGL2 shader、层次/景深、入场、显隐调度、减少动效与清理代码         | 直接复用为舞台环境星场，适配本项目命名、手动暂停和系统减少动效                 |
+| [Magic UI BorderBeam](https://github.com/magicuidesign/magicui/blob/efe76fc5755eca1142dd4f74c1d6f0ace2887e3c/apps/www/registry/magicui/border-beam.tsx) | 边框遮罩、渐变光束、offset-path 动画                                 | 保留绘制结构和运动路径，以 CSS 替换 motion 运行时，接入已有暂停开关            |
+| [Jaeger Trace Details](https://github.com/jaegertracing/jaeger-ui)                                                                                      | 项目说明和 Trace Details 实例截图                                    | 借鉴以一次 trace 为上下文的操作结构：选任务、选事件、看关系和具体证据          |
+| [D3 cubic easing](https://github.com/d3/d3-ease/blob/4099c6d715f55874ca4117d94cf4f071376bfb86/src/cubic.js)                                             | 缓动函数与 BSD-3-Clause 许可                                         | 此前用于拓扑入场；本轮移除旧旋转排布，源代码与许可继续保留                     |
 
 AISafetyHot-Hub 提供的公开仓库包含内容、文档和 Skills，未提供该站观测台模块的前端源码。因此新增业务场景几何由本项目实现；实际复用的代码与对应许可证见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
 
@@ -35,13 +35,13 @@ AISafetyHot-Hub 提供的公开仓库包含内容、文档和 Skills，未提供
 
 用户提供的多 Agent/MCP 截图暴露了固定像素节点与压缩坐标混用的问题：事件越多，纵向间距越小，标签和缩放工具叠在一起。本轮删除该排布，以 74 像素完整卡片、108 像素行距、38 像素列间连线通道安排图面。节点多时增加高度，最窄图面仍保留 736 像素并允许内部横向滚动。文字采用单行省略和完整 title，详细内容通过点选进入证据；不缩成不可读小字。
 
-信息密度增加集中在任务分析：意图/计划与六维偏离、15 来源矩阵、调用生命周期与摘要、七类绕过线索。它们共用根任务，每条证据可追溯。状态、数量来自报告；雷达扫描和环形旋转只承担视觉层次，不模拟在线流量。缺失 token 映射、原文未公开和未标注的绕过类别保留明确空态。
+信息密度增加集中在任务分析：意图/计划与六维偏离、15 输入来源、调用生命周期与摘要、七类绕过线索。它们共用根任务，每条证据可追溯。状态、数量来自报告；雷达扫描和环形旋转只承担视觉层次，不模拟在线流量。缺失 token 映射、原文未公开和未标注的绕过类别保留明确空态。
 
 默认黑夜，同时保留 AIHOT 主题切换和选择持久化。新增呼吸卡片、播放按钮波浪、来源雷达和研判轨道，继续复用 BorderBeam；用户暂停和系统减少动效适用于新动效。DOM 几何检查覆盖每个演示任务与缩放边界，相关报告和当前截图随代码更新。
 
 ## 原有任务的呈现强化
 
-当前保留原始 17 个完整流程，新增数量扩充方案已撤销；不保留新增来源检测或策略任务的生成器。视觉强化集中在这些原有证据：AIHOT HeatChart/Sparkline 直接用于事件分布与队列趋势；决策环使用实际 allow/ask/deny 比例，影响记录使用实际对象关联状态，调用序列卡片选择回放中的真实决策事件。
+当前沿用远端 44 个完整任务，包含原始 17 个流程；其余任务覆盖文档对照、只读核查、编辑修订和错误回执等实际执行场景。视觉强化使用这些归档证据：AIHOT HeatChart/Sparkline 直接用于事件分布与队列趋势；决策环使用实际 allow/ask/deny 比例，影响记录使用实际对象关联状态，调用序列卡片选择回放中的真实决策事件。
 
 专注舞台复用 AIHOT Sheet 的焦点锁定、关闭/恢复和手机交互，同一个舞台在主界面或弹层中单实例挂载。新增刻度轨道、极光层、标题扫光和仪表焦点，继续服从暂停和系统减少动效。业务线与任务名称筛选、事件分页、延后绘制完整 DAG 和预分组星图共同控制渲染成本。
 
