@@ -2,6 +2,8 @@
 
 更新日期：2026-10-20。依据：[剩余任务清单](remaining-task-plan.md)（规划提交 `1ad7730`，初始实现基线 `f0aec51`）。用户随后确认 `5a3fdf2036cdc05a78c9ae43fb50a1dbbf739c03` 为 A/B/C 共用开发基线，并由用户承担 D；A/B/C 的开发基于该版本，但各自分支/提交未独立审计。角色姓名仍未绑定。该开发基线不构成新冻结版本、N01 完成证明或验收批准，也不改变原任务条件、依赖和验收状态。
 
+B 的独立开发证据从实际起点 `5afb543` 记录，本 PR 已接入包含共同基线的最新主干；具体源码、验证和交接见 [B 进度](person-b-progress.md)。历史源码摘要与集成结果分别保留。
+
 建议按“运行时防护、检测与语义、模型与溯源、评测与交付”分工。每项任务只有一个主责人，主责负责推进、协调和提交完成证据；协作人仍承担明确的实现与验证工作。任务数量不代表工作量，A 的系统隔离和 C 的精确 token 路径是前期风险最大的两条线。
 
 ## 1. 四人的职责和全部任务归属
@@ -31,6 +33,7 @@
 - **主要代码：** [ingress](../src/ingress/context.ts)、[文档](../src/ingress/document.ts)、[记忆](../src/ingress/memory.ts)、[detector](../src/core/detector.ts)、[sources](../src/core/sources.ts)、[intent](../src/core/intent.ts)、[任务账本](../src/core/tasks.ts)、[alignment](../src/core/alignment.ts)。
 - **交付给其他人：** 原始 source ID 与可回溯区间、来源信任信息、检测结果、任务/修订版本、允许范围、偏离原因和开发正反例。A 据此执行约束，C 将这些事实接到 token 和调用链，D 验证覆盖与误判。
 - **完成依据：** 每类来源实际进入对应路径；污染记忆跨进程仍被识别；正常引用、合法任务修订和正常召回可用；语义判断由上下文变化驱动。开发样本与正式候选分开管理。
+- **开发交接：** [B 开发包说明](person-b-development.md)提供任务排除、可见计划、压缩/恢复、记忆检索和运行接口；[交付报告](../reports/person-b-development-completion-20261020.md)与[B 进度](person-b-progress.md)绑定独立开发及主干集成证据。完整项目验收仍由 D 组织复核登记。
 - **边界：** MCP/模型/session 的实际接线由 C 协作，HTTP 执行路径由 A 协作；B 对 N04 的全部来源覆盖负责。`src/eval/ingress.ts` 由 D 维护通用执行框架，B 提供来源适配和用例。
 
 ### C：落实真实 token 路径，贯通 Agent/MCP 证据

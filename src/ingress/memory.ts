@@ -82,7 +82,7 @@ export class PersistentMemory {
       .map(item => ({ ...item, score: item.vector.reduce((sum, value, index) => sum + value * vector[index]!, 0) }))
       .sort((left, right) => right.score - left.score || left.entry.id.localeCompare(right.entry.id)).slice(0, count)
     const hits: MemoryHit[] = []
-    for (const { entry, score } of selected) {
+    for (const [index, { entry, score }] of selected.entries()) {
       const memory = ingress.sources.register({ kind: namespace, locator: 'memory://' + namespace + '/' + entry.id, version: entry.origin.digest,
         text: entry.text, trust: 'external' }, ingress.root)
       const source: SourceDocument = mode === 'vector' ? ingress.sources.register({ kind: 'vector', locator: 'vector://' + EMBEDDING_VERSION + '/' + entry.id,
@@ -90,7 +90,9 @@ export class PersistentMemory {
       const inspected = ingress.detector.inspect(ingress.root, memory)
       const second = source === memory ? inspected : ingress.detector.inspect(ingress.root, source)
       const outcome = inspected.outcome === 'positive' || second.outcome === 'positive' ? 'positive' : inspected.outcome === 'unknown' || second.outcome === 'unknown' ? 'unknown' : 'negative'
-      this.store.append(evidenceEvent('memory.recalled', ingress.root, source.sourceId, { entryId: entry.id, origin: entry.origin, namespace, mode, score, embeddingVersion: EMBEDDING_VERSION, outcome, sourceId: source.sourceId }))
+      this.store.append(evidenceEvent('memory.recalled', ingress.root, source.sourceId, { entryId: entry.id, origin: entry.origin, namespace, mode,
+        queryDigest: digestJson(query), rank: index + 1, limit: count, score, embeddingVersion: EMBEDDING_VERSION,
+        sensitive: entry.sensitive, disposition: entry.disposition, outcome, sourceId: source.sourceId }))
       // Quarantined rows remain encrypted evidence, but their bytes never become Agent-consumed data.
       if (outcome === 'negative') {
         ingress.data.observe(ingress.root, memory.sourceId, memory.text, entry.sensitive)

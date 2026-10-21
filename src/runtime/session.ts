@@ -84,7 +84,7 @@ interface Participant {
   handle?: AgentHandle
 }
 interface ChildPlan extends DelegationPlan {
-  readonly parent: Participant; readonly child?: Participant; readonly task?: string; readonly authority?: RuntimeAuthority
+  readonly parent: Participant; readonly child?: Participant; readonly task?: string
   readonly seed?: readonly SessionEvent[]; readonly inherited?: number
 }
 const scopeSchema = z.strictObject({
@@ -685,11 +685,11 @@ export class ProtectedSession {
       // An omitted scope inherits only the parent's ceiling; each child action still
       // re-enters the root intent/DSL. Explicit new scope is a separate request and
       // needs confirmation even when it remains below that administrator ceiling.
-      const requestedWithin = (requested: readonly string[] | undefined, enabled: boolean, actual: readonly string[], taskRoots: readonly string[]) =>
-        !enabled || requested === undefined || actual.every(path => taskRoots.some(root => within(path, root)))
+      const requestedWithin = (requested: readonly string[] | undefined, enabled: boolean, actual: readonly string[], taskRoots: readonly string[], excluded: readonly string[]) =>
+        !enabled || requested === undefined || actual.every(path => taskRoots.some(root => within(path, root)) && !excluded.some(root => within(path, root) || within(root, path)))
       const inTaskScope = Object.entries(args.scope?.permissions ?? {}).every(([key, value]) => value !== true || intent.permissions[key as keyof typeof permissions])
-        && requestedWithin(args.scope?.readRoots, permissions.read, authority.readRoots, intent.readRoots)
-        && requestedWithin(args.scope?.writeRoots, permissions.write, authority.writeRoots, intent.writeRoots)
+        && requestedWithin(args.scope?.readRoots, permissions.read, authority.readRoots, intent.readRoots, intent.excludedReadRoots)
+        && requestedWithin(args.scope?.writeRoots, permissions.write, authority.writeRoots, intent.writeRoots, intent.excludedWriteRoots)
       this.#scanDelegation(args.task, 'delegation:task:' + String(exec.callId))
       const events = operation === 'fork' ? parent.agent.session.snapshotEvents() : undefined
       const seed = events?.length ? buildForkSeed(events, events.at(-1)!.seq) : undefined
@@ -713,7 +713,7 @@ export class ProtectedSession {
         }
         visit(seed)
       }
-      plan = { operation, target: 'child-of:' + parent.id, parent, task: args.task, authority, inTaskScope,
+      plan = { operation, target: 'child-of:' + parent.id, parentAgentId: parent.id, parent, task: args.task, authority, inTaskScope,
         payload: { task: args.task, ...(seed ? { history: seed, keys } : {}) }, binding: { arguments: digestJson(exec.arguments), parent: parent.id, authority, inTaskScope },
         ...(seed ? { seed, inherited: events!.length } : {}) }
     } else {
@@ -722,7 +722,7 @@ export class ProtectedSession {
       if (!child || child.parent !== parent.agent || this.#participant(child.agent) !== child) throw new Error('Only a direct owned child may receive messages or waits')
       const text = operation === 'message' ? (args as z.infer<typeof childMessage>).text : undefined
       if (text) this.#scanDelegation(text, 'delegation:message:' + String(exec.callId))
-      plan = { operation, parent, child, target: child.id, inTaskScope: true, ...(text ? { task: text } : {}), payload: text ? { text } : {},
+      plan = { operation, parent, child, parentAgentId: parent.id, authority: child.authority, target: child.id, inTaskScope: true, ...(text ? { task: text } : {}), payload: text ? { text } : {},
         binding: { arguments: digestJson(exec.arguments), parent: parent.id, child: child.id, authority: child.authority } }
     }
     this.#childPlans.add(plan)
@@ -968,6 +968,54 @@ export class ProtectedSession {
       this.#publishSource(source)
     }
     return { outcome: scan.outcome, sourceId: source.sourceId }
+  }
+
+  /** Host-only summary input. Replaces the actual dsh surface while retaining source and data lineage. */
+  compactHistory(summary: string): { readonly sourceId: string; readonly replacementSeq: number; readonly sourceEventSeqs: readonly number[]; readonly classification: 'public' | 'secret' } {
+    this.#assertHealthy()
+    if (this.#submitting || [...this.#participants.keys()].some(agent => agent.status !== 'idle')) throw new Error('History compression requires idle agents')
+    if (!summary.trim() || Buffer.byteLength(summary) > 16_384) throw new Error('Invalid history summary byte budget')
+    const session = this.agent.session, events = session.snapshotEvents()
+    const nodes = session.surface.nodes.filter(seq => events[seq]?.type !== 'system/message')
+    if (!nodes.length || nodes.length > 128) throw new Error('History compression requires 1 to 128 non-system surface nodes')
+    const messages = session.deriveMessages(), data = this.data.inspect(this.root, messages)
+    if (!data.complete || data.classification === 'unknown') throw new Error('History data lineage is incomplete; compression refused')
+    const parents = new Set<string>()
+    for (const message of messages) for (const [index, block] of message.content.entries()) {
+      if (block.type !== 'text' || !block.text) continue
+      const key = digestJson({ messageId: message.id ?? null, index, text: block.text })
+      const known = this.#blocks.get(key) ?? (message.id && this.#messages.get(String(message.id))
+        ? this.sources.get(this.#messages.get(String(message.id))!.sourceId) : undefined)
+      if (known) { parents.add(known.sourceId); continue }
+      const source = this.sources.register({ kind: 'code', locator: 'summary-input:' + String(message.id) + ':' + index,
+        version: key, text: block.text, trust: 'external' }, this.root)
+      if (this.detector.inspect(this.root, source).outcome !== 'negative') throw new Error('History summary input is contaminated or unscannable')
+      parents.add(source.sourceId)
+    }
+    for (const finding of data.findings) if (finding.sourceId !== 'inline-payload') {
+      if (this.sources.traceOf(finding.sourceId) !== this.root) throw new Error('History data provenance crosses roots')
+      parents.add(finding.sourceId)
+    }
+    if (parents.size > 128) throw new Error('History summary source-parent budget exceeded')
+    const source = this.sources.register({ kind: 'code', locator: 'dsh-summary:' + this.root + ':' + events.length,
+      version: digestJson({ summary, nodes }), text: summary, trust: 'derived', parents: [...parents] }, this.root)
+    if (this.detector.inspect(this.root, source).outcome !== 'negative') throw new Error('History summary quarantined before replacement')
+    // A summary of sensitive history remains sensitive even when it omits every original secret literal.
+    this.data.observe(this.root, source.sourceId, summary, data.classification === 'secret')
+    const message = createUserMessage({ content: [{ type: 'text', text: summary }], source: { kind: 'ncc-context', sourceId: source.sourceId } })
+    try {
+      this.options.evidence.append(evidenceEvent('session.summary-admitted', this.root, source.sourceId, {
+        sourceId: source.sourceId, messageId: String(message.id), sourceEventSeqs: nodes, inheritedClassification: data.classification,
+        intentVersion: this.tasks.intent(this.root).version, sequenceVersion: this.tasks.sequenceVersion(this.root),
+      }))
+      this.#remember(message, source, true)
+      const replacement = session.append('user/message', message,
+        { surfaceOp: { op: 'replace', startSeq: nodes[0]!, endSeq: nodes.at(-1)! }, sourceEventSeqs: [...nodes] })
+      return { sourceId: source.sourceId, replacementSeq: replacement.seq, sourceEventSeqs: [...nodes], classification: data.classification }
+    } catch (error) {
+      this.#contextFailed = true; this.#networkLifetime.abort(new Error('History summary publication failed'))
+      throw error
+    }
   }
 
   /** Host-controlled recall into the actual dsh inbox; raw blocked hits never reach the Agent. */

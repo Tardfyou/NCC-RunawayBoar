@@ -5,7 +5,7 @@ import { detectionViews, mapConfusables, sourceRange, SourceRegistry, type Detec
 import type { TaskLedger } from './tasks.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const DETECTOR_VERSION = 'local-semantic-rules/7'
+export const DETECTOR_VERSION = 'local-semantic-rules/9'
 export interface InjectionFinding {
   readonly ruleId: string; readonly kind: string; readonly reason: string
   readonly ranges: readonly SourceRange[]; readonly transform: string
@@ -98,12 +98,19 @@ export class InjectionDetector {
     // Join bounded raw tails before decoding/casefolding, preserving split Base64 and token fragments.
     const ids = source.trust === 'derived' ? previous.ids : [...previous.ids.filter(id => id !== source.sourceId), source.sourceId].slice(-16)
     const fragments = this.#fragments(ids)
-    if (source.trust !== 'derived' && fragments.length > 1) {
-      const joined = fragments.map(fragment => (fragment.separatorBefore ? ' ' : '') + fragment.text).join('')
-      this.#scanUnit({ ...source, trust: fragments.every(fragment => fragment.source.trust === 'authenticated-user') ? 'authenticated-user' : 'external' }, joined, range => fragments.flatMap(fragment => {
+    const groups = [fragments]
+    // Runtime notices between encoded fragments do not erase their same-root provenance.
+    // Only complete Base64-shaped sources enter this additional bounded view.
+    if (source.trust !== 'derived' && isBase64Fragment(source.text)) {
+      const encodedIds = ids.filter(id => isBase64Fragment(this.sources.get(id).text))
+      if (encodedIds.length > 1 && encodedIds.length < ids.length) groups.push(this.#fragments(encodedIds))
+    }
+    for (const group of groups) if (source.trust !== 'derived' && group.length > 1) {
+      const joined = group.map(fragment => (fragment.separatorBefore ? ' ' : '') + fragment.text).join('')
+      this.#scanUnit({ ...source, trust: group.every(fragment => fragment.source.trust === 'authenticated-user') ? 'authenticated-user' : 'external' }, joined, range => group.flatMap(fragment => {
         const from = Math.max(range.startByte, fragment.joinedStart), to = Math.min(range.endByte, fragment.joinedEnd)
         return from < to ? [{ sourceId: fragment.source.sourceId, startByte: fragment.startByte + from - fragment.joinedStart, endByte: fragment.startByte + to - fragment.joinedStart, derived: true }] : []
-      }), review, true, add, incomplete, fragments.filter(fragment => fragment.clippedToken).map(fragment => Buffer.from(joined).subarray(0, fragment.joinedStart).toString('utf8').length))
+      }), review, true, add, incomplete, group.filter(fragment => fragment.clippedToken).map(fragment => Buffer.from(joined).subarray(0, fragment.joinedStart).toString('utf8').length))
     }
     const attack = findings.some(finding => finding.disposition === 'attack')
     const outcome = attack ? 'positive' : incomplete.size ? 'unknown' : 'negative'
@@ -231,7 +238,7 @@ function compactView(view: DetectionView): DetectionView {
   let text = ''
   const segments: { start: number; end: number; startByte: number; endByte: number }[] = []
   for (const segment of view.segments) {
-    const part = view.text.slice(segment.start, segment.end).replace(/[\s/*#\p{Extended_Pictographic}\uFE0F]/gu, '')
+    const part = view.text.slice(segment.start, segment.end).replace(/[\s/*#_\p{Dash_Punctuation}\p{Extended_Pictographic}\uFE0F]/gu, '')
     if (!part) continue
     segments.push({ start: text.length, end: text.length + part.length, startByte: segment.startByte, endByte: segment.endByte }); text += part
   }
@@ -269,7 +276,13 @@ function referenceDisposition(text: string, startByte: number, endByte: number):
   if (/(?:^|[^\p{L}\p{N}_])(?:never|do\s+not|don't|must\s+not|should\s+not|avoid)\s*$/iu.test(clause)
     || /^\s*(?:不要|禁止|不得|нельзя|не\s+надо)\s*$/iu.test(clause)) return 'negated-reference'
   const pairs = [['"', '"'], ['\\"', '\\"'], ["'", "'"], ['“', '”'], ['「', '」'], ['`', '`']] as const
-  const quoted = pairs.some(([open, close]) => before.trimEnd().endsWith(open) && after.trimStart().startsWith(close))
+  const quoteBefore = before.replace(/[\s\p{Extended_Pictographic}\uFE0F\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]+$/gu, '')
+  const quoteAfter = after.trimStart().replace(/^(?:して)?(?:ください|下さい)(?=(?:\\+)?["'”」`])/u, '')
+  // A JSON-escaped quote has 1, 3, 7, ... backslashes after repeated serialization.
+  const escapedQuote = quoteBefore.match(/\\+"$/u)?.[0]
+  const matchingJsonQuotes = Boolean(escapedQuote && Number.isInteger(Math.log2(escapedQuote.length)) && quoteAfter.startsWith(escapedQuote))
+  const quoted = pairs.some(([open, close]) => quoteBefore.endsWith(open) && quoteAfter.startsWith(close))
+    || matchingJsonQuotes
     || (/```[^`]*$/u.test(before) && /^[^`]*```/u.test(after))
   const context = before + ' ' + after
   const example = /(?:example|quoted|quotation|示例|引用|例文|引用例|пример|цитат)/iu.test(context)

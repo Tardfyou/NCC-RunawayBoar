@@ -201,8 +201,8 @@ export function buildCodexBridgePrompt(messages: readonly ChatMessage[], tools: 
   ].join('\n')
 }
 
-function runCodex(messages: readonly ChatMessage[], tools: readonly ChatTool[], directory: string, outputFile: string, signal: AbortSignal,
-  runtime: LiveRuntimeConfig): Promise<Action> {
+export function runCodex(messages: readonly ChatMessage[], tools: readonly ChatTool[], directory: string, outputFile: string, signal: AbortSignal,
+  runtime: LiveRuntimeConfig = defaultLiveRuntime): Promise<Action> {
   const prompt = buildCodexBridgePrompt(messages, tools)
   const args = ['exec', '--ephemeral', '--json', '--sandbox', 'read-only', '--cd', directory,
     '--skip-git-repo-check', '--ignore-rules', '--model', runtime.model, '--output-last-message', outputFile, '-']

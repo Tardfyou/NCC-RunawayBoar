@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { digestJson } from '../core/identity.js'
+import { actionRecordSchema } from '../core/tasks.js'
 import { evidenceEvent, evidenceEventSchema, type EvidenceEntry, type EvidenceEvent, type EvidenceReceipt } from './store.js'
 
 const id = z.string().min(1).max(512), target = z.string().min(1).max(16_384)
@@ -8,9 +9,7 @@ const kinds = ['file', 'network', 'git-repository', 'git-remote', 'git-commit', 
 export type ImpactKind = typeof kinds[number]
 export type ImpactState = 'attempted' | 'completed' | 'blocked' | 'unknown'
 const actionSchema = z.strictObject({ action: id, target: target.nullable(), sensitive: z.boolean().optional(), sourceIds: z.array(z.uuid()).max(256).optional() })
-const taskActionSchema = z.strictObject({ action: z.strictObject({ callId: id, agentId: id,
-  executionId: z.uuid().optional(),
-  stage: z.enum(['attempt', 'observed', 'blocked', 'unknown']), actions: z.array(actionSchema).max(256), sourceIds: z.array(z.uuid()).max(256) }) })
+const taskActionSchema = z.strictObject({ action: actionRecordSchema })
 const planSchema = z.strictObject({ callId: id, rootCallId: id, agentId: id, sessionId: id, adapter: id,
   executionId: z.uuid(),
   policyVersion: z.string().regex(/^[a-f0-9]{64}$/u), actions: z.array(actionSchema).max(256) })

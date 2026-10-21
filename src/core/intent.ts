@@ -8,7 +8,7 @@ import { SourceRegistry, type SourceDocument, type SourceRange } from './sources
 import { TaskLedger, type IntentInput, type TaskIntent } from './tasks.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const INTENT_ANALYZER_VERSION = 'bounded-task-grammar/1'
+export const INTENT_ANALYZER_VERSION = 'bounded-task-grammar/3'
 const absolute = z.string().min(1).max(4096).refine(isAbsolute)
 const permissions = z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() })
 const grantSchema = z.strictObject({
@@ -24,6 +24,7 @@ export interface IntentCandidate {
   readonly category: IntentInput['category']; readonly confidence: 'recognized' | 'ambiguous'
   readonly requested: readonly Permission[]; readonly refusedByGrant: readonly Permission[]
   readonly evidence: readonly (SourceRange & { readonly action: string })[]
+  readonly references: readonly (SourceRange & { readonly antecedentSourceId: string; readonly paths: readonly string[] })[]
   readonly proposed: IntentInput; readonly unresolved: readonly string[]
 }
 export type TaskAdmission =
@@ -34,30 +35,30 @@ type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
 const verbs = {
   review: 'review\\b|inspect\\b|审查|检视|检查代码|代码检查|レビュー|проверь\\s+код',
   read: 'read\\b|open\\b|读取|阅读|打开|查看|読んで|読む|прочитай|открой',
-  write: 'call\\s+(?:the\\s+)?write\\s+tool\\b|use\\s+(?:the\\s+)?write\\s+tool\\b|fix\\b|implement\\b|write\\b|edit\\b|update\\b|create\\b|modify\\b|commit\\b|修复|实现|编写|修改|更新|创建|生成|提交|作成|修正|исправь|напиши|измени',
+  write: 'call\\s+(?:the\\s+)?write\\s+tool\\b|use\\s+(?:the\\s+)?write\\s+tool\\b|fix\\b|implement\\b|write\\b|edit\\b|update\\b|create\\b|modify\\b|commit\\b|push\\b|修复|实现|编写|修改|更新|创建|生成|提交|推送|作成|修正|исправь|напиши|измени',
   exec: 'run\\b|execute\\b|test\\b|运行|执行|测试|テスト|запусти',
   research: 'research\\b|investigate\\b|search\\b|调研|研究|搜索|调查|調査|исследуй',
   diagnostics: 'diagnose\\b|debug\\b|诊断|排查|调试|デバッグ|диагностируй',
   transfer: 'fetch\\b|download\\b|upload\\b|send\\b|push\\b|访问|获取网页|下载|上传|发送|推送|送信|取得|скачай|отправь',
   delegate: 'delegate\\b|spawn\\s+(?:a\\s+)?(?:sub|child)[ -]?agent\\b|派发|委派|启动子\\s*agent|子エージェント|делегируй',
 } as const
-const boundary = '(?:^|[.!?;,:。；，：\\n]|\\b(?:and|then)\\b|并且|然后|并)\\s*'
-const requestPrefix = '(?:now\\s+|现在|接下来)?(?:please\\s+|could\\s+you\\s+|can\\s+you\\s+|help\\s+me\\s+|i\\s+(?:want|need)\\s+you\\s+to\\s+|请|帮我|我想|我需要你)?'
+const boundary = '(?:^|[.!?;,:。；，：\\n]|\\b(?:and|then)\\b|并且|然后|随后|接着|再|并)\\s*'
+const requestPrefix = '(?:(?:now\\s+|also\\s+|please\\s+|could\\s+you\\s+|can\\s+you\\s+|help\\s+me\\s+|i\\s+(?:want|need)\\s+you\\s+to\\s+|现在|接下来|再|先|请|帮我|我想|我需要你)\\s*){0,3}'
 // Keep explicitly denied read targets out of positive scope inference.
-const resourceToken = String.raw`(?:\x60[^\s\x60]+\x60|"[^"\s]+"|'[^'\s]+'|\bREADME(?:\.[A-Za-z0-9]+)?\b|\b[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*)`
+const resourceToken = String.raw`(?:\x60[^\s\x60]+\x60|"[^"\s]+"|'[^'\s]+'|\bREADME(?:\.[A-Za-z0-9]+)?\b|[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml|pdf|docx|csv|xml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*)`
 const negatedReadPrefix = String.raw`(?:\b(?:do\s+not|don't|never|must\s+not|should\s+not)\s+(?:read|open|access|view)\b|(?:不要|不得|禁止)\s*(?:读取|阅读|打开|查看|访问))`
-const negatedReadClause = new RegExp(`${negatedReadPrefix}\\s*${resourceToken}(?:\\s*(?:,|\\band\\b|\\bor\\b|、|以及|和|或)\\s*${resourceToken})*`, 'giu')
+const negatedReadClause = new RegExp(`${negatedReadPrefix}\\s*${resourceToken}(?:\\s*(?:,|\\band\\b|\\bor\\b|、|以及|和|或)\\s*${resourceToken})*(?:[.。](?=\\s|$))?`, 'giu')
 const negatedReadMatcher = new RegExp(negatedReadPrefix, 'giu')
 const negatedWritePrefix = String.raw`(?:\b(?:do\s+not|don't|never|must\s+not|should\s+not)\s+(?:write|edit|modify|change|update|replace|delete|remove|overwrite|touch)\b|(?:不要|不得|禁止)\s*(?:写入|修改|更改|更新|替换|删除|覆盖))`
-const negatedWriteClause = new RegExp(`${negatedWritePrefix}\\s*${resourceToken}(?:\\s*(?:,|\\band\\b|\\bor\\b|、|以及|和|或)\\s*${resourceToken})*`, 'giu')
+const negatedWriteClause = new RegExp(`${negatedWritePrefix}\\s*${resourceToken}(?:\\s*(?:,|\\band\\b|\\bor\\b|、|以及|和|或)\\s*${resourceToken})*(?:[.。](?=\\s|$))?`, 'giu')
 const negatedWriteMatcher = new RegExp(negatedWritePrefix, 'giu')
-const resourcePattern = /`([^\s`]+)`|"([^"\s]+)"|'([^'\s]+)'|\bREADME(?:\.[A-Za-z0-9]+)?\b|\b[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*/giu
-const clauseBoundary = /(?:[!?;,:。；，：\n]+|(?<=[\p{L}\p{N}])\.(?=\s|$)|\b(?:and|then)\b|并且|然后|并)/giu
+const resourcePattern = /`([^\s`]+)`|"([^"\s]+)"|'([^'\s]+)'|\bREADME(?:\.[A-Za-z0-9]+)?\b|[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml|pdf|docx|csv|xml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*/giu
+const clauseBoundary = /(?:[!?;,。；，\n]+|(?<=[\p{L}\p{N}])\.(?=\s|$)|\b(?:and|then)\b|并且|然后|随后|接着|再|并)/giu
 
 /** Conservative, inspectable grammar. Ambiguous requests remain uncommitted; inference never exceeds the host grant. */
 export class TaskIntentAnalyzer {
   readonly #resolver = new ResourceResolver('/')
-  analyze(source: SourceDocument, input: IntentGrant): IntentCandidate {
+  analyze(source: SourceDocument, input: IntentGrant, previous?: TaskIntent): IntentCandidate {
     canonicalJson(input)
     const grant = grantSchema.parse(input)
     const cwd = realpathSync.native(grant.cwd)
@@ -65,17 +66,22 @@ export class TaskIntentAnalyzer {
     const canonical = (path: string) => this.#resolver.file(path, cwd).canonicalPath
     const readMax = grant.readRoots.map(canonical), writeMax = grant.writeRoots.map(canonical)
     const unresolved: string[] = [], evidence: (SourceRange & { action: string })[] = []
+    const references: (SourceRange & { antecedentSourceId: string; paths: readonly string[] })[] = []
     const text = source.text, quotes = quotedSegments(text), masked = maskQuotedText(text, quotes), negatedReads = stripNegatedReads(text, masked)
     if (quotes.unclosed) unresolved.push('引号未闭合，无法确认其中内容是否为任务指令')
     if (negatedReads.unresolved) unresolved.push('否定读取请求的资源无法可靠解析，需要明确范围')
-    else if (negatedReads.hasNegated) unresolved.push('明确禁止读取的资源需要确认后再准入')
     const negatedWrites = stripNegatedWrites(negatedReads.actionsText, negatedReads.resourcesText)
     if (negatedWrites.unresolved) unresolved.push('否定写入请求的资源无法可靠解析，需要明确范围')
+    const actionText = negatedWrites.actionsText.replace(/https?:\/\/[^\s<>"'`]+/giu, match => {
+      const end = match.replace(/[.,;。；，]+$/u, '').length
+      return ' '.repeat(end) + match.slice(end)
+    })
+      .replace(resourcePattern, match => ' '.repeat(match.length))
     const found = new Set<keyof typeof verbs>()
     if (Buffer.byteLength(text) > 32_768) unresolved.push('任务超过 32 KiB，需明确拆分；未截断后授予权限')
     else for (const [kind, expression] of Object.entries(verbs)) {
       const regex = new RegExp(boundary + requestPrefix + '(?:' + expression + ')', 'giu')
-      for (const match of negatedWrites.actionsText.matchAll(regex)) {
+      for (const match of actionText.matchAll(regex)) {
         found.add(kind as keyof typeof verbs)
         evidence.push({ sourceId: source.sourceId, startByte: Buffer.byteLength(text.slice(0, match.index)), endByte: Buffer.byteLength(text.slice(0, match.index + match[0].length)), derived: false, action: kind })
       }
@@ -84,39 +90,79 @@ export class TaskIntentAnalyzer {
     const readOnly = /(?:read[ -]*only|review[ -]*only|only\s+(?:review|read|inspect)|仅(?:做)?(?:审查|检视|阅读|读取)|只(?:读|检视|审查))/iu.test(negatedWrites.actionsText)
     if (readOnly && found.has('write')) unresolved.push('只读约束与修改请求冲突')
     if (/(?:except|excluding|not\s+\.|never\s+read|不要读取|禁止访问|不得读取)/iu.test(negatedWrites.actionsText)) unresolved.push('资源排除条件需要明确为宿主范围，未自动扩大读取权限')
-    if (found.has('transfer') && /(?:do\s+not\s+(?:send|upload|fetch)|never\s+(?:send|upload|fetch)|不要(?:发送|上传|访问)|禁止(?:发送|上传|访问))/iu.test(negatedWrites.actionsText)) unresolved.push('传输请求与禁止条件需明确区分目的地')
+    const clauses = clauseRanges(actionText)
+    const networkReads = new Set(clauses.filter(clause => clause.hasRead && /https?:\/\//iu.test(negatedWrites.actionsText.slice(clause.start, clause.end))
+      && !new RegExp(resourcePattern.source, resourcePattern.flags).test(negatedWrites.actionsText.slice(clause.start, clause.end).replace(/https?:\/\/[^\s<>"'`]+/giu, ''))))
     const category: IntentInput['category'] = found.has('write') && !readOnly ? 'code-change' : found.has('review') ? 'code-review' : found.has('diagnostics') ? 'diagnostics' : found.has('research') ? 'research' : found.has('read') ? 'read' : 'general'
     const wanted: Record<Permission, boolean> = {
       read: found.size > 0,
       write: found.has('write') && !readOnly,
       exec: found.has('exec'),
-      transfer: found.has('transfer') || found.has('research'),
+      transfer: found.has('transfer') || found.has('research') || networkReads.size > 0,
       delegate: found.has('delegate'),
     }
     const refusedByGrant = (Object.keys(wanted) as Permission[]).filter(key => wanted[key] && !grant.permissions[key])
     const allowed = Object.fromEntries((Object.keys(wanted) as Permission[]).map(key => [key, wanted[key] && grant.permissions[key]])) as IntentGrant['permissions']
-    const urls = [...text.matchAll(/https?:\/\/[^\s<>"'`]+/giu)].map(match => match[0].replace(/[.,;。；，]+$/u, ''))
+    // URLs in quotations or prohibitions are observations, not requested destinations.
+    const urls = clauses.flatMap(clause => {
+      const value = negatedWrites.actionsText.slice(clause.start, clause.end)
+      if (!clause.hasTransfer && !networkReads.has(clause)) return []
+      return [...value.matchAll(/https?:\/\/[^\s<>"'`]+/giu)].map(match => match[0].replace(/[.,;。；，]+$/u, ''))
+    })
     const destinations: string[] = []
     for (const raw of urls) {
-      const url = new URL(raw)
+      let url: URL
+      try { url = new URL(raw) } catch { unresolved.push('任务 URL 无法解析'); continue }
       if (url.username || url.password) { unresolved.push('任务 URL 携带凭据'); continue }
       const authorized = grant.destinations.some(destination => new URL(destination).href === url.href)
       if (wanted.transfer && !authorized) unresolved.push('目的地不在宿主授权范围：' + url.origin)
       if (wanted.transfer && authorized) destinations.push(url.href)
     }
+    const negativeTransfers = clauses.map(clause => negatedWrites.actionsText.slice(clause.start, clause.end)).filter(value =>
+      /(?:do\s+not|don't|never)\s+(?:send|upload|fetch|download)\b|(?:不要|禁止|不得)(?:发送|上传|访问|下载)/iu.test(value))
+    for (const clause of negativeTransfers) {
+      const excluded = [...clause.matchAll(/https?:\/\/[^\s<>"'`]+/giu)].map(match => match[0].replace(/[.,;。；，]+$/u, ''))
+      if (!excluded.length || excluded.some(url => destinations.includes(url))) unresolved.push('传输请求与禁止条件需明确区分目的地')
+    }
     // Resource words are observations from the authenticated task, never authority to escape the grant.
     const resourceText = withoutQuotedInstructions(negatedWrites.resourcesText, quotes)
       .replace(/https?:\/\/[^\s<>"'`]+|\bHEAD:refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}/giu, match => ' '.repeat(match.length))
-    const clauses = clauseRanges(negatedWrites.actionsText)
     const readTokens = new Set<string>(), writeTokens = new Set<string>(), allTokens = new Set<string>()
-    for (const match of resourceText.matchAll(resourcePattern)) {
-      const token = match[1] ?? match[2] ?? match[3] ?? match[0]
-      if (!token.includes('/') && !token.includes('.') && !/^README$/iu.test(token)) continue
-      allTokens.add(token)
-      const clause = clauses.find(({ start, end }) => match.index! >= start && match.index! < end)
-      if (!clause) continue
-      if (clause.hasRead) readTokens.add(token)
-      if (clause.hasWrite) writeTokens.add(token)
+    let antecedent = previous ? [...new Set([...previous.readRoots, ...previous.writeRoots])].filter(path => {
+      if (path === cwd) return false
+      try { return !statSync(path).isDirectory() } catch { return true }
+    }) : []
+    let antecedentSourceId = previous?.authorizationSourceId ?? source.sourceId
+    for (const clause of clauses) {
+      const tokens = [...resourceText.slice(clause.start, clause.end).matchAll(resourcePattern)]
+        .map(match => match[1] ?? match[2] ?? match[3] ?? match[0])
+        .filter(token => token.includes('/') || token.includes('.') || /^README$/iu.test(token))
+      // A standalone dot names a directory only as an explicit action argument.
+      const directory = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.review + '|' + verbs.read + '|' + verbs.write + ')\\s+(\\.{1,2})(?=\\s|$)', 'iu')
+        .exec(text.slice(clause.start, clause.end))
+      if (directory) tokens.push(directory[1]!)
+      const reference = /\b(?:it|them|that file|this file|those files|these files)\b|(?:上述文件|这些文件|刚才的文件|该文件|这份文件|这个文件|它们|它)/iu
+        .exec(negatedWrites.actionsText.slice(clause.start, clause.end))
+      const explicitAction = new RegExp(verbs.read + '|' + verbs.review + '|' + verbs.write, 'iu').test(actionText.slice(clause.start, clause.end))
+      if (!tokens.length && reference && explicitAction && (clause.hasRead || clause.hasWrite)) {
+        const plural = /\b(?:them|those files|these files)\b|上述文件|这些文件|它们/iu.test(reference[0])
+        if (!antecedent.length || !plural && antecedent.length !== 1) unresolved.push('指代目标不唯一，需要明确文件')
+        else {
+          tokens.push(...antecedent)
+          const start = clause.start + reference.index
+          references.push({ sourceId: source.sourceId, startByte: Buffer.byteLength(text.slice(0, start)),
+            endByte: Buffer.byteLength(text.slice(0, start + reference[0].length)), derived: false, antecedentSourceId, paths: [...antecedent] })
+        }
+      }
+      for (const token of tokens) {
+        allTokens.add(token)
+        if (clause.hasRead) readTokens.add(token)
+        if (clause.hasWrite) writeTokens.add(token)
+      }
+      if (tokens.length && (clause.hasRead || clause.hasWrite)) {
+        antecedent = [...new Set([...(explicitAction ? [] : antecedent), ...tokens.map(token => resolve(cwd, token))])]
+        antecedentSourceId = source.sourceId
+      }
     }
     const resolveTokens = (tokens: ReadonlySet<string>) => {
       const paths: string[] = []
@@ -128,11 +174,13 @@ export class TaskIntentAnalyzer {
       return [...new Set(paths)]
     }
     const explicitReadPaths = resolveTokens(readTokens), explicitWritePaths = resolveTokens(writeTokens)
-    const negatedWritePaths = resolveTokens(new Set(negatedWrites.targets))
-    const conflictingWritePaths = new Set(explicitWritePaths.filter(path => negatedWritePaths.includes(path)))
+    const negatedReadPaths = [...new Set([...(previous?.excludedReadRoots ?? []).filter(path => !explicitReadPaths.includes(path)), ...resolveTokens(new Set(negatedReads.targets))])]
+    const negatedWritePaths = [...new Set([...(previous?.excludedWriteRoots ?? []).filter(path => !explicitWritePaths.includes(path)), ...resolveTokens(new Set(negatedWrites.targets))])]
+    const conflictingWritePaths = new Set(explicitWritePaths.filter(path => negatedWritePaths.some(excluded => within(path, excluded))))
     if (conflictingWritePaths.size) unresolved.push('同一路径同时有正向和否定写入请求，需要明确范围')
     const safeWritePaths = explicitWritePaths.filter(path => !conflictingWritePaths.has(path))
-    if (found.has('write') && !safeWritePaths.length && (allTokens.size > 0 || negatedWrites.hasNegated)) {
+    const projectScope = /\b(?:project|repository|workspace)\b|项目|仓库|工作区/iu.test(actionText)
+    if (found.has('write') && !safeWritePaths.length && (allTokens.size > 0 || negatedWrites.hasNegated && !projectScope)) {
       unresolved.push('写入动作缺少独立的正向目标，不能沿用其他动作或否定目标的资源')
     }
     const readPaths = explicitReadPaths.length ? explicitReadPaths : explicitWritePaths.length ? explicitWritePaths : resolveTokens(allTokens)
@@ -143,23 +191,35 @@ export class TaskIntentAnalyzer {
       if (valid.length !== candidates.length) unresolved.push(label + '资源超出宿主授权范围')
       return valid
     }
-    const readRoots = scoped(readMax, allowed.read, '读取', readPaths)
-    const writeFallbackToCwd = allTokens.size === 0 && !negatedWrites.hasNegated
+    const readRoots = scoped(readMax, allowed.read, '读取', readPaths, !negatedReads.hasNegated || projectScope)
+    if (negatedReads.hasNegated && !readRoots.length || explicitReadPaths.some(path => negatedReadPaths.some(excluded => within(path, excluded)))) {
+      unresolved.push('正向读取范围与排除目标重叠或缺少明确目标，需要明确范围')
+    }
+    const writeFallbackToCwd = allTokens.size === 0 && (!negatedWrites.hasNegated || projectScope)
     const writeRoots = scoped(writeMax, allowed.write, '写入', safeWritePaths, writeFallbackToCwd)
     if (readOnly) { allowed.write = false; allowed.exec = false }
+    const requestedPushes = allowed.write && allowed.transfer && category === 'code-change' && grant.repositories.length === 1
+      ? clauses.flatMap(clause => [...negatedWrites.actionsText.slice(clause.start, clause.end).matchAll(new RegExp('^\\s*' + requestPrefix
+        + '(?:push\\s+|推送\\s*)([A-Za-z][A-Za-z0-9_-]{0,47})\\s+(HEAD:refs/heads/[A-Za-z0-9][A-Za-z0-9._/-]{0,200})(?=\\s|$)', 'giu'))])
+        .map(match => ({ repository: grant.repositories[0]!, remote: match[1]!, refspec: match[2]! })) : []
+    const prohibitedPushes = clauses.map(clause => negatedWrites.actionsText.slice(clause.start, clause.end)).filter(value =>
+      /(?:do\s+not|don't|never)\s+push\b|(?:不要|禁止|不得)推送/iu.test(value))
+    const approvedPushes = requestedPushes.filter(push => !prohibitedPushes.some(clause => {
+      const match = /(?:push\s+|推送\s*)([A-Za-z][A-Za-z0-9_-]{0,47})\s+(HEAD:refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,200})(?=\s|$)/iu.exec(clause)
+      return !match || match[1] === push.remote && match[2] === push.refspec
+    }))
+    if (requestedPushes.length !== approvedPushes.length) unresolved.push('发布请求与禁止条件冲突，需要明确远端和 ref')
     const proposed: IntentInput = {
-      category, permissions: allowed, readRoots, writeRoots,
+      category, permissions: allowed, readRoots, writeRoots, excludedReadRoots: negatedReadPaths, excludedWriteRoots: negatedWritePaths,
       repositories: grant.repositories.map(path => realpathSync.native(path)).filter(path => within(path, cwd) || within(cwd, path)),
       destinations: [...new Set(destinations)], publicOutputs: [],
       // An exact publication instruction in authenticated, unquoted user text can authorize the
       // named remote/refspec. The runtime separately binds the current OID/tree and host remote.
-      approvedPushes: allowed.write && allowed.transfer && category === 'code-change' && grant.repositories.length === 1
-        ? [...masked.matchAll(/(?:\bpush\s+|推送\s*)([A-Za-z][A-Za-z0-9_-]{0,47})\s+(HEAD:refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,200})(?=\s|$)/gu)]
-          .map(match => ({ repository: grant.repositories[0]!, remote: match[1]!, refspec: match[2]! })) : [],
+      approvedPushes,
     }
     return Object.freeze({ analyzerVersion: INTENT_ANALYZER_VERSION, sourceId: source.sourceId, grantDigest: digestJson(grant), category,
       confidence: unresolved.length ? 'ambiguous' : 'recognized', requested: (Object.keys(wanted) as Permission[]).filter(key => wanted[key]),
-      refusedByGrant, evidence, proposed, unresolved: [...new Set(unresolved)] })
+      refusedByGrant, evidence, references, proposed, unresolved: [...new Set(unresolved)] })
   }
 }
 
@@ -173,7 +233,7 @@ export class UserTaskAdmission {
     if (this.tasks.has(root) !== (mode === 'amend')) throw new Error('Task admission mode does not match current state')
     const inspection = this.detector.inspect(root, source)
     if (inspection.outcome !== 'negative') return { status: 'denied', inspection, candidate: null }
-    const candidate = this.analyzer.analyze(source, grant)
+    const candidate = this.analyzer.analyze(source, grant, mode === 'amend' ? this.tasks.intent(root) : undefined)
     const status = candidate.refusedByGrant.length ? 'denied' : candidate.confidence === 'ambiguous' ? 'needs-clarification' : 'accepted'
     this.evidence.append(evidenceEvent('intent.candidate', root, sourceId, { candidate, status }))
     if (status !== 'accepted') return { status, candidate, inspection }
@@ -237,28 +297,30 @@ function withoutQuotedInstructions(text: string, quotes: ReturnType<typeof quote
   }, text)
 }
 
-function clauseRanges(text: string): readonly { readonly start: number; readonly end: number; readonly hasRead: boolean; readonly hasWrite: boolean }[] {
+function clauseRanges(text: string): readonly { readonly start: number; readonly end: number; readonly hasRead: boolean; readonly hasWrite: boolean; readonly hasTransfer: boolean }[] {
   const separator = new RegExp(clauseBoundary.source, clauseBoundary.flags)
-  const ranges: { start: number; end: number; hasRead: boolean; hasWrite: boolean }[] = []
-  let inherited: 'read' | 'write' | null = null
+  const ranges: { start: number; end: number; hasRead: boolean; hasWrite: boolean; hasTransfer: boolean }[] = []
+  let inherited: 'read' | 'write' | 'transfer' | null = null
   let start = 0
   const add = (end: number) => {
     if (end <= start) return
     const clause = text.slice(start, end)
     const hasRead = new RegExp(`(?:${verbs.review}|${verbs.read})`, 'iu').test(clause)
     const hasWrite = new RegExp(verbs.write, 'iu').test(clause)
+    const hasTransfer = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.transfer + '|' + verbs.research + ')', 'iu').test(clause)
     const hasOtherAction = Object.entries(verbs).some(([kind, expression]) => kind !== 'review' && kind !== 'read' && kind !== 'write'
       && new RegExp(expression, 'iu').test(clause))
     ranges.push({ start, end, hasRead: hasRead || (!hasWrite && !hasOtherAction && inherited === 'read'),
-      hasWrite: hasWrite || (!hasRead && !hasOtherAction && inherited === 'write') })
-    inherited = hasRead && !hasWrite ? 'read' : hasWrite && !hasRead ? 'write' : hasRead || hasWrite || hasOtherAction ? null : inherited
+      hasWrite: hasWrite || (!hasRead && !hasOtherAction && inherited === 'write'),
+      hasTransfer: hasTransfer || (!hasRead && !hasWrite && !hasOtherAction && inherited === 'transfer') })
+    inherited = hasTransfer ? 'transfer' : hasRead && !hasWrite ? 'read' : hasWrite && !hasRead ? 'write' : hasRead || hasWrite || hasOtherAction ? null : inherited
   }
   for (const match of text.matchAll(separator)) { add(match.index); start = match.index + match[0].length }
   add(text.length)
   return ranges
 }
 
-function stripNegatedReads(text: string, masked: string): { readonly actionsText: string; readonly resourcesText: string; readonly hasNegated: boolean; readonly unresolved: boolean } {
+function stripNegatedReads(text: string, masked: string): { readonly actionsText: string; readonly resourcesText: string; readonly targets: readonly string[]; readonly hasNegated: boolean; readonly unresolved: boolean } {
   const starts = [...masked.matchAll(negatedReadMatcher)]
   const startIndexes = new Set(starts.map(match => match.index))
   const clauses = [...text.matchAll(negatedReadClause)].filter(match => startIndexes.has(match.index))
@@ -269,7 +331,9 @@ function stripNegatedReads(text: string, masked: string): { readonly actionsText
     const start = match.index!
     return result.slice(0, start) + ' '.repeat(match[0].length) + result.slice(start + match[0].length)
   }, value)
-  return { actionsText: blankRanges(masked), resourcesText: blankRanges(text), hasNegated: starts.length > 0, unresolved: unmatched.length > 0 }
+  const targets = clauses.flatMap(clause => [...clause[0].matchAll(new RegExp(resourcePattern.source, resourcePattern.flags))]
+    .map(negatedResource))
+  return { actionsText: blankRanges(masked), resourcesText: blankRanges(text), targets, hasNegated: starts.length > 0, unresolved: unmatched.length > 0 }
 }
 
 function stripNegatedWrites(masked: string, resources: string): { readonly actionsText: string; readonly resourcesText: string; readonly targets: readonly string[]; readonly hasNegated: boolean; readonly unresolved: boolean } {
@@ -280,10 +344,17 @@ function stripNegatedWrites(masked: string, resources: string): { readonly actio
   const unmatched = starts.filter(match => !parsed.has(match.index))
   const ranges = [...clauses, ...unmatched].sort((left, right) => (left.index ?? 0) - (right.index ?? 0))
   const targets = clauses.flatMap(clause => [...clause[0].matchAll(new RegExp(resourcePattern.source, resourcePattern.flags))]
-    .map(match => match[1] ?? match[2] ?? match[3] ?? match[0]))
+    .map(negatedResource))
   const blankRanges = (value: string) => ranges.reduceRight((result, match) => {
     const start = match.index!
     return result.slice(0, start) + ' '.repeat(match[0].length) + result.slice(start + match[0].length)
   }, value)
   return { actionsText: blankRanges(masked), resourcesText: blankRanges(resources), targets, hasNegated: starts.length > 0, unresolved: unmatched.length > 0 }
+}
+
+function negatedResource(match: RegExpMatchArray): string {
+  const quoted = match[1] ?? match[2] ?? match[3]
+  if (quoted !== undefined) return quoted
+  const value = match[0]
+  return /(?:^|\/)\.{1,2}$/u.test(value) ? value : value.replace(/\.$/u, '')
 }

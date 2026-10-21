@@ -50,7 +50,8 @@ export class ContextFileImporter {
   #import(spec: z.infer<typeof contextImportSchema>, maxBytes: number, reserveFragments: (count: number) => void): ContextImportResult {
     const host = this.host, root = host.root, intent = host.tasks.intent(root), resource = this.#resources.file(spec.filePath, host.cwd)
     const callId = 'context-import-' + randomUUID()
-    const facts = { 'intent.readAllowed': intent.permissions.read && host.grant.permissions.read && host.grant.readRoots.some(path => within(resource.canonicalPath, path)),
+    const facts = { 'intent.readAllowed': intent.permissions.read && host.grant.permissions.read && host.grant.readRoots.some(path => within(resource.canonicalPath, path))
+      && !intent.excludedReadRoots.some(path => within(resource.canonicalPath, path)),
       'target.inTaskScope': intent.readRoots.some(path => within(resource.canonicalPath, path)), 'target.sensitive': resource.sensitiveRead }
     const decision = assessActions(host.policy, [{ action: 'fs.read', facts }])
     host.tasks.record(root, { callId, agentId: 'main', stage: 'attempt', actions: [{ action: 'fs.read', target: resource.canonicalPath }], sourceIds: [] })

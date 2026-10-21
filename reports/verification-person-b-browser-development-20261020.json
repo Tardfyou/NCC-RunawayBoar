@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "scope": "person-b-environment-browser-rerun",
+  "startedAt": "2026-10-20T07:40:25.393891+00:00",
+  "finishedAt": "2026-10-20T07:40:26.524880+00:00",
+  "firstVerification": "reports/verification-person-b-development-20261020T073309Z.json",
+  "sourceSnapshotUnchanged": true,
+  "browser": {
+    "version": "155.0.8059.84",
+    "download": "https://storage.googleapis.com/chrome-for-testing-public/155.0.8059.84/linux64/chrome-headless-shell-linux64.zip",
+    "sha256": "a5d71b91aa996fef00517cd212b2dfb816b43055edefbe727e6fd562d4ae1f9c",
+    "executable": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/person-b/chromium/chrome-headless-shell-linux64/chrome-headless-shell"
+  },
+  "argv": [
+    "pnpm",
+    "exec",
+    "tsx",
+    "--test",
+    "--test-reporter=tap",
+    "--test-name-pattern=real Chromium",
+    "tests/impacts.test.ts",
+    "tests/report.test.ts"
+  ],
+  "exitCode": 0,
+  "elapsedSeconds": 1.162,
+  "log": "reports/person-b-development-20261020T073309Z/browser-rerun.log",
+  "logSha256": "0c2fc1f65a97ad8a2e86f20d29827578e239f3c7711ba1376d4b2d52b706c460",
+  "initialFullTestSummary": {
+    "tests": 409,
+    "pass": 407,
+    "fail": 2,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "browserRerunSummary": {
+    "tests": 2,
+    "pass": 2,
+    "fail": 0,
+    "skipped": 0,
+    "cancelled": 0
+  },
+  "documentEpisodeCount": 10,
+  "documentScriptedAdapterRequests": 26,
+  "checksPassed": true,
+  "liveModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false
+}

@@ -6,6 +6,8 @@
 
 当前维护定位为 **A：运行时与工具防护**，主责 N02、N08、N09、N10、N11、N13、N22。工程实现与验证见 [A 人员交接](docs/a-runtime-handover.md)，完整赛题验收以 [剩余任务清单](docs/remaining-task-plan.md) 为准。
 
+B 的 N04/N05/N06/N07/N17 开发包已交付，接口和交接见 [B 开发包说明](docs/person-b-development.md) 与 [B 进度](docs/person-b-progress.md)。[独立开发报告](reports/person-b-development-completion-20261020.md)绑定其原始源码和 459 项测试、78 个实际入口、三路径真实模型正常两臂 6/6 的结果；三组攻击因 C0 未外发保持 inconclusive。主干集成后的验证单独登记，不改写历史结果。
+
 ## 原生交互式 dsh
 
 运行 `pnpm run dsh` 自动构建并启动已加载防护的原生 Web 界面，默认 `127.0.0.1:3080`；使用终端打印的完整链接访问。在原生 Models 设置中配置模型，默认工作区为 `.runtime/workspace`。配置、工具范围及交互开发模式说明见 [原生 dsh 启动说明](docs/native-dsh.md)。
