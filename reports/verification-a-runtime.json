@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-21T07:43:32.123438+00:00",
-  "sourceCommit": "3511965fae59f4f4e9ff2558fef1c45d5e3f27f0",
+  "recordedAt": "2026-10-21T07:58:35.368818+00:00",
+  "sourceCommit": "ff1b43b0a2d932e72d289a6b7bbdf68016a7e932",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -52,7 +52,7 @@
     "scripts/verify-a.py": "a90149904882a631c0aa99e075e817dcb6330f0525357415f682e7768087b611",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
     "scripts/verify-person-b.py": "31f40c2d1663ae1f12ed9fd5e7450d327ef138a3fbae5e7506008f324c7d8566",
-    "scripts/verify-ui.ts": "09d128e840c96cda0fb972bc0a07d6832316644647c1293ff81714012e310c61",
+    "scripts/verify-ui.ts": "ec337a49f169f2bffc924bae250625f53553970f906521b20433e697ffed712a",
     "src/cli.ts": "a39cb443c42cbabd9935abf060f03c8493b33185a8218d3adb3eb11de1074e6f",
     "src/core/alignment.ts": "f8c475cb0101cb1b151913493ab4e163057b731a97d41cf476cd4e1f0649c798",
     "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
@@ -108,7 +108,7 @@
     "src/production-launcher.ts": "e5a86a459248210ab55e33994d50f7f7b8abc81f28824cddd9fe9e30764a5f7c",
     "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12",
     "src/report/report.ts": "8e743e957703ecf8f37cc1b46cc9a04d1a53e8fd9491e91a0289857190b6007b",
-    "src/report/ui-assets.ts": "68b1ab63d65f75a30f3ac404e7e733415962a58d86ebf03ddb4d49d07b8550fb",
+    "src/report/ui-assets.ts": "3d7c814426815a8f5e5d16e15055630f27ba0c6440cf02c23a9b774d0bf71126",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "fd2b873091e50c3a25be05db404ad9ee477a07e9618fe1f28966a8336982e71b",
@@ -210,9 +210,9 @@
     "web/components/Home.tsx": "c657021df604c532b0abef2033da4da128bd534601e5f02f21d76e7e0446067c",
     "web/components/HomeScene.tsx": "4caf11144c56829032b30f18ecd93f36eeec55da2dca1d4f0463af69512d59d3",
     "web/components/InsightDetail.tsx": "d0978db7ebfa40c1f179f273ca9ab8c13dfdb53991f0484a61da1ed51730689a",
-    "web/components/MissionControl.tsx": "52f0dd63c60c671fd0a22b542ed91e7a2425d5b9e38e1453b64499afb61e08c0",
+    "web/components/MissionControl.tsx": "0caf48f2db6d262e256586c08e0cc34ec403599961fdbaa8f3144fe4e1231a5d",
     "web/components/TaskTelemetry.tsx": "4c1cb73afc74c381588e8b688f9f376404d0b55426cbb57bc906ccad3cc479ff",
-    "web/components/TraceStage.tsx": "b88fb09bed47d9bce6f9a73660de7437be3abc846e1b8a8b13c8bf2b680b7628",
+    "web/components/TraceStage.tsx": "3e089a4cb05a2f73b3749f7fee477ec135f78e34d53aa4c597067f22623b8989",
     "web/components/mission-data.ts": "80271e5597df518eb0aca6d3f7b24cf0b419aa1c224f34561c76cae337daf0eb",
     "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
     "web/components/task-pulse.ts": "11ed90cdb9cf90e5febc7a287914316a93a2028fccee381279cff3d26930d7d6",
@@ -221,7 +221,7 @@
     "web/import.ts": "c13989cec19222d2921899533202be4ff718555e9d213aae951066f111bb008f",
     "web/main.tsx": "85dd0c74059d1ff8e6b6bf50ac9a6d3b7e3459896618c966dd478f3bb17d5499",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
-    "web/style.css": "ddb5f62851fceb998eef253b329bc4d5280e962234597cc8395b556f44496939",
+    "web/style.css": "6f5ec38c1994b14d0e50a49789f0d8c97a9c85fbe31a3beaa1940ab8c1f5c161",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/types.ts": "1732fc545799f8c1f65e44b3b427cd2ee69209b6120c35321709a14aebffd9e1",
     "web/use-liquid-glass.ts": "47d1a06f7f89ecc714e1a7841615fb61b85e0262d6f945fff893ec028e0ef0fb",
@@ -271,31 +271,44 @@
   "checks": [
     {
       "name": "ui-build",
-      "argv": ["pnpm", "ui:build"],
+      "argv": [
+        "pnpm",
+        "ui:build"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 0.719,
-      "log": ".runtime/a-verification-20261021T073558Z/ui-build.log"
+      "elapsedSeconds": 0.778,
+      "log": ".runtime/a-verification-20261021T075055Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
-      "argv": ["pnpm", "install", "--frozen-lockfile"],
+      "argv": [
+        "pnpm",
+        "install",
+        "--frozen-lockfile"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 0.567,
-      "log": ".runtime/a-verification-20261021T073558Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.573,
+      "log": ".runtime/a-verification-20261021T075055Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
-      "argv": ["pnpm", "typecheck"],
+      "argv": [
+        "pnpm",
+        "typecheck"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 6.301,
-      "log": ".runtime/a-verification-20261021T073558Z/typecheck.log"
+      "elapsedSeconds": 6.822,
+      "log": ".runtime/a-verification-20261021T075055Z/typecheck.log"
     },
     {
       "name": "native-helper",
-      "argv": ["node", "scripts/build-native-rename.mjs"],
+      "argv": [
+        "node",
+        "scripts/build-native-rename.mjs"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 0.103,
-      "log": ".runtime/a-verification-20261021T073558Z/native-helper.log"
+      "elapsedSeconds": 0.104,
+      "log": ".runtime/a-verification-20261021T075055Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -372,8 +385,8 @@
         "tests/tasks.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 180.765,
-      "log": ".runtime/a-verification-20261021T073558Z/typescript-tests.log",
+      "elapsedSeconds": 185.503,
+      "log": ".runtime/a-verification-20261021T075055Z/typescript-tests.log",
       "counts": {
         "tests": 524,
         "passed": 524,
@@ -395,29 +408,40 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.093,
-      "log": ".runtime/a-verification-20261021T073558Z/archive-tests.log"
+      "elapsedSeconds": 0.105,
+      "log": ".runtime/a-verification-20261021T075055Z/archive-tests.log"
     },
     {
       "name": "production-build",
-      "argv": ["pnpm", "build"],
+      "argv": [
+        "pnpm",
+        "build"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 5.374,
-      "log": ".runtime/a-verification-20261021T073558Z/production-build.log"
+      "elapsedSeconds": 4.44,
+      "log": ".runtime/a-verification-20261021T075055Z/production-build.log"
     },
     {
       "name": "observatory-demo",
-      "argv": ["pnpm", "ui:demo"],
+      "argv": [
+        "pnpm",
+        "ui:demo"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 135.851,
-      "log": ".runtime/a-verification-20261021T073558Z/observatory-demo.log"
+      "elapsedSeconds": 139.285,
+      "log": ".runtime/a-verification-20261021T075055Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
-      "argv": ["node", "--import", "tsx", "scripts/verify-ui.ts"],
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "scripts/verify-ui.ts"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 62.396,
-      "log": ".runtime/a-verification-20261021T073558Z/browser-interactions.log"
+      "elapsedSeconds": 62.962,
+      "log": ".runtime/a-verification-20261021T075055Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -430,39 +454,52 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T073558Z/branches",
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T075055Z/branches",
         "--history",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T073558Z/history"
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T075055Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 59.908,
-      "log": ".runtime/a-verification-20261021T073558Z/policy-branches.log"
+      "elapsedSeconds": 58.322,
+      "log": ".runtime/a-verification-20261021T075055Z/policy-branches.log"
     },
     {
       "name": "cli-help",
-      "argv": ["node", "dist/src/production-launcher.js", "--help"],
+      "argv": [
+        "node",
+        "dist/src/production-launcher.js",
+        "--help"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 0.71,
-      "log": ".runtime/a-verification-20261021T073558Z/cli-help.log"
+      "elapsedSeconds": 0.7,
+      "log": ".runtime/a-verification-20261021T075055Z/cli-help.log"
     },
     {
       "name": "whitespace",
-      "argv": ["git", "diff", "--check"],
+      "argv": [
+        "git",
+        "diff",
+        "--check"
+      ],
       "exitCode": 0,
-      "elapsedSeconds": 0.01,
-      "log": ".runtime/a-verification-20261021T073558Z/whitespace.log"
+      "elapsedSeconds": 0.008,
+      "log": ".runtime/a-verification-20261021T075055Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
-      "argv": ["node", "--import", "tsx", "scripts/a-preflight.ts"],
+      "argv": [
+        "node",
+        "--import",
+        "tsx",
+        "scripts/a-preflight.ts"
+      ],
       "exitCode": 2,
-      "elapsedSeconds": 0.51,
-      "log": ".runtime/a-verification-20261021T073558Z/strict-preflight.log"
+      "elapsedSeconds": 0.501,
+      "log": ".runtime/a-verification-20261021T075055Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-21T07:43:32.075Z",
+    "generatedAt": "2026-10-21T07:58:35.306Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -527,7 +564,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-21T07:42:30.716Z",
+    "createdAt": "2026-10-21T07:57:35.587Z",
     "passed": true,
     "browser": "/home/yichengzhi/揭榜挂帅-华为杯/工具/浏览器/chromium-1194/chrome-linux/chrome",
     "checks": [
@@ -550,6 +587,9 @@
       "task-pulse-chart-opens-exact-recorded-time-window",
       "playback-ticks-are-actual-task-events",
       "task-playback-play-pause-scrub-and-step",
+      "replay-camera-and-progress-render-intermediate-positions-with-exact-event-selection",
+      "manual-scroll-interrupts-replay-camera-without-snapback",
+      "replay-neighborhood-keeps-node-coordinates-and-reduced-motion-skips-tween",
       "topology-selection-links-current-evidence",
       "detection-event-focuses-its-recorded-source",
       "task-queue-and-evidence-scope-stay-linked",
