@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-21T07:04:52.276437+00:00",
-  "sourceCommit": "d4104aede3ba46f2839601b3d4ccfcc1c50e1090",
+  "recordedAt": "2026-10-21T07:22:36.157879+00:00",
+  "sourceCommit": "dacc3d79ec62124a56a76c792294272822c211dd",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -27,7 +27,7 @@
     "scripts/a-preflight.ts": "026c8e0d4915168eb5fdec85006bb45d9506fdd907b22911607a14024e76a0dc",
     "scripts/build-native-rename.mjs": "7f020e3ee0b0b64ff159be3c11dbc70ddd4dc122e6d9f70644dc3e278dda98f8",
     "scripts/build-submission-archive.py": "c788e4b64fe1a805b56b93c987ae7f5a4dc7dd1f5ad870a0e596f19b14ddd134",
-    "scripts/build-ui.mjs": "2666e35bcfdbb148e892d454f90260c6e4709e9367f7bc75ba4a7c1e68b4efc6",
+    "scripts/build-ui.mjs": "26265b52a66ba23e49ad8e34c993d09f68f006b18cf4c8d5d15d2008ae376ef0",
     "scripts/demo-attacks.ts": "6658656ec1d84a7eba2e4b96a984cb98d438fdd661e04d8be862274673b01302",
     "scripts/demo-chain.ts": "72aca32cd52bd9d25fe1850a1cfc86b572e7faeea707aa3712803423a24408bd",
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
@@ -52,7 +52,7 @@
     "scripts/verify-a.py": "a90149904882a631c0aa99e075e817dcb6330f0525357415f682e7768087b611",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
     "scripts/verify-person-b.py": "31f40c2d1663ae1f12ed9fd5e7450d327ef138a3fbae5e7506008f324c7d8566",
-    "scripts/verify-ui.ts": "86782397e471b5ab1d710f02870fe28c21486e382985f1c5e90b8206fe6048b2",
+    "scripts/verify-ui.ts": "8d280bb1e9e5a99aa8c798d951d243556578e86d3e027f37e8e9d836874b1c05",
     "src/cli.ts": "a39cb443c42cbabd9935abf060f03c8493b33185a8218d3adb3eb11de1074e6f",
     "src/core/alignment.ts": "f8c475cb0101cb1b151913493ab4e163057b731a97d41cf476cd4e1f0649c798",
     "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
@@ -108,7 +108,7 @@
     "src/production-launcher.ts": "e5a86a459248210ab55e33994d50f7f7b8abc81f28824cddd9fe9e30764a5f7c",
     "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12",
     "src/report/report.ts": "8e743e957703ecf8f37cc1b46cc9a04d1a53e8fd9491e91a0289857190b6007b",
-    "src/report/ui-assets.ts": "4a04306d8dc380f87647660e6f0463eec0af2521532253bd5db5eef2b6c661f0",
+    "src/report/ui-assets.ts": "f576daa1f1f8b34f8fe29fd433517df9db0d37070b2b4b199087b1867f312e56",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "fd2b873091e50c3a25be05db404ad9ee477a07e9618fe1f28966a8336982e71b",
@@ -188,7 +188,7 @@
     "tests/profile-mcp.test.ts": "a70bc86f9662a749e62833beb77a9b5019111bb3c8e325e291ad215770e585a8",
     "tests/profile.test.ts": "1aa194fb61e49640d4c2d791f2ca2ac3f0f263b4ca36df22cce7b3a657cde7ff",
     "tests/report-insight.test.ts": "d5c00ba4cc06cd6fce4c876641234ac378eb85f4414af3387011820334657b51",
-    "tests/report.test.ts": "332b98802875d0640b7ee0dde312664655e25610f133227457a8f0ff29b6a284",
+    "tests/report.test.ts": "243f76931fec3285e410092fd27d5d80f53c3498f510b3eb1c6fcd06fc86789c",
     "tests/resources.test.ts": "93d1565666e75fd67aa2ecc0401a53c3e4c55a729694469e056f2279845aec1f",
     "tests/runtime-directory.test.ts": "00c26064f9bebcd3029a8e1dd14f2b8bb9ec6923d16ca364b0ea09e6722a188e",
     "tests/runtime-host.test.ts": "4761307181b1be54c8ae71a625c7556cb008d4de3cd3a63c563601efb56eb72b",
@@ -198,24 +198,30 @@
     "tests/session.test.ts": "b308a2651012170bedb5f91f0f937ca4fb9445a60311677c49d6fb212354d936",
     "tests/shell.test.ts": "a6a25aa0a868868279c5e76f92d7881f0146b8a159452353893136f876cb87bd",
     "tests/sources.test.ts": "e09606e96444d6c3847e5570fe3d5d23ce928611333948a86df383decab5743d",
+    "tests/task-pulse.test.ts": "23840f50971c778680f2b820fbdb095bce80593f8f45d3bfbc2fea9d5fdde73b",
     "tests/tasks.test.ts": "9789e384138274ecf92f720f26e793b41f7c964b3f31eb100b9083da4f37ecbe",
     "tests/test_submission_archive.py": "8489d38ceeafc59f07d51ffb6c5939ffb1c31f7386553fb5d7d250fbeeaa389c",
     "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
     "tsconfig.json": "ab62897fbadaa7f5c59c8f8da9c2a1d5f19e20f6ffd94094242ff59b85e28d6c",
-    "web/components/AnalysisDeck.tsx": "b485a95c32eb6138f27d623c3872276d77395e5f920c8bdaa67907edad9a0ecb",
-    "web/components/Dag.tsx": "9297d1a0b2bedd3496c4efc8d7d7ebe7be68f93f86c9f2706482a2a5e194427f",
+    "web/components/AnalysisDeck.tsx": "51615da45e59c89fc0830bddaa3a424d80063f32ed895424c6d0bfa697356c9b",
+    "web/components/Dag.tsx": "dd4e28b10715e48146d12494e1157816464d7162a9f3e94cf917873722e41a91",
     "web/components/EventRiver.tsx": "8ad5a073b6a488bedcf25011895acd25010f395e5ef918cf7d155d8dcc7b34e1",
-    "web/components/Galaxy.tsx": "02fdcc6d7172546c9659468a968d88de28f98440f79d0f27e7e46ee66ada38f1",
-    "web/components/InsightDetail.tsx": "3e4736baeef388eb954973fad7b145a4d93e4df98e6b09758304fb3c0dd5c339",
-    "web/components/MissionControl.tsx": "58c30e8e88585871e14fa8faa43166a57f7ab2a45ae7d420066cb628cdba5271",
+    "web/components/Galaxy.tsx": "dcf685f70b587901f5de071b4622eec45818ef509a9b6725f8d6cd592b55c24e",
+    "web/components/Home.tsx": "9ac5784128923ac9ff01683f0f3131c8e22649f55e7021596c2943355e16e65a",
+    "web/components/HomeScene.tsx": "4caf11144c56829032b30f18ecd93f36eeec55da2dca1d4f0463af69512d59d3",
+    "web/components/InsightDetail.tsx": "7531a68d930ea2477b347d30b063750f27523d957df663690885cbb699ea218f",
+    "web/components/MissionControl.tsx": "81b5811193ed1eccf5c03f274996f35cc31c82334ac4e755d305c9cfbe857394",
+    "web/components/TaskTelemetry.tsx": "c4a4628194a4ca224b963c475012660ededf01fee3b7add94c79697eece44753",
     "web/components/TraceStage.tsx": "12818e0bef3bb8e968c1f1751f726878adb44b4fc7b9e290405b0237eedc295f",
     "web/components/mission-data.ts": "80271e5597df518eb0aca6d3f7b24cf0b419aa1c224f34561c76cae337daf0eb",
     "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
+    "web/components/task-pulse.ts": "11ed90cdb9cf90e5febc7a287914316a93a2028fccee381279cff3d26930d7d6",
     "web/components/trace-layout.ts": "8c6402188775c5e159ee6fe68483760d5269edff8914cdbe06258797177c8eed",
+    "web/home.css": "dda3bf922d58f203a52282037d44e29c237db6d9e237dc6577ea7eee88c9ec9d",
     "web/import.ts": "c13989cec19222d2921899533202be4ff718555e9d213aae951066f111bb008f",
-    "web/main.tsx": "ebdd76c017e5987dd9c7eb1602a252975455b32c749091a995b660ad35e429b3",
+    "web/main.tsx": "5eb2388e89ac4b71a97eaad1036a576a61b840749e0f620009c1448e8d04a4b3",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
-    "web/style.css": "c5783fa564be2d8fc8e8645da458141da4ea038ade544eed4073958434e2ccba",
+    "web/style.css": "ddb5f62851fceb998eef253b329bc4d5280e962234597cc8395b556f44496939",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/types.ts": "1732fc545799f8c1f65e44b3b427cd2ee69209b6120c35321709a14aebffd9e1",
     "web/vendor/aihot/Controls.tsx": "bc31d389e446ff2274c94fdea137d3311f5cd8c64cdfc40a220249b1cfca3bc7",
@@ -265,8 +271,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.402,
-      "log": ".runtime/a-verification-20261021T065605Z/ui-build.log"
+      "elapsedSeconds": 0.4,
+      "log": ".runtime/a-verification-20261021T071415Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -276,8 +282,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.275,
-      "log": ".runtime/a-verification-20261021T065605Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.249,
+      "log": ".runtime/a-verification-20261021T071415Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -286,8 +292,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 6.359,
-      "log": ".runtime/a-verification-20261021T065605Z/typecheck.log"
+      "elapsedSeconds": 6.385,
+      "log": ".runtime/a-verification-20261021T071415Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -296,8 +302,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.109,
-      "log": ".runtime/a-verification-20261021T065605Z/native-helper.log"
+      "elapsedSeconds": 0.101,
+      "log": ".runtime/a-verification-20261021T071415Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -370,14 +376,15 @@
         "tests/session.test.ts",
         "tests/shell.test.ts",
         "tests/sources.test.ts",
+        "tests/task-pulse.test.ts",
         "tests/tasks.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 194.502,
-      "log": ".runtime/a-verification-20261021T065605Z/typescript-tests.log",
+      "elapsedSeconds": 179.23,
+      "log": ".runtime/a-verification-20261021T071415Z/typescript-tests.log",
       "counts": {
-        "tests": 522,
-        "passed": 522,
+        "tests": 523,
+        "passed": 523,
         "failed": 0,
         "skipped": 0
       }
@@ -396,8 +403,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.104,
-      "log": ".runtime/a-verification-20261021T065605Z/archive-tests.log"
+      "elapsedSeconds": 0.093,
+      "log": ".runtime/a-verification-20261021T071415Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -406,8 +413,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.7,
-      "log": ".runtime/a-verification-20261021T065605Z/production-build.log"
+      "elapsedSeconds": 4.109,
+      "log": ".runtime/a-verification-20261021T071415Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -416,8 +423,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 153.791,
-      "log": ".runtime/a-verification-20261021T065605Z/observatory-demo.log"
+      "elapsedSeconds": 137.205,
+      "log": ".runtime/a-verification-20261021T071415Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -428,8 +435,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 103.082,
-      "log": ".runtime/a-verification-20261021T065605Z/browser-interactions.log"
+      "elapsedSeconds": 113.725,
+      "log": ".runtime/a-verification-20261021T071415Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -442,13 +449,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/hejunjie/huawei/NCC-RunawayBoar/.runtime/a-verification-20261021T065605Z/branches",
+        "/home/hejunjie/huawei/NCC-RunawayBoar/.runtime/a-verification-20261021T071415Z/branches",
         "--history",
-        "/home/hejunjie/huawei/NCC-RunawayBoar/.runtime/a-verification-20261021T065605Z/history"
+        "/home/hejunjie/huawei/NCC-RunawayBoar/.runtime/a-verification-20261021T071415Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 62.496,
-      "log": ".runtime/a-verification-20261021T065605Z/policy-branches.log"
+      "elapsedSeconds": 57.546,
+      "log": ".runtime/a-verification-20261021T071415Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -458,8 +465,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.697,
-      "log": ".runtime/a-verification-20261021T065605Z/cli-help.log"
+      "elapsedSeconds": 0.711,
+      "log": ".runtime/a-verification-20261021T071415Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -469,8 +476,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.032,
-      "log": ".runtime/a-verification-20261021T065605Z/whitespace.log"
+      "elapsedSeconds": 0.01,
+      "log": ".runtime/a-verification-20261021T071415Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -481,13 +488,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.533,
-      "log": ".runtime/a-verification-20261021T065605Z/strict-preflight.log"
+      "elapsedSeconds": 0.472,
+      "log": ".runtime/a-verification-20261021T071415Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-21T07:04:52.217Z",
+    "generatedAt": "2026-10-21T07:22:36.102Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -535,8 +542,8 @@
     ]
   },
   "typescriptTests": {
-    "tests": 522,
-    "passed": 522,
+    "tests": 523,
+    "passed": 523,
     "failed": 0,
     "skipped": 0
   },
@@ -552,15 +559,23 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-21T07:03:48.079Z",
+    "createdAt": "2026-10-21T07:21:37.123Z",
     "passed": true,
     "browser": "/home/hejunjie/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome",
     "checks": [
-      "task-workspace-replaces-editorial-home",
+      "launch-home-default-dark-and-real-report-counters",
+      "home-case-opens-the-exact-original-task",
+      "home-capabilities-and-search-open-correct-workspaces",
+      "homepage-responsive-and-no-component-collisions-at-four-widths",
+      "home-scene-pause-and-reduced-motion",
+      "workbench-is-separate-from-launch-home",
       "default-dark-without-system-theme-dependency",
       "light-and-dark-command-workspace",
       "missing-attachment-receipt-is-visible-without-a-fabricated-policy-denial",
       "expanded-queue-all-roots-last-task-selection-and-attention-filter",
+      "expanded-44-tasks-search-and-project-filter",
+      "telemetry-real-counts-call-selection-and-focus-stage-modal",
+      "task-pulse-chart-opens-exact-recorded-time-window",
       "playback-ticks-are-actual-task-events",
       "task-playback-play-pause-scrub-and-step",
       "topology-selection-links-current-evidence",
@@ -572,6 +587,7 @@
       "global-node-selection-switches-task-context",
       "task-time-window-preserves-root-and-event-type",
       "search-empty-state-clear-and-keyboard",
+      "event-pagination-retains-search-over-all-evidence",
       "source-byte-highlight-and-structured-details",
       "causal-neighborhood-and-sequence-layouts",
       "graph-focus-dialog-and-focus-restoration",
@@ -585,16 +601,25 @@
       "call-arguments-results-fingerprints-and-lifecycle",
       "seven-techniques-evidence-links-and-explicit-missing-data",
       "all-analysis-views-responsive-at-three-widths",
+      "mobile-task-instruments-and-focused-stage-fit",
       "mobile-layout-and-workspace-navigation",
       "mobile-evidence-sheet-focus-and-drag-dismiss",
       "invalid-import-rejected-and-valid-report-restored",
       "redacted-report-export",
       "legacy-system-default-migrates-to-dark-and-explicit-light-persists",
+      "direct-workbench-link-and-hash-navigation",
       "no-script-errors-no-csp-violations-no-http-requests"
     ],
     "screenshots": [
+      "home-dark.png",
+      "home-light.png",
+      "home-path.png",
+      "home-mobile.png",
+      "home-mobile-path.png",
       "desktop-light.png",
       "desktop-dark.png",
+      "telemetry.png",
+      "mission-focus.png",
       "galaxy.png",
       "event-river.png",
       "evidence.png",
@@ -605,6 +630,8 @@
       "sources.png",
       "calls.png",
       "resilience.png",
+      "mobile-telemetry.png",
+      "mobile-mission-focus.png",
       "mobile.png",
       "mobile-navigation.png",
       "mobile-detail.png"

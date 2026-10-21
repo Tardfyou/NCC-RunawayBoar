@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-10-21T07:02:05.204Z",
+  "createdAt": "2026-10-21T07:19:43.527Z",
   "execution": "deterministic-real-dsh",
   "model": "scripted; not a live-model evaluation",
   "agents": 46,
@@ -62,8 +62,8 @@
   "poisonQuarantined": true,
   "schemaVersion": 1,
   "passed": true,
-  "recordedAt": "2026-10-21T07:04:52.276437+00:00",
-  "baseCommit": "d4104aede3ba46f2839601b3d4ccfcc1c50e1090",
+  "recordedAt": "2026-10-21T07:22:36.157879+00:00",
+  "baseCommit": "dacc3d79ec62124a56a76c792294272822c211dd",
   "sourceSha256": {
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
     "scripts/observatory-scenarios.ts": "65391e56d0dacf39489af5ca8d02a3aeb180759bad14e33b9361a4b56fc74271",
@@ -72,7 +72,7 @@
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
     "web/components/mission-data.ts": "80271e5597df518eb0aca6d3f7b24cf0b419aa1c224f34561c76cae337daf0eb",
     "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
-    "web/main.tsx": "ebdd76c017e5987dd9c7eb1602a252975455b32c749091a995b660ad35e429b3"
+    "web/main.tsx": "5eb2388e89ac4b71a97eaad1036a576a61b840749e0f620009c1448e8d04a4b3"
   },
   "toolDecisions": {
     "allow": 77,
@@ -81,10 +81,10 @@
   },
   "sourceRecords": 1627,
   "reportJsonBytes": 16893740,
-  "reportSha256": "88bc47db9528a732795c60edaeb90f2dabd0d20a3507e78f217dc96ef1074d81",
-  "htmlSha256": "58c546bad6f794c8dbf6e0299ceab1ae709df43f0d2f5cb57424edee47562fbe",
+  "reportSha256": "907e4502ee290876fbcdb8a9d2ca56d2e369f65762be1f1e74feac8f31fc79b3",
+  "htmlSha256": "e806ad433e52b38a13c2104515586c5e9ab312635ff608d8b058f4d00d34553c",
   "fullVerification": "verification-a-runtime.json",
-  "browserChecks": 35,
+  "browserChecks": 46,
   "scenarios": [
     {
       "id": "engineering-release",

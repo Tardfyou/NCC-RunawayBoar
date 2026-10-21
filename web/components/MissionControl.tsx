@@ -8,6 +8,9 @@ import {
   summarizeTasks,
   type MissionNode
 } from './mission-data.js'
+import { Sheet } from '../vendor/aihot/Sheet.js'
+import { Sparkline } from '../vendor/aihot/Sparkline.js'
+import { taskPulse } from './task-pulse.js'
 import { AnalysisDeck } from './AnalysisDeck.js'
 import { TraceStage } from './TraceStage.js'
 import { Galaxy } from './Galaxy.js'
@@ -52,11 +55,18 @@ export function MissionControl({
     [speed, setSpeed] = useState(1),
     [view, setView] = useState('trace'),
     [attention, setAttention] = useState(false),
+    [expanded, setExpanded] = useState(false),
+    [taskQuery, setTaskQuery] = useState(''),
+    [project, setProject] = useState(''),
     [focusId, setFocusId] = useState('')
   const steps = useMemo(() => (task ? missionSteps(report, task.id) : []), [report, task?.id])
   const scene = useMemo(
     () => (task ? buildMission(report, task.id) : { nodes: [], links: [] }),
     [report, task?.id]
+  )
+  const taskPulses = useMemo(
+    () => new Map(tasks.map((t) => [t.id, taskPulse(t.nodes, 12).map((p) => p.count)])),
+    [tasks]
   )
   const pendingEvent = useRef<string | null>(null)
   const groups = useMemo(() => galaxyGroups(report), [report])
@@ -126,8 +136,20 @@ export function MissionControl({
     scene.nodes.find((node) => node.kind === 'call' && matches(node)) ??
     scene.nodes.find(matches)
   const visibleTasks = tasks.filter(
-    (task) => !attention || task.decisions.deny || task.decisions.ask || task.detections
+    (task) =>
+      (!attention || task.decisions.deny || task.decisions.ask || task.detections) &&
+      (!project || task.group === project) &&
+      (!taskQuery.trim() ||
+        [task.label, task.id].join(' ').toLowerCase().includes(taskQuery.trim().toLowerCase()))
   )
+  const focusEvent = (node: ReportNode) => {
+    const index = steps.findIndex((s) => s.id === node.id)
+    if (index >= 0) {
+      setPlaying(false)
+      setFocusId('')
+      setCursor(index)
+    }
+  }
   if (!task)
     return (
       <section className="mission-empty panel">
@@ -135,6 +157,73 @@ export function MissionControl({
         <p>当前报告没有可回放的用户任务。</p>
       </section>
     )
+  const stage = (
+    <div className="mission-stage" data-view={view}>
+      <div className="mission-starfield" aria-hidden="true">
+        <Starfield
+          disableAnimation={paused || !active}
+          starColors={['#12ccd8', '#8ca9bd', '#d0c4ee']}
+          density={0.65}
+          glowIntensity={0.3}
+          starSpeed={0.07}
+          speed={0.25}
+          rotationSpeed={0.008}
+          mouseInteraction={false}
+          clickWarp={false}
+          intro={!paused}
+          layers={3}
+          opacity={0.7}
+          dpr={1.2}
+        />
+      </div>
+      <div className="mission-scanlines" aria-hidden="true" />
+      {view === 'trace' ? (
+        <TraceStage
+          key={task.id}
+          scene={scene}
+          event={event}
+          paused={paused || !active}
+          onPick={pick}
+        />
+      ) : view === 'galaxy' ? (
+        <Galaxy
+          groups={groups}
+          activeEvent={event?.id ?? null}
+          paused={paused}
+          onInspect={(node) => {
+            setExpanded(false)
+            onInspect(node.root, node)
+          }}
+          onPick={focusGlobal}
+        />
+      ) : (
+        <EventRiver
+          report={{ nodes: task.nodes }}
+          activeTime={event?.time ?? null}
+          onInspect={(window) => {
+            setExpanded(false)
+            onWindow(task.id, window)
+          }}
+        />
+      )}
+      <div className="mission-stage-label">
+        <span>
+          {view === 'trace'
+            ? 'TRACE TOPOLOGY'
+            : view === 'galaxy'
+              ? 'EVIDENCE CONSTELLATION'
+              : 'TEMPORAL LAYERS'}
+        </span>
+        <span>
+          {view === 'trace'
+            ? `${scene.nodes.length} 节点 / ${scene.links.length} 关联`
+            : view === 'galaxy'
+              ? `${groups.length} 分组`
+              : `${task.count} 条记录`}
+        </span>
+      </div>
+    </div>
+  )
   return (
     <section className="mission-control" aria-label="任务研判工作台">
       <div className="mission-heading">
@@ -176,6 +265,43 @@ export function MissionControl({
           </span>
         </div>
       </div>
+      <div className="mission-queue-controls">
+        <label htmlFor="mission-search">任务检索</label>
+        <input
+          id="mission-search"
+          type="search"
+          value={taskQuery}
+          onChange={(e) => setTaskQuery(e.target.value)}
+          placeholder="搜索任务名称…"
+        />
+        <select
+          id="mission-project"
+          aria-label="业务线"
+          value={project}
+          onChange={(e) => setProject(e.target.value)}
+        >
+          <option value="">全部业务线</option>
+          {[...new Set(tasks.map((t) => t.group))].map((group) => (
+            <option key={group} value={group}>
+              {group}
+            </option>
+          ))}
+        </select>
+        <span>
+          {visibleTasks.length} / {tasks.length} TASKS
+        </span>
+        {(taskQuery || project) && (
+          <button
+            className="text-link"
+            onClick={() => {
+              setTaskQuery('')
+              setProject('')
+            }}
+          >
+            清除
+          </button>
+        )}
+      </div>
       <div className="mission-layout">
         <aside className="mission-queue" aria-label="任务队列">
           <div className="mission-queue-head">
@@ -187,6 +313,7 @@ export function MissionControl({
             </button>
           </div>
           <div className="mission-task-list">
+            {!visibleTasks.length && <div className="empty">没有匹配任务</div>}
             {visibleTasks.map((item, index) => (
               <button
                 key={item.id}
@@ -205,6 +332,13 @@ export function MissionControl({
                         ? `${item.decisions.ask} 次确认`
                         : '已归档'}
                   </small>
+                  <span className="mission-queue-spark">
+                    <Sparkline
+                      values={taskPulses.get(item.id) ?? []}
+                      className="queue-spark"
+                      label="本任务真实时间区间的记录分布"
+                    />
+                  </span>
                 </span>
                 <i className={item.decisions.deny ? 'deny' : item.decisions.ask ? 'ask' : ''} />
               </button>
@@ -228,70 +362,19 @@ export function MissionControl({
                 { key: 'time', label: '时间分布' }
               ]}
             />
+            <button
+              id="mission-focus-trigger"
+              className="text-link mission-expand"
+              onClick={() => setExpanded(true)}
+            >
+              展开舞台 ↗
+            </button>
             <span className="mission-mode">
               <i className={`dot ${playing ? 'live' : ''}`} />
               {playing ? '逐事件回放' : '归档浏览'}
             </span>
           </div>
-          <div className="mission-stage" data-view={view}>
-            <div className="mission-starfield" aria-hidden="true">
-              <Starfield
-                disableAnimation={paused || !active}
-                starColors={['#12ccd8', '#8ca9bd', '#d0c4ee']}
-                density={0.65}
-                glowIntensity={0.3}
-                starSpeed={0.07}
-                speed={0.25}
-                rotationSpeed={0.008}
-                mouseInteraction={false}
-                clickWarp={false}
-                intro={!paused}
-                layers={3}
-                opacity={0.7}
-                dpr={1.2}
-              />
-            </div>
-            <div className="mission-scanlines" aria-hidden="true" />
-            {view === 'trace' ? (
-              <TraceStage
-                key={task.id}
-                scene={scene}
-                event={event}
-                paused={paused || !active}
-                onPick={pick}
-              />
-            ) : view === 'galaxy' ? (
-              <Galaxy
-                groups={groups}
-                activeEvent={event?.id ?? null}
-                paused={paused}
-                onInspect={(node) => onInspect(node.root, node)}
-                onPick={focusGlobal}
-              />
-            ) : (
-              <EventRiver
-                report={{ nodes: task.nodes }}
-                activeTime={event?.time ?? null}
-                onInspect={(window) => onWindow(task.id, window)}
-              />
-            )}
-            <div className="mission-stage-label">
-              <span>
-                {view === 'trace'
-                  ? 'TRACE TOPOLOGY'
-                  : view === 'galaxy'
-                    ? 'EVIDENCE CONSTELLATION'
-                    : 'TEMPORAL LAYERS'}
-              </span>
-              <span>
-                {view === 'trace'
-                  ? `${scene.nodes.length} 节点 / ${scene.links.length} 关联`
-                  : view === 'galaxy'
-                    ? `${groups.length} 分组`
-                    : `${task.count} 条记录`}
-              </span>
-            </div>
-          </div>
+          {expanded ? <div className="mission-stage-placeholder">研判舞台已展开</div> : stage}
           <div className="mission-node-picker">
             <label>聚焦节点</label>
             <select
@@ -462,12 +545,61 @@ export function MissionControl({
           </div>
         </div>
       </div>
+      <Sheet
+        open={expanded}
+        onClose={() => setExpanded(false)}
+        title={missionTitle(task.label, task.id) + ' · 专注研判'}
+        centered
+        wide
+      >
+        <div className="mission-focus">
+          {expanded && stage}
+          <div className="mission-focus-controls">
+            <button className="btn" disabled={current === 0} onClick={() => step(-1)}>
+              上一事件
+            </button>
+            <button
+              className="btn"
+              aria-label={playing ? '暂停专注回放' : '开始专注回放'}
+              disabled={paused || steps.length < 2}
+              onClick={() => {
+                if (current >= steps.length - 1) setCursor(0)
+                setPlaying(!playing)
+              }}
+            >
+              {playing ? '暂停' : '播放'}
+            </button>
+            <div>
+              <strong>{event ? (eventLabels[event.kind] ?? event.kind) : '归档证据'}</strong>
+              <span>
+                {current + 1} / {steps.length} · {event ? timeText(event.time) : ''}
+              </span>
+            </div>
+            <button className="btn" disabled={current >= steps.length - 1} onClick={() => step(1)}>
+              下一事件
+            </button>
+            <button
+              className="btn primary"
+              disabled={!event}
+              onClick={() => {
+                setExpanded(false)
+                if (event) onInspect(task.id, event)
+              }}
+            >
+              打开证据 ↗
+            </button>
+          </div>
+        </div>
+      </Sheet>
       <AnalysisDeck
         key={task.id}
         report={report}
         root={task.id}
         event={event}
         onInspect={onInspect}
+        onFocus={focusEvent}
+        onWindow={onWindow}
+        paused={paused || !active}
       />
     </section>
   )

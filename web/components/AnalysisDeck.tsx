@@ -1,3 +1,5 @@
+import { TaskTelemetry } from './TaskTelemetry.js'
+import type { TimeWindow } from '../types.js'
 import { useMemo, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { PillTabs } from '../vendor/aihot/Tabs.js'
@@ -65,14 +67,20 @@ export function AnalysisDeck({
   report,
   root,
   event,
-  onInspect
+  onInspect,
+  onFocus,
+  onWindow,
+  paused
 }: {
   report: SecurityReport
   root: string
   event: ReportNode | null
   onInspect(root: string, node: ReportNode): void
+  onFocus(node: ReportNode): void
+  onWindow(root: string, window: TimeWindow): void
+  paused: boolean
 }) {
-  const [tab, setTab] = useState('alignment'),
+  const [tab, setTab] = useState('telemetry'),
     [technique, setTechnique] = useState(0),
     [callId, setCallId] = useState('')
   const nodes = useMemo(() => report.nodes.filter((n) => n.root === root), [report, root])
@@ -160,6 +168,7 @@ export function AnalysisDeck({
           active={tab}
           onSelect={setTab}
           items={[
+            { key: 'telemetry', label: '任务仪表' },
             { key: 'alignment', label: '语义研判' },
             { key: 'sources', label: '来源矩阵' },
             { key: 'calls', label: '调用档案' },
@@ -189,6 +198,17 @@ export function AnalysisDeck({
         </div>
       )}
       <div className="analysis-body" key={tab}>
+        {tab === 'telemetry' && (
+          <TaskTelemetry
+            report={report}
+            root={root}
+            event={event}
+            paused={paused}
+            onFocus={onFocus}
+            onInspect={onInspect}
+            onWindow={onWindow}
+          />
+        )}
         {tab === 'alignment' && (
           <div className="alignment-grid">
             <div className="intent-chain">

@@ -39,15 +39,17 @@ export const Dag = memo(function Dag({
   const focused = scope === 'neighbors' && !!selected
   const graphItems = useMemo(
     () =>
-      focused
-        ? items.filter(
-            (n) =>
-              n.id === selected ||
-              neighborhood.upstream.has(n.id) ||
-              neighborhood.downstream.has(n.id)
-          )
-        : items,
-    [items, selected, focused, neighborhood]
+      !active
+        ? []
+        : focused
+          ? items.filter(
+              (n) =>
+                n.id === selected ||
+                neighborhood.upstream.has(n.id) ||
+                neighborhood.downstream.has(n.id)
+            )
+          : items,
+    [items, selected, focused, neighborhood, active]
   )
   const selectedNode = items.find((n) => n.id === selected)
   const diagram = useMemo(() => {
