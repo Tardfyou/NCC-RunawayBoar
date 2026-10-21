@@ -58,6 +58,12 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 默认打开 `#home`，可从大幅视觉首页进入原工作台，`#overview` 仍可直达。首页统计与案例复用当前 44 条任务报告；首页展示不增加演示事件。场景复用既有星场和 Canvas 生命周期，切换工作区卸载首页场景，核心研判状态与离线/CSP 约束保持有效。
 
+## 文案与玻璃交互
+
+当前产品文案以功能和操作为主，统一整理首页、任务分析、事件记录、空态与按钮。事件与原文未改写，unknown 检测结果有单独的显示回归。
+
+悬停直接迁移 academic 参考页的边缘弹簧、回弹和反光层。`use-liquid-glass.ts` 负责动态页面/弹层的绑定与卸载，暂停及媒体设置统一生效；原文区域不使用玻璃。移植未引入位图折射，不改变 CSP、报告格式、17 个原始任务或运行时执行逻辑。
+
 ## 已落地的独立 full 目标
 
 独立 KVM VM 已在 Linux 7.0.0-34 / Node 24.18.0 上实际跑通 strict one-shot；真实九项预检通过，同一次任务完成 native read/write、隔离 exec、回环 HTTP、受控本地 Git push 与子 Agent，敏感 `.ssh/config` 写入被拒。同 UID 外部进程尝试搬移工作区返回 EACCES；运行目录随退出清理。源码和实际效果见 [目标记录](../reports/verification-strict-target.json)。该记录与当前开发机 partial 分开，不冒充独立操作者、真人批准或正式真实模型配对。

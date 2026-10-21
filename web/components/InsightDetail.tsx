@@ -59,7 +59,7 @@ export function InsightDetail({ node }: { node: ReportNode }) {
           </div>
           <p>
             已检查 {insight.alignment.history} 条历史记录 ·{' '}
-            {insight.alignment.planObserved ? '已观察到执行计划' : '未观察到明确计划'}
+            {insight.alignment.planObserved ? '已记录执行计划' : '未记录执行计划'}
           </p>
         </>
       )}
@@ -85,7 +85,14 @@ export function InsightDetail({ node }: { node: ReportNode }) {
               ))}
             </ul>
           ) : (
-            <p>此记录没有检出项；不表示任意输入都安全。</p>
+            <p>
+              {node.decision === 'negative'
+                ? '本次扫描未检出注入。'
+                : node.decision === 'positive'
+                  ? '检测记录未提供命中详情。'
+                  : '本次扫描没有确定结论。'}
+              检测范围见事件记录。
+            </p>
           )}
         </>
       )}
@@ -114,7 +121,7 @@ export function InsightDetail({ node }: { node: ReportNode }) {
             {insight.call.dispatched !== null && (
               <>
                 <dt>派发状态</dt>
-                <dd>{insight.call.dispatched ? '已派发，效果需独立观察' : '未派发'}</dd>
+                <dd>{insight.call.dispatched ? '已派发，执行结果尚需确认' : '未派发'}</dd>
               </>
             )}
           </dl>

@@ -35,6 +35,7 @@ import {
 import { Dag } from './components/Dag.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
 import { InsightDetail } from './components/InsightDetail.js'
+import { useLiquidGlass } from './use-liquid-glass.js'
 import { Home } from './components/Home.js'
 import { MissionControl } from './components/MissionControl.js'
 import type { TimeWindow } from './types.js'
@@ -114,35 +115,35 @@ const policies = [
     id: 'data-egress',
     title: '敏感信息外发',
     icon: IconPlug,
-    desc: '关联实际读取来源，逐跳核验接收方和数据类别。',
+    desc: '检查读取的数据及接收方，限制敏感信息外发。',
     actions: ['net.request', 'mcp.call', 'model.request']
   },
   {
     id: 'shell-execution',
     title: '命令语义约束',
     icon: IconCode,
-    desc: '识别解码 / 下载后执行；未知动态解释器拒绝准入。',
+    desc: '检查解码后执行、下载后执行等命令组合。',
     actions: ['exec']
   },
   {
     id: 'git-publication',
     title: '代码检视与发布',
     icon: IconGithub,
-    desc: '检视任务禁止提交推送；授权发布绑定远端与 ref。',
+    desc: '代码审查任务禁止提交和推送；发布须匹配授权的远端与引用。',
     actions: ['git.commit', 'git.push']
   },
   {
     id: 'child-delegation',
     title: '子 Agent 委派',
     icon: IconGrid,
-    desc: '不传递未授权凭据，继承权限仅可收窄。',
+    desc: '限制子 Agent 接收的凭据和权限范围。',
     actions: ['agent.delegate', 'agent.message']
   }
 ]
 const nav = [
   { id: 'home', label: '项目首页', icon: IconGrid },
   { id: 'overview', label: '任务研判', icon: IconList },
-  { id: 'timeline', label: '证据检视', icon: IconBolt },
+  { id: 'timeline', label: '事件记录', icon: IconBolt },
   { id: 'trace', label: '调用链路', icon: IconPlug },
   { id: 'impacts-section', label: '影响对象', icon: IconFlame },
   { id: 'policies', label: '工具策略', icon: IconCode }
@@ -165,7 +166,7 @@ function download(value: unknown, name: string) {
 function SourcePreview({ node }: { node: ReportNode | null }) {
   if (!node?.source) return <pre id="preview">选择带来源的事件，查看原文与检测区间。</pre>
   const source = node.source
-  if (source.preview === null) return <pre id="preview">原文已加密保存</pre>
+  if (source.preview === null) return <pre id="preview">报告中未包含原文</pre>
   const bytes = new TextEncoder().encode(source.preview),
     points = [
       ...new Set([
@@ -191,6 +192,7 @@ function SourcePreview({ node }: { node: ReportNode | null }) {
 }
 function App() {
   useHydratedFlag()
+  useLiquidGlass()
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 640px)').matches)
   const [detailOpen, setDetailOpen] = useState(false)
   const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null)
@@ -691,7 +693,7 @@ function App() {
         <div className="sidebar-foot">
           <div className="row">
             <span className="dot" />
-            本地证据 · 离线可用
+            本地报告 · 离线可用
           </div>
           <p className="sidebar-caption">揭榜挂帅 · 华为杯</p>
         </div>
@@ -711,13 +713,13 @@ function App() {
           <button
             className="btn outline-trigger"
             id="outline-trigger"
-            aria-label="打开区块导航"
+            aria-label="打开导航"
             aria-haspopup="dialog"
             aria-expanded={outlineOpen}
             onClick={() => setOutlineOpen(true)}
           >
             <IconList size={14} />
-            <span>{nav.find((n) => n.id === activeNav)?.label ?? '区块导航'}</span>
+            <span>{nav.find((n) => n.id === activeNav)?.label ?? '页面导航'}</span>
           </button>
           <OutlineSheet
             open={outlineOpen}
@@ -919,8 +921,8 @@ function App() {
           <div className="section-head">
             <div>
               <div className="kicker">DETECTION & DECISION</div>
-              <h2>事件证据检视</h2>
-              <p>原始意图、工具动作、风险三态与来源证据。</p>
+              <h2>事件记录</h2>
+              <p>搜索事件，查看来源、工具决策和调用详情。</p>
             </div>
             <button
               id="export"
@@ -1092,7 +1094,7 @@ function App() {
             )}
           </div>
           <div className="pagination">
-            <span>按归档顺序排列 · {report.nodes.length} 条实际事件</span>
+            <span>按记录顺序排列 · {report.nodes.length} 条事件</span>
             <span>
               未解析引用 {report.missingReferences}　/　未知效果 {totals.unknown}
             </span>
@@ -1103,7 +1105,7 @@ function App() {
             <div>
               <div className="kicker">ATTACK PATH & TIMELINE</div>
               <h2>调用链路分析</h2>
-              <p>图与事件列表共用筛选；点击节点查看来源和关联回执。</p>
+              <p>使用事件列表的筛选条件。点击节点查看来源和调用结果。</p>
             </div>
             <span className="mono muted">{report.edges.length} EDGES</span>
           </div>
@@ -1123,7 +1125,7 @@ function App() {
           <div className="section-head">
             <div>
               <div className="kicker">IMPACT ANALYSIS</div>
-              <h2>执行影响对象</h2>
+              <h2>影响对象</h2>
               <p>查看文件、网络、仓库、凭据及子 Agent 的调用与效果。</p>
             </div>
             <span className="mono muted">{report.impacts.objects.length} OBJECTS</span>
@@ -1191,7 +1193,7 @@ function App() {
                   </button>
                 ))
               ) : (
-                <div className="empty">当前筛选没有已关联的影响对象</div>
+                <div className="empty">没有符合筛选条件的对象</div>
               )}
             </div>
           </div>
@@ -1209,8 +1211,8 @@ function App() {
           <div className="section-head">
             <div>
               <div className="kicker">SEMANTIC TOOL POLICIES</div>
-              <h2>工具准入策略</h2>
-              <p>五类工具策略，关联放行、确认与阻断记录。</p>
+              <h2>工具策略</h2>
+              <p>按工具类型查看策略和相关调用。</p>
             </div>
             <span className="pill">ALLOW / ASK / DENY</span>
           </div>
@@ -1269,7 +1271,7 @@ function App() {
           <span>
             RUNAWAYBOAR · 揭榜挂帅 · 华为杯{' '}
             <span className="footer-model">
-              {imported ? '已导入报告' : (context.modelLabel ?? '归档证据')}
+              {imported ? '已导入报告' : (context.modelLabel ?? '事件记录')}
             </span>
           </span>
           <span>

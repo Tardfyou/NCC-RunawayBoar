@@ -71,7 +71,7 @@ export function TaskTelemetry({
       <div className="telemetry-instruments">
         <article className="decision-instrument">
           <BorderBeam duration={11} />
-          <span className="micro-label">ADMISSION / RECORDED</span>
+          <span className="micro-label">TOOL DECISIONS</span>
           <div className="decision-dial">
             <div className="dial-orbits" aria-hidden="true" />
             <svg viewBox="0 0 180 180" aria-hidden="true">
@@ -119,8 +119,8 @@ export function TaskTelemetry({
         <article className="pulse-instrument">
           <header>
             <div>
-              <span className="micro-label">EVENT PULSE</span>
-              <h3>任务脉冲</h3>
+              <span className="micro-label">EVENTS OVER TIME</span>
+              <h3>事件分布</h3>
             </div>
             <span className="pulse-records">{nodes.length.toLocaleString()} 条记录</span>
           </header>
@@ -128,7 +128,7 @@ export function TaskTelemetry({
             points={pulse}
             paused={paused}
             onInspect={(p) =>
-              onWindow(root, { start: p.start, end: p.end, label: '任务脉冲区间', kind: null })
+              onWindow(root, { start: p.start, end: p.end, label: '事件时间区间', kind: null })
             }
           />
           <div className="pulse-source-band">
@@ -141,11 +141,11 @@ export function TaskTelemetry({
           </div>
         </article>
         <article className="effect-instrument">
-          <span className="micro-label">EFFECT / OBSERVED</span>
-          <h3>影响足迹</h3>
+          <span className="micro-label">EXECUTION RESULTS</span>
+          <h3>影响记录</h3>
           <div className="footprint-total">
             <strong>{new Set(footprints.map((f) => f.object.id)).size}</strong>
-            <span>个已关联对象</span>
+            <span>个关联对象</span>
           </div>
           <div className="effect-bars">
             {['completed', 'blocked', 'attempted', 'unknown'].map((state) => {
@@ -173,12 +173,12 @@ export function TaskTelemetry({
               )
             })}
           </div>
-          <p>按对象关联的操作记录计数；准入与实际效果分别记录。</p>
+          <p>按操作记录计数，一个对象可对应多次调用。</p>
         </article>
       </div>
       <div className="telemetry-call-header">
         <span className="micro-label">CALL SEQUENCE</span>
-        <span>点选调用 · 同步回放焦点</span>
+        <span>点击调用，定位回放事件</span>
       </div>
       <div className="telemetry-call-track" aria-label="当前任务工具序列">
         {calls.map((node, i) => (

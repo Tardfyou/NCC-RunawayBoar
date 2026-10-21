@@ -74,12 +74,12 @@ export function EventRiver({
         <div>
           <span className="mono">03 /</span>
           <h3>事件流</h3>
-          <span>按真实归档时间排列，密集记录汇入时间窗口</span>
+          <span>按事件类型和记录时间分组</span>
         </div>
         <span>{report.nodes.length.toLocaleString()} 条记录</span>
       </div>
       {!data.rows.length ? (
-        <div className="empty">暂无可展开的事件类别</div>
+        <div className="empty">没有可显示的事件</div>
       ) : (
         <>
           <div className="event-river-scroll">
@@ -222,7 +222,7 @@ export function EventRiver({
                 </button>
               </>
             ) : (
-              <span>悬停查看分布，点击时间窗口进入对应事件。</span>
+              <span>悬停查看数量，点击区间查看事件。</span>
             )}
           </div>
         </>

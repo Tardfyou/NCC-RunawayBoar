@@ -60,10 +60,111 @@ try {
   )
   await new Promise((r) => setTimeout(r, 700))
   await shot('home-dark')
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".home-intro h1").textContent.includes("提示注入检测")'
+    )
+  )
+  for (const slogan of [
+    '让每次调用',
+    '都有迹可循',
+    '从看见风险，到看清证据',
+    '任务分析舱',
+    '任务脉冲',
+    '影响足迹'
+  ])
+    assert.equal(
+      await app.evaluate(
+        'document.getElementById("app").textContent.includes(' + JSON.stringify(slogan) + ')'
+      ),
+      false
+    )
+  await until('!!document.querySelector(".home-explore > .liquid-rim")')
+  const glassBounds = await app.evaluate(
+    '(()=>{const el=document.querySelector(".home-explore"),range=document.createRange();range.selectNodeContents(el.firstChild);return {box:el.getBoundingClientRect().toJSON(),text:range.getBoundingClientRect().toJSON()}})()'
+  )
+  await app.hover('.home-explore', 0.12, 0.08)
+  await until('Number(document.querySelector(".home-explore > .liquid-rim").style.opacity)>.1')
+  const leftRim = await app.evaluate(
+    'document.querySelector(".home-explore > .liquid-rim > path:last-child").getAttribute("d")'
+  )
+  await app.hover('.home-explore', 0.88, 0.08)
+  await new Promise((r) => setTimeout(r, 200))
+  assert.notEqual(
+    await app.evaluate(
+      'document.querySelector(".home-explore > .liquid-rim > path:last-child").getAttribute("d")'
+    ),
+    leftRim
+  )
+  assert.deepEqual(
+    await app.evaluate(
+      '(()=>{const el=document.querySelector(".home-explore"),range=document.createRange();range.selectNodeContents(el.firstChild);return {box:el.getBoundingClientRect().toJSON(),text:range.getBoundingClientRect().toJSON()}})()'
+    ),
+    glassBounds
+  )
+  assert.equal(await app.evaluate('document.documentElement.scrollWidth>innerWidth'), false)
+  await shot('glass-hover-dark')
+  await app.hover('.home-intro h1')
+  await until('document.querySelector(".home-explore > .liquid-rim").style.opacity === "0"')
+  await app.hover('.home-explore', 0.25, 0.08)
+  await until('Number(document.querySelector(".home-explore > .liquid-rim").style.opacity)>.1')
+  await click('.top-actions button[aria-pressed]')
+  await until('document.querySelector(".home-explore > .liquid-rim").style.opacity === "0"')
+  await app.hover('.home-explore', 0.75, 0.08)
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".home-explore").classList.contains("is-liquid-active")'
+    ),
+    false
+  )
+  await click('.top-actions button[aria-pressed]')
+  await app.reducedMotion(true)
+  await app.hover('.home-explore', 0.1, 0.08)
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.querySelector(".home-explore > .liquid-rim")).display'
+    ),
+    'none'
+  )
+  await app.reducedMotion(false)
+  await app.mediaFeatures([{ name: 'prefers-reduced-transparency', value: 'reduce' }])
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.querySelector(".home-explore > .liquid-rim")).display'
+    ),
+    'none'
+  )
+  await app.mediaFeatures([{ name: 'prefers-contrast', value: 'more' }])
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.querySelector(".home-explore > .liquid-rim")).display'
+    ),
+    'none'
+  )
+  await app.mediaFeatures([])
+  await app.hover('.home-intro h1')
+  await app.evaluate(
+    '(()=>{const el=document.querySelector(".home-explore"),r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerType:"touch",clientX:r.left+5,clientY:r.top+5}));el.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerType:"touch",clientX:r.left+5,clientY:r.top+5}))})()'
+  )
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".home-explore").classList.contains("is-liquid-active")'
+    ),
+    false
+  )
+  checks.push('academic-liquid-rim-tracks-pointer-with-stable-labels-and-hit-boxes')
+  checks.push('liquid-glass-settles-and-respects-pause-motion-transparency-contrast-touch')
+  checks.push('product-copy-uses-direct-labels-without-old-slogans')
+
   await click('[role=radio][aria-label=浅色]')
   await until('document.documentElement.dataset.theme === "light"')
   await new Promise((r) => setTimeout(r, 400))
   await shot('home-light')
+  await app.hover('.home-explore', 0.75, 0.08)
+  await until('Number(document.querySelector(".home-explore > .liquid-rim").style.opacity)>.1')
+  await shot('glass-hover-light')
+  await app.hover('.home-intro h1')
+
   await click('[role=radio][aria-label=深色]')
   await until('document.documentElement.dataset.theme === "dark"')
   await app.evaluate('document.getElementById("home-path").scrollIntoView({behavior:"instant"})')
@@ -77,8 +178,11 @@ try {
       'document.querySelector(".home-case-summary h3").textContent.includes("邮件与工单")'
     )
   )
+  await app.evaluate('void(window.__oldGlass=document.querySelector(".home-explore"))')
   await click('.home-case-open')
   await until('!document.querySelector(".launch-home")')
+  await until('!window.__oldGlass.querySelector(".liquid-rim")')
+  await app.evaluate('delete window.__oldGlass')
   assert.equal(await app.evaluate('document.getElementById("mission-task").value'), featured.root)
   await nav('home')
   for (const [index, page] of ['timeline', 'policies', 'trace', 'impacts-section'].entries()) {
@@ -144,6 +248,12 @@ try {
   checks.push('launch-home-default-dark-and-real-report-counters')
   checks.push('home-case-opens-the-exact-original-task')
   checks.push('home-capabilities-and-search-open-correct-workspaces')
+  assert.ok(
+    await app.evaluate(
+      '[...document.querySelectorAll(".liquid-surface")].every(el=>el.querySelectorAll(":scope > .liquid-rim").length===1&&el.querySelectorAll(":scope > .glass-sheen").length===1)'
+    )
+  )
+  checks.push('glass-lifecycle-cleans-detached-surfaces-without-duplicate-layers')
   checks.push('homepage-responsive-and-no-component-collisions-at-four-widths')
   checks.push('home-scene-pause-and-reduced-motion')
   await until('document.querySelector(".trace-stage-canvas")?.dataset.ready === "true"')
@@ -325,7 +435,7 @@ try {
   )
   assert.ok(
     await app.evaluate(
-      'document.querySelector(".mission-event h2").textContent.includes("检出注入")'
+      'document.querySelector(".mission-event h2").textContent.includes("提示注入")'
     )
   )
   checks.push('detection-event-focuses-its-recorded-source')
@@ -654,7 +764,7 @@ try {
   )
   assert.ok(
     await app.evaluate(
-      'document.querySelector(".mapping-status").textContent.includes("token 精确映射未验证")'
+      'document.querySelector(".mapping-status").textContent.includes("token 映射尚未验证")'
     )
   )
   await shot('sources')

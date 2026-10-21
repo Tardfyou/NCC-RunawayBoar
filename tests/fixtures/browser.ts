@@ -12,7 +12,8 @@ export async function browser() {
   const executable = candidates.find(filename => existsSync(filename))
   if (!executable) throw new Error('A Chromium executable is required for the report browser test; set NCC_CHROMIUM')
   const profile = mkdtempSync(join(tmpdir(), 'ncc-browser-'))
-  const child = spawn(executable, ['--headless', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
+  // Headless Linux has no pointer device; model a desktop mouse for real hover tests.
+  const child = spawn(executable, ['--headless', '--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--disable-background-networking', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] })
   try {
     const endpoint = await new Promise<string>((resolve, reject) => {
       let text = ''
@@ -77,6 +78,12 @@ export async function browser() {
         await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 }, session)
         await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 }, session)
       },
+      async hover(selector: string, x = 0.5, y = 0.5): Promise<void> {
+        const point = await evaluate('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return {x:r.x+r.width*' + x + ',y:r.y+r.height*' + y + '} })()')
+        await send('Page.bringToFront', {}, session)
+        await send('Input.dispatchMouseEvent', {type:'mouseMoved',...point},session)
+      },
+      async mediaFeatures(features: {name:string;value:string}[]): Promise<void> {await send('Emulation.setEmulatedMedia',{features},session)},
       async type(text: string): Promise<void> { await send('Input.insertText', { text }, session) },
       async drag(selector: string, distance: number): Promise<void> {
         const point = await evaluate('(() => { const r = document.querySelector(' + JSON.stringify(selector) + ').getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2} })()')

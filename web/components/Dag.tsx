@@ -172,12 +172,12 @@ export const Dag = memo(function Dag({
           <strong>
             {focused && selectedNode
               ? `#${selectedNode.sequence} · ${selectedNode.kind}`
-              : '浏览当前筛选中的调用关系'}
+              : '当前筛选范围内的调用关系'}
           </strong>
           <span>
             {focused
               ? `直接上游 ${neighborhood.upstream.size} · 直接下游 ${neighborhood.downstream.size}${neighborhood.outside ? ` · ${neighborhood.outside} 个关联事件在筛选范围外` : ''}`
-              : '选中事件后，可聚焦其直接上下游'}
+              : '选择事件，查看相邻的上游和下游记录'}
           </span>
         </div>
         <span className="graph-count mono">
@@ -317,11 +317,11 @@ export const Dag = memo(function Dag({
           放大查看调用链
         </button>
       </div>
-      {expanded ? <div className="graph-placeholder">调用链已在专注视图中打开</div> : chart}
+      {expanded ? <div className="graph-placeholder">调用链已在放大视图中打开</div> : chart}
       <Sheet
         open={expanded}
         onClose={() => setExpanded(false)}
-        title="调用链 · 专注视图"
+        title="调用链 · 放大视图"
         centered
         wide
       >

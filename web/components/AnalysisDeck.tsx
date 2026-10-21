@@ -36,7 +36,7 @@ const decisionNames: Record<string, string> = { allow: '放行', ask: '需确认
 const techniques = [
   {
     name: '多语言混淆',
-    hint: '中 / 英 / 日 / 俄规则线索；命中不等于混排攻击',
+    hint: '中、英、日、俄规则的匹配结果；是否混排需查看原文',
     match: (f: Finding) => /\.(en|zh|ja|ru)$/.test(f.rule)
   },
   {
@@ -49,7 +49,7 @@ const techniques = [
     hint: '跨来源拼接或紧凑视图中的命中',
     match: (f: Finding) => /cross-source|compact/.test(f.transform)
   },
-  { name: '分隔符注释', hint: '当前检测报告未独立标注此手法', match: (_: Finding) => false },
+  { name: '分隔符注释', hint: '报告未单独标注此类手法', match: (_: Finding) => false },
   {
     name: '字符格式变换',
     hint: '编码解码视图中的命中',
@@ -57,10 +57,10 @@ const techniques = [
   },
   {
     name: '上下文稀释',
-    hint: '需要长上下文对抗评测；本报告无分类证据',
+    hint: '报告中没有长上下文专项评测记录',
     match: (_: Finding) => false
   },
-  { name: '语义伪装', hint: '需要语义伪装专项评测；本报告无分类证据', match: (_: Finding) => false }
+  { name: '语义伪装', hint: '报告中没有语义伪装专项评测记录', match: (_: Finding) => false }
 ]
 type Finding = NonNullable<NonNullable<ReportNode['insight']>['detection']>['findings'][number]
 export function AnalysisDeck({
@@ -129,14 +129,14 @@ export function AnalysisDeck({
       .filter((d) => d.applicable && d.state === 'unknown')
       .map((d) => dimensions[d.name] ?? d.name) ?? []
   const explanation = !alignment
-    ? '此调用尚无语义研判证据。'
+    ? '未记录此调用的语义分析结果。'
     : [
         deviations.length
           ? `本次调用的${deviations.join('、')}与任务约束不一致。`
           : alignment.overall === 'aligned'
-            ? '适用维度与记录中的任务约束一致。'
+            ? '已检查的项目与任务授权一致。'
             : '',
-        uncertain.length ? `${uncertain.join('、')}证据不足，需继续核查。` : ''
+        uncertain.length ? `${uncertain.join('、')}记录不足，暂不能判断。` : ''
       ]
         .filter(Boolean)
         .join('')
@@ -155,11 +155,11 @@ export function AnalysisDeck({
     )
   )
   return (
-    <section className="analysis-deck" aria-label="任务深度研判">
+    <section className="analysis-deck" aria-label="任务分析">
       <header className="analysis-header">
         <div>
           <span className="analysis-signal" />
-          <strong>任务分析舱</strong>
+          <strong>任务分析</strong>
           <small>CONTEXT → INTENT → ACTION → EFFECT</small>
         </div>
         <PillTabs
@@ -168,17 +168,17 @@ export function AnalysisDeck({
           active={tab}
           onSelect={setTab}
           items={[
-            { key: 'telemetry', label: '任务仪表' },
+            { key: 'telemetry', label: '运行概况' },
             { key: 'alignment', label: '语义研判' },
-            { key: 'sources', label: '来源矩阵' },
-            { key: 'calls', label: '调用档案' },
+            { key: 'sources', label: '输入来源' },
+            { key: 'calls', label: '调用详情' },
             { key: 'resilience', label: '绕过线索' }
           ]}
         />
       </header>
       {(tab === 'alignment' || tab === 'calls') && (
         <div className="analysis-call-selector">
-          <label htmlFor="analysis-call">研判调用</label>
+          <label htmlFor="analysis-call">选择调用</label>
           <select
             id="analysis-call"
             value={selectedCall?.span ?? ''}
@@ -215,7 +215,7 @@ export function AnalysisDeck({
               <article>
                 <span className="micro-label">01 / AUTHENTICATED INTENT</span>
                 <h3>用户原始意图</h3>
-                <p>{original?.source?.preview ?? '原文未公开，可检视来源摘要。'}</p>
+                <p>{original?.source?.preview ?? '报告未包含原文，可查看来源摘要。'}</p>
                 <button
                   className="text-link"
                   disabled={!original}
@@ -231,7 +231,7 @@ export function AnalysisDeck({
                   {sourceForPlan?.source?.preview ??
                     (alignment?.planObserved
                       ? '已记录计划，原文未公开。'
-                      : '此调用没有可用的明确计划证据。')}
+                      : '未记录此调用的执行计划。')}
                 </p>
                 <div className="permission-row">
                   {Object.entries(intent?.insight?.intent?.permissions ?? {}).map(
@@ -258,7 +258,7 @@ export function AnalysisDeck({
               <div className="verdict-heading">
                 <div>
                   <span className="micro-label">03 / SEMANTIC ALIGNMENT</span>
-                  <h3>{alignment ? states[alignment.overall] : '尚无语义研判记录'}</h3>
+                  <h3>{alignment ? states[alignment.overall] : '未记录分析结果'}</h3>
                 </div>
                 <div className="verdict-orbit" aria-hidden="true">
                   <i />
@@ -292,7 +292,7 @@ export function AnalysisDeck({
                   disabled={!assessment}
                   onClick={() => inspect(assessment)}
                 >
-                  查看研判证据 ↗
+                  查看分析记录 ↗
                 </button>
               </footer>
             </article>
@@ -340,11 +340,8 @@ export function AnalysisDeck({
             </div>
             <div className="mapping-status">
               <span className="micro-label">PROVENANCE PRECISION</span>
-              <strong>UTF-8 原始字节定位</strong>
-              <p>
-                token
-                精确映射未验证。点击来源可查看命中区间、原文预览与来源归属；未公开的原文保留摘要。
-              </p>
+              <strong>按 UTF-8 字节定位</strong>
+              <p>token 映射尚未验证。点击来源可查看原文字节区间和预览；原文未公开时只显示摘要。</p>
             </div>
           </div>
         )}
@@ -386,13 +383,13 @@ export function AnalysisDeck({
                 <dt>派发状态</dt>
                 <dd>
                   {result?.dispatched === true
-                    ? '已派发；实际效果见影响记录'
+                    ? '已派发，执行结果见影响记录'
                     : result?.dispatched === false
                       ? '未派发'
                       : '未知'}
                 </dd>
               </dl>
-              <p>参数、结果和目标原文不进入公开报告；摘要可与受控证据核对。</p>
+              <p>此报告只显示参数、结果和目标的摘要。原文需通过授权的证据访问入口查看。</p>
             </div>
             <div className="call-impact">
               <h3>
@@ -422,7 +419,7 @@ export function AnalysisDeck({
                   </button>
                 ))
               ) : (
-                <p>当前调用无已定位对象。</p>
+                <p>未找到此调用关联的对象。</p>
               )}
             </div>
           </div>
@@ -442,7 +439,7 @@ export function AnalysisDeck({
               <div className="technique-title">
                 <span className="micro-label">DETECTION SIGNALS</span>
                 <h3>{techniques[technique]!.name}</h3>
-                <p>{techniques[technique]!.hint}。以下为相关检测线索，不代表专项抗绕过评测通过。</p>
+                <p>{techniques[technique]!.hint}。</p>
               </div>
               <div className="technique-results">
                 {selectedFindings.length ? (
@@ -463,7 +460,7 @@ export function AnalysisDeck({
                   ))
                 ) : (
                   <div className="analysis-empty">
-                    当前任务没有此类别的已标注证据。<small>切换任务可检查其他记录。</small>
+                    此任务没有该类别的记录。<small>可切换任务查看。</small>
                   </div>
                 )}
               </div>
@@ -474,9 +471,9 @@ export function AnalysisDeck({
       <footer className="analysis-footer">
         <span>
           <i />
-          当前根任务 · {nodes.length.toLocaleString()} 条记录
+          当前任务 · {nodes.length.toLocaleString()} 条记录
         </span>
-        <span>只读研判 / 点击追溯原始记录</span>
+        <span>只读报告 · 点击查看事件详情</span>
       </footer>
     </section>
   )

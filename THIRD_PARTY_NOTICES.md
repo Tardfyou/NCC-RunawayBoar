@@ -37,3 +37,9 @@ Jaeger UI 的 Trace Details 示例用于研究以单次 trace 为中心的信息
 来源：[d3/d3-ease](https://github.com/d3/d3-ease)，获取时 HEAD `4099c6d715f55874ca4117d94cf4f071376bfb86`，文件 `src/cubic.js`。Copyright 2010–2021 Mike Bostock；Copyright 2001 Robert Penner。完整 BSD-3-Clause 文本在 `web/vendor/d3-ease/LICENSE`。`cubic.ts` 仅增加 TypeScript 参数类型，公式保持原样。旧旋转拓扑已替换，当前不再调用该缓动；源代码与许可按已有开源组件保留。
 
 `build-ui.mjs` 将上述许可和已有 AIHOT、React、React DOM、Zod 许可一起嵌入离线 JS 注释，保留自包含报告分发时的通知。
+
+## Academic 玻璃悬停交互
+
+来源：[Tardfyou/academic](https://github.com/Tardfyou/academic)，固定提交 `2aa6c68441ee8f6025e83693447d68f0d75ca631`。本次按用户指定迁移 `studio/lens.js` 的液态边缘部分、`studio/motion.js` 的指针反光层及对应 CSS。源仓库未为该部分声明独立许可证，此处不将其标为 MIT；来源和适配说明保存在 `web/vendor/academic/NOTICE.md`，随离线包嵌入。
+
+`liquid-rim.js` 保留原始圆角周长采样、高斯形变、弹簧参数、按压与回弹逻辑。适配仅涉及 DOM/React 生命周期、暂停与媒体设置、深浅主题以及向内形变；文字和点击区域保持原位。独立的位图折射/Snell 法线贴图部分未引入，原 CSP 与离线限制保持不变。

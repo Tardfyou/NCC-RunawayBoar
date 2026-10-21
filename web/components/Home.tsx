@@ -46,49 +46,49 @@ export function Home({
       .getElementById('home-path')
       ?.scrollIntoView({ behavior: paused ? 'instant' : 'smooth', block: 'start' })
   const metrics = [
-    { value: tasks.length, label: '任务流程', unit: 'TRACES' },
-    { value: report.nodes.length, label: '归档事件', unit: 'EVENTS' },
-    { value: decisions.length, label: '准入决策', unit: 'DECISIONS' },
+    { value: tasks.length, label: '任务', unit: 'TRACES' },
+    { value: report.nodes.length, label: '事件记录', unit: 'EVENTS' },
+    { value: decisions.length, label: '工具决策', unit: 'DECISIONS' },
     { value: report.impacts.objects.length, label: '影响对象', unit: 'OBJECTS' }
   ]
   const abilities = [
     {
       icon: IconDoc,
       index: '01',
-      title: '让来源可见',
-      text: '从网页、文档到工具返回，检视上下文归属与命中片段。',
+      title: '来源与检测',
+      text: '查看网页、文档和工具返回的来源，定位命中片段。',
       count: sources.size,
-      unit: '类已记录来源',
+      unit: '类来源',
       page: 'timeline',
-      label: '检视来源证据'
+      label: '查看来源记录'
     },
     {
       icon: IconBolt,
       index: '02',
-      title: '让调用可解释',
-      text: '对照原始任务、执行计划与工具动作，定位语义偏离。',
+      title: '工具策略',
+      text: '核对任务意图和调用动作，查看放行、确认或阻断记录。',
       count: decisions.length,
-      unit: '条实际准入决策',
+      unit: '条工具决策',
       page: 'policies',
       label: '查看工具策略'
     },
     {
       icon: IconPlug,
       index: '03',
-      title: '让关系可追踪',
-      text: '在主 Agent、MCP 与子 Agent 之间，沿显式关系回溯。',
+      title: '调用链路',
+      text: '查看 Agent、MCP 和子任务之间的调用关系。',
       count: links,
       unit: '条显式关联',
       page: 'trace',
-      label: '展开调用链路'
+      label: '查看调用链路'
     },
     {
       icon: IconFlame,
       index: '04',
-      title: '让影响有依据',
-      text: '关联文件、网络与执行对象，区分已完成、阻断和未知效果。',
+      title: '影响对象',
+      text: '查看涉及的文件、网络目标及执行结果，区分已完成、阻断和未知状态。',
       count: report.impacts.objects.length,
-      unit: '个已关联对象',
+      unit: '个关联对象',
       page: 'impacts-section',
       label: '查看影响范围'
     }
@@ -123,48 +123,48 @@ export function Home({
               <b> / 智能体安全观测台</b>
             </p>
             <h1>
-              让每次调用
+              提示注入检测
               <br />
-              <em>都有迹可循。</em>
+              <em>工具调用审计</em>
             </h1>
             <p className="home-lede">
-              看清上下文从哪里来，工具为什么被调用，
+              查看注入检测结果，
               <br className="home-desktop-break" />
-              以及一次决策究竟留下了什么影响。
+              追踪 Agent 的工具调用和执行记录。
             </p>
             <div className="home-actions">
               <button className="home-enter" onClick={() => onOpen('overview')}>
-                进入研判工作台
+                进入工作台
                 <IconArrowUpRight size={18} />
               </button>
               <button className="home-explore" onClick={scroll}>
-                探索证据链<span>↓</span>
+                查看任务<span>↓</span>
               </button>
             </div>
             <div className="home-mode">
               <span>
                 <i />
-                本地归档 · 离线可用
+                报告可离线查看
               </span>
               <span>来源 → 研判 → 决策 → 溯源</span>
             </div>
           </div>
           <div className="home-visual">
             <div className="home-visual-head">
-              <span>EVIDENCE FIELD</span>
+              <span>AGENT SECURITY</span>
               <span>CONTEXT / ACTION / EFFECT</span>
             </div>
             <div className="home-sphere">
               <HomeScene paused={paused} />
               <div className="home-core-word" aria-hidden="true">
                 <span>RB</span>
-                <small>TRACE EVERY DECISION</small>
+                <small>AGENT / MCP / TOOLS</small>
               </div>
             </div>
             <div className="home-visual-foot">
               <span>
                 <i />
-                可视化安全研判
+                来源与调用记录
               </span>
               <span>RUNAWAYBOAR / 01</span>
             </div>
@@ -187,10 +187,10 @@ export function Home({
       <section className="home-path-section" id="home-path">
         <header className="home-section-heading">
           <div>
-            <span className="home-overline">FOLLOW THE EVIDENCE</span>
-            <h2>一次任务，一条完整证据链。</h2>
+            <span className="home-overline">RECORDED TASKS</span>
+            <h2>任务记录</h2>
           </div>
-          <p>从已有任务出发，进入同一份可检视、可回放的记录。</p>
+          <p>选择任务，查看检测结果、调用顺序和执行记录。</p>
         </header>
         {task ? (
           <div className="home-case">
@@ -215,16 +215,16 @@ export function Home({
               <div className="home-case-summary">
                 <span className="home-overline">SELECTED TRACE</span>
                 <h3>{missionTitle(task.label, task.id)}</h3>
-                <p>沿同一根任务核对来源扫描、工具决策与影响记录。</p>
+                <p>来源、工具调用和执行结果按任务关联。</p>
                 <div className="home-case-wave">
                   <Sparkline
                     values={taskPulse(task.nodes, 20).map((p) => p.count)}
                     className="home-spark"
-                    label="所选任务真实记录时间分布"
+                    label="所选任务的事件时间分布"
                   />
                 </div>
                 <button className="home-case-open" onClick={() => onTask(task.id)}>
-                  打开这条任务
+                  查看任务详情
                   <IconArrowRight size={15} />
                 </button>
               </div>
@@ -243,19 +243,19 @@ export function Home({
                     name: '来源检测',
                     value: task.detections,
                     unit: '次检出',
-                    detail: '按实际检测记录计数'
+                    detail: '提示注入检测结果'
                   },
                   {
-                    name: '工具准入',
+                    name: '工具决策',
                     value: Object.values(task.decisions).reduce((a, b) => a + b, 0),
                     unit: '次决策',
                     detail: `${task.decisions.allow} 放行 · ${task.decisions.ask} 确认 · ${task.decisions.deny} 阻断`
                   },
                   {
-                    name: '证据归档',
+                    name: '事件记录',
                     value: task.count,
                     unit: '条事件',
-                    detail: '完整记录可在工作台回放'
+                    detail: '支持按事件回放'
                   }
                 ].map((step, i) => (
                   <div className="home-chain-step" key={step.name}>
@@ -276,9 +276,9 @@ export function Home({
           </div>
         ) : (
           <div className="home-case-empty">
-            当前报告没有用户任务，可从证据检视查看已有记录。
+            报告中没有用户任务。可打开事件列表查看其他记录。
             <button className="text-link" onClick={() => onOpen('timeline')}>
-              打开证据检视 ↗
+              打开事件列表 ↗
             </button>
           </div>
         )}
@@ -286,8 +286,8 @@ export function Home({
       <section className="home-capabilities">
         <header className="home-section-heading">
           <div>
-            <span className="home-overline">ONE WORKSPACE. FOUR PERSPECTIVES.</span>
-            <h2>从看见风险，到看清证据。</h2>
+            <span className="home-overline">WORKSPACES</span>
+            <h2>分析工具</h2>
           </div>
         </header>
         <div className="home-capability-grid">
@@ -313,8 +313,8 @@ export function Home({
       </section>
       <div className="home-closing">
         <div>
-          <span className="home-overline">READY TO TRACE</span>
-          <h2>进入任务现场。</h2>
+          <span className="home-overline">WORKBENCH</span>
+          <h2>查看完整记录</h2>
         </div>
         <button className="home-enter" onClick={() => onOpen('overview')}>
           打开工作台

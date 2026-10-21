@@ -286,7 +286,7 @@ export function TraceStage({
           <i />
           显式记录 / 调用关联
         </span>
-        <span>滚动展开 · Tab 点选 · 焦点流光</span>
+        <span>滚动查看 · Tab 选择节点</span>
       </div>
     </div>
   )

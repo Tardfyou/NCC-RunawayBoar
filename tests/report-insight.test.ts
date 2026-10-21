@@ -109,3 +109,23 @@ test('topology reserves full card and halo bounds for dense asymmetric scenes at
       }
     }
 })
+
+test('an inconclusive scan is not presented as a negative result in the simplified copy', async () => {
+  const { createElement } = await import('react')
+  const { renderToStaticMarkup } = await import('react-dom/server')
+  const { InsightDetail } = await import('../web/components/InsightDetail.js')
+  for (const [outcome, complete, expected] of [
+    ['unknown', false, '本次扫描没有确定结论'],
+    ['negative', true, '本次扫描未检出注入'],
+    ['positive', true, '检测记录未提供命中详情']
+  ] as const) {
+    const node = projectReport([
+      evidenceEvent('detector.result', 'copy-root', 'source', {
+        result: { outcome, complete, findings: [] }
+      })
+    ]).nodes[0]!
+    const html = renderToStaticMarkup(createElement(InsightDetail, { node }))
+    assert.ok(html.includes(expected))
+    if (outcome !== 'negative') assert.ok(!html.includes('本次扫描未检出注入'))
+  }
+})

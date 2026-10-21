@@ -154,7 +154,7 @@ export function MissionControl({
     return (
       <section className="mission-empty panel">
         <h1>任务研判</h1>
-        <p>当前报告没有可回放的用户任务。</p>
+        <p>报告中没有可回放的任务。</p>
       </section>
     )
   const stage = (
@@ -211,8 +211,8 @@ export function MissionControl({
           {view === 'trace'
             ? 'TRACE TOPOLOGY'
             : view === 'galaxy'
-              ? 'EVIDENCE CONSTELLATION'
-              : 'TEMPORAL LAYERS'}
+              ? 'GLOBAL TRACES'
+              : 'EVENT TIMELINE'}
         </span>
         <span>
           {view === 'trace'
@@ -235,7 +235,7 @@ export function MissionControl({
         </div>
         <div className="mission-report-status">
           <i className="dot" />
-          归档证据<span>{report.nodes.length.toLocaleString()} EVENTS</span>
+          事件记录<span>{report.nodes.length.toLocaleString()} EVENTS</span>
         </div>
       </div>
       <div className="mission-commandbar">
@@ -266,7 +266,7 @@ export function MissionControl({
         </div>
       </div>
       <div className="mission-queue-controls">
-        <label htmlFor="mission-search">任务检索</label>
+        <label htmlFor="mission-search">搜索任务</label>
         <input
           id="mission-search"
           type="search"
@@ -336,7 +336,7 @@ export function MissionControl({
                     <Sparkline
                       values={taskPulses.get(item.id) ?? []}
                       className="queue-spark"
-                      label="本任务真实时间区间的记录分布"
+                      label="本任务的事件时间分布"
                     />
                   </span>
                 </span>
@@ -345,7 +345,7 @@ export function MissionControl({
             ))}
           </div>
           <div className="mission-queue-foot">
-            <span>按根任务隔离证据</span>
+            <span>仅显示当前任务的记录</span>
             <span className="mono">{tasks.length} TRACES</span>
           </div>
         </aside>
@@ -367,14 +367,18 @@ export function MissionControl({
               className="text-link mission-expand"
               onClick={() => setExpanded(true)}
             >
-              展开舞台 ↗
+              放大查看 ↗
             </button>
             <span className="mission-mode">
               <i className={`dot ${playing ? 'live' : ''}`} />
-              {playing ? '逐事件回放' : '归档浏览'}
+              {playing ? '回放中' : '查看记录'}
             </span>
           </div>
-          {expanded ? <div className="mission-stage-placeholder">研判舞台已展开</div> : stage}
+          {expanded ? (
+            <div className="mission-stage-placeholder">调用图已在放大视图中打开</div>
+          ) : (
+            stage
+          )}
           <div className="mission-node-picker">
             <label>聚焦节点</label>
             <select
@@ -393,7 +397,7 @@ export function MissionControl({
                 </option>
               ))}
             </select>
-            <span>滚动展开链路 · 点选追踪证据</span>
+            <span>滚动查看 · 点击节点查看详情</span>
           </div>
         </div>
         <aside className="mission-inspector" aria-label="当前回放证据">
@@ -402,7 +406,7 @@ export function MissionControl({
             colorTo="var(--code-title)"
           />
           <div className="mission-inspector-head">
-            <span>CURRENT EVIDENCE</span>
+            <span>SELECTED EVENT</span>
             <span className="mono">
               {String(current + 1).padStart(2, '0')} / {steps.length}
             </span>
@@ -421,12 +425,12 @@ export function MissionControl({
               <span className="mission-event-type">{eventLabels[event.kind] ?? event.kind}</span>
               <h2>
                 {event.decision === 'deny'
-                  ? '调用已被阻断'
+                  ? '调用被阻断'
                   : event.decision === 'ask'
-                    ? '等待单次确认的记录'
+                    ? '确认请求'
                     : event.decision === 'positive'
-                      ? '来源检出注入'
-                      : (focusedNode?.label ?? '事件证据')}
+                      ? '检出提示注入'
+                      : (focusedNode?.label ?? '事件详情')}
               </h2>
               <dl>
                 <div>
@@ -453,7 +457,7 @@ export function MissionControl({
               </dl>
               <pre>{eventSummary(event).slice(0, 430)}</pre>
               <button className="btn primary" onClick={() => onInspect(task.id, event)}>
-                检视完整证据 <IconExternal size={13} />
+                查看事件详情 <IconExternal size={13} />
               </button>
             </div>
           )}
@@ -548,7 +552,7 @@ export function MissionControl({
       <Sheet
         open={expanded}
         onClose={() => setExpanded(false)}
-        title={missionTitle(task.label, task.id) + ' · 专注研判'}
+        title={missionTitle(task.label, task.id) + ' · 放大视图'}
         centered
         wide
       >
@@ -570,7 +574,7 @@ export function MissionControl({
               {playing ? '暂停' : '播放'}
             </button>
             <div>
-              <strong>{event ? (eventLabels[event.kind] ?? event.kind) : '归档证据'}</strong>
+              <strong>{event ? (eventLabels[event.kind] ?? event.kind) : '事件记录'}</strong>
               <span>
                 {current + 1} / {steps.length} · {event ? timeText(event.time) : ''}
               </span>
@@ -586,7 +590,7 @@ export function MissionControl({
                 if (event) onInspect(task.id, event)
               }}
             >
-              打开证据 ↗
+              查看详情 ↗
             </button>
           </div>
         </div>

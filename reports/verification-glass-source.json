@@ -1,0 +1,16 @@
+{
+  "repository": "https://github.com/Tardfyou/academic",
+  "commit": "2aa6c68441ee8f6025e83693447d68f0d75ca631",
+  "files": {
+    "lens.js": "4e21312a9ec93da5bb0cfd3339ce7de301ccb3e6151c42b93c7cb105349841aa",
+    "lens.css": "7743bb1085ea4192c970a7634fd16db69548c084de94940c6158566b0ece8d50",
+    "motion.js": "b81a243b8945047eb169a97d15d0dab7517ac734b207180225e503b8082473cf",
+    "motion.css": "86aa516cb962876d7441de7bf33a6cab20695da55fee6bbe7897fdbdf17baa2e"
+  },
+  "migrated": [
+    "lens.js liquid-rim section",
+    "motion.js interaction-only reflection",
+    "corresponding rim and glass CSS"
+  ],
+  "referenceLicense": "No standalone license declared; explicit user-requested migration; not relabeled MIT."
+}
