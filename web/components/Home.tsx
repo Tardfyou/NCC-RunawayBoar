@@ -94,7 +94,7 @@ export function Home({
     }
   ]
   return (
-    <div className="launch-home" aria-label="RunawayBoar 项目首页">
+    <div className="launch-home" aria-label="天蓬巡迹 项目首页">
       <section className="home-hero">
         <div className="home-starfield" aria-hidden="true">
           <Starfield
@@ -119,14 +119,16 @@ export function Home({
               揭榜挂帅 · 华为杯<span>AGENT SECURITY</span>
             </div>
             <p className="home-product">
-              RUNAWAY<span>BOAR</span>
-              <b> / 智能体安全观测台</b>
+              NCC<span>在逃野猪</span>
+              <b>研发团队</b>
             </p>
             <h1>
-              提示注入检测
-              <br />
-              <em>工具调用审计</em>
+              天蓬<em>巡迹</em>
             </h1>
+            <p className="home-platform-name">
+              <span>智能体安全防护</span>
+              <span>与行为溯源平台</span>
+            </p>
             <p className="home-lede">
               查看注入检测结果，
               <br className="home-desktop-break" />
@@ -157,7 +159,7 @@ export function Home({
             <div className="home-sphere">
               <HomeScene paused={paused} />
               <div className="home-core-word" aria-hidden="true">
-                <span>RB</span>
+                <span>天蓬</span>
                 <small>AGENT / MCP / TOOLS</small>
               </div>
             </div>
@@ -166,7 +168,7 @@ export function Home({
                 <i />
                 来源与调用记录
               </span>
-              <span>RUNAWAYBOAR / 01</span>
+              <span>天蓬巡迹 / 01</span>
             </div>
           </div>
         </div>

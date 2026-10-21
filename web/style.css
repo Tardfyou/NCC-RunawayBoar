@@ -2363,7 +2363,7 @@ mark {
   margin-bottom: 28px;
 }
 .command-shell .sidebar > .wordmark::before {
-  content: 'RB';
+  content: '天蓬';
   font-size: 26px;
   font-weight: 850;
   letter-spacing: -2px;

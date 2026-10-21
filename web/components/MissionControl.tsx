@@ -235,7 +235,7 @@ export function MissionControl({
     <section className="mission-control" aria-label="任务研判工作台">
       <div className="mission-heading">
         <div>
-          <span className="eyebrow">RUNAWAYBOAR / TRACE OPERATIONS</span>
+          <span className="eyebrow">天蓬巡迹 / TRACE OPERATIONS</span>
           <h1>
             任务研判<span>工作台</span>
           </h1>

@@ -61,9 +61,7 @@ try {
   await new Promise((r) => setTimeout(r, 700))
   await shot('home-dark')
   assert.ok(
-    await app.evaluate(
-      'document.querySelector(".home-intro h1").textContent.includes("提示注入检测")'
-    )
+    await app.evaluate('document.querySelector(".home-intro h1").textContent.includes("天蓬巡迹")')
   )
   for (const slogan of [
     '让每次调用',
@@ -998,7 +996,7 @@ try {
     '!document.querySelector("[role=alert]") && document.body.textContent.includes("已导入报告")'
   )
   checks.push('invalid-import-rejected-and-valid-report-restored')
-  const downloaded = resolve(directory, 'runawayboar-redacted-report.json')
+  const downloaded = resolve(directory, '天蓬巡迹-脱敏报告.json')
   rmSync(downloaded, { force: true })
   await app.downloads(directory)
   await nav('timeline')

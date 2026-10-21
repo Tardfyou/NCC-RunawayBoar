@@ -650,9 +650,9 @@ function App() {
             go('home')
           }}
         >
-          RUNAWAY<i>BOAR</i>
+          天蓬<i>巡迹</i>
         </a>
-        <div className="sidebar-subtitle">AGENT SECURITY LAB</div>
+        <div className="sidebar-subtitle">NCC在逃野猪</div>
         <div className="nav-group">观测与研判</div>
         <nav aria-label="主导航">
           {nav
@@ -708,7 +708,7 @@ function App() {
               go('home')
             }}
           >
-            RUNAWAY<i>BOAR</i>
+            天蓬<i>巡迹</i>
           </a>
           <button
             className="btn outline-trigger"
@@ -733,7 +733,7 @@ function App() {
               level: 2,
               note:
                 {
-                  home: 'RunawayBoar · 项目展示',
+                  home: '天蓬巡迹 · 项目展示',
                   overview: rootOptions.filter((t) => t.hasUser).length + ' 个任务',
                   timeline: report.nodes.length + ' 个事件',
                   trace:
@@ -760,7 +760,7 @@ function App() {
         <header className="topbar">
           <div className="page-context">
             <button className="mini-brand" aria-label="返回项目首页" onClick={() => go('home')}>
-              RUNAWAY<i>BOAR</i>
+              天蓬<i>巡迹</i>
             </button>{' '}
             <span className="context-separator">/</span>{' '}
             <strong>{nav.find((item) => item.id === activeNav)?.label}</strong>
@@ -927,7 +927,7 @@ function App() {
             <button
               id="export"
               className="btn primary round"
-              onClick={() => download(report, 'runawayboar-redacted-report.json')}
+              onClick={() => download(report, '天蓬巡迹-脱敏报告.json')}
             >
               <IconDownload size={13} />
               导出脱敏 JSON
@@ -1269,7 +1269,7 @@ function App() {
         </section>
         <footer className="footer">
           <span>
-            RUNAWAYBOAR · 揭榜挂帅 · 华为杯{' '}
+            天蓬巡迹 · NCC在逃野猪 · 揭榜挂帅 · 华为杯{' '}
             <span className="footer-model">
               {imported ? '已导入报告' : (context.modelLabel ?? '事件记录')}
             </span>

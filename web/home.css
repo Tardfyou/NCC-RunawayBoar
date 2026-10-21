@@ -144,6 +144,17 @@
   -webkit-background-clip: text;
   color: transparent;
 }
+.home-platform-name {
+  margin: -10px 0 22px;
+  font-size: clamp(19px, 2vw, 28px);
+  line-height: 1.6;
+  font-weight: 500;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+.home-platform-name > span {
+  display: inline-block;
+}
 .home-lede {
   font-size: 14px;
   line-height: 2;
