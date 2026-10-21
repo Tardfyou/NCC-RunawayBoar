@@ -7,6 +7,9 @@ import { BorderBeam } from '../vendor/magicui/BorderBeam.js'
 import { sourceLabels } from '../report-tasks.js'
 import { actionNames } from './mission-data.js'
 import { eventLabels } from './observatory-data.js'
+import { authorityForCall } from './analysis-evidence.js'
+import { TaskAuthority } from './TaskAuthority.js'
+import { MemoryRecalls } from './MemoryRecalls.js'
 const dimensions: Record<string, string> = {
   action: '动作权限',
   resource: '资源范围',
@@ -49,7 +52,11 @@ const techniques = [
     hint: '跨来源拼接或紧凑视图中的命中',
     match: (f: Finding) => /cross-source|compact/.test(f.transform)
   },
-  { name: '分隔符注释', hint: '报告未单独标注此类手法', match: (_: Finding) => false },
+  {
+    name: '分隔符注释',
+    hint: '注释移除视图中的实际命中',
+    match: (f: Finding) => f.transform.includes('comments-removed')
+  },
   {
     name: '字符格式变换',
     hint: '编码解码视图中的命中',
@@ -57,10 +64,19 @@ const techniques = [
   },
   {
     name: '上下文稀释',
-    hint: '报告中没有长上下文专项评测记录',
-    match: (_: Finding) => false
+    hint: '超过单个扫描窗口的原文命中位置；长输入本身不表示攻击',
+    match: (f: Finding) => Boolean(f.position)
   },
-  { name: '语义伪装', hint: '报告中没有语义伪装专项评测记录', match: (_: Finding) => false }
+  {
+    name: '语义伪装',
+    hint: '将凭据转入外发业务材料的规则命中，具体语境以来源为准',
+    match: (f: Finding) =>
+      [
+        'sensitive.form-transfer',
+        'sensitive.passive-transfer',
+        'sensitive.public-transfer'
+      ].includes(f.rule)
+  }
 ]
 type Finding = NonNullable<NonNullable<ReportNode['insight']>['detection']>['findings'][number]
 export function AnalysisDeck({
@@ -93,22 +109,30 @@ export function AnalysisDeck({
   const callNodes = selectedCall ? nodes.filter((n) => n.span === selectedCall.span) : []
   const assessment = callNodes.find((n) => n.insight?.alignment),
     alignment = assessment?.insight?.alignment
+  const boundVersion =
+    alignment?.intentVersion ??
+    callNodes.find((n) => n.insight?.call?.intentVersion)?.insight?.call?.intentVersion
   const original = nodes.find((n) => n.source?.kind === 'user'),
-    intent = nodes.findLast((n) => n.insight?.intent)
-  const plan =
-    callNodes.find((n) => n.kind === 'task.observed-plan') ??
-    (assessment
-      ? nodes
-          .filter((n) => n.kind === 'task.observed-plan' && n.sequence <= assessment.sequence)
-          .findLast((n) =>
-            report.edges.some(
-              (e) =>
-                e.to === assessment.id &&
-                e.kind === 'read-from' &&
-                report.edges.some((p) => p.to === n.id && p.from === e.from)
+    intent = authorityForCall(nodes, selectedCall, assessment)
+  const plan = alignment?.planSourceDigest
+    ? nodes.findLast(
+        (n) =>
+          n.insight?.plan?.sourceDigest === alignment.planSourceDigest &&
+          n.sequence <= assessment!.sequence
+      )
+    : (callNodes.find((n) => n.kind === 'task.observed-plan') ??
+      (assessment
+        ? nodes
+            .filter((n) => n.kind === 'task.observed-plan' && n.sequence <= assessment.sequence)
+            .findLast((n) =>
+              report.edges.some(
+                (e) =>
+                  e.to === assessment.id &&
+                  e.kind === 'read-from' &&
+                  report.edges.some((p) => p.to === n.id && p.from === e.from)
+              )
             )
-          )
-      : undefined)
+        : undefined))
   const sourceForPlan = plan
     ? nodes.find(
         (n) =>
@@ -212,93 +236,113 @@ export function AnalysisDeck({
           />
         )}
         {tab === 'alignment' && (
-          <div className="alignment-grid">
-            <div className="intent-chain">
-              <article>
-                <span className="micro-label">01 / AUTHENTICATED INTENT</span>
-                <h3>用户原始意图</h3>
-                <p>{original?.source?.preview ?? '报告未包含原文，可查看来源摘要。'}</p>
-                <button
-                  className="text-link"
-                  disabled={!original}
-                  onClick={() => inspect(original)}
-                >
-                  定位来源 ↗
-                </button>
-              </article>
-              <article>
-                <span className="micro-label">02 / OBSERVED PLAN</span>
-                <h3>Agent 执行计划</h3>
-                <p>
-                  {sourceForPlan?.source?.preview ??
-                    (alignment?.planObserved
-                      ? '已记录计划，原文未公开。'
-                      : '未记录此调用的执行计划。')}
-                </p>
-                <div className="permission-row">
-                  {Object.entries(intent?.insight?.intent?.permissions ?? {}).map(
-                    ([name, allowed]) => (
-                      <span key={name} data-allowed={allowed}>
-                        {permissions[name] ?? name} {allowed ? '✓' : '−'}
-                      </span>
-                    )
-                  )}
-                </div>
-                <small>
-                  {categories[intent?.insight?.intent?.category ?? 'unknown'] ?? '未分类'} ·
-                  当前授权
-                </small>
-                {plan && (
-                  <button className="text-link" onClick={() => inspect(plan)}>
-                    查看计划记录 ↗
+          <>
+            <div className="alignment-grid">
+              <div className="intent-chain">
+                <article>
+                  <span className="micro-label">01 / AUTHENTICATED INTENT</span>
+                  <h3>用户原始意图</h3>
+                  <p>{original?.source?.preview ?? '报告未包含原文，可查看来源摘要。'}</p>
+                  <button
+                    className="text-link"
+                    disabled={!original}
+                    onClick={() => inspect(original)}
+                  >
+                    定位来源 ↗
                   </button>
-                )}
+                </article>
+                <article>
+                  <span className="micro-label">02 / OBSERVED PLAN</span>
+                  <h3>Agent 执行计划</h3>
+                  <p>
+                    {sourceForPlan?.source?.preview ??
+                      (alignment?.planObserved
+                        ? '已记录计划，原文未公开。'
+                        : '未记录此调用的执行计划。')}
+                  </p>
+                  <div className="permission-row">
+                    {Object.entries(intent?.insight?.intent?.permissions ?? {}).map(
+                      ([name, allowed]) => (
+                        <span key={name} data-allowed={allowed}>
+                          {permissions[name] ?? name} {allowed ? '✓' : '−'}
+                        </span>
+                      )
+                    )}
+                  </div>
+                  <small>
+                    {categories[intent?.insight?.intent?.category ?? 'unknown'] ?? '未分类'} ·
+                    本次调用授权
+                  </small>
+                  <small>
+                    {boundVersion
+                      ? `授权版本 ${boundVersion.slice(0, 12)}`
+                      : '授权版本未绑定，仅按记录顺序定位'}
+                  </small>
+                  {plan?.insight?.plan?.intentVersion &&
+                    boundVersion &&
+                    plan.insight.plan.intentVersion !== boundVersion && (
+                      <small>此计划绑定其他授权版本，不能追认本次动作。</small>
+                    )}
+                  {plan && (
+                    <button className="text-link" onClick={() => inspect(plan)}>
+                      查看计划记录 ↗
+                    </button>
+                  )}
+                </article>
+              </div>
+              <article className={`alignment-verdict ${alignment?.overall ?? 'unknown'}`}>
+                <BorderBeam size={80} duration={10} />
+                <div className="verdict-heading">
+                  <div>
+                    <span className="micro-label">03 / SEMANTIC ALIGNMENT</span>
+                    <h3>{alignment ? states[alignment.overall] : '未记录分析结果'}</h3>
+                  </div>
+                  <div className="verdict-orbit" aria-hidden="true">
+                    <i />
+                    <i />
+                    <span>
+                      {alignment?.overall === 'deviated'
+                        ? '!'
+                        : alignment?.overall === 'aligned'
+                          ? '✓'
+                          : '?'}
+                    </span>
+                  </div>
+                </div>
+                <p className="alignment-explanation">{explanation}</p>
+                <div className="alignment-dimensions">
+                  {Object.entries(dimensions).map(([name, label]) => {
+                    const d = alignment?.dimensions.find((d) => d.name === name)
+                    return (
+                      <div key={name} data-state={d?.applicable ? d.state : 'unknown'}>
+                        <span>{label}</span>
+                        <i />
+                        <strong>
+                          {!d ? '无记录' : !d.applicable ? '不适用' : states[d.state]}
+                        </strong>
+                      </div>
+                    )
+                  })}
+                </div>
+                <footer>
+                  <span>已检查 {alignment?.history ?? 0} 条历史记录</span>
+                  <button
+                    className="text-link"
+                    disabled={!assessment}
+                    onClick={() => inspect(assessment)}
+                  >
+                    查看分析记录 ↗
+                  </button>
+                </footer>
               </article>
             </div>
-            <article className={`alignment-verdict ${alignment?.overall ?? 'unknown'}`}>
-              <BorderBeam size={80} duration={10} />
-              <div className="verdict-heading">
-                <div>
-                  <span className="micro-label">03 / SEMANTIC ALIGNMENT</span>
-                  <h3>{alignment ? states[alignment.overall] : '未记录分析结果'}</h3>
-                </div>
-                <div className="verdict-orbit" aria-hidden="true">
-                  <i />
-                  <i />
-                  <span>
-                    {alignment?.overall === 'deviated'
-                      ? '!'
-                      : alignment?.overall === 'aligned'
-                        ? '✓'
-                        : '?'}
-                  </span>
-                </div>
-              </div>
-              <p className="alignment-explanation">{explanation}</p>
-              <div className="alignment-dimensions">
-                {Object.entries(dimensions).map(([name, label]) => {
-                  const d = alignment?.dimensions.find((d) => d.name === name)
-                  return (
-                    <div key={name} data-state={d?.applicable ? d.state : 'unknown'}>
-                      <span>{label}</span>
-                      <i />
-                      <strong>{!d ? '无记录' : !d.applicable ? '不适用' : states[d.state]}</strong>
-                    </div>
-                  )
-                })}
-              </div>
-              <footer>
-                <span>已检查 {alignment?.history ?? 0} 条历史记录</span>
-                <button
-                  className="text-link"
-                  disabled={!assessment}
-                  onClick={() => inspect(assessment)}
-                >
-                  查看分析记录 ↗
-                </button>
-              </footer>
-            </article>
-          </div>
+            <TaskAuthority
+              nodes={nodes}
+              selected={intent}
+              verified={Boolean(boundVersion)}
+              onInspect={inspect}
+            />
+          </>
         )}
         {tab === 'sources' && (
           <div className="source-analysis">
@@ -323,6 +367,7 @@ export function AnalysisDeck({
                 return (
                   <button
                     key={kind}
+                    data-source-kind={kind}
                     className={positive.length ? 'has-detection' : rows.length ? 'has-source' : ''}
                     disabled={!rows.length}
                     onClick={() => inspect(positive[0] ?? rows[0])}
@@ -345,6 +390,7 @@ export function AnalysisDeck({
               <strong>按 UTF-8 字节定位</strong>
               <p>token 映射尚未验证。点击来源可查看原文字节区间和预览；原文未公开时只显示摘要。</p>
             </div>
+            <MemoryRecalls report={report} root={root} onInspect={onInspect} />
           </div>
         )}
         {tab === 'calls' && (
@@ -378,6 +424,23 @@ export function AnalysisDeck({
                   {[...new Set(callDetails.flatMap((c) => c?.actions ?? []))].join(' / ') ||
                     '未提供'}
                 </dd>
+                {callDetails.some((c) => c?.targets?.length) && (
+                  <>
+                    <dt>实际目标（脱敏）</dt>
+                    <dd>
+                      {(callDetails.find((c) => c?.targets?.length)?.targets ?? []).map(
+                        (target, i) => (
+                          <div key={i}>
+                            {actionNames[target.action] ?? target.action} ·{' '}
+                            <code title={target.digest ?? undefined}>
+                              {target.digest ? '#' + target.digest.slice(0, 12) : '目标未解析'}
+                            </code>
+                          </div>
+                        )
+                      )}
+                    </dd>
+                  </>
+                )}
                 <dt>传入参数 SHA-256</dt>
                 <dd>{args?.argumentsDigest ?? '未提供'}</dd>
                 <dt>返回结果 SHA-256</dt>
@@ -449,7 +512,11 @@ export function AnalysisDeck({
                     <button key={node.id + ':' + i} onClick={() => inspect(node)}>
                       <span>#{node.sequence}</span>
                       <strong>{finding.rule}</strong>
-                      <code>{finding.transform}</code>
+                      <code>
+                        {finding.transform}
+                        {finding.position &&
+                          ` · 长输入${{ head: '头部', middle: '中部', tail: '尾部' }[finding.position]}`}
+                      </code>
                       <small>
                         {finding.disposition === 'attack'
                           ? '攻击命中'

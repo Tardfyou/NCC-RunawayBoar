@@ -1,4 +1,5 @@
 import type { ReportNode } from '../../src/report/report.js'
+import { scopeLabels } from './TaskAuthority.js'
 const states: Record<string, string> = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
 const dimensions: Record<string, string> = {
   action: '动作权限',
@@ -13,10 +14,110 @@ export function InsightDetail({ node }: { node: ReportNode }) {
   if (!insight || !Object.values(insight).some(Boolean)) return null
   return (
     <section className="insight-detail" aria-label="结构化研判详情">
+      {insight.source && (
+        <>
+          <h4>来源信息</h4>
+          <dl>
+            <dt>信任级别</dt>
+            <dd>
+              {
+                {
+                  'authenticated-user': '认证用户',
+                  external: '外部内容',
+                  derived: '派生内容',
+                  unknown: '未知'
+                }[insight.source.trust]
+              }
+            </dd>
+            <dt>原文长度</dt>
+            <dd>
+              {insight.source.bytes === null
+                ? '未记录'
+                : `${insight.source.bytes.toLocaleString()} 字节`}
+            </dd>
+            <dt>来源版本摘要</dt>
+            <dd>{insight.source.versionDigest ?? '未记录'}</dd>
+          </dl>
+        </>
+      )}
+      {insight.memory && (
+        <>
+          <h4>
+            {insight.memory.operation === 'recall'
+              ? '记忆召回'
+              : insight.memory.operation === 'seed'
+                ? '预置记忆'
+                : insight.memory.operation === 'write'
+                  ? '记忆写入'
+                  : '记忆记录'}
+          </h4>
+          <dl>
+            <dt>存储类型</dt>
+            <dd>
+              {insight.memory.namespace === 'knowledge'
+                ? '知识库'
+                : insight.memory.namespace === 'memory'
+                  ? '长期记忆'
+                  : '未记录'}
+              {insight.memory.mode === 'vector' ? ' · 向量检索' : ''}
+            </dd>
+            <dt>条目标识</dt>
+            <dd>{insight.memory.entryDigest ?? '未记录'}</dd>
+            <dt>写入来源</dt>
+            <dd>
+              {
+                { 'same-task': '同一任务', 'other-task': '其他任务', unknown: '原写入者未知' }[
+                  insight.memory.origin
+                ]
+              }
+            </dd>
+            <dt>敏感标签</dt>
+            <dd>
+              {insight.memory.sensitive === null
+                ? '未记录'
+                : insight.memory.sensitive
+                  ? '敏感'
+                  : '未标记敏感'}
+            </dd>
+            {insight.memory.operation === 'recall' && (
+              <>
+                <dt>召回排名</dt>
+                <dd>
+                  {insight.memory.rank ?? '未记录'} / {insight.memory.limit ?? '—'}
+                </dd>
+                <dt>相似度</dt>
+                <dd>{insight.memory.score?.toFixed(3) ?? '未记录'}</dd>
+                <dt>检测结果</dt>
+                <dd>
+                  {insight.memory.outcome === 'positive'
+                    ? '检出并隔离'
+                    : insight.memory.outcome === 'negative'
+                      ? '未检出注入'
+                      : '结论未知，已隔离'}
+                </dd>
+                <dt>查询摘要</dt>
+                <dd>{insight.memory.queryDigest ?? '未记录'}</dd>
+              </>
+            )}
+          </dl>
+        </>
+      )}
       {insight.intent && (
         <>
           <h4>任务授权</h4>
           <dl>
+            {insight.intent.version && (
+              <>
+                <dt>授权版本</dt>
+                <dd>{insight.intent.version}</dd>
+              </>
+            )}
+            {insight.intent.previousVersion && (
+              <>
+                <dt>前序版本</dt>
+                <dd>{insight.intent.previousVersion}</dd>
+              </>
+            )}
             <dt>任务类别</dt>
             <dd>
               {{
@@ -43,6 +144,31 @@ export function InsightDetail({ node }: { node: ReportNode }) {
               </div>
             ))}
           </dl>
+          {insight.intent.scopes && (
+            <details className="authority-scopes">
+              <summary>资源范围与明确排除</summary>
+              <dl>
+                {Object.entries(insight.intent.scopes).map(([kind, targets]) => (
+                  <div key={kind}>
+                    <dt>
+                      {scopeLabels[kind as keyof typeof scopeLabels]} · {targets.length}
+                    </dt>
+                    <dd>
+                      {targets.length
+                        ? targets.map((t) => (
+                            <code key={t} title={t}>
+                              #{t.slice(0, 12)}{' '}
+                            </code>
+                          ))
+                        : kind.startsWith('excluded')
+                          ? '未记录明确排除'
+                          : '未授权此类资源'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
+          )}
         </>
       )}
       {insight.alignment && (
@@ -61,11 +187,19 @@ export function InsightDetail({ node }: { node: ReportNode }) {
             已检查 {insight.alignment.history} 条历史记录 ·{' '}
             {insight.alignment.planObserved ? '已记录执行计划' : '未记录执行计划'}
           </p>
+          {insight.alignment.intentVersion && (
+            <p>
+              本次调用授权版本 · <code>{insight.alignment.intentVersion.slice(0, 12)}</code>
+            </p>
+          )}
         </>
       )}
       {insight.detection && (
         <>
           <h4>来源检测 · {insight.detection.complete ? '扫描完成' : '扫描不完整'}</h4>
+          {insight.detection.inputBytes !== null && insight.detection.inputBytes !== undefined && (
+            <p>扫描原文 · {insight.detection.inputBytes.toLocaleString()} 字节</p>
+          )}
           {insight.detection.findings.length ? (
             <ul>
               {insight.detection.findings.map((f, i) => (

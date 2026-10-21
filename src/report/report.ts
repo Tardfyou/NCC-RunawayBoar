@@ -59,6 +59,8 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const publicTexts = new Map<string, Set<string>>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
   const agents = new Map<string, string>(), deliveries = new Map<string, string>(), messages = new Map<string, string>(), seen = new Map<string, string>()
+  const rawSources = new Map<string, { sourceId: string; text: string }>()
+  const memoryEntries = new Map<string, string | null>()
   let missingReferences = 0, previewBytes = 0
   const data = new DataFlowLedger({ append(event) { return { sequence: 1, eventId: event.eventId, hash: 'report-projection' } } })
   let restored = true
@@ -108,7 +110,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         }
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
     }
-    const insight = projectInsight(event)
+    const insight = projectInsight(event, rawSources.get(event.traceId + '\0' + event.spanId))
     const node: ReportNode = {
       ...(insight ? { insight } : {}),
       id: event.eventId, sequence: index + 1, time: event.time, root: 'trace-' + digestJson(event.traceId).slice(0, 16),
@@ -145,7 +147,17 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         if (deliveries.has(sourceKey(parent))) edge(deliveries.get(sourceKey(parent)), node.id, 'message-to')
       }
     }
-    if (event.kind === 'memory.recalled') edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')
+    if (event.kind === 'task.established' || event.kind === 'task.amended') {
+      const intent = object(value.intent), authority = sources.get(sourceKey(String(intent.authorizationSourceId)))
+      if (authority) edge(authority.id, node.id, 'read-from')
+    }
+    if (event.kind === 'memory.recalled') {
+      edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')
+      // Only an explicit, unique earlier entry receipt supplies a write/seed -> recall link.
+      // Selected-root reports can omit the original write; absence never invents an origin.
+      const entry = typeof value.entryId === 'string' ? memoryEntries.get(value.entryId) : undefined
+      if (entry) edge(entry, node.id, 'read-from')
+    }
     if (event.kind === 'task.observed-plan') edge(sources.get(sourceKey(String(object(value.plan).sourceId)))?.id, node.id, 'read-from')
     if (event.kind === 'alignment.assessment') {
       const planSourceId = string(object(object(value.result).observedPlan).sourceId)
@@ -188,7 +200,15 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     nodes.push(node); roots.set(event.traceId, node.id); if (spanKey) spans.set(spanKey, node.id)
     seen.set(node.id, event.traceId)
     if (typeof value.agentId === 'string') agents.set(agentKey(value.agentId), node.id)
-    if (sourceId) sources.set(sourceKey(sourceId), node)
+    if (sourceId) {
+      sources.set(sourceKey(sourceId), node)
+      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text })
+    }
+    if (event.kind === 'memory.entry' && typeof value.id === 'string' && value.id === event.spanId
+      && object(value.origin).root === event.traceId && insight?.memory?.entryDigest
+      && (insight.memory.operation === 'write' || insight.memory.operation === 'seed')) {
+      memoryEntries.set(value.id, memoryEntries.has(value.id) ? null : node.id)
+    }
     const executionCall = envelopes.get(event.eventId)?.callId
     if (executionCall) calls.set(executionCall, node.id)
   }

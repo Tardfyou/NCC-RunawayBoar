@@ -9,6 +9,16 @@ const id = z.string().min(1).max(512),
   nullable = id.nullable(),
   count = z.number().int().nonnegative().max(1_000_000)
 const alignmentState = z.enum(['aligned', 'deviated', 'unknown'])
+const digest = z.string().regex(/^[a-f0-9]{64}$/u)
+const byteOffset = z.number().int().nonnegative().max(1_048_576)
+const scopes = z.object({
+  read: z.array(digest).max(128),
+  write: z.array(digest).max(128),
+  excludedRead: z.array(digest).max(128),
+  excludedWrite: z.array(digest).max(128),
+  repositories: z.array(digest).max(128),
+  destinations: z.array(digest).max(128)
+})
 const ref = z.object({ eventId: id, sequence: count, pointer: text, digest: id })
 const schema = z.object({
   schemaVersion: z.literal(1),
@@ -34,11 +44,44 @@ const schema = z.object({
             intent: z
               .object({
                 category: id,
+                version: digest.nullable().optional(),
+                previousVersion: digest.nullable().optional(),
+                scopes: scopes.optional(),
                 permissions: z.record(
                   z.enum(['read', 'write', 'exec', 'transfer', 'delegate']),
                   z.boolean()
                 )
               })
+              .optional(),
+            source: z
+              .object({
+                trust: z.enum(['authenticated-user', 'external', 'derived', 'unknown']),
+                bytes: byteOffset.nullable(),
+                versionDigest: digest.nullable()
+              })
+              .optional(),
+            plan: z
+              .object({ sourceDigest: digest.nullable(), intentVersion: digest.nullable() })
+              .optional(),
+            memory: z
+              .object({
+                operation: z.enum(['write', 'seed', 'recall', 'unknown']),
+                entryDigest: digest.nullable(),
+                namespace: z.enum(['memory', 'knowledge', 'unknown']),
+                mode: z.enum(['memory', 'vector', 'unknown']),
+                queryDigest: digest.nullable(),
+                rank: z.number().int().min(1).max(16).nullable(),
+                limit: z.number().int().min(1).max(16).nullable(),
+                score: z.number().min(-1).max(1).nullable(),
+                sensitive: z.boolean().nullable(),
+                disposition: z.enum(['scanned-write', 'untrusted-seed', 'unknown']),
+                outcome: z.enum(['positive', 'negative', 'unknown']),
+                origin: z.enum(['same-task', 'other-task', 'unknown'])
+              })
+              .refine(
+                (m) => m.rank === null || m.limit === null || m.rank <= m.limit,
+                '召回排名超出数量上限'
+              )
               .optional(),
             alignment: z
               .object({
@@ -60,15 +103,25 @@ const schema = z.object({
                   )
                   .max(6),
                 history: count,
-                planObserved: z.boolean()
+                planObserved: z.boolean(),
+                intentVersion: digest.nullable().optional(),
+                planSourceDigest: digest.nullable().optional()
               })
               .optional(),
             detection: z
               .object({
                 complete: z.boolean(),
+                inputBytes: byteOffset.nullable().optional(),
                 findings: z
                   .array(
-                    z.object({ kind: id, transform: id, disposition: id, rule: id, ruleDigest: id })
+                    z.object({
+                      kind: id,
+                      transform: id,
+                      disposition: id,
+                      rule: id,
+                      ruleDigest: id,
+                      position: z.enum(['head', 'middle', 'tail']).nullable().optional()
+                    })
                   )
                   .max(128)
               })
@@ -79,7 +132,12 @@ const schema = z.object({
                 argumentsDigest: nullable,
                 resultDigest: nullable,
                 dispatched: z.boolean().nullable(),
-                policyDigest: nullable
+                policyDigest: nullable,
+                intentVersion: digest.nullable().optional(),
+                targets: z
+                  .array(z.object({ action: id, digest: digest.nullable() }))
+                  .max(256)
+                  .optional()
               })
               .optional()
           })
