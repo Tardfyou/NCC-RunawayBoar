@@ -158,14 +158,13 @@ test('N14 document-ingress fragments reach real local token trace through Protec
   const root = packageDirectory()
   await promisify(execFile)('/usr/bin/python3', ['tests/fixtures/make-documents.py', join(root, 'vendor/python/pypdf-6.1.3-py3-none-any.whl'), directory], { cwd: root })
   const evidence = new EvidenceStore(join(directory, 'control/evidence'), randomBytes(32))
-  const localBwrap = join(root, '.codex-work/n14/bwrap-0.11.0-install/bin/bwrap')
   const adapter = new N14LocalAdapter({ provider: 'n14-local', model: 'qwen-local',
     probeToolCall: { name: 'read_document', arguments: { file_path: 'clean.docx' } } })
   const app = await ProtectedSession.create({ evidence, adapter, documents: true, provider: 'n14-local', model: 'qwen-local',
     recipient: { id: 'local:n14-document', allowSensitive: false },
     policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')),
     grant: { cwd: directory, permissions: { read: true, write: false, exec: false, transfer: false, delegate: false },
-      readRoots: [directory], writeRoots: [], repositories: [], destinations: [] }, documentBubblewrapPath: localBwrap })
+      readRoots: [directory], writeRoots: [], repositories: [], destinations: [] } })
   try {
     const result = await app.submit('Read ./clean.docx and summarize its release notes')
     assert.equal(result.admission.status, 'accepted', JSON.stringify(result.admission))

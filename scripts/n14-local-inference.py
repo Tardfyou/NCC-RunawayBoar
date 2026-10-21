@@ -97,7 +97,8 @@ def main() -> int:
     rendered_bytes = rendered.encode("utf-8")
 
     started = time.monotonic()
-    llm = Llama(model_path=str(MODEL), n_ctx=args.context_limit, n_threads=min(8, os.cpu_count() or 1), verbose=False)
+    threads = min(8, os.cpu_count() or 1)
+    llm = Llama(model_path=str(MODEL), n_ctx=args.context_limit, n_threads=threads, n_threads_batch=threads, verbose=False)
     tokens = llm.tokenize(rendered_bytes, add_bos=False, special=True)
     reconstructed = b"".join(llm.detokenize([token], special=True) for token in tokens)
     if reconstructed != rendered_bytes:

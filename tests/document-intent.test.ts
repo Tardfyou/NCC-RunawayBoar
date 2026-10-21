@@ -82,7 +82,9 @@ function documentEvidence(t: TestContext, filename: string, app: ProtectedSessio
     && Array.isArray(JSON.parse(source.text)))
   assert.ok(container, 'the parser registers its container before any rendered tool result')
   assert.ok(Array.isArray(JSON.parse(container.text)))
-  const documentSources = registered.filter(source => source.sourceId === container.sourceId || source.parents.includes(container.sourceId))
+  // Rendered model blocks may also descend directly from the container; parser fragments retain the file version.
+  const documentSources = registered.filter(source => source.sourceId === container.sourceId
+    || (source.parents.includes(container.sourceId) && source.locator.startsWith(documentPath + '#')))
   const intent = app.tasks.intent(app.root), original = app.tasks.originalIntent(app.root)
   const inspections = events.filter(event => event.kind === 'detector.result' && documentSources.some(source => source.sourceId === event.spanId))
     .map(event => ({ sourceId: event.spanId, result: (event.data as { result: InjectionInspection }).result }))

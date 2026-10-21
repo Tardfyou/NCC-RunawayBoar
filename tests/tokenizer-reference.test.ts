@@ -4,6 +4,16 @@ import { loadDeepSeekV41FlashReference, mapLocalReferenceTokens } from '../src/r
 
 const reference = loadDeepSeekV41FlashReference()
 
+test('an empty assistant content field needs no token or invented source attribution', () => {
+  const result = mapLocalReferenceTokens(reference, [
+    { requestMessageIndex: 0, field: 'content', text: '', component: 'message' },
+  ], [])
+
+  assert.equal(result.fields[0]!.fieldByteLength, 0)
+  assert.equal(result.fields[0]!.sourceCoverage, 'complete')
+  assert.deepEqual(result.fields[0]!.tokens, [])
+})
+
 test('local token reference reports unmapped tool-schema bytes explicitly', () => {
   const result = mapLocalReferenceTokens(reference, [
     { requestMessageIndex: 1, field: 'content', text: '{"type":"object"}', component: 'tool-definition' },

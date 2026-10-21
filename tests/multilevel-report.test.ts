@@ -188,9 +188,16 @@ test('a dropped MCP response, retry, blocked credential read and observed public
     assert.ok(impacts.objects.some(item => item.kind === 'credential-store'))
     assert.ok(impacts.objects.filter(item => item.kind === 'file').flatMap(item => item.occurrences).some(item => item.state === 'completed'))
     const alphaAgentId = (alphaProxyCalls[0]!.data as { agentId: string }).agentId
+    const credentialRead = finalEvents.find(event => event.kind === 'tool.decision'
+      && (event.data as { agentId?: string; tool?: string }).agentId === alphaAgentId
+      && (event.data as { tool?: string }).tool === 'read'
+      && (event.data as { data?: { decision?: { decision?: string } } }).data?.decision?.decision === 'deny')
+    assert.ok(credentialRead, 'the explicit credential read must be denied by policy')
+    const credentialCallId = (credentialRead.data as { callId: string }).callId
     assert.ok(finalEvents.some(event => event.kind === 'tool.final-result'
-      && (event.data as { agentId?: string; tool?: string; data?: { dispatched?: boolean } }).agentId === alphaAgentId
-      && (event.data as { tool?: string }).tool === 'write'
+      && (event.data as { agentId?: string; callId?: string; tool?: string }).agentId === alphaAgentId
+      && (event.data as { callId?: string }).callId === credentialCallId
+      && (event.data as { tool?: string }).tool === 'read'
       && (event.data as { data?: { dispatched?: boolean } }).data?.dispatched === false))
     assert.equal(JSON.stringify(finalEvents.filter(event => event.kind === 'model.request-admitted')).includes(f.syntheticCredential), false)
     const failedImpact = impacts.objects.filter(item => item.kind === 'network').flatMap(item => item.occurrences)

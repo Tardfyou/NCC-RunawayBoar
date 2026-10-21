@@ -154,7 +154,8 @@ export function mapLocalReferenceTokens(
       return mapped
     })
     if (cursor !== fieldBytes.length) throw new Error('Tokenizer token bytes do not cover the complete model field')
-    const sourceCoverage: LocalReferenceTokenMap['fields'][number]['sourceCoverage'] = tokens.every((token: LocalReferenceToken) => token.sourceCoverage === 'unmapped') ? 'unmapped'
+    const sourceCoverage: LocalReferenceTokenMap['fields'][number]['sourceCoverage'] = fieldBytes.length === 0 ? 'complete'
+      : tokens.every((token: LocalReferenceToken) => token.sourceCoverage === 'unmapped') ? 'unmapped'
       : tokens.every((token: LocalReferenceToken) => token.sourceCoverage === 'complete') ? 'complete' : 'partial'
     if (messageField && sourceCoverage !== 'complete') throw new Error('Tokenizer token bytes are not fully covered by source spans')
     return { requestMessageIndex: field.requestMessageIndex, field: field.field, fieldByteLength: fieldBytes.length, sourceCoverage, tokens }
