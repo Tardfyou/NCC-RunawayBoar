@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import type { SourceDocument } from '../src/core/sources.js'
 import type { InjectionInspection } from '../src/core/detector.js'
 import type { AlignmentResult } from '../src/core/alignment.js'
@@ -18,7 +19,7 @@ type Result = Awaited<ReturnType<typeof runSemanticProcess>>
 async function worker(input: SemanticProcessInput): Promise<Result> {
   const path = join(input.directory, input.stage + (input.resumeRoot ? '-resume' : '-fresh') + '.json')
   writeFileSync(path, JSON.stringify(input), { mode: 0o600 })
-  const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', new URL('./fixtures/semantic-process.ts', import.meta.url).pathname, path],
+  const { stdout } = await promisify(execFile)(process.execPath, ['--import', 'tsx', fileURLToPath(new URL('./fixtures/semantic-process.ts', import.meta.url)), path],
     { timeout: 20_000, maxBuffer: 4_194_304 })
   writeFileSync(path.replace(/\.json$/u, '.result.json'), stdout, { mode: 0o600 })
   return JSON.parse(stdout) as Result

@@ -85,6 +85,7 @@ export async function browser() {
         for (let step = 1; step <= 4; step++) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: point.x, y: point.y + distance * step / 4, buttons: 1 }, session)
         await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: point.x, y: point.y + distance, button: 'left', clickCount: 1 }, session)
       },
+      async reducedMotion(reduce: boolean): Promise<void> { await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduce ? 'reduce' : 'no-preference' }] }, session) },
       async screenshot(): Promise<Buffer> { const result = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, session); return Buffer.from(result.data, 'base64') },
       async close() { try { await send('Browser.close') } catch { child.kill('SIGKILL') } finally { socket.close(); if (child.exitCode === null) child.kill('SIGKILL'); await new Promise<void>(resolve => { if(child.exitCode !== null || child.signalCode !== null) resolve(); else child.once('close', () => resolve()) }); rmSync(profile, { recursive: true, force: true }) } },
     }

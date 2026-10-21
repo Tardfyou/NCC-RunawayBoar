@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "createdAt": "2026-10-20T15:29:27.266923+00:00",
+  "createdAt": "2026-10-21T02:51:36.139416+00:00",
   "passed": true,
   "httpStatus": 200,
   "staleSections": 0,
@@ -32,7 +32,9 @@
     "actual-source-byte-highlight",
     "dag-sequence-toggle",
     "graph-neighborhood-exact-explicit-edges-and-layouts",
+    "selected-node-wave-motion-and-system-reduced-motion",
     "manual-animation-pause",
+    "paused-node-retains-static-selection-without-waves",
     "sliding-tabs-keyboard-and-motion-pause",
     "halftone-and-decision-dots-pause",
     "decision-dot-and-accessible-select-navigation",
@@ -63,10 +65,10 @@
     1440
   ],
   "fullVerification": "reports/verification-a-runtime.json",
-  "baseCommit": "023db45824e2c3a1c4c6ad1cb5d2ed49773a073a",
+  "baseCommit": "6247bbd709a0504f2f17fdd9ea959a4c7ee2f3b7",
   "typescriptTests": {
-    "tests": 457,
-    "passed": 457,
+    "tests": 520,
+    "passed": 520,
     "failed": 0,
     "skipped": 0
   },
@@ -79,19 +81,19 @@
     "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3",
     "scripts/open-observatory-mac.command": "fd5dc1603102bda36d22347e4311de85d7d63078ac94bf1e3241a5b6089a1728",
     "scripts/serve-observatory.ts": "d23fbac7295f5c7eee8e9544a276dea2999fc6f59f525d6cdc98865a6fec8900",
-    "scripts/verify-ui.ts": "bd76166ddf9107e665515da6af158f680450f7bd93a8d950fc6790f8d6d9ccba",
+    "scripts/verify-ui.ts": "a683f23b23c8fc8bd6a0b7599eeb4a5c47c7bf2ecf0b0746efba9a4f2511a3b4",
     "src/report/report.ts": "3a3b4266408c4f0a31fe2107eae033cfcb5369dccda33641f4d11c0ef35a9bbb",
-    "src/report/ui-assets.ts": "b4cf5ad1080bc07e19829b0145b225d8f4bf305fef09c2f596a640dc8908f9ad",
-    "tests/fixtures/browser.ts": "506c9349f79656ba2dd5ce1a8d8592abc47ef5dc67ed6ac95e3a37c230cbd22f",
+    "src/report/ui-assets.ts": "34484f6da1e91bfaedbe6923ef0655c95f2e3d37e4fb2049ebcad55428882671",
+    "tests/fixtures/browser.ts": "9f04872f3fb8e4219a280a04bb2172e399ec9db7060f0767e5e60656874e9387",
     "tests/report.test.ts": "332b98802875d0640b7ee0dde312664655e25610f133227457a8f0ff29b6a284",
     "web/components/Activity.tsx": "b3e4ac9776f575383707e219663cc8ba700d142f916efb02c93a7ae1e8989944",
     "web/components/Constellation.tsx": "a48e8cd07cab764453b4e22e60a8b69584148b6225575a2dc36308b71105f017",
-    "web/components/Dag.tsx": "092d807ab850e32b26a8701ee0ad77643f9bda8d9389b7a35751f164259595b6",
+    "web/components/Dag.tsx": "aa6f89ca1feb473fad109ca580484addefd4e37cda998c2d52e8ba5eb6663e1f",
     "web/components/TaskDeck.tsx": "fe3b3de6a47d09059b8a41912de836915328a889695aacb028756ea5187daccf",
     "web/import.ts": "cda2cfaceb216688efdfba61cdc07f347990f22721ce7ed07e98e129e6af671e",
     "web/main.tsx": "a42e2fadd4f1e67557624e4094cdb33e092628f8bda0c2053ca0c66a2a61bd1e",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
-    "web/style.css": "faadb6ead1ef538e90cdd5e46f87a24c087d976b4b7b30f6802af44dba0ae7b1",
+    "web/style.css": "d5bea6995cc98501658dca0e09774aef1da383f6c251ca9f200daff2df2362d6",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
     "web/vendor/aihot/Controls.tsx": "bc31d389e446ff2274c94fdea137d3311f5cd8c64cdfc40a220249b1cfca3bc7",
     "web/vendor/aihot/Halftone.tsx": "a34deabdb1794e03f012afc200ca676d34f063639c897d8945f075de408e1f0b",
@@ -129,16 +131,16 @@
     "docs/assets/observatory-mobile-tasks.png"
   ],
   "screenshotSha256": {
-    "docs/assets/observatory-desktop-light.png": "52784b4a179237a43498f0ebf7a0dedeaa9e5d33f321dc84808732bbda92bb08",
-    "docs/assets/observatory-desktop-dark.png": "feda5caa3ba40cf67314e12574f709e5871fee2e0d476bc1ff0b3b1cb67b49cf",
-    "docs/assets/observatory-evidence.png": "a73a91f11535779fbbd13020d8a89bf6cb9edd41cf5aa286b95851f3cffc7847",
-    "docs/assets/observatory-activity.png": "98a1ff19bfafd7da435a60ac325680835c8dc8112bf82a6bf015471a33bafc09",
-    "docs/assets/observatory-focus.png": "0253621c429c8d68a7a0e3726348f573f1d5d84dee985194e174cc1fddce8c2c",
-    "docs/assets/observatory-mobile.png": "9ac51d27dcdd0c258fc2950c69b749043229c69a20d52de2503550896d8678cc",
-    "docs/assets/observatory-mobile-detail.png": "20c81c2e9099ce9ab92e5e131889502d684ddabe48e33978658cce8d65673ad9",
-    "docs/assets/observatory-mobile-navigation.png": "4cc09e0fb711ad50b29727cb40d19a2b5bba0f56662063c3b970bbf7e9162a5e",
-    "docs/assets/observatory-tasks.png": "cc6b1852e740237156d31157549676ec7f427568dc4e59e74b91a1dfc49830a4",
-    "docs/assets/observatory-mobile-tasks.png": "2bd987c1915cb4434162fd492c790e5c85d3352a0f1d4446f0d47456ab23d01c"
+    "docs/assets/observatory-desktop-light.png": "1f1e1fd302e35a20cc5000872f182246b52a7aaea83ec5cf5b8209e10f03dc0b",
+    "docs/assets/observatory-desktop-dark.png": "ae0b469dbf99063c9b4c6e4fd6c61a0937d517ea665c99a4b27b5174a0734380",
+    "docs/assets/observatory-evidence.png": "e8f06bfb747cbf8f28d70d8f41e1f9e94428209ffea6e62cc5af756aa4c3aab5",
+    "docs/assets/observatory-activity.png": "03a6033982cc82dfca11c8883f1f657758621a65a4dce32c2ce3f00cbc7b0eeb",
+    "docs/assets/observatory-focus.png": "d68eef39c51eac5550c021063953053286afa6e953d9d75b3f375a2b4ac991ed",
+    "docs/assets/observatory-mobile.png": "f28ba26d5f28d15b321bcdefbc8dfd8066bba92cb3d789fdfc32c8f53fcd81a4",
+    "docs/assets/observatory-mobile-detail.png": "42ecaa19a294083e5d53e835b591c69f29e53706af0da19b29ae417e57fb8e90",
+    "docs/assets/observatory-mobile-navigation.png": "1ffb568c5d139c50d54366e901e7cb0662221b1be4f30c118152edbbdbce3b15",
+    "docs/assets/observatory-tasks.png": "e4195f7b0fe7119528cff5feab730384be934d12690a2559e897f914ccfc1d38",
+    "docs/assets/observatory-mobile-tasks.png": "37e1c0f66447c194be2a57fa8f126fa4c69a9c6ecb8bb6cf986cbfafc30021bc"
   },
   "demoDataset": {
     "record": "reports/verification-observatory.json",
@@ -148,5 +150,12 @@
     "agents": 19,
     "sourceKinds": 14,
     "impactObjects": 53
+  },
+  "motionValidation": {
+    "threeStaggeredWaves": true,
+    "systemReducedMotion": true,
+    "manualPause": true,
+    "staticSelectionPreserved": true,
+    "onlineAnimationObserved": true
   }
 }

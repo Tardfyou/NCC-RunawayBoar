@@ -193,6 +193,34 @@ try {
   )
   await until('document.querySelectorAll("#graph .graph-node").length === ' + report.nodes.length)
   checks.push('graph-neighborhood-exact-explicit-edges-and-layouts')
+  assert.equal(await app.evaluate('document.querySelectorAll(".node-wave").length'), 3)
+  const pulseBefore = await app.evaluate(
+    'getComputedStyle(document.querySelector(".node-wave")).transform'
+  )
+  await new Promise((r) => setTimeout(r, 180))
+  assert.notEqual(
+    await app.evaluate('getComputedStyle(document.querySelector(".node-wave")).transform'),
+    pulseBefore
+  )
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".node-beacon").closest(".graph-node").getAttribute("aria-pressed")'
+    ),
+    'true'
+  )
+  const flowingEdges = report.edges.filter(
+    (edge) => edge.kind !== 'recorded-after' && (edge.from === source.id || edge.to === source.id)
+  ).length
+  assert.equal(await app.evaluate('document.querySelectorAll(".dag-flow").length'), flowingEdges)
+  await app.reducedMotion(true)
+  await until('getComputedStyle(document.querySelector(".node-wave")).opacity === "0"')
+  assert.equal(
+    await app.evaluate('getComputedStyle(document.querySelector(".node-wave")).animationName'),
+    'none'
+  )
+  await app.reducedMotion(false)
+  await until('getComputedStyle(document.querySelector(".node-wave")).animationName === "ripple"')
+  checks.push('selected-node-wave-motion-and-system-reduced-motion')
 
   await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
   await until('document.documentElement.dataset.motion === "paused"')
@@ -203,6 +231,21 @@ try {
     stillCanvas
   )
   checks.push('manual-animation-pause')
+  assert.equal(
+    await app.evaluate('getComputedStyle(document.querySelector(".node-wave")).opacity'),
+    '0'
+  )
+  assert.equal(
+    await app.evaluate('getComputedStyle(document.querySelector(".node-wave")).animationName'),
+    'none'
+  )
+  assert.ok(
+    await app.evaluate(
+      'Number(getComputedStyle(document.querySelector(".selected-ring")).opacity)>0'
+    )
+  )
+  checks.push('paused-node-retains-static-selection-without-waves')
+
   await app.evaluate(
     'document.querySelector("#timeline .pill-track button").focus(); document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}))'
   )

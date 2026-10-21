@@ -1,6 +1,6 @@
 # A 人员：运行时与工具防护交接
 
-更新：2026-10-20。初始仓库基线 `5afb5433a8300bd4070d4d64e116e3301281c39c`，当前维护分支 `main`。今后本工作区按 A 角色维护；原始任务和完成条件仍使用 [四人计划](four-person-work-plan.md) 与 [剩余清单](remaining-task-plan.md)，不把开发验证改称正式验收。
+更新：2026-10-21。初始仓库基线 `5afb5433a8300bd4070d4d64e116e3301281c39c`，当前维护分支 `main`。今后本工作区按 A 角色维护；原始任务和完成条件仍使用 [四人计划](four-person-work-plan.md) 与 [剩余清单](remaining-task-plan.md)，不把开发验证改称正式验收。
 
 ## 任务与交付
 
@@ -28,7 +28,7 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 统一命令为 `pnpm a:verify`。当前同版结果写入 `reports/verification-a-runtime.json`；摘要见 [A 验证结果](../reports/a-runtime-validation.md)。五组实际匹配分支、效果观察与逐次状态由原有 replay runner 生成，自动审批数与真人数分开记录。开发数据不作为独立盲测，失败/未运行不从分母删除。
 
-本轮也修复中文目录路径：将测试中 filesystem URL 的 `.pathname` 换成 `fileURLToPath`；隔离评测把与宿主相同的 Node 二进制绑定进 worker，避免 `/usr/bin/node` 版本不符导致 C0/C1 同时失效。浏览器夹具通过显式环境或本机 cache 查找 Chromium，不再绑定其他账号目录，并清理自己创建的临时 profile。
+本轮也修复中文目录路径（包含主干新合入的 memory-episodes、semantic-recovery 跨进程测试）：将测试中 filesystem URL 的 `.pathname` 换成 `fileURLToPath`；隔离评测把与宿主相同的 Node 二进制绑定进 worker，避免 `/usr/bin/node` 版本不符导致 C0/C1 同时失效。浏览器夹具通过显式环境或本机 cache 查找 Chromium，不再绑定其他账号目录，并清理自己创建的临时 profile。
 
 ## 与 B/C/D 的交接
 
@@ -40,7 +40,7 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 本轮前端属于只读研判与复盘；读取页面不会调用模型或执行工具。使用说明见 [前端](frontend.md)，生产前提见 [部署](deployment.md)。
 
-观测台已增加按根任务聚合的巡览面板、显式一跳关联邻域、AIHOT 手机目录与锚点追踪、指标/策略到事件的精确筛选、中英文搜索与快捷键、结构化详情、来源手动切换和滚动导航。内部人员身份与验收工作台已从产品界面删除，当前前端结果与截图由 [前端验证记录](../reports/verification-frontend.json) 维护。远端原生 dsh 交互入口已合入，保留独立 `pnpm run dsh` 命令和原生测试。
+观测台已增加按根任务聚合的巡览面板、显式一跳关联邻域和选中节点呼吸波纹、AIHOT 手机目录与锚点追踪、指标/策略到事件的精确筛选、中英文搜索与快捷键、结构化详情、来源手动切换和滚动导航。内部人员身份与验收工作台已从产品界面删除，当前前端结果与截图由 [前端验证记录](../reports/verification-frontend.json) 维护。远端原生 dsh 交互入口已合入，保留独立 `pnpm run dsh` 命令和原生测试。
 
 ## 已落地的独立 full 目标
 

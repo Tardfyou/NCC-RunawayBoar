@@ -941,10 +941,44 @@ mark {
   opacity: 0.55;
 }
 .dag .dag-edge.active-edge {
-  stroke-width: 2;
-  opacity: 0.95;
-  stroke-dasharray: 6 10;
-  animation: link-flow 10s linear infinite;
+  stroke-width: 1.6;
+  opacity: 0.65;
+}
+.dag .dag-flow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-dasharray: 3 22;
+  stroke-linecap: round;
+  animation: link-flow 4s linear infinite;
+  pointer-events: none;
+}
+.dag .node-hover {
+  fill: var(--accent-softer);
+  stroke: var(--accent);
+  stroke-width: 1;
+  opacity: 0;
+  pointer-events: all;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+.graph-node:hover .node-hover,
+.graph-node:focus-visible .node-hover {
+  opacity: 0.7;
+}
+.dag .node-beacon {
+  pointer-events: none;
+}
+.dag .node-wave {
+  --ripple-start: 0.55;
+  --ripple-end: 2.7;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.15;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ripple 3.6s cubic-bezier(0.2, 0.55, 0.35, 1) infinite;
+  pointer-events: none;
 }
 .dag .selected-ring {
   stroke: var(--accent);
@@ -1131,11 +1165,11 @@ mark {
 }
 @keyframes ripple {
   0% {
-    transform: scale(0.85);
+    transform: scale(var(--ripple-start, 0.85));
     opacity: 0.5;
   }
   100% {
-    transform: scale(1.6);
+    transform: scale(var(--ripple-end, 1.6));
     opacity: 0;
   }
 }
@@ -3003,6 +3037,60 @@ mark {
     animation: none;
   }
   .task-card {
+    transition: none;
+  }
+}
+
+/* Reuse the existing breathing and ripple vocabulary for selected evidence and primary actions. */
+.decision-orbit::after {
+  animation: breathe 3.6s ease-in-out infinite;
+}
+.btn.primary {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn.primary::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    color-mix(in srgb, var(--bg) 28%, transparent),
+    transparent
+  );
+  transform: translateX(-170%) skewX(-16deg);
+  pointer-events: none;
+}
+.btn.primary:hover::after,
+.btn.primary:focus-visible::after {
+  animation: action-sheen 0.8s ease-out;
+}
+@keyframes action-sheen {
+  to {
+    transform: translateX(370%) skewX(-16deg);
+  }
+}
+[data-motion='paused'] .node-wave,
+[data-motion='paused'] .dag-flow,
+[data-motion='paused'] .btn.primary::after {
+  animation: none;
+  opacity: 0;
+}
+[data-motion='paused'] .dag .selected-ring {
+  animation: none;
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dag .node-wave,
+  .dag .dag-flow,
+  .btn.primary::after {
+    animation: none !important;
+    opacity: 0;
+  }
+  .dag .node-hover {
     transition: none;
   }
 }

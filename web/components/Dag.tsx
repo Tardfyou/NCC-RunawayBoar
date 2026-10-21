@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { IconExternal, IconMinus, IconPlus } from '../vendor/aihot/icons.js'
 import { PillTabs } from '../vendor/aihot/Tabs.js'
@@ -221,15 +221,21 @@ export const Dag = memo(function Dag({
               const a = diagram.positions.get(e.from)!,
                 b = diagram.positions.get(e.to)!,
                 middle = (a.x + b.x) / 2
+              const path = `M${a.x + 7} ${a.y} C${middle} ${a.y} ${middle} ${b.y} ${b.x - 7} ${b.y}`
+              const active = e.from === selected || e.to === selected
               return (
-                <path
-                  key={i}
-                  d={`M${a.x + 7} ${a.y} C${middle} ${a.y} ${middle} ${b.y} ${b.x - 7} ${b.y}`}
-                  markerEnd={e.kind === 'recorded-after' ? undefined : 'url(#arrow)'}
-                  className={`dag-edge ${e.kind === 'recorded-after' ? 'order' : 'causal'} ${e.from === selected || e.to === selected ? 'active-edge' : ''}`}
-                >
-                  <title>{e.kind}</title>
-                </path>
+                <Fragment key={i}>
+                  <path
+                    d={path}
+                    markerEnd={e.kind === 'recorded-after' ? undefined : 'url(#arrow)'}
+                    className={`dag-edge ${e.kind === 'recorded-after' ? 'order' : 'causal'} ${active ? 'active-edge' : ''}`}
+                  >
+                    <title>{e.kind}</title>
+                  </path>
+                  {active && e.kind !== 'recorded-after' && (
+                    <path d={path} className="dag-flow" aria-hidden="true" />
+                  )}
+                </Fragment>
               )
             })}
             {graphItems.map((n) => {
@@ -239,6 +245,7 @@ export const Dag = memo(function Dag({
                   key={n.id}
                   role="button"
                   tabIndex={0}
+                  aria-pressed={n.id === selected}
                   className={`graph-node ${focused ? (n.id === selected ? 'focus-anchor' : neighborhood.upstream.has(n.id) ? 'focus-upstream' : 'focus-downstream') : ''}`}
                   aria-label={`事件 ${n.sequence} ${n.kind}`}
                   onClick={() => select(n)}
@@ -249,8 +256,23 @@ export const Dag = memo(function Dag({
                     }
                   }}
                 >
+                  <circle cx={p.x} cy={p.y} r="16" className="node-hover" aria-hidden="true" />
                   {n.id === selected && (
-                    <circle cx={p.x} cy={p.y} r="13" className="selected-ring" />
+                    <g
+                      transform={`translate(${p.x} ${p.y})`}
+                      aria-hidden="true"
+                      className="node-beacon"
+                    >
+                      {[0, 1, 2].map((index) => (
+                        <circle
+                          key={index}
+                          r="12"
+                          className="node-wave"
+                          style={{ animationDelay: `${-index * 1.2}s` }}
+                        />
+                      ))}
+                      <circle r="13" className="selected-ring" />
+                    </g>
                   )}
                   <circle
                     cx={p.x}

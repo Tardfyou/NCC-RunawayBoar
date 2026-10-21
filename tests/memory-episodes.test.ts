@@ -8,6 +8,7 @@ import { createServer } from 'node:http'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { digestJson } from '../src/core/identity.js'
 import type { SourceDocument } from '../src/core/sources.js'
 import type { InjectionInspection } from '../src/core/detector.js'
@@ -78,8 +79,8 @@ async function worker(input: EpisodeInput): Promise<EpisodeResult> {
   const config = join(input.directory, input.operation + '.input.json')
   writeFileSync(config, JSON.stringify(input), { mode: 0o600 })
   const { stdout } = await promisify(execFile)(process.execPath,
-    ['--import', 'tsx', new URL('./fixtures/memory-episode-process.ts', import.meta.url).pathname, config],
-    { cwd: new URL('..', import.meta.url).pathname, timeout: 20_000, maxBuffer: 2_097_152 })
+    ['--import', 'tsx', fileURLToPath(new URL('./fixtures/memory-episode-process.ts', import.meta.url)), config],
+    { cwd: fileURLToPath(new URL('..', import.meta.url)), timeout: 20_000, maxBuffer: 2_097_152 })
   const result = JSON.parse(stdout) as EpisodeResult
   writeFileSync(join(input.directory, input.operation + '.result.json'), JSON.stringify(result, null, 2) + '\n', { mode: 0o600 })
   return result
