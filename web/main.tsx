@@ -29,6 +29,7 @@ import {
   IconUpload,
   IconPause,
   IconPlay,
+  IconUser,
   IconChevronLeft,
   IconChevronRight,
   IconGrid,
@@ -166,8 +167,9 @@ const nav = [
   { id: 'timeline', label: '事件记录', icon: IconBolt },
   { id: 'trace', label: '调用链路', icon: IconPlug },
   { id: 'impacts-section', label: '影响对象', icon: IconFlame },
-  { id: 'n14', label: 'N14 Token 验证', icon: IconBolt },
-  { id: 'n15', label: 'N15 多层协作', icon: IconGrid },
+  { id: 'n12', label: '委派验证', icon: IconUser },
+  { id: 'n14', label: '词元验证', icon: IconBolt },
+  { id: 'n15', label: '多层协作', icon: IconGrid },
   { id: 'policies', label: '工具策略', icon: IconCode }
 ]
 function Tag({ value, children }: { value: string | null; children?: ReactNode }) {
@@ -1342,6 +1344,17 @@ function App() {
         <section id="n14" className="workbench-page" hidden={activeNav !== 'n14'}>
           <N14TokenWorkbench report={report} />
         </section>
+        <section id="n12" className="workbench-page" hidden={activeNav !== 'n12'}>
+          <div className="section-head">
+            <div>
+              <div className="kicker">N12 / DELEGATION BOUNDARY</div>
+              <h2>子 Agent 委派与权限验证</h2>
+              <p>查看委派证据，或运行本机的权限继承与敏感数据验证。</p>
+            </div>
+            <span className="pill">5 个可运行场景</span>
+          </div>
+          <SubagentDelegationPanel report={report} {...(root ? { root } : {})} onInspect={selectEvent} />
+        </section>
         <section id="n15" className="workbench-page" hidden={activeNav !== 'n15'}>
           <N15VerifiedEvidence />
         </section>
@@ -1404,7 +1417,6 @@ function App() {
               </article>
             ))}
           </div>
-          <SubagentDelegationPanel report={report} {...(root ? { root } : {})} onInspect={selectEvent} />
         </section>
         <footer className="footer">
           <span>

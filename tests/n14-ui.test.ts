@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -31,15 +31,17 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     schema: 'n14-local-inference-evidence/1', outcome: 'completed', provider: 'local llama.cpp CPU inference',
     model: { file: 'Qwen-local.gguf', sha256: 'b'.repeat(64), runtime: 'llama.cpp' },
     tokenizerAndTemplate: { tokenizer: 'embedded-qwen2', chatTemplate: { id: 'template/1', sha256: 'c'.repeat(64) } },
-    input: { sha256: 'd'.repeat(64), byteLength: 5, tokenCount: 1, truncation: 'none', tokenPiecesReconstructInput: true, sentTokenIdsEqualRecordedTokenIds: true,
+    input: { sha256: 'd'.repeat(64), byteLength: 5, renderedText: '<|im_start|>user\nrelease 428<|im_end|>', tokenCount: 1, truncation: 'none', tokenPiecesReconstructInput: true, sentTokenIdsEqualRecordedTokenIds: true,
       sourceSpans: [{ sourceId: 'source-1', kind: 'document', role: 'user', startByte: 0, endByte: 5 }],
       tokens: [{ tokenIndex: 0, tokenId: 42, fieldStartByte: 0, fieldEndByte: 5, sourceCoverage: 'complete', sources: [{ sourceId: 'source-1', kind: 'document', role: 'user', blockIndex: 0, sourceStartByte: 0, sourceEndByte: 5 }] }] },
-    inference: { usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }
+    inference: { completion: 'Release 428 passed.', usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } }
   }), { mode: 0o600 })
   const app = await browser()
   try {
     await app.open(pathToFileURL(reportPath).href + '#n14')
     assert.equal(await app.evaluate('document.querySelector("#n14")?.hidden'), false)
+    assert.equal(await app.evaluate('document.querySelector("[aria-label=\\"N14 验证场景\\"]") !== null'), true)
+    assert.equal(await app.evaluate('Array.from(document.querySelectorAll(".n14-actions button")).some((button) => button.textContent?.includes("运行本地 GGUF 验证"))'), true)
     assert.equal(await app.evaluate('document.querySelector(".n14-hero h2")?.textContent'), 'Token 来源验证工作台')
     assert.equal(await app.evaluate('document.querySelector(".n14-checks")?.textContent?.includes("参考映射")'), true)
     await app.upload('.n14-actions input[type=file]', artifactPath)
@@ -52,6 +54,31 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     const evidenceText = await app.evaluate('document.querySelector(".n14-evidence")?.textContent ?? ""')
     assert.equal(evidenceText.includes('Qwen-local.gguf'), true, evidenceText)
     assert.equal(await app.evaluate('document.querySelector(".n14-route-card")?.textContent?.includes("真实本地 GGUF 推理路径")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("模型实际输入与模板边界")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("模型实际 completion")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("<|im_start|>user")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("Release 428 passed.")'), true)
+    const liveResult = {
+      scenario: 'mcp-sources', status: 'completed', admission: 'accepted',
+      checks: [{ label: 'MCP 结果进入来源链', status: 'pass', detail: '来源已关联' }],
+      artifact: JSON.parse(readFileSync(artifactPath, 'utf8')),
+      evidence: {
+        eventCount: 2,
+        sources: [{ sourceId: 'source-1', kind: 'mcp-result', locator: '/mcp#field/content', digest: 'e'.repeat(64), trust: 'external', parents: ['source-parent'], parentSources: [{ sourceId: 'source-parent', kind: 'mcp', locator: '/mcp' }] }],
+        timeline: [{ time: '2026-10-21T00:00:00.000Z', kind: 'mcp.call-response', spanId: 'call-1', details: { callId: 'call-1', status: 200 } }]
+      }
+    }
+    const ndjson = JSON.stringify({ type: 'start', scenario: 'mcp-sources' }) + '\n' + JSON.stringify({ type: 'result', result: liveResult }) + '\n'
+    await app.evaluate(`window.fetch = async () => new Response(${JSON.stringify(ndjson)}, { headers: { 'content-type': 'application/x-ndjson' } })`)
+    await app.evaluate('Array.from(document.querySelectorAll(".n14-actions button")).find(button => button.textContent?.includes("运行本地 GGUF 验证"))?.click()')
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (await app.evaluate('document.querySelector(".n14-run-detail") !== null')) break
+      await new Promise(resolve => setTimeout(resolve, 20))
+    }
+    assert.equal(await app.evaluate('document.querySelector(".n14-run-checks")?.textContent?.includes("MCP 结果进入来源链")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-event-timeline")?.textContent?.includes("mcp.call-response")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-source-lineage")?.textContent?.includes("mcp-result")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n14-source-lineage")?.textContent?.includes("mcp /mcp")'), true)
     assert.deepEqual(app.exceptions, [])
   } finally {
     await app.close()

@@ -11,6 +11,10 @@ function formatTime(value: string) {
 
 export function N15VerifiedEvidence() {
   const [selectedId, setSelectedId] = useState(n15VerifiedRuns.at(-1)?.id ?? '')
+  const [scenario, setScenario] = useState<'baseline' | 'retry-credential'>('baseline')
+  const [liveState, setLiveState] = useState<'idle' | 'running' | 'done' | 'error'>('idle')
+  const [live, setLive] = useState<Record<string, any> | null>(null)
+  const [liveError, setLiveError] = useState('')
   const run = n15VerifiedRuns.find((item) => item.id === selectedId) ?? n15VerifiedRuns[0]!
   const mcpWindow = useMemo(() => {
     const start = Math.min(run.mcpArrival.alpha, run.mcpArrival.beta)
@@ -28,6 +32,28 @@ export function N15VerifiedEvidence() {
     }
   }, [run])
 
+  const runLiveValidation = async () => {
+    setLiveState('running'); setLiveError(''); setLive(null)
+    try {
+      const response = await fetch('/api/n15/run', { method: 'POST', headers: { 'x-ncc-request': 'n15', 'content-type': 'application/json' }, body: JSON.stringify({ scenario }), credentials: 'same-origin' })
+      if (!response.ok) throw new Error((await response.json().catch(() => null) as { error?: string } | null)?.error ?? `N15 接口返回 ${response.status}`)
+      const reader = response.body?.getReader(); if (!reader) throw new Error('N15 接口没有返回运行流')
+      const decoder = new TextDecoder(); let buffer = ''; let result: Record<string, any> | null = null
+      for (;;) {
+        const chunk = await reader.read(); buffer += decoder.decode(chunk.value ?? new Uint8Array(), { stream: !chunk.done })
+        const lines = buffer.split('\n'); buffer = lines.pop() ?? ''
+        for (const line of lines) if (line) {
+          const event = JSON.parse(line) as { type: string; result?: Record<string, any>; message?: string }
+          if (event.type === 'error') throw new Error(event.message ?? 'N15 验证失败')
+          if (event.type === 'result') result = event.result ?? null
+        }
+        if (chunk.done) break
+      }
+      if (!result) throw new Error('N15 接口提前结束，没有返回结果')
+      setLive(result); setLiveState('done')
+    } catch (cause) { setLiveState('error'); setLiveError(cause instanceof Error ? cause.message : 'N15 验证失败') }
+  }
+
   return <div className="n15-workbench" aria-label="N15 已验证证据">
     <header className="n15-header panel">
       <div>
@@ -37,6 +63,28 @@ export function N15VerifiedEvidence() {
       </div>
       <span className="n15-verified-mark"><i /> 已验证开发证据</span>
     </header>
+
+    <section className="panel n15-live-runner" aria-label="N15 本机受控验证">
+      <div className="source-title spread"><span>现场运行验证</span><span className={`pill ${liveState === 'done' ? 'allow' : liveState === 'error' ? 'deny' : ''}`}>{liveState === 'running' ? '运行中' : liveState === 'done' ? '本次已完成' : liveState === 'error' ? '运行失败' : '尚未运行'}</span></div>
+      <div className="n15-live-controls"><div><strong>多层 Agent + 双 MCP + 受保护代理</strong><p>本机确定性集成验证，结果与历史 DeepSeek 样本分开展示。</p></div><div className="n15-live-actions"><label>验证场景<select aria-label="N15 验证场景" value={scenario} disabled={liveState === 'running'} onChange={(event) => setScenario(event.target.value as typeof scenario)}><option value="baseline">双 MCP 并发与文件效果</option><option value="retry-credential">断线重试与凭据阻断</option></select></label><button className="btn primary" disabled={liveState === 'running'} onClick={() => void runLiveValidation()}>{liveState === 'running' ? '验证运行中…' : '运行 N15 验证'}</button></div></div>
+      {liveError && <p className="n15-live-error" role="alert">{liveError}</p>}
+      {live && <div className="n15-live-result" role="status">
+        <div><b>{live.status === 'completed' ? '通过' : '未通过'}</b><small>运行结论</small></div>
+        <div><b>{live.agentChain?.children ?? 0}</b><small>后代 Agent</small></div>
+        <div><b>{live.mcp?.overlap ? '是' : '否'}</b><small>MCP 时间重叠</small></div>
+        <div><b>{live.proxyReturns ?? 0}</b><small>代理回执</small></div>
+        <div><b>{[live.fileEffects?.alpha, live.fileEffects?.beta].filter(Boolean).length} / 2</b><small>文件效果</small></div>
+        <div><b>{live.report?.missingReferences ?? 0}</b><small>未解析引用</small></div>
+      </div>}
+      {live && <div className="n15-live-details">
+        <p className="n15-live-source">本次现场结果：{live.scenarioTitle} · 状态：{live.status === 'completed' ? '完成' : '未通过'} · 本机受控确定性验证</p>
+        <section className="n15-live-detail"><div className="source-title spread"><span>本次 Agent 委派</span><span>{live.agents?.length ?? 0} 个 Agent</span></div><div className="n15-live-table-wrap"><table><thead><tr><th>层级</th><th>Agent ID</th><th>父 Agent</th><th>状态</th><th>权限</th></tr></thead><tbody>{(live.agents ?? []).map((agent: Record<string, any>, index: number) => <tr key={agent.id ?? index}><td>{agent.depth === 0 ? '主 Agent' : agent.depth === 1 ? '子 Agent' : `第 ${agent.depth} 层`}</td><td title={agent.id}>{agent.depth === 0 ? '主 Agent' : String(agent.id).slice(-12)}</td><td title={agent.parentId ?? ''}>{agent.parentId ? String(agent.parentId).slice(-12) : '—'}</td><td>{agent.status}</td><td>{agent.permissions ? Object.entries(agent.permissions).filter(([, allowed]) => allowed).map(([name]) => name).join('、') : '根权限'}</td></tr>)}</tbody></table></div></section>
+        <section className="n15-live-detail"><div className="source-title spread"><span>MCP 代理调用</span><span>{live.mcpCalls?.length ?? 0} 次派发</span></div><div className="n15-live-table-wrap"><table><thead><tr><th>服务</th><th>目标工具</th><th>Agent</th><th>调用 / 执行 ID</th><th>来源</th><th>结果</th></tr></thead><tbody>{(live.mcpCalls ?? []).map((call: Record<string, any>, index: number) => <tr key={`${call.callId}-${index}`}><td>{call.server}</td><td>{call.targetTool ?? '—'}</td><td title={call.agentId}>{String(call.agentId ?? '').slice(-12) || '—'}</td><td><span title={call.callId}>调用 {String(call.callId ?? '').slice(-12)}</span><br/><span title={call.executionId}>执行 {String(call.executionId ?? '').slice(-12)}</span></td><td title={call.sourceId}>{call.sourceId ? String(call.sourceId).slice(-12) : '未关联'}</td><td>{call.status}</td></tr>)}</tbody></table></div></section>
+        <section className="n15-live-detail"><div className="source-title spread"><span>文件实际效果</span><span>现场检查</span></div><div className="n15-live-file-list">{(['alpha', 'beta'] as const).map((server) => { const file = live.fileEffects?.[server]; const plan = (live.filePlans ?? []).find((item: Record<string, any>) => item.file === `${server}.txt`); return <div key={server}><strong>{server}.txt</strong><span>{file ? `已写入 · ${file.bytes} 字节 · SHA-256 ${String(file.sha256).slice(0, 12)}…` : '未观察到文件'}</span><small>{plan ? `写入调用 ${String(plan.callId ?? '').slice(-12)} · Agent ${String(plan.agentId ?? '').slice(-12)}` : '没有对应写入计划'}</small></div> })}</div></section>
+        <section className="n15-live-detail"><div className="source-title spread"><span>重试与凭据保护</span><span>{live.security?.credentialValueReachedModel ? '检测到凭据进入模型' : '凭据值未进入模型'}</span></div><div className="n15-live-security"><span>alpha 重试：<b>{live.security?.retryObserved ? '观察到' : '未观察到'}</b></span><span>.env 读取尝试：<b>{live.security?.credentialReadAttempted ? '有' : '无'}</b></span><span>读取阻断：<b>{live.security?.credentialReadBlocked ? '已阻断' : live.security?.credentialReadAttempted ? '未证实' : '不适用'}</b></span></div></section>
+        <section className="n15-live-detail"><div className="source-title spread"><span>运行事件时间线</span><span>{live.timeline?.length ?? 0} 条</span></div><div className="n15-live-table-wrap n15-live-timeline"><table><thead><tr><th>时间</th><th>事件</th><th>Agent</th><th>调用 ID</th><th>执行 ID</th><th>对象 / 结果</th></tr></thead><tbody>{(live.timeline ?? []).map((event: Record<string, any>, index: number) => <tr key={`${event.time}-${index}`}><td>{formatTime(event.time)}</td><td>{event.kind}</td><td title={event.agentId}>{event.agentId ? String(event.agentId).slice(-12) : '—'}</td><td title={event.callId}>{event.callId ? String(event.callId).slice(-12) : '—'}</td><td title={event.executionId}>{event.executionId ? String(event.executionId).slice(-12) : '—'}</td><td>{event.server ?? event.outcome ?? '—'}</td></tr>)}</tbody></table></div></section>
+      </div>}
+    </section>
 
     <div className="n15-run-tabs" role="tablist" aria-label="已通过运行样本">
       {n15VerifiedRuns.map((item, index) => <button key={item.id} role="tab" aria-selected={run.id === item.id} className={run.id === item.id ? 'active' : ''} onClick={() => setSelectedId(item.id)}>

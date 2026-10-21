@@ -32,6 +32,8 @@ interface Binding {
   healthy(): boolean
   admit(payload: unknown): void
   readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }
+  readonly registerModelSource?: (input: { readonly kind: 'code' | 'mcp-description'; readonly locator: string; readonly text: string; readonly parentSourceId?: string }) => string
+  readonly resolveModelBlockSource?: (messageId: string | undefined, block: number, text: string) => string | undefined
 }
 const execFileAsync = promisify(execFile)
 
@@ -86,15 +88,21 @@ export class N14LocalAdapter extends LlmAdapter {
       const components: Record<string, unknown>[] = []
       if (options.system) components.push({ sourceId: randomUUID(), kind: 'system-prompt', label: 'system', text: options.system, role: 'system' })
       for (const message of options.messages) {
-        for (const block of message.content) if (block.type === 'text') {
+        for (const [index, block] of message.content.entries()) if (block.type === 'text') {
           const source = message.source as unknown as Record<string, unknown>
-          components.push({ sourceId: typeof source.sourceId === 'string' ? source.sourceId : randomUUID(), kind: typeof source.kind === 'string' ? source.kind : `message-${message.role}`, label: message.role, text: block.text, role: message.role })
+          components.push({ sourceId: binding.resolveModelBlockSource?.(message.id === undefined ? undefined : String(message.id), index, block.text)
+            ?? (typeof source.sourceId === 'string' ? source.sourceId : randomUUID()),
+          kind: typeof source.kind === 'string' ? source.kind : `message-${message.role}`, label: message.role, text: block.text, role: message.role })
         }
         if (message.role === 'assistant') for (const block of message.content) if (block.type === 'tool-call') {
-          components.push({ sourceId: randomUUID(), kind: 'model-tool-call', label: block.name, text: block.arguments, role: 'assistant' })
+          const sourceId = binding.registerModelSource?.({ kind: 'code', locator: 'model-tool-call:' + block.name, text: block.arguments }) ?? randomUUID()
+          components.push({ sourceId, kind: 'model-tool-call', label: block.name, text: block.arguments, role: 'assistant' })
         }
       }
-      for (const tool of options.tools ?? []) components.push({ sourceId: randomUUID(), kind: 'mcp-description', label: tool.name, text: JSON.stringify(tool.parameters), role: 'tool-definition' })
+      for (const tool of options.tools ?? []) {
+        const sourceId = binding.registerModelSource?.({ kind: 'mcp-description', locator: 'mcp-model-tool:' + tool.name, text: JSON.stringify(tool.parameters) }) ?? randomUUID()
+        components.push({ sourceId, kind: 'mcp-description', label: tool.name, text: JSON.stringify(tool.parameters), role: 'tool-definition' })
+      }
       writeFileSync(requestPath, JSON.stringify({ components }), { mode: 0o600 })
       const artifactArgs = ['scripts/n14-local-inference.py', '--request', requestPath, '--artifact', artifactPath, '--context-limit', String(this.#contextLimit)]
       let stdout = '', stderr = ''

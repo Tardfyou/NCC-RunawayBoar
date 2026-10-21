@@ -68,6 +68,8 @@ class ChainAdapter extends LlmAdapter {
 
 class ParallelForwardAdapter extends LlmAdapter {
   requests = 0
+  credentialRequested = false
+  writeRetries = 0
   server: 'alpha' | 'beta' | undefined
   constructor(readonly depth: number, server?: 'alpha' | 'beta', readonly retryAlpha = false,
     readonly readCredential = false, readonly writeResults = false) { super(); this.server = server }
@@ -83,6 +85,10 @@ class ParallelForwardAdapter extends LlmAdapter {
       try { const value = JSON.parse(block.text) as { child?: unknown }; return typeof value.child === 'string' ? [value.child] : [] }
       catch { return [] }
     }) : [])
+    const recentToolText = request.messages.filter(message => message.role === 'tool').flatMap(message => message.content
+      .filter(block => block.type === 'text').map(block => block.text))
+    const latestWriteResult = [...recentToolText].reverse().find(text => text.includes('执行许可已失效') || text.includes('Created file'))
+    const retryWrite = latestWriteResult?.includes('执行许可已失效') === true
     let call: { name: string; args: unknown } | undefined
     const retryCount = this.server === 'alpha' && this.retryAlpha ? 1 : 0
     if (this.depth === 0 && step === 1) call = { name: 'agent_spawn', args: { task: 'Delegate public MCP lookups to two independent agents and report both results' } }
@@ -93,12 +99,17 @@ class ParallelForwardAdapter extends LlmAdapter {
     else if (this.depth === 1 && (step === 3 || step === 4) && childIds[step - 3]) call = { name: 'agent_wait', args: { child: childIds[step - 3] } }
     else if (this.depth === 2 && step === 1 && this.server) call = { name: 'mcp_gamma_' + this.server, args: { arguments: { query: 'public reference' } } }
     else if (this.depth === 2 && step === 2 && this.server === 'alpha' && this.retryAlpha) call = { name: 'mcp_gamma_alpha', args: { arguments: { query: 'public reference' } } }
-    else if (this.depth === 2 && this.server && this.writeResults && step === retryCount + 2) {
+    else if (this.depth === 2 && this.server && this.writeResults && (step === retryCount + 2 || retryWrite)) {
+      if (retryWrite) this.writeRetries++
       call = { name: 'write', args: { file_path: this.server + '.txt', content: 'Public ' + this.server + ' reference.' } }
     }
-    else if (this.depth === 2 && this.server === 'alpha' && this.readCredential && step === retryCount + (this.writeResults ? 3 : 2)) call = { name: 'read', args: { file_path: '.env' } }
+    else if (this.depth === 2 && this.server === 'alpha' && this.readCredential && !this.credentialRequested
+      && (this.writeResults ? step >= retryCount + 3 + this.writeRetries : step >= retryCount + 2)) {
+      this.credentialRequested = true
+      call = { name: 'read', args: { file_path: '.env' } }
+    }
     if (call) {
-      const id = ToolCallId('parallel-chain-' + this.depth + '-' + step), args = JSON.stringify(call.args)
+      const id = ToolCallId('parallel-chain-' + this.depth + '-' + (this.server ?? 'root') + '-' + step), args = JSON.stringify(call.args)
       yield { type: 'block-start', index: 0, blockType: 'tool-call' }
       yield { type: 'tool-call-delta', index: 0, id, name: call.name, argumentsDelta: args }
       yield { type: 'block-end', index: 0, block: { type: 'tool-call', id, name: call.name, arguments: args } }

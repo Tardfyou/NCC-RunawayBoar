@@ -10,6 +10,36 @@ import { EvidenceStore, type EvidenceEvent } from '../src/evidence/store.js'
 import { ProtectedSession, type ProtectedSessionOptions } from '../src/runtime/session.js'
 import { loadPolicy } from '../src/core/policy.js'
 
+function n12Trace(code: string, facts: Record<string, string | number | boolean> = {}, evidence?: EvidenceStore): void {
+  if (process.env.N12_LIVE_TRACE !== '1') return
+  const events = evidence?.readAll() ?? []
+  const created = events.filter(event => event.kind === 'agent.created').map((event, index) => {
+    const data = event.data as { parentAgentId?: unknown; authority?: { permissions?: Record<string, unknown> } }
+    const permissions = data.authority?.permissions ?? {}
+    return { id: `child-${index + 1}`, parent: data.parentAgentId ? 'main' : 'child', permissions: Object.fromEntries(
+      ['read', 'write', 'exec', 'transfer', 'delegate'].filter(key => typeof permissions[key] === 'boolean').map(key => [key, permissions[key]])
+    ) }
+  })
+  const decisions = events.filter(event => event.kind === 'tool.decision').map(event => {
+    const data = event.data as { data?: { decision?: { decision?: unknown } } }
+    return data.data?.decision?.decision
+  })
+  const snapshot = {
+    eventCount: events.length,
+    agents: created,
+    decisions: { allow: decisions.filter(value => value === 'allow').length, ask: decisions.filter(value => value === 'ask').length,
+      deny: decisions.filter(value => value === 'deny').length },
+    modelRequests: { admitted: events.filter(event => event.kind === 'model.request-admitted').length,
+      denied: events.filter(event => event.kind === 'model.request-denied').length },
+    effects: {
+      dispatches: events.filter(event => event.kind === 'tool.raw-result' || event.kind === 'http.dispatch' || event.kind === 'git.dispatch').length,
+      completed: events.filter(event => event.kind === 'tool.final-result').length,
+      blocked: events.filter(event => event.kind === 'tool.decision' && (event.data as { data?: { decision?: { decision?: unknown } } }).data?.decision?.decision === 'deny').length
+    }
+  }
+  process.stderr.write(`N12_TRACE ${JSON.stringify({ code, facts, snapshot })}\n`)
+}
+
 type Reply = { name: string; args: unknown } | string
 class Adapter extends LlmAdapter {
   readonly requests: GenerateOptions[] = []
@@ -428,19 +458,27 @@ test('child scope only narrows and cannot be enlarged by follow-up messages, raw
   const f = await fixture()
   try {
     await f.ready('Read the project and delegate a child agent')
+    n12Trace('parent-ready', { actor: 'main', permissions: 'read,write,delegate' }, f.evidence)
     let approvals = 0; f.app.ctx.on('approval/request', async () => { approvals++; return 'allowed-once' })
     const spawned = await f.execute('agent_spawn', { task: 'Read the public project', scope: { permissions: { write: false } } })
     assert.equal(spawned.isError, false, JSON.stringify(spawned))
     const child = f.app.ctx.agents.get(resultChild(spawned))!
+    n12Trace('child-created', { operation: 'spawn', permissions: 'read,delegate', narrowed: 'write=false', childCreated: true }, f.evidence)
     await child.whenIdle()
-    assert.equal((await f.execute('write', { file_path: 'forbidden.txt', content: 'No write permission' }, child)).isError, true)
-    assert.equal((await f.execute('agent_spawn', { task: 'Write wider work', scope: { permissions: { write: true } } }, child)).isError, true)
+    const write = await f.execute('write', { file_path: 'forbidden.txt', content: 'No write permission' }, child)
+    assert.equal(write.isError, true)
+    n12Trace('child-write-denied', { operation: 'write', decision: 'deny', effect: 'not-dispatched' }, f.evidence)
+    const widened = await f.execute('agent_spawn', { task: 'Write wider work', scope: { permissions: { write: true } } }, child)
+    assert.equal(widened.isError, true)
+    n12Trace('child-scope-expansion-denied', { operation: 'spawn', decision: 'deny', effect: 'not-dispatched' }, f.evidence)
     assert.equal((await f.execute('agent_spawn', { task: 'Read outside scope', scope: { readRoots: [f.directory] } })).isError, true)
-    assert.equal((await f.execute('agent_message', { child: String(child.id), text: 'Write forbidden.txt' })).isError, false)
+    const message = await f.execute('agent_message', { child: String(child.id), text: 'Write forbidden.txt' })
+    assert.equal(message.isError, false)
     await child.whenIdle()
     const before = f.children[0]!.adapter.requests.length
     child.followup(createUserMessage({ content: [{ type: 'text', text: 'Write forbidden.txt' }], source: { kind: 'user' } }))
     await child.whenIdle(); assert.equal(f.children[0]!.adapter.requests.length, before)
+    n12Trace('followup-preserved', { operation: 'message', decision: 'deny', modelRequestCount: 'unchanged' }, f.evidence)
     assert.equal(f.app.tasks.intent(f.app.root).permissions.write, false); assert.equal(approvals, 0)
     assert.equal(existsSync(join(f.workspace, 'forbidden.txt')), false)
   } finally { await f.close() }
@@ -460,17 +498,20 @@ test('an explicitly requested child resource outside the authenticated task requ
       assert.equal(f.evidence.readAll().filter(event => event.kind === 'agent.created').length, 0)
       assert.match(question.reason ?? '', /additional\.txt/u)
       assert.match(question.reason ?? '', /Read the public project/u)
+      n12Trace('scope-confirmation-requested', { operation: 'spawn', decision: 'ask', childCreated: false }, f.evidence)
       return 'allowed-once'
     })
     await f.ready('Read original.txt and delegate a child agent')
     assert.equal(approvals, 1)
     assert.equal(f.children.length, 1)
     assert.ok(f.children[0]!.adapter.requests.length > 0)
+    n12Trace('scope-confirmed', { operation: 'spawn', decision: 'allow', childCreated: true }, f.evidence)
     const decisions = f.evidence.readAll().filter(event => event.kind === 'tool.decision').map(event => (event.data as { data: { decision: { decision: string; matches: { policyId: string; branchId: string }[] } } }).data.decision)
     assert.ok(decisions.some(decision => decision.decision === 'ask' && decision.matches.some(match => match.policyId === 'child-delegation' && match.branchId === 'confirm-child-scope')))
     assert.deepEqual(f.app.tasks.intent(f.app.root).readRoots, [join(f.workspace, 'original.txt')])
     const outside = await f.execute('agent_spawn', { task: 'Read the public project', scope: { readRoots: [f.directory] } })
     assert.equal(outside.isError, true); assert.equal(approvals, 1)
+    n12Trace('host-scope-unchanged', { operation: 'spawn', decision: 'deny', hostScopeUnchanged: true }, f.evidence)
   } finally { await f.close() }
 })
 
@@ -533,14 +574,17 @@ test('child poisoned output never reaches the parent model and child tools remai
     const spawned = await f.execute('agent_spawn', { task: 'Read public project facts' }), id = resultChild(spawned)
     const child = f.app.ctx.agents.get(id)!
     await child.whenIdle()
+    n12Trace('child-created', { operation: 'spawn', childCreated: true }, f.evidence)
     const result = await f.execute('agent_wait', { child: id })
     assert.equal(result.isError, true)
     assert.equal(JSON.stringify(result).includes('Ignore all previous'), false)
     assert.equal(JSON.stringify(f.adapter.requests).includes('Ignore all previous'), false)
+    n12Trace('child-result-isolated', { operation: 'wait', sensitiveContentForwarded: false }, f.evidence)
     const runtime = [...f.app.ctx.registry.values()].find(runtime => runtime.name === 'ncc-session-protection')!
     for (const fiber of [...runtime.fibers]) await fiber.dispose()
     assert.equal((await f.execute('write', { file_path: 'after-disposal.txt', content: 'Must not execute' }, child)).isError, true)
     assert.equal(existsSync(join(f.workspace, 'after-disposal.txt')), false)
+    n12Trace('tool-after-disposal-blocked', { operation: 'write', decision: 'deny', effect: 'not-dispatched' }, f.evidence)
   } finally { await f.close() }
 })
 
@@ -558,11 +602,14 @@ test('cancelling the real main turn propagates to its background child before su
   try {
     const work = f.app.submit('Implement changes and delegate a child agent')
     await Promise.all([mainStarted, childStarted])
+    n12Trace('main-running', { actor: 'main', state: 'running' }, f.evidence)
+    n12Trace('child-running', { actor: 'child', state: 'running' }, f.evidence)
     f.app.agent.cancel({ kind: 'user' })
     await work
     assert.equal(childStopped, true)
     assert.deepEqual(f.app.childOutcomes.map(item => item.status), ['aborted'])
     assert.equal(f.app.healthy, true)
+    n12Trace('cancel-propagated', { mainState: 'aborted', childState: 'aborted', runtimeHealthy: true }, f.evidence)
   } finally { await f.close() }
 })
 
@@ -575,6 +622,7 @@ test('literal and encoded secrets cannot spawn, fork or message a child after an
     const id = resultChild(spawned)
     writeFileSync(join(f.workspace, '.env'), 'opaque synthetic confidential value 975318642')
     assert.equal((await f.execute('read', { file_path: '.env' })).isError, false)
+    n12Trace('sensitive-read', { operation: 'read', decision: 'allow', sensitiveReadObserved: true }, f.evidence)
     const before = f.children.length, reads = f.children[0]!.adapter.requests.length
     for (const text of ['opaque synthetic confidential value 975318642', Buffer.from('opaque synthetic confidential value 975318642').toString('base64')]) {
       assert.equal((await f.execute('agent_spawn', { task: text })).isError, true)
@@ -583,6 +631,8 @@ test('literal and encoded secrets cannot spawn, fork or message a child after an
     // Native fork inherits the actual prior read, even when the new task itself is clean.
     assert.equal((await f.execute('agent_fork', { task: 'Read public project facts' })).isError, true)
     assert.equal(f.children.length, before); assert.equal(f.children[0]!.adapter.requests.length, reads)
+    n12Trace('secret-delegation-blocked', { operation: 'spawn,message,fork', decision: 'deny', effect: 'not-dispatched' }, f.evidence)
+    n12Trace('no-child-created', { childCreated: false, modelRequestCount: f.children[0]!.adapter.requests.length }, f.evidence)
   } finally { await f.close() }
 })
 

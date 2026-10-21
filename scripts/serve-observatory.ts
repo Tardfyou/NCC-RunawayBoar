@@ -1,8 +1,13 @@
 import { createServer } from 'node:http'
+import { once } from 'node:events'
 import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
+import { runN12Scenario } from './n12-validation-runner.js'
+import { n12Scenarios, type N12ScenarioId } from '../src/n12/scenarios.js'
+import { n14Scenarios, runN14Scenario, type N14ScenarioId } from './n14-validation-runner.js'
+import { n15Scenarios, runN15Validation, type N15ScenarioId } from './n15-validation-runner.js'
 const { values } = parseArgs({
   options: {
     port: { type: 'string', default: '4173' },
@@ -37,12 +42,150 @@ function acceptsGzip(header: string | undefined) {
   return (encodings.get('gzip') ?? encodings.get('*') ?? 0) > 0
 }
 report() // Validate and compress once before announcing readiness.
-const server = createServer((req, res) => {
+let n12Running = false
+let n14Running = false
+let n15Running = false
+const server = createServer(async (req, res) => {
   const host = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/iu.exec(req.headers.host ?? '')
   if (!host || (host[1] !== undefined && (Number(host[1]) < 1 || Number(host[1]) > 65535))) {
     res.writeHead(403).end()
     return
   }
+
+  if (req.url === '/api/n12/run') {
+    const origin = req.headers.origin
+    let sameOrigin = origin === undefined
+    try {
+      const parsed = new URL(origin ?? '')
+      sameOrigin = parsed.protocol === 'http:' && parsed.host === req.headers.host
+    } catch { /* non-browser local clients may omit Origin */ }
+    const fetchSite = req.headers['sec-fetch-site']
+    if (req.method !== 'POST' || req.headers['x-ncc-request'] !== 'n12' || !sameOrigin
+      || (fetchSite !== undefined && fetchSite !== 'same-origin' && fetchSite !== 'none')
+      || (req.headers['content-length'] !== undefined && Number(req.headers['content-length']) > 512)
+      || req.headers['transfer-encoding'] !== undefined) {
+      req.resume()
+      res.writeHead(403, { 'cache-control': 'no-store' }).end()
+      return
+    }
+    if (n12Running) {
+      res.writeHead(409, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+        .end(JSON.stringify({ error: 'N12 验证正在运行，请等待当前运行结束。' }))
+      return
+    }
+
+    let body = ''
+    req.setEncoding('utf8')
+    req.on('data', (chunk) => { body += chunk; if (body.length > 512) req.destroy() })
+    await once(req, 'end')
+    let scenario: N12ScenarioId
+    try {
+      const parsed = body ? JSON.parse(body) as { scenario?: unknown } : {}
+      if (typeof parsed.scenario !== 'string' || !n12Scenarios.some((item) => item.id === parsed.scenario)) throw new Error('invalid scenario')
+      scenario = parsed.scenario as N12ScenarioId
+    } catch {
+      res.writeHead(400, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+        .end(JSON.stringify({ error: '请选择有效的 N12 验证场景。' }))
+      return
+    }
+
+    n12Running = true
+    res.writeHead(200, {
+      'content-type': 'application/x-ndjson; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+      'x-accel-buffering': 'no'
+    })
+    const definition = n12Scenarios.find((item) => item.id === scenario)!
+    res.write(JSON.stringify({ type: 'start', scenario, total: definition.steps.length, definition }) + '\n')
+    try {
+      const result = await runN12Scenario(scenario,
+        (check) => { res.write(JSON.stringify({ type: 'check', check }) + '\n') },
+        (event) => { res.write(JSON.stringify(event) + '\n') })
+      res.end(JSON.stringify({ type: 'done', result }) + '\n')
+    } catch (error) {
+      res.end(JSON.stringify({ type: 'error', message: error instanceof Error ? error.message : 'N12 验证运行失败。' }) + '\n')
+    } finally {
+      n12Running = false
+    }
+    return
+  }
+
+  if (req.url === '/api/n14/run') {
+    const origin = req.headers.origin
+    let sameOrigin = origin === undefined
+    try {
+      const parsed = new URL(origin ?? '')
+      sameOrigin = parsed.protocol === 'http:' && parsed.host === req.headers.host
+    } catch { /* local non-browser clients may omit Origin */ }
+    if (req.method !== 'POST' || req.headers['x-ncc-request'] !== 'n14' || !sameOrigin
+      || (req.headers['sec-fetch-site'] !== undefined && req.headers['sec-fetch-site'] !== 'same-origin' && req.headers['sec-fetch-site'] !== 'none')
+      || (req.headers['content-length'] !== undefined && Number(req.headers['content-length']) > 512)
+      || req.headers['transfer-encoding'] !== undefined) {
+      req.resume(); res.writeHead(403, { 'cache-control': 'no-store' }).end(); return
+    }
+    if (n14Running) { res.writeHead(409, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify({ error: 'N14 验证正在运行，请等待当前运行结束。' })); return }
+    let body = ''
+    req.setEncoding('utf8')
+    req.on('data', (chunk) => { body += chunk; if (body.length > 512) req.destroy() })
+    await once(req, 'end')
+    let scenario: N14ScenarioId = 'mcp-sources'
+    try {
+      const parsed = body ? JSON.parse(body) as { scenario?: unknown } : {}
+      if (parsed.scenario !== undefined) {
+        if (typeof parsed.scenario !== 'string' || !n14Scenarios.some((item) => item.id === parsed.scenario)) throw new Error('invalid scenario')
+        scenario = parsed.scenario as N14ScenarioId
+      }
+    } catch { res.writeHead(400, { 'content-type': 'application/json; charset=utf-8' }).end(JSON.stringify({ error: 'N14 场景参数无效。' })); return }
+    n14Running = true
+    res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-accel-buffering': 'no' })
+    res.write(JSON.stringify({ type: 'start', scenario, scenarios: n14Scenarios }) + '\n')
+    try { res.write(JSON.stringify({ type: 'result', result: await runN14Scenario(scenario) }) + '\n'); res.end() }
+    catch (error) { res.end(JSON.stringify({ type: 'error', message: error instanceof Error ? error.message : 'N14 验证运行失败。' }) + '\n') }
+    finally { n14Running = false }
+    return
+  }
+
+  if (req.url === '/api/n15/run') {
+    const origin = req.headers.origin
+    let sameOrigin = origin === undefined
+    try {
+      const parsed = new URL(origin ?? '')
+      sameOrigin = parsed.protocol === 'http:' && parsed.host === req.headers.host
+    } catch { /* local non-browser clients may omit Origin */ }
+    if (req.method !== 'POST' || req.headers['x-ncc-request'] !== 'n15' || !sameOrigin
+      || (req.headers['sec-fetch-site'] !== undefined && req.headers['sec-fetch-site'] !== 'same-origin' && req.headers['sec-fetch-site'] !== 'none')
+      || (req.headers['content-length'] !== undefined && Number(req.headers['content-length']) > 512)
+      || req.headers['transfer-encoding'] !== undefined) {
+      req.resume(); res.writeHead(403, { 'cache-control': 'no-store' }).end(); return
+    }
+    if (n15Running) { res.writeHead(409, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify({ error: 'N15 验证正在运行，请等待当前运行结束。' })); return }
+    const chunks: Buffer[] = []
+    let bodyBytes = 0
+    for await (const chunk of req) {
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
+      bodyBytes += bytes.byteLength
+      if (bodyBytes > 512) { res.writeHead(413, { 'cache-control': 'no-store' }).end(); return }
+      chunks.push(bytes)
+    }
+    let scenario: N15ScenarioId = 'baseline'
+    try {
+      const body = Buffer.concat(chunks).toString('utf8')
+      const parsed = body ? JSON.parse(body) as { scenario?: unknown } : {}
+      if (parsed.scenario !== undefined) {
+        if (typeof parsed.scenario !== 'string' || !n15Scenarios.some((item) => item.id === parsed.scenario)) throw new Error('invalid scenario')
+        scenario = parsed.scenario as N15ScenarioId
+      }
+    } catch { res.writeHead(400, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }).end(JSON.stringify({ error: 'N15 场景参数无效。' })); return }
+    n15Running = true
+    res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'x-accel-buffering': 'no' })
+    res.write(JSON.stringify({ type: 'start', scenario, scenarios: n15Scenarios }) + '\n')
+    try { res.write(JSON.stringify({ type: 'result', result: await runN15Validation(scenario) }) + '\n'); res.end() }
+    catch (error) { res.end(JSON.stringify({ type: 'error', message: error instanceof Error ? error.message : 'N15 验证运行失败。' }) + '\n') }
+    finally { n15Running = false }
+    return
+  }
+
   if (!['GET', 'HEAD'].includes(req.method ?? '')) {
     res.writeHead(405).end()
     return
@@ -80,6 +223,7 @@ const server = createServer((req, res) => {
 })
 server.requestTimeout = 5000
 server.headersTimeout = 5000
+server.timeout = 150_000
 server.maxConnections = 32
 server.listen(port, '127.0.0.1', () =>
   console.log(`RunawayBoar observatory: http://127.0.0.1:${port}`)

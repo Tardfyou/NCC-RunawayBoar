@@ -165,6 +165,7 @@ export class ProtectedSession {
   readonly #networkLifetime = new AbortController()
   readonly #messages = new Map<string, AdmittedMessage>()
   readonly #blocks = new Map<string, SourceDocument>()
+  readonly #toolResultSources = new Map<string, readonly string[]>()
   private constructor(readonly ctx: Context, readonly options: ProtectedSessionOptions) {
     this.root = options.resumeSessionId ?? 'ncc-' + randomUUID()
     this.#networkLifetime.signal.addEventListener('abort', () => {
@@ -384,7 +385,10 @@ export class ProtectedSession {
     if (options.adapter instanceof PinnedChatAdapter) options.adapter.bindSession({ root: this.root, signal: this.#networkLifetime.signal,
       healthy: () => this.healthy, evidence: options.evidence, admit: payload => this.#admitWireModel(payload) })
     if (options.adapter instanceof N14LocalAdapter) options.adapter.bindSession({ root: this.root, signal: this.#networkLifetime.signal,
-      healthy: () => this.healthy, evidence: options.evidence, admit: payload => this.#admitWireModel(payload) })
+      healthy: () => this.healthy, evidence: options.evidence, admit: payload => this.#admitWireModel(payload),
+      registerModelSource: input => this.sources.register({ kind: input.kind, locator: input.locator, version: digestJson(input.text), text: input.text,
+        trust: input.parentSourceId ? 'derived' : 'external', ...(input.parentSourceId ? { parents: [input.parentSourceId] } : {}) }, this.root).sourceId,
+      resolveModelBlockSource: (messageId, block, text) => this.#blocks.get(digestJson({ messageId: messageId ?? null, index: block, text }))?.sourceId })
     ctx.llm.registerAdapter([options.provider], new BoundaryAdapter(options.adapter, request => this.#admitModel(request), () => {
       const initiator = ctx.agents.currentInitiator()
       return initiator ? this.#participant(initiator).adapter : options.adapter
@@ -434,6 +438,15 @@ export class ProtectedSession {
         this.#archiveFailed = true
         this.#networkLifetime.abort(new Error('Continuous encrypted session archive failed'))
       }
+    }
+    if (sessionId === this.root && event.type === 'tool/result') {
+      const callId = String(event.data.message.source.callId)
+      const action = this.tasks.history(this.root).findLast(record => record.callId === callId && record.stage !== 'attempt')
+      const sourceIds = action?.stage === 'observed' ? action.sourceIds : []
+      if (!this.#toolResultSources.has(callId) && this.#toolResultSources.size >= 8192) {
+        this.#archiveFailed = true
+        this.#networkLifetime.abort(new Error('Tool-result provenance index budget exceeded'))
+      } else this.#toolResultSources.set(callId, [...sourceIds])
     }
     if (!this.#archiveFailed && event.type === 'turn/end' && event.data.reason.kind === 'aborted') {
       const parent = this.#participantIds.get(sessionId)
@@ -1077,6 +1090,14 @@ export class ProtectedSession {
           const source = this.sources.get(block.sourceId)
           this.#blocks.set(digestJson({ messageId: block.messageId, index: block.block, text: source.text }), source)
         }
+      } else if (event.kind === 'dsh.event') {
+        const record = event.data as { sessionId?: unknown; type?: unknown; data?: unknown }
+        if (record.sessionId !== this.root || record.type !== 'tool/result') continue
+        const message = (record.data as { message?: { source?: { callId?: unknown } } }).message
+        const callId = String(message?.source?.callId ?? '')
+        if (!callId) continue
+        const action = this.tasks.history(this.root).findLast(item => item.callId === callId && item.stage !== 'attempt')
+        this.#toolResultSources.set(callId, action?.stage === 'observed' ? [...action.sourceIds] : [])
       }
     }
   }
@@ -1115,8 +1136,10 @@ export class ProtectedSession {
         let source = this.#blocks.get(key)
         if (!source) {
           if (this.#blocks.size >= 8192) throw new Error('Final model block budget exhausted')
+          const toolParents = message.role === 'tool' ? this.#toolResultSources.get(String(message.source.callId)) ?? [] : []
+          const parents = known ? [known.sourceId] : toolParents
           source = this.sources.register({ kind: 'code', locator: 'model-block:' + String(message.id) + ':' + index, version: key,
-            text: block.text, trust: known ? 'derived' : 'external', parents: known ? [known.sourceId] : [] }, this.root)
+            text: block.text, trust: parents.length ? 'derived' : 'external', parents }, this.root)
           // User data was inspected at ingress; tool text is checked again after dsh's final projection.
           if (message.role === 'tool' && this.detector.inspect(this.root, source).outcome !== 'negative') throw new Error('Final tool context is contaminated or unscannable')
           this.#blocks.set(key, source)

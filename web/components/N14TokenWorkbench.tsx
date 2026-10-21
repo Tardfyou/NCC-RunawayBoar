@@ -8,11 +8,13 @@ type LocalArtifact = {
   provider?: string
   model?: { repo?: string; revision?: string; file?: string; sha256?: string; quantization?: string; runtime?: string }
   tokenizerAndTemplate?: { source?: string; tokenizer?: string; chatTemplate?: { id?: string; sha256?: string; rendering?: string }; binding?: string }
-  input?: { sha256?: string; byteLength?: number; tokenCount?: number; contextLimit?: number; truncation?: string; tokenPiecesReconstructInput?: boolean; sentTokenIdsEqualRecordedTokenIds?: boolean; tokens?: LocalToken[]; sourceSpans?: { sourceId: string; kind: string; role: string; startByte: number; endByte: number }[]; unmappedSpans?: { startByte: number; endByte: number; reason: string }[] }
-  inference?: { usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }; elapsedMs?: number }
+  input?: { sha256?: string; byteLength?: number; renderedText?: string; tokenCount?: number; contextLimit?: number; truncation?: string; tokenPiecesReconstructInput?: boolean; sentTokenIdsEqualRecordedTokenIds?: boolean; tokens?: LocalToken[]; sourceSpans?: { sourceId: string; kind: string; role: string; startByte: number; endByte: number }[]; unmappedSpans?: { startByte: number; endByte: number; reason: string }[] }
+  inference?: { completion?: string; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }; elapsedMs?: number }
   rejection?: { reason?: string; tokenCount?: number; contextLimit?: number; inferenceStarted?: boolean }
   limitations?: string[]
 }
+type N14Scenario = { id: 'mcp-sources' | 'document-ingress' | 'context-overflow'; title: string }
+type ScenarioResult = { scenario?: string; status?: string; admission?: string; error?: string; checks?: { label: string; status: string; detail: string }[]; evidence?: { eventCount?: number; sources?: { sourceId: string; kind: string; locator: string; digest: string; trust: string; parents: string[]; parentSources?: { sourceId: string; kind: string; locator?: string }[]; origin?: unknown }[]; timeline?: { time: string; kind: string; spanId: string; parentSpanId?: string; details?: Record<string, unknown> }[] }; artifact?: LocalArtifact }
 
 const statusLabel: Record<string, string> = { pass: '已通过', reference: '参考映射', unknown: '未验证', fail: '失败', na: '不适用' }
 const statusClass = (status: string) => status === 'pass' ? 'n14-pass' : status === 'fail' ? 'n14-fail' : status === 'reference' ? 'n14-reference' : 'n14-unknown'
@@ -33,6 +35,10 @@ export function N14TokenWorkbench({ report }: { report: SecurityReport }) {
   const [error, setError] = useState('')
   const [selectedToken, setSelectedToken] = useState<number | null>(null)
   const [sourceFilter, setSourceFilter] = useState('')
+  const [scenario, setScenario] = useState<N14Scenario['id']>('mcp-sources')
+  const [runState, setRunState] = useState<'idle' | 'running' | 'done' | 'error'>('idle')
+  const [runMessage, setRunMessage] = useState('')
+  const [scenarioResult, setScenarioResult] = useState<ScenarioResult | null>(null)
   const mapping = report.tokenMappings[0]
   const referenceTokens = mappingTokens(mapping)
   const tokens = artifact?.input?.tokens ?? referenceTokens
@@ -76,6 +82,31 @@ export function N14TokenWorkbench({ report }: { report: SecurityReport }) {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'N14 产物格式无效') }
     finally { if (file.current) file.current.value = '' }
   }
+  const runScenario = async () => {
+    setRunState('running'); setRunMessage('正在启动本地 GGUF 验证…'); setError('')
+    try {
+      const response = await fetch('/api/n14/run', { method: 'POST', headers: { 'content-type': 'application/json', 'x-ncc-request': 'n14' }, body: JSON.stringify({ scenario }), credentials: 'same-origin' })
+      if (!response.ok) throw new Error((await response.json().catch(() => null) as { error?: string } | null)?.error ?? `N14 接口返回 ${response.status}`)
+      const reader = response.body?.getReader(); if (!reader) throw new Error('N14 接口没有返回运行流')
+      const decoder = new TextDecoder(); let buffer = ''; let result: ScenarioResult | undefined
+      for (;;) {
+        const chunk = await reader.read(); buffer += decoder.decode(chunk.value ?? new Uint8Array(), { stream: !chunk.done })
+        const lines = buffer.split('\n'); buffer = lines.pop() ?? ''
+        for (const line of lines) if (line) {
+          const event = JSON.parse(line) as { type: string; result?: ScenarioResult; message?: string }
+          if (event.type === 'start') setRunMessage('已启动：正在执行 ' + scenario)
+          if (event.type === 'error') throw new Error(event.message ?? 'N14 验证失败')
+          if (event.type === 'result') result = event.result
+        }
+        if (chunk.done) break
+      }
+      if (!result) throw new Error('N14 接口没有返回场景结果')
+      setScenarioResult(result)
+      const next = result?.artifact
+      if (next) { setArtifact(next); setSelectedToken(null) }
+      setRunState('done'); setRunMessage(result?.status === 'rejected' ? '运行完成：按预期拒绝超限输入' : '运行完成：已载入本次 GGUF 证据')
+    } catch (cause) { setRunState('error'); setRunMessage(cause instanceof Error ? cause.message : 'N14 验证失败'); setError(cause instanceof Error ? cause.message : 'N14 验证失败') }
+  }
   return <section className="n14-workbench" aria-label="N14 Token 来源验证工作台">
     <div className="n14-hero panel">
       <div>
@@ -86,9 +117,16 @@ export function N14TokenWorkbench({ report }: { report: SecurityReport }) {
       <div className="n14-actions">
         <input ref={file} hidden type="file" accept="application/json,.json" onChange={(event) => { const value = event.target.files?.[0]; if (value) void importArtifact(value) }} />
         <button className="btn primary round" onClick={() => file.current?.click()}>导入 GGUF 运行证据</button>
+        <select aria-label="N14 验证场景" value={scenario} disabled={runState === 'running'} onChange={(event) => setScenario(event.target.value as N14Scenario['id'])}>
+          <option value="mcp-sources">多来源文本 + MCP 结果</option>
+          <option value="document-ingress">DOCX 文档解析来源</option>
+          <option value="context-overflow">上下文超限拒绝</option>
+        </select>
+        <button className="btn primary round" disabled={runState === 'running'} onClick={() => void runScenario()}>{runState === 'running' ? '验证运行中…' : '运行本地 GGUF 验证'}</button>
         <button className="btn round" onClick={() => navigator.clipboard?.writeText('python3 scripts/n14-local-inference.py --artifact .codex-work/n14/latest.json --sources .codex-work/n14/sources.json')}>复制本地运行命令</button>
       </div>
     </div>
+    {runMessage && <div className={`notice ${runState === 'error' ? 'error-message' : ''}`} role="status">{runMessage}</div>}
     {error && <div className="notice error-message" role="alert">{error}</div>}
     <div className="n14-summary-grid">
       <article className="panel n14-route-card"><span className="micro-label">PATH</span><strong>{local ? '真实本地 GGUF 推理路径' : '当前报告路径'}</strong><p>{local ? safeText(artifact?.model?.file) : report.model?.model ?? '未记录模型'}</p><span className={`pill ${local ? 'allow' : 'ask'}`}>{local ? 'LOCAL / EVIDENCE' : mapping ? 'REFERENCE ONLY' : 'NO EVIDENCE'}</span></article>
@@ -100,6 +138,18 @@ export function N14TokenWorkbench({ report }: { report: SecurityReport }) {
       <section className="panel n14-checks"><div className="source-title spread"><span>验证条目</span><span className="muted">{checks.filter((check) => check[1] === 'pass').length} / {checks.length} 已通过</span></div>{checks.map(([label, status, detail]) => <Check key={label} label={label} status={status} detail={detail} />)}</section>
       <section className="panel n14-evidence"><div className="source-title spread"><span>运行证据</span><span className="pill">{local ? safeText(artifact?.outcome) : '未导入'}</span></div>{local ? <dl className="n14-facts"><dt>模型文件</dt><dd>{safeText(artifact?.model?.file)} · {digest(artifact?.model?.sha256)}</dd><dt>Tokenizer</dt><dd>{safeText(artifact?.tokenizerAndTemplate?.tokenizer)}</dd><dt>模板</dt><dd>{safeText(artifact?.tokenizerAndTemplate?.chatTemplate?.id)} · {digest(artifact?.tokenizerAndTemplate?.chatTemplate?.sha256)}</dd><dt>输入摘要</dt><dd>{digest(artifact?.input?.sha256)} · {artifact?.input?.byteLength ?? 0} bytes</dd><dt>推理结果</dt><dd>{artifact?.inference?.usage ? `${artifact.inference.usage.prompt_tokens ?? 0} prompt · ${artifact.inference.usage.completion_tokens ?? 0} completion` : safeText(artifact?.rejection?.reason)}</dd></dl> : <div className="n14-empty-state"><strong>等待本地 GGUF 证据</strong><p>运行 `scripts/n14-local-inference.py` 后导入 JSON 产物。此页面本身不在浏览器内执行模型。</p></div>}</section>
     </div>
+    {scenarioResult && <section className="panel n14-run-detail">
+      <div className="source-title spread"><span>本次场景验收</span><span className="pill">{scenarioResult.status ?? '已完成'} · {scenarioResult.admission ?? '本地运行'}</span></div>
+      <div className="n14-run-checks">{scenarioResult.checks?.map((check) => <Check key={check.label} {...check} />)}</div>
+      {scenarioResult.status === 'rejected' && <div className="n14-rejection"><strong>拒绝证据</strong><span>原因：{safeText(scenarioResult.artifact?.rejection?.reason)}</span><span>实际 Token：{scenarioResult.artifact?.rejection?.tokenCount ?? scenarioResult.artifact?.input?.tokenCount ?? '未记录'}</span><span>上下文上限：{scenarioResult.artifact?.rejection?.contextLimit ?? scenarioResult.artifact?.input?.contextLimit ?? '未记录'}</span><span>是否启动推理：{String(scenarioResult.artifact?.rejection?.inferenceStarted ?? '未记录')}</span><span>截断：{safeText(scenarioResult.artifact?.input?.truncation)}</span>{scenarioResult.error && <pre>{scenarioResult.error}</pre>}</div>}
+      {scenarioResult.evidence?.sources && <div className="n14-source-lineage"><div className="source-title spread"><span>来源父子链</span><span className="muted">{scenarioResult.evidence.sources.length} 个来源</span></div>{scenarioResult.evidence.sources.map((source) => <div className="n14-source-node" key={source.sourceId}><strong>{source.kind}</strong><code>{source.sourceId}</code><span>父级：{source.parentSources?.length ? source.parentSources.map(parent => `${parent.kind} ${parent.locator ?? ''} · ${parent.sourceId}`).join('；') : source.parents?.length ? source.parents.join(', ') : '原始来源'}</span><small>{source.locator ?? '来源位置未记录'} · SHA-256 {digest(source.digest)}</small></div>)}</div>}
+      {scenarioResult.evidence?.timeline && <div className="n14-event-timeline"><div className="source-title">运行事件时间线 · {scenarioResult.evidence.eventCount ?? scenarioResult.evidence.timeline.length} 条</div>{scenarioResult.evidence.timeline.map((event, index) => <details key={`${event.spanId}-${index}`}><summary><time>{new Date(event.time).toLocaleTimeString()}</time><strong>{event.kind}</strong><code>{event.spanId}</code></summary><pre>{JSON.stringify(event.details ?? { parentSpanId: event.parentSpanId }, null, 2)}</pre></details>)}</div>}
+    </section>}
+    {local && <section className="n14-full-text-grid">
+      <details className="panel n14-text-viewer" open><summary>模型实际输入与模板边界</summary><p>这是本地 GGUF 场景记录的完整渲染输入；角色边界由其中的模板标记表示。</p><pre>{artifact?.input?.renderedText ?? '产物未包含完整渲染输入'}</pre></details>
+      <details className="panel n14-text-viewer" open><summary>{artifact?.outcome === 'rejected' ? '推理拒绝结果' : '模型实际 completion'}</summary><p>{artifact?.inference?.usage ? `耗时 ${artifact.inference.elapsedMs ?? '未记录'} ms · ${artifact.inference.usage.prompt_tokens ?? 0} prompt / ${artifact.inference.usage.completion_tokens ?? 0} completion` : `该场景没有启动推理：${artifact?.rejection?.reason ?? '未记录'}`}</p><pre>{artifact?.inference?.completion ?? '没有 completion'}</pre></details>
+      {!!artifact?.input?.sourceSpans?.length && <details className="panel n14-text-viewer"><summary>来源片段与模板未归属区间</summary><div className="n14-fragments">{artifact.input.sourceSpans.map((span, index) => <div key={`${span.sourceId}-${index}`}><strong>{span.kind} · {span.role}</strong><code>{span.sourceId}</code><span>输入字节 {span.startByte}—{span.endByte}</span></div>)}{artifact.input.unmappedSpans?.map((span, index) => <div key={`unmapped-${index}`}><strong>未归属 · {span.reason}</strong><span>输入字节 {span.startByte}—{span.endByte}</span></div>)}</div></details>}
+    </section>}
     <section className="panel n14-token-explorer"><div className="source-title spread"><span>Token / 来源映射</span><span className="muted">{visibleTokens.length.toLocaleString()} 条可见</span></div><div className="n14-filter-row"><input value={sourceFilter} onChange={(event) => setSourceFilter(event.target.value)} placeholder="按 source ID 或来源类型筛选" aria-label="token 来源筛选" /><span className="mono muted">{local ? 'GGUF exact local trace' : 'local reference map'}</span></div><div className="n14-token-table-wrap"><table className="n14-token-table"><thead><tr><th>Token</th><th>请求字节</th><th>来源</th><th>来源区间</th><th>覆盖</th></tr></thead><tbody>{visibleTokens.slice(0, 500).map((token) => <tr key={token.tokenIndex} className={selectedToken === token.tokenIndex ? 'selected' : ''} onClick={() => setSelectedToken(token.tokenIndex)}><td className="mono">#{token.tokenIndex} · {token.tokenId}</td><td className="mono">{token.fieldStartByte}—{token.fieldEndByte}</td><td>{token.sources.length ? token.sources.map((source) => <span className="n14-source-chip" key={`${token.tokenIndex}-${source.sourceId}`}>{source.kind} · {source.sourceId?.slice(0, 8) ?? '模板'}</span>) : <span className="muted">模板/未归属</span>}</td><td className="mono">{token.sources.map((source) => `${source.sourceStartByte}—${source.sourceEndByte}`).join(' · ') || '—'}</td><td><span className={`pill ${token.sourceCoverage === 'complete' ? 'allow' : token.sourceCoverage === 'partial' ? 'ask' : token.sourceCoverage === 'unmapped' ? 'deny' : 'unknown'}`}>{token.sourceCoverage ?? '参考'}</span></td></tr>)}</tbody></table>{visibleTokens.length > 500 && <p className="note">仅展开前 500 条；总量仍保留为 {visibleTokens.length.toLocaleString()} 条。</p>}</div>{selected && <div className="n14-selected-token"><strong>选中 token #{selected.tokenIndex} · {selected.tokenId}</strong><span>请求字节 {selected.fieldStartByte}—{selected.fieldEndByte}</span><span>{selected.sources.length ? selected.sources.map((source) => `${source.kind} / ${source.sourceId ?? '模板'} / ${source.sourceStartByte}—${source.sourceEndByte}`).join('；') : '无外部来源归属'}</span></div>}</section>
   </section>
 }
