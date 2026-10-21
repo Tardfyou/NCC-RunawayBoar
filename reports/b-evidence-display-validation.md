@@ -1,6 +1,6 @@
 # 检测与语义证据展示验证
 
-日期：2026-10-21。分支 `feat/b-evidence-display`，基线 `8527079441aab382075290b41e88942d0607b877`；验证在提交前执行，覆盖本轮工作树改动。277 项源码/配置/测试输入在 `pnpm a:verify` 期间摘要稳定，见[完整记录](verification-a-runtime.json)。这不是远端发布记录。
+日期：2026-10-21。分支 `feat/b-evidence-display`，基线 `8527079441aab382075290b41e88942d0607b877`；验证在提交前执行，覆盖本轮工作树改动。277 项源码/配置/测试输入在 `pnpm a:verify` 期间摘要稳定，见[功能分支完整记录](https://github.com/Tardfyou/NCC-RunawayBoar/blob/6e46d7faf5727b574a76380cb69b18a2d9fc084a/reports/verification-a-runtime.json)。本页保留该次开发验证，2026-10-22 合入 main 后的记录见[合并验证](main-merge-validation.md)。
 
 改动复用现有三个分析页和事件详情，保留原有配色、导航、动效和布局。后端任务语法、授权、检索、检测及审批执行机制未改；跨模块依赖限于读取既有事件、投影/导入字段和真实演示接线。
 
