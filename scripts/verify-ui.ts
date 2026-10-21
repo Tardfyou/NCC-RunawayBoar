@@ -470,6 +470,16 @@ try {
     ),
     '#9c623e'
   )
+  const legendDay = await app.evaluate(
+    'getComputedStyle(document.querySelector(".trace-key")).backgroundColor'
+  )
+  assert.ok(
+    legendDay
+      .match(/\d+/g)
+      .slice(0, 3)
+      .every((n: string) => Number(n) > 200),
+    legendDay
+  )
   checks.push('warm-daytime-palette-retains-original-blue-cyan-night-palette')
   await click('[role=radio][aria-label=深色]')
   await until('document.documentElement.dataset.theme === "dark"')

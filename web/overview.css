@@ -994,3 +994,11 @@
 [data-theme='dark'] {
   --scan-neutral: 23 140 145;
 }
+
+[data-theme='light'] .trace-key {
+  background: var(--bg-sunk);
+  color: var(--ink-3);
+}
+[data-theme='light'] .trace-layers b {
+  color: var(--ink-3);
+}
