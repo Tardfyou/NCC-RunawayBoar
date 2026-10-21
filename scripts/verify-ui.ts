@@ -4,9 +4,11 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { browser } from '../tests/fixtures/browser.js'
 import { validateReport } from '../web/import.js'
+import { summarizeTasks } from '../web/report-tasks.js'
 const directory = resolve('.runtime/ui-review')
 mkdirSync(directory, { recursive: true, mode: 0o700 })
 const report = validateReport(JSON.parse(readFileSync('.runtime/observatory/report.json', 'utf8')))
+const tasks = summarizeTasks(report).filter((task) => task.hasUser)
 const app = await browser(),
   checks: string[] = [],
   screenshots: string[] = []
@@ -68,6 +70,35 @@ try {
   await shot('desktop-dark')
   checks.push('light-and-dark-command-workspace')
   const initialRoot = await app.evaluate('document.getElementById("mission-task").value')
+  assert.equal(tasks.length, 44)
+  assert.deepEqual(
+    await app.evaluate('[...document.querySelectorAll("#mission-task option")].map(option=>option.value)'),
+    tasks.map((task) => task.id)
+  )
+  assert.equal(await app.evaluate('document.querySelectorAll(".mission-task-list > button").length'), tasks.length)
+  await app.evaluate('document.querySelector(".mission-task-list > button:last-child").scrollIntoView({block:"nearest"})')
+  await click('.mission-task-list > button:last-child')
+  await until('document.getElementById("mission-task").value === ' + JSON.stringify(tasks.at(-1)!.id))
+  await click('.mission-queue-head button')
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".mission-task-list > button").length'),
+    tasks.filter((task) => task.decisions.deny || task.decisions.ask || task.detections).length
+  )
+  await click('.mission-queue-head button')
+  const missingTask = tasks.find((task) => task.label === '研发协作 · 缺失附件读取')!
+  const unadmitted = missingTask.nodes.find((node) => node.kind === 'tool.unadmitted-result')!
+  assert.ok(unadmitted)
+  assert.equal(missingTask.decisions.deny, 0)
+  await app.input('mission-task', missingTask.id, 'change')
+  await until('document.getElementById("mission-task").value === ' + JSON.stringify(missingTask.id))
+  await click('.mission-event-ticks button[data-event-id="' + unadmitted.id + '"]')
+  assert.ok(await app.evaluate('document.querySelector(".mission-event h2").textContent.includes("准入前工具回执")'))
+  assert.ok(await app.evaluate('[...document.querySelectorAll(".trace-node")].some(node=>node.textContent.includes("准入前工具回执"))'))
+  checks.push('missing-attachment-receipt-is-visible-without-a-fabricated-policy-denial')
+  await app.input('mission-task', initialRoot, 'change')
+  await until('document.getElementById("mission-task").value === ' + JSON.stringify(initialRoot))
+  await app.evaluate('document.querySelector(".mission-task-list").scrollTop=0;window.scrollTo(0,0)')
+  checks.push('expanded-queue-all-roots-last-task-selection-and-attention-filter')
   const tickIds = await app.evaluate(
     '[...document.querySelectorAll(".mission-event-ticks button")].map(button=>button.dataset.eventId)'
   )

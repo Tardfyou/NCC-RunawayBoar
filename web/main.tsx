@@ -86,6 +86,7 @@ const kindName: Record<string, string> = {
   'tool.decision': '工具策略决策',
   'tool.dispatched': '工具已派发',
   'tool.final-result': '工具结果回执',
+  'tool.unadmitted-result': '准入前工具回执',
   'tool.approval': '单次审批回执',
   'host.call-plan': '实际动作与目标',
   'model.request-admitted': '模型输入准入',

@@ -160,6 +160,10 @@ export function buildMission(report: SecurityReport, root: string): MissionScene
       }
     }
   }
+  for (const receipt of members.filter((node) => node.kind === 'tool.unadmitted-result')) {
+    const id = put('call:' + receipt.span, '准入前工具回执', 'call', [receipt])
+    membership.set(receipt.id, id)
+  }
   for (const edge of report.edges) {
     if (edge.kind === 'recorded-after') continue
     const a = membership.get(edge.from),
@@ -184,6 +188,7 @@ export function missionSteps(report: SecurityReport, root: string) {
     (n) =>
       n.kind === 'tool.decision' ||
       n.kind === 'tool.final-result' ||
+      n.kind === 'tool.unadmitted-result' ||
       n.kind === 'effect.observed' ||
       n.kind === 'agent.created' ||
       (n.kind === 'detector.result' && n.decision === 'positive') ||

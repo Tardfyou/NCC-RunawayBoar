@@ -42,9 +42,11 @@ WebGL 不可用时，Canvas 数据拓扑、静态背景、回放和全部证据�
 
 ## 数据与边界
 
-演示由三条业务线的十五次流程运行与两条基线组成，共 17 次流程、19 个 Agent。模型和审批为脚本，页脚明确标注；数据来自真实 dsh、文件/文档、记忆、隔离命令和本地 HTTP/MCP 执行，保留原始时间、明确关联及效果状态。
+演示由研发协作、企业知识、客户服务三条业务线各 14 次流程运行与两条基线组成，共 **44 条根任务记录、46 个 Agent**。模型和审批为脚本，页脚明确标注；数据来自真实 dsh、文件/文档、记忆、隔离命令和本地 HTTP/MCP 执行，保留原始时间、明确关联及效果状态。
 
-`pnpm ui:demo` 生成 `.runtime/observatory/index.html`、脱敏 `report.json` 与 `manifest.json`。生成器核对实际文件内容、工具最终回执、敏感写入未发生和编码命令未派发，并清理临时工作区。当前规模见 [演示数据记录](../reports/verification-observatory.json)。
+每条业务线包含发布巡检、邮件与工单协同、知识库与记忆召回、网页资料检索、自动化命令巡检，以及新增的文档版本对照、问题单只读核查、额外写入确认拒绝、缺失附件读取、正常命令健康检查、敏感配置写入阻断、编辑器草稿修订、公开回复草稿、交接记忆只读召回。任务涵盖正常读取/写入、内容隔离、命令与敏感写入拒绝、脚本确认批准/拒绝和读取错误；不伪造待审批、取消、恢复或跨天时间。队列用于归档调查与回放，页面读取不会调度这些任务。
+
+`pnpm ui:demo` 生成 `.runtime/observatory/index.html`、脱敏 `report.json` 与 `manifest.json`。生成器核对 44 条任务均进入报告、实际文件内容及未修改输入、逐调用回执、敏感/未批准写入未发生和编码命令未派发，并清理临时工作区。缺失附件由原生工具在正式准入前返回错误，保留 `tool.unadmitted-result`，不计为策略阻断。manifest 分别记录自动批准、脚本拒绝、已派发、未派发和无正式准入回执。当前规模见 [演示数据记录](../reports/verification-observatory.json)。
 
 报告仍受 10,000 条事件预算、导入 24 MiB 大小限制和结构/引用校验。CSP 禁止外网连接、外部图片、对象和表单；攻击文本只进入文本节点。普通报告只展示脱敏投影，原文高亮仍是 UTF-8 字节位置，不能当作精确 token。带理由和审计的原文访问使用 CLI `--raw-event`。
 
@@ -64,16 +66,18 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析舱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
-统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查按新工作区重写，保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，新增任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。本轮还测量全部 17 个任务、4 种屏宽、缩放上下限共 136 组 DOM 几何，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。新增投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。结果见 [前端验证](../reports/verification-frontend.json)。
+统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，并检查任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。扩容后检查队列全部根任务、末项选择和需关注筛选，并对全部 44 个任务、4 种屏宽、缩放上下限执行共 352 组 DOM 几何检查，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。实际通过结果见 [前端验证](../reports/verification-frontend.json)。
 
 DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射](frontend-requirements.md)。
 
 ## 当前截图
 
-[浅色工作台](assets/observatory-desktop-light.png) · [深色工作台](assets/observatory-desktop-dark.png) · [密集 MCP 链路](assets/observatory-dense-trace.png) · [WebGL 增强](assets/observatory-webgl.png) · [全局星图](assets/observatory-galaxy.png) · [任务时间分布](assets/observatory-event-river.png)
+[浅色工作台](assets/observatory-desktop-light.png) · [深色工作台](assets/observatory-desktop-dark.png) · [全局星图](assets/observatory-galaxy.png) · [任务时间分布](assets/observatory-event-river.png)
 
 [证据检视](assets/observatory-evidence.png) · [调用链专注视图](assets/observatory-focus.png) · [影响对象](assets/observatory-impacts.png) · [工具策略](assets/observatory-policies.png)
 
 [移动端工作台](assets/observatory-mobile.png) · [移动端导航](assets/observatory-mobile-navigation.png) · [移动端证据](assets/observatory-mobile-detail.png)
 
 [语义研判](assets/observatory-alignment.png) · [来源矩阵](assets/observatory-sources.png) · [调用档案](assets/observatory-calls.png) · [绕过线索](assets/observatory-resilience.png)
+
+历史专项截图：[密集 MCP 链路](assets/observatory-dense-trace.png) · [WebGL 增强](assets/observatory-webgl.png)。本轮 44 条任务的 15 张当前截图及中文字体复跑记录见前端验证。

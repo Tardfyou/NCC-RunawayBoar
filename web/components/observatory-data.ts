@@ -6,6 +6,7 @@ export const eventLabels: Record<string, string> = {
   'tool.decision': '工具决策',
   'tool.approval': '单次确认',
   'tool.final-result': '工具回执',
+  'tool.unadmitted-result': '准入前工具回执',
   'host.call-plan': '动作与目标',
   'alignment.assessment': '意图研判',
   'task.action': '任务动作',

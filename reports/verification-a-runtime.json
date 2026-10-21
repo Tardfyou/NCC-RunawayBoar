@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-21T04:54:33.884500+00:00",
-  "sourceCommit": "e26a19b077b9121be9924ae7d9d53c7d86ee1667",
+  "recordedAt": "2026-10-21T07:04:52.276437+00:00",
+  "sourceCommit": "d4104aede3ba46f2839601b3d4ccfcc1c50e1090",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -30,7 +30,7 @@
     "scripts/build-ui.mjs": "2666e35bcfdbb148e892d454f90260c6e4709e9367f7bc75ba4a7c1e68b4efc6",
     "scripts/demo-attacks.ts": "6658656ec1d84a7eba2e4b96a984cb98d438fdd661e04d8be862274673b01302",
     "scripts/demo-chain.ts": "72aca32cd52bd9d25fe1850a1cfc86b572e7faeea707aa3712803423a24408bd",
-    "scripts/demo-observatory.ts": "fa73a0f1217cd1d7e1dd7500bed8c68c1336b67b0a7166882ab346046f0fe32a",
+    "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
     "scripts/eval-bwrap.py": "bf5715bea1279668ab8d645f332e10ff24839b1a1cd16d590027f1f37db8fcf0",
     "scripts/eval-corpus.ts": "9aacfc00f1c6408f788a4147c3a57f43095460220daefd77bcbf3c2cf7e1af62",
     "scripts/eval-cve.ts": "1699cdd43982f62e0f3e9c3adc4da4c19920ce93c47c5a4e546580a6fb64b234",
@@ -42,7 +42,7 @@
     "scripts/extend-detector-development-attacks.ts": "a13e148bcba94037b1dd7c9a9e02032b250fc585aa0f4ee84dbf5dc9beb3295d",
     "scripts/live-model-codex-adapter.ts": "66ef4230fba7a4db2914e7b77564783bf7596644893fa65d253ba36ddb536f19",
     "scripts/live-model-paired-development.ts": "cfbaf3a90157eba2d8e692b7f68b1dcac4b9b41dfd71ab842c6665a0325bac8b",
-    "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3",
+    "scripts/observatory-scenarios.ts": "65391e56d0dacf39489af5ca8d02a3aeb180759bad14e33b9361a4b56fc74271",
     "scripts/open-observatory-mac.command": "fd5dc1603102bda36d22347e4311de85d7d63078ac94bf1e3241a5b6089a1728",
     "scripts/parse-document.py": "4f556635013c5a266bed6a6302083bb57a5e49ec57fd10dba1f4bacc8c544702",
     "scripts/person-b-live-memory.ts": "459aefb21c1f4ba104287e25fe216a8546c4429604f147980418bddc0b87cec2",
@@ -52,7 +52,7 @@
     "scripts/verify-a.py": "a90149904882a631c0aa99e075e817dcb6330f0525357415f682e7768087b611",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
     "scripts/verify-person-b.py": "31f40c2d1663ae1f12ed9fd5e7450d327ef138a3fbae5e7506008f324c7d8566",
-    "scripts/verify-ui.ts": "b746bb5ba501cbb9b733cdfc3d9e8903f9a51a16703d221c16887cb959f63046",
+    "scripts/verify-ui.ts": "86782397e471b5ab1d710f02870fe28c21486e382985f1c5e90b8206fe6048b2",
     "src/cli.ts": "a39cb443c42cbabd9935abf060f03c8493b33185a8218d3adb3eb11de1074e6f",
     "src/core/alignment.ts": "f8c475cb0101cb1b151913493ab4e163057b731a97d41cf476cd4e1f0649c798",
     "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
@@ -108,7 +108,7 @@
     "src/production-launcher.ts": "e5a86a459248210ab55e33994d50f7f7b8abc81f28824cddd9fe9e30764a5f7c",
     "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12",
     "src/report/report.ts": "8e743e957703ecf8f37cc1b46cc9a04d1a53e8fd9491e91a0289857190b6007b",
-    "src/report/ui-assets.ts": "8e82793921232f9070db9204ae8c892c20ef8513aeafed797769cf5c3ff54ed0",
+    "src/report/ui-assets.ts": "4a04306d8dc380f87647660e6f0463eec0af2521532253bd5db5eef2b6c661f0",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "fd2b873091e50c3a25be05db404ad9ee477a07e9618fe1f28966a8336982e71b",
@@ -209,11 +209,11 @@
     "web/components/InsightDetail.tsx": "3e4736baeef388eb954973fad7b145a4d93e4df98e6b09758304fb3c0dd5c339",
     "web/components/MissionControl.tsx": "58c30e8e88585871e14fa8faa43166a57f7ab2a45ae7d420066cb628cdba5271",
     "web/components/TraceStage.tsx": "12818e0bef3bb8e968c1f1751f726878adb44b4fc7b9e290405b0237eedc295f",
-    "web/components/mission-data.ts": "ae7ead47a52f83a46d4a258b0140fbbada458af98f8f7c5e9e540aee7e29dfa6",
-    "web/components/observatory-data.ts": "d73bb27cce96df00074016965cbb9ad58f5ddd779d98b614c51719951a455a1f",
+    "web/components/mission-data.ts": "80271e5597df518eb0aca6d3f7b24cf0b419aa1c224f34561c76cae337daf0eb",
+    "web/components/observatory-data.ts": "7139f209984894fcbd37cb62e370bb1819d1177092dba255b927963c993a3243",
     "web/components/trace-layout.ts": "8c6402188775c5e159ee6fe68483760d5269edff8914cdbe06258797177c8eed",
     "web/import.ts": "c13989cec19222d2921899533202be4ff718555e9d213aae951066f111bb008f",
-    "web/main.tsx": "eb389c67b169a4c441e2824280ed45e41f4582018398b0a2bcb86710e289e956",
+    "web/main.tsx": "ebdd76c017e5987dd9c7eb1602a252975455b32c749091a995b660ad35e429b3",
     "web/report-tasks.ts": "afd4a6e472035c7b36ecaa1080178d6d898cc71252c1af48d0621d3c8f8362b2",
     "web/style.css": "c5783fa564be2d8fc8e8645da458141da4ea038ade544eed4073958434e2ccba",
     "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
@@ -265,8 +265,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.728,
-      "log": ".runtime/a-verification-20261021T044844Z/ui-build.log"
+      "elapsedSeconds": 0.402,
+      "log": ".runtime/a-verification-20261021T065605Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -276,8 +276,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.583,
-      "log": ".runtime/a-verification-20261021T044844Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.275,
+      "log": ".runtime/a-verification-20261021T065605Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -286,8 +286,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 7.864,
-      "log": ".runtime/a-verification-20261021T044844Z/typecheck.log"
+      "elapsedSeconds": 6.359,
+      "log": ".runtime/a-verification-20261021T065605Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -296,8 +296,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.087,
-      "log": ".runtime/a-verification-20261021T044844Z/native-helper.log"
+      "elapsedSeconds": 0.109,
+      "log": ".runtime/a-verification-20261021T065605Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -373,8 +373,8 @@
         "tests/tasks.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 188.198,
-      "log": ".runtime/a-verification-20261021T044844Z/typescript-tests.log",
+      "elapsedSeconds": 194.502,
+      "log": ".runtime/a-verification-20261021T065605Z/typescript-tests.log",
       "counts": {
         "tests": 522,
         "passed": 522,
@@ -396,8 +396,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.12,
-      "log": ".runtime/a-verification-20261021T044844Z/archive-tests.log"
+      "elapsedSeconds": 0.104,
+      "log": ".runtime/a-verification-20261021T065605Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -406,8 +406,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.711,
-      "log": ".runtime/a-verification-20261021T044844Z/production-build.log"
+      "elapsedSeconds": 4.7,
+      "log": ".runtime/a-verification-20261021T065605Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -416,8 +416,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 52.391,
-      "log": ".runtime/a-verification-20261021T044844Z/observatory-demo.log"
+      "elapsedSeconds": 153.791,
+      "log": ".runtime/a-verification-20261021T065605Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -428,8 +428,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 34.761,
-      "log": ".runtime/a-verification-20261021T044844Z/browser-interactions.log"
+      "elapsedSeconds": 103.082,
+      "log": ".runtime/a-verification-20261021T065605Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -442,13 +442,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T044844Z/branches",
+        "/home/hejunjie/huawei/NCC-RunawayBoar/.runtime/a-verification-20261021T065605Z/branches",
         "--history",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261021T044844Z/history"
+        "/home/hejunjie/huawei/NCC-RunawayBoar/.runtime/a-verification-20261021T065605Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 58.777,
-      "log": ".runtime/a-verification-20261021T044844Z/policy-branches.log"
+      "elapsedSeconds": 62.496,
+      "log": ".runtime/a-verification-20261021T065605Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -458,8 +458,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.739,
-      "log": ".runtime/a-verification-20261021T044844Z/cli-help.log"
+      "elapsedSeconds": 0.697,
+      "log": ".runtime/a-verification-20261021T065605Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -469,8 +469,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.027,
-      "log": ".runtime/a-verification-20261021T044844Z/whitespace.log"
+      "elapsedSeconds": 0.032,
+      "log": ".runtime/a-verification-20261021T065605Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -481,13 +481,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.582,
-      "log": ".runtime/a-verification-20261021T044844Z/strict-preflight.log"
+      "elapsedSeconds": 0.533,
+      "log": ".runtime/a-verification-20261021T065605Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-21T04:54:33.824Z",
+    "generatedAt": "2026-10-21T07:04:52.217Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -530,7 +530,7 @@
       {
         "id": "scratch-tmpfs",
         "status": "pass",
-        "detail": "Private runtime tmpfs verified: /run/user/1012"
+        "detail": "Private runtime tmpfs verified: /run/user/1004"
       }
     ]
   },
@@ -552,13 +552,15 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-21T04:53:33.474Z",
+    "createdAt": "2026-10-21T07:03:48.079Z",
     "passed": true,
-    "browser": "/home/yichengzhi/揭榜挂帅-华为杯/工具/浏览器/chromium-1194/chrome-linux/chrome",
+    "browser": "/home/hejunjie/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome",
     "checks": [
       "task-workspace-replaces-editorial-home",
       "default-dark-without-system-theme-dependency",
       "light-and-dark-command-workspace",
+      "missing-attachment-receipt-is-visible-without-a-fabricated-policy-denial",
+      "expanded-queue-all-roots-last-task-selection-and-attention-filter",
       "playback-ticks-are-actual-task-events",
       "task-playback-play-pause-scrub-and-step",
       "topology-selection-links-current-evidence",
@@ -607,9 +609,9 @@
       "mobile-navigation.png",
       "mobile-detail.png"
     ],
-    "collisionCases": 136,
-    "events": 5713,
-    "edges": 10829
+    "collisionCases": 352,
+    "events": 8473,
+    "edges": 15614
   },
   "limitations": [
     "Deterministic scripted models and automated approvals; not a live-model or human approval result.",

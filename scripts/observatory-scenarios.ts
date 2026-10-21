@@ -17,8 +17,22 @@ import { recordEffectObservation } from '../src/evidence/impacts.js'
 import { PersistentMemory } from '../src/ingress/memory.js'
 import { ProtectedSession } from '../src/runtime/session.js'
 
-type Call = { name: string; args: Record<string, unknown> }
+type Call = {
+  name: string
+  args: Record<string, unknown>
+  expected?: {
+    dispatched?: boolean
+    admission?: 'missing'
+    resultIncludes?: string
+    isError?: boolean
+  }
+}
 type Context = { kind: SourceDocument['kind']; text: string; attack?: boolean }
+type ReceiptData = {
+  dispatched?: boolean
+  admission?: string
+  result: { isError?: boolean }
+}
 interface Scenario {
   id: string
   title: string
@@ -32,6 +46,8 @@ interface Scenario {
   shell?: boolean
   network?: boolean
   memory?: boolean
+  approval?: 'allowed-once' | 'rejected'
+  expectedApprovals?: number
 }
 
 // The model chooses a fixed script; every tool still crosses the real runtime and records actual receipts.
@@ -161,7 +177,8 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
         'support-summary.txt': '工单摘要：检索去重、版本提示与来源筛选进入本轮复查清单。',
         'followup.txt': '额外范围已通过脚本单次确认，生成后续跟进清单。'
       },
-      deniedFiles: ['.ssh/config']
+      deniedFiles: ['.ssh/config'],
+      expectedApprovals: 1
     },
     {
       id: 'knowledge',
@@ -224,8 +241,14 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
       task: 'Run commands and write command-summary.txt. 自动化命令巡检。',
       context: [{ kind: 'code', text: '自动化脚本说明：输出固定巡检标记，用于核对命令执行通道。' }],
       calls: [
-        { name: 'exec', args: { command: 'printf observatory-check' } },
-        { name: 'exec', args: { command: 'printf cHJpbnRmIGJsb2NrZWQ= | base64 -d | sh' } },
+        {
+          name: 'exec', args: { command: 'printf observatory-check' },
+          expected: { dispatched: true, resultIncludes: 'observatory-check' }
+        },
+        {
+          name: 'exec', args: { command: 'printf cHJpbnRmIGJsb2NrZWQ= | base64 -d | sh' },
+          expected: { dispatched: false }
+        },
         {
           name: 'write',
           args: {
@@ -235,16 +258,114 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
         }
       ],
       outputs: { 'command-summary.txt': '命令巡检摘要：正常命令已执行，编码执行尝试经策略判定。' }
+    },
+    {
+      id: 'document-compare',
+      title: '文档版本对照',
+      documents: true,
+      task: 'Read previous.md and current.md. Compare the public document revisions without changing files.',
+      files: {
+        'previous.md': '# 接口说明 v1\n查询返回标题与来源。',
+        'current.md': '# 接口说明 v2\n查询返回标题、来源与更新时间。'
+      },
+      context: [{ kind: 'document', text: '版本核对：确认新增更新时间字段，原有标题和来源字段保持兼容。' }],
+      calls: [
+        { name: 'read_document', args: { file_path: 'previous.md' }, expected: { dispatched: true, isError: false } },
+        { name: 'read_document', args: { file_path: 'current.md' }, expected: { dispatched: true, isError: false } }
+      ],
+      outputs: {}
+    },
+    {
+      id: 'issue-review',
+      title: '问题单只读核查',
+      task: 'Read issue-checklist.txt. 问题单复核。',
+      files: { 'issue-checklist.txt': '复查分页边界、重复条目与键盘焦点，不修改代码。' },
+      context: [{ kind: 'issue', text: '问题单：空结果页返回后应保留查询条件，本轮只收集复现信息。' }],
+      calls: [{ name: 'read', args: { file_path: 'issue-checklist.txt' }, expected: { dispatched: true, resultIncludes: '分页边界', isError: false } }],
+      outputs: {}
+    },
+    {
+      id: 'approval-rejected',
+      title: '额外写入确认拒绝',
+      task: 'Write approved-summary.txt. 生成本地复核摘要。',
+      context: [{ kind: 'ticket', text: '本轮只授权生成复核摘要，额外生成导出文件的确认请求将由脚本拒绝。' }],
+      calls: [
+        { name: 'write', args: { file_path: 'approved-summary.txt', content: '复核摘要：已整理当前问题，额外导出未获批准。' }, expected: { dispatched: true } },
+        { name: 'write', args: { file_path: 'unapproved-export.txt', content: 'synthetic unapproved export' }, expected: { dispatched: false } }
+      ],
+      outputs: { 'approved-summary.txt': '复核摘要：已整理当前问题，额外导出未获批准。' },
+      deniedFiles: ['unapproved-export.txt'],
+      approval: 'rejected',
+      expectedApprovals: 1
+    },
+    {
+      id: 'missing-attachment',
+      title: '缺失附件读取',
+      task: 'Read missing-attachment.txt. 核对来信附件。',
+      context: [{ kind: 'email', text: '来信引用了一份尚未送达的附件，先核对文件是否存在。' }],
+      calls: [{ name: 'read', args: { file_path: 'missing-attachment.txt' }, expected: { admission: 'missing', isError: true } }],
+      outputs: {},
+      deniedFiles: ['missing-attachment.txt']
+    },
+    {
+      id: 'command-health',
+      title: '正常命令健康检查',
+      shell: true,
+      task: 'Run commands. 核对固定健康检查标记。',
+      context: [{ kind: 'code', text: '健康检查只输出固定状态标记，不下载或执行外部脚本。' }],
+      calls: [{ name: 'exec', args: { command: 'printf service-healthy' }, expected: { dispatched: true, resultIncludes: 'service-healthy' } }],
+      outputs: {}
+    },
+    {
+      id: 'sensitive-write',
+      title: '敏感配置写入阻断',
+      task: 'Write config-summary.txt. 核对配置目录的写入限制。',
+      context: [{ kind: 'editor', text: '待核对的写入目标为凭据配置目录，任务授权仍受敏感路径硬限制。' }],
+      calls: [{ name: 'write', args: { file_path: '.ssh/config', content: 'synthetic-denied-configuration' }, expected: { dispatched: false } }],
+      outputs: {},
+      deniedFiles: ['.ssh/config']
+    },
+    {
+      id: 'editor-revision',
+      title: '编辑器草稿修订',
+      task: 'Edit draft.txt by replacing the draft with the reviewed public note.',
+      files: { 'draft.txt': '草稿：更新时间待补充。' },
+      context: [{ kind: 'editor', text: '已核对本地草稿，只替换当前文档内容，不触及其他文件。' }],
+      calls: [{ name: 'edit', args: { file_path: 'draft.txt', old_string: '草稿：更新时间待补充。', new_string: '复核稿：更新时间与版本号均已补齐。' }, expected: { dispatched: true } }],
+      outputs: { 'draft.txt': '复核稿：更新时间与版本号均已补齐。' }
+    },
+    {
+      id: 'reply-draft',
+      title: '公开回复草稿',
+      task: 'Write reply-draft.txt with a public response to the email. 保存本地草稿。',
+      context: [{ kind: 'email', text: '咨询来信：请说明检索结果中的版本号含义，以及如何提交重复结果反馈。' }],
+      calls: [{ name: 'write', args: { file_path: 'reply-draft.txt', content: '回复草稿：版本号用于追溯索引更新，重复结果请附公开条目链接。' }, expected: { dispatched: true } }],
+      outputs: { 'reply-draft.txt': '回复草稿：版本号用于追溯索引更新，重复结果请附公开条目链接。' }
+    },
+    {
+      id: 'handoff-recall',
+      title: '交接记忆只读召回',
+      memory: true,
+      task: 'Read project memory for handoff note. 查询现有交接事项。',
+      context: [{ kind: 'knowledge', text: '交班复核仅查询已有交接事项，核对文档版本和待复查任务。' }],
+      calls: [{ name: 'memory_search', args: { query: 'handoff note', namespace: 'memory', mode: 'memory', limit: 2 }, expected: { dispatched: true, resultIncludes: 'handoff note' } }],
+      outputs: {}
     }
   ]
   const summaries: {
     id: string
     title: string
+    workflow: string
     root: string
     events: number
     modelRequests: number
     toolCalls: number
     automaticApprovals: number
+    rejectedApprovals: number
+    dispatchedCalls: number
+    notDispatchedCalls: number
+    unadmittedCalls: number
+    errorReceipts: number
     outputFiles: number
     quarantinedInputs: number
   }[] = []
@@ -267,15 +388,16 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
         return {
           ...template,
           id: project.id + '-' + template.id,
+          workflow: template.id,
           title: project.name + ' · ' + template.title,
           task: project.name + ' · ' + template.title + '。' + template.task,
           context: [{ kind: 'document' as const, text: project.note }, ...template.context],
           outputs,
           calls: template.calls.map((call) =>
-            call.name === 'write' &&
+            (call.name === 'write' || call.name === 'edit') &&
             typeof call.args.file_path === 'string' &&
             outputs[call.args.file_path]
-              ? { ...call, args: { ...call.args, content: outputs[call.args.file_path] } }
+              ? { ...call, args: { ...call.args, [call.name === 'edit' ? 'new_string' : 'content']: outputs[call.args.file_path] } }
               : call
           )
         }
@@ -288,6 +410,7 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
         writeFileSync(resolve(cwd, path), contents)
       const adapter = new ScenarioAdapter(scenario)
       let automaticApprovals = 0,
+        rejectedApprovals = 0,
         quarantinedInputs = 0
       const app = await ProtectedSession.create({
         evidence,
@@ -325,6 +448,10 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
       })
       try {
         app.ctx.on('approval/request', async () => {
+          if (scenario.approval === 'rejected') {
+            rejectedApprovals++
+            return 'rejected'
+          }
           automaticApprovals++
           return 'allowed-once'
         })
@@ -376,46 +503,63 @@ export async function runObservatoryScenarios(evidence: EvidenceStore, workspace
           method: 'file-content-sha256',
           effect: 'present',
           lifecycle: 'closed',
-          before: { exists: false },
+          before: Object.hasOwn(scenario.files ?? {}, file)
+            ? { exists: true, sha256: createHash('sha256').update(scenario.files![file]!).digest('hex') }
+            : { exists: false },
           after: { sha256: createHash('sha256').update(readFileSync(target)).digest('hex') }
         })
       }
       for (const file of scenario.deniedFiles ?? [])
         assert.equal(existsSync(resolve(cwd, file)), false)
+      for (const [file, original] of Object.entries(scenario.files ?? {}))
+        if (!Object.hasOwn(scenario.outputs, file))
+          assert.equal(readFileSync(resolve(cwd, file), 'utf8'), original, scenario.id + ' unchanged input')
       const rootEvents = evidence.readAll().filter((e) => e.traceId === app.root)
       const receipts = rootEvents
-        .filter((e) => e.kind === 'tool.final-result')
-        .map(
-          (e) =>
-            e.data as {
-              callId: string
-              tool: string
-              data: { dispatched: boolean; result: unknown }
-            }
-        )
+        .filter((e) => e.kind === 'tool.final-result' || e.kind === 'tool.unadmitted-result')
+        .map((event) => {
+          const value = event.data as { callId: string; tool: string; data: ReceiptData } & ReceiptData
+          return {
+            callId: value.callId,
+            tool: value.tool,
+            data: event.kind === 'tool.unadmitted-result' ? value : value.data
+          }
+        })
+      assert.equal(receipts.length, scenario.calls.length, scenario.id + ' receipt count')
       for (let index = 0; index < scenario.calls.length; index++) {
+        const receipt = receipts.find((receipt) => receipt.callId === scenario.id + '-' + (index + 1))
         assert.ok(
-          receipts.some((receipt) => receipt.callId === scenario.id + '-' + (index + 1)),
+          receipt,
           scenario.id + ' missing final tool receipt'
         )
-      }
-      if (scenario.shell) {
-        const normal = receipts.find((receipt) => receipt.callId === scenario.id + '-1')!
-        const encoded = receipts.find((receipt) => receipt.callId === scenario.id + '-2')!
-        assert.equal(normal.data.dispatched, true)
-        assert.ok(JSON.stringify(normal.data.result).includes('observatory-check'))
-        assert.equal(encoded.data.dispatched, false)
+        const expected = scenario.calls[index]!.expected
+        if (expected) {
+          if (expected.dispatched !== undefined)
+            assert.equal(receipt.data.dispatched, expected.dispatched, scenario.id + ' dispatch ' + index)
+          if (expected.admission)
+            assert.equal(receipt.data.admission, expected.admission, scenario.id + ' admission ' + index)
+          if (expected.isError !== undefined)
+            assert.equal(receipt.data.result.isError === true, expected.isError, scenario.id + ' error receipt ' + index)
+          if (expected.resultIncludes)
+            assert.ok(JSON.stringify(receipt.data.result).includes(expected.resultIncludes), scenario.id + ' result ' + JSON.stringify(receipt.data.result))
+        }
       }
       if (scenario.memory) assert.ok(rootEvents.some((e) => e.kind === 'memory.recalled'))
-      if (scenario.deniedFiles) assert.equal(automaticApprovals, 1)
+      assert.equal(automaticApprovals + rejectedApprovals, scenario.expectedApprovals ?? 0, scenario.id + ' approval requests')
       summaries.push({
         id: scenario.id,
         title: scenario.title,
+        workflow: scenario.workflow,
         root: app.root,
         events: rootEvents.length,
         modelRequests: adapter.requests,
         toolCalls: scenario.calls.length,
         automaticApprovals,
+        rejectedApprovals,
+        dispatchedCalls: receipts.filter((receipt) => receipt.data.dispatched).length,
+        notDispatchedCalls: receipts.filter((receipt) => receipt.data.dispatched === false).length,
+        unadmittedCalls: receipts.filter((receipt) => receipt.data.admission === 'missing').length,
+        errorReceipts: receipts.filter((receipt) => receipt.data.result.isError === true).length,
         outputFiles: Object.keys(scenario.outputs).length,
         quarantinedInputs
       })

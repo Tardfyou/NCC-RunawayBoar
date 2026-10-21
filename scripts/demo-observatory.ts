@@ -7,12 +7,15 @@ import {
 } from '@deepseek-ai/dsh-llm'
 import { ProtectedSession } from '../src/runtime/session.js'
 import { loadPolicy } from '../src/core/policy.js'
+import { digestJson } from '../src/core/identity.js'
 import { recordEffectObservation } from '../src/evidence/impacts.js'
 import { mkdirSync, readFileSync, writeFileSync, existsSync, renameSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { multilevelFixture, chainPoison } from '../tests/fixtures/multilevel.js'
 import { reportFromEvidence, renderReport } from '../src/report/report.js'
 import { runObservatoryScenarios } from './observatory-scenarios.js'
+import { summarizeTasks } from '../web/report-tasks.js'
+import { validateReport } from '../web/import.js'
 
 class PolicyDemo extends LlmAdapter {
   step = 0
@@ -136,6 +139,16 @@ try {
   )
   if (report.missingReferences !== 0)
     throw new Error('Showcase contains unresolved evidence references')
+  const tasks = summarizeTasks(report).filter((task) => task.hasUser)
+  if (tasks.length !== 44 || new Set(tasks.map((task) => task.label)).size !== 44)
+    throw new Error('Expected 44 distinct user tasks in the report')
+  for (const scenario of showcase.scenarios)
+    if (!tasks.some((task) => task.id === 'trace-' + digestJson(scenario.root).slice(0, 16) && task.label === scenario.title))
+      throw new Error('Showcase task is missing from the queue: ' + scenario.id)
+  validateReport(report)
+  const reportJson = JSON.stringify(report, null, 2) + '\n'
+  if (Buffer.byteLength(reportJson) > 24 * 1024 * 1024)
+    throw new Error('Showcase exceeds the report import byte limit')
   const output = resolve('.runtime/observatory')
   mkdirSync(output, { recursive: true, mode: 0o700 })
   const temporary = resolve(output, '.index-' + randomUUID() + '.html')
@@ -151,7 +164,7 @@ try {
   } finally {
     rmSync(temporary, { force: true })
   }
-  writeFileSync(resolve(output, 'report.json'), JSON.stringify(report, null, 2) + '\n', {
+  writeFileSync(resolve(output, 'report.json'), reportJson, {
     mode: 0o600
   })
   writeFileSync(
@@ -167,6 +180,7 @@ try {
           { id: 'policy', title: '文件策略三态' }
         ],
         projects: ['研发协作', '企业知识', '客户服务'],
+        workflowCount: new Set(showcase.scenarios.map((scenario) => scenario.workflow)).size,
         scenarios: showcase.scenarios,
         scenarioCount: 2 + showcase.scenarios.length,
         actualHttpRequests: showcase.actualHttpRequests,
@@ -177,6 +191,9 @@ try {
         impactObjects: report.impacts.objects.length,
         impactKinds: [...new Set(report.impacts.objects.map((object) => object.kind))],
         automaticApprovals,
+        rejectedApprovals: showcase.scenarios.reduce(
+          (total, scenario) => total + scenario.rejectedApprovals, 0
+        ),
         humanApprovals: 0,
         policyBranches: ['allow', 'ask', 'deny'],
         upstreamMcpServers: 2,
@@ -197,6 +214,8 @@ try {
       output: resolve(output, 'index.html'),
       events: report.nodes.length,
       edges: report.edges.length,
+      tasks: tasks.length,
+      reportJsonBytes: Buffer.byteLength(reportJson),
       model: 'scripted',
       actualTools: true
     })
