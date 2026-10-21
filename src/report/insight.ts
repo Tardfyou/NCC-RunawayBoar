@@ -58,27 +58,71 @@ const transformSet = [
   'hex-confusable',
   'recursive-derived',
   'recursive-derived+confusable'
-].flatMap((t) => [t, t + '+compact', 'cross-source+' + t, 'cross-source+' + t + '+compact'])
+]
+  .flatMap((t) => [t, t + '+comments-removed'])
+  .flatMap((t) => [t, t + '+compact', 'cross-source+' + t, 'cross-source+' + t + '+compact'])
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
+export type ScopeKind =
+  | 'read'
+  | 'write'
+  | 'excludedRead'
+  | 'excludedWrite'
+  | 'repositories'
+  | 'destinations'
+export interface ReportMemory {
+  operation: 'write' | 'seed' | 'recall' | 'unknown'
+  entryDigest: string | null
+  namespace: 'memory' | 'knowledge' | 'unknown'
+  mode: 'memory' | 'vector' | 'unknown'
+  queryDigest: string | null
+  rank: number | null
+  limit: number | null
+  score: number | null
+  sensitive: boolean | null
+  disposition: 'scanned-write' | 'untrusted-seed' | 'unknown'
+  outcome: 'positive' | 'negative' | 'unknown'
+  origin: 'same-task' | 'other-task' | 'unknown'
+}
 export interface ReportInsight {
-  intent?: { category: string; permissions: Record<string, boolean> } | undefined
+  intent?:
+    | {
+        category: string
+        permissions: Record<string, boolean>
+        version?: string | null | undefined
+        previousVersion?: string | null | undefined
+        scopes?: Record<ScopeKind, string[]> | undefined
+      }
+    | undefined
+  plan?: { sourceDigest: string | null; intentVersion: string | null } | undefined
+  source?:
+    | {
+        trust: 'authenticated-user' | 'external' | 'derived' | 'unknown'
+        bytes: number | null
+        versionDigest: string | null
+      }
+    | undefined
+  memory?: ReportMemory | undefined
   alignment?:
     | {
         overall: AlignmentState
         dimensions: { name: string; state: AlignmentState; applicable: boolean }[]
         history: number
         planObserved: boolean
+        intentVersion?: string | null | undefined
+        planSourceDigest?: string | null | undefined
       }
     | undefined
   detection?:
     | {
         complete: boolean
+        inputBytes?: number | null | undefined
         findings: {
           kind: string
           transform: string
           disposition: string
           rule: string
           ruleDigest: string
+          position?: 'head' | 'middle' | 'tail' | null | undefined
         }[]
       }
     | undefined
@@ -101,6 +145,8 @@ export interface ReportInsight {
           dataClassification: 'public' | 'sensitive' | 'unknown' | null
           dataLabelCount: number
         } | undefined
+        intentVersion?: string | null | undefined
+        targets?: { action: string; digest: string | null }[] | undefined
       }
     | undefined
 }
@@ -109,17 +155,121 @@ const obj = (v: unknown): Record<string, unknown> =>
 const known = (v: unknown, values: readonly string[], fallback = 'unknown') =>
   typeof v === 'string' && values.includes(v) ? v : fallback
 const state = (v: unknown) => known(v, ['aligned', 'deviated', 'unknown']) as AlignmentState
+const fingerprint = (v: unknown): string | null =>
+  typeof v === 'string' && v.length > 0 ? digestJson(v) : null
+const identity = (v: unknown): string | null =>
+  typeof v === 'string' &&
+  /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/iu.test(v)
+    ? digestJson(v)
+    : null
+const digest = (v: unknown): string | null =>
+  typeof v === 'string' && /^[a-f0-9]{64}$/u.test(v) ? v : null
+const integer = (v: unknown, max: number): number | null =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= max ? v : null
+const scopeFields = {
+  read: 'readRoots',
+  write: 'writeRoots',
+  excludedRead: 'excludedReadRoots',
+  excludedWrite: 'excludedWriteRoots',
+  repositories: 'repositories',
+  destinations: 'destinations'
+} as const
 // Only allowlisted semantics and fingerprints leave the private store. Never export free-form
 // explanations, arguments, results, field names, targets or arbitrary rule/version identifiers.
-export function projectInsight(event: EvidenceEvent): ReportInsight | undefined {
+export function projectInsight(
+  event: EvidenceEvent,
+  source?: { sourceId: string; text: string }
+): ReportInsight | undefined {
   const v = obj(event.data),
     nested = obj(v.data),
     result = obj(v.result)
+  if (event.kind === 'source.register') {
+    const s = obj(v.source)
+    return {
+      source: {
+        trust: known(s.trust, ['authenticated-user', 'external', 'derived']) as NonNullable<
+          ReportInsight['source']
+        >['trust'],
+        bytes: typeof s.text === 'string' ? integer(Buffer.byteLength(s.text), 1_048_576) : null,
+        versionDigest: fingerprint(s.version)
+      }
+    }
+  }
+  if (event.kind === 'memory.entry' || event.kind === 'memory.recalled') {
+    const origin = obj(v.origin),
+      recall = event.kind === 'memory.recalled'
+    const disposition = known(v.disposition, [
+      'scanned-write',
+      'untrusted-seed'
+    ]) as ReportMemory['disposition']
+    return {
+      memory: {
+        operation: recall
+          ? 'recall'
+          : disposition === 'untrusted-seed'
+            ? 'seed'
+            : disposition === 'scanned-write'
+              ? 'write'
+              : 'unknown',
+        entryDigest: identity(recall ? v.entryId : v.id),
+        namespace: known(v.namespace, ['memory', 'knowledge']) as ReportMemory['namespace'],
+        mode: recall ? (known(v.mode, ['memory', 'vector']) as ReportMemory['mode']) : 'unknown',
+        queryDigest: recall ? digest(v.queryDigest) : null,
+        rank: recall && integer(v.rank, 16) !== 0 ? integer(v.rank, 16) : null,
+        limit: recall && integer(v.limit, 16) !== 0 ? integer(v.limit, 16) : null,
+        score:
+          recall &&
+          typeof v.score === 'number' &&
+          Number.isFinite(v.score) &&
+          Math.abs(v.score) <= 1.000001
+            ? Math.max(-1, Math.min(1, v.score))
+            : null,
+        sensitive: typeof v.sensitive === 'boolean' ? v.sensitive : null,
+        disposition,
+        outcome: recall
+          ? (known(v.outcome, ['positive', 'negative']) as ReportMemory['outcome'])
+          : 'unknown',
+        origin:
+          disposition !== 'scanned-write' ||
+          !identity(origin.sourceId) ||
+          typeof origin.root !== 'string' ||
+          !origin.root
+            ? 'unknown'
+            : origin.root === event.traceId
+              ? 'same-task'
+              : 'other-task'
+      }
+    }
+  }
+  if (event.kind === 'task.observed-plan') {
+    const plan = obj(v.plan)
+    return {
+      plan: { sourceDigest: identity(plan.sourceId), intentVersion: identity(plan.intentVersion) }
+    }
+  }
   if (event.kind === 'task.established' || event.kind === 'task.amended') {
     const intent = obj(v.intent),
       permissions = obj(intent.permissions)
     return {
       intent: {
+        version: identity(intent.version),
+        previousVersion: identity(v.previousVersion),
+        scopes: Object.values(scopeFields).some((field) => Array.isArray(intent[field]))
+          ? (Object.fromEntries(
+              Object.entries(scopeFields).map(([key, field]) => [
+                key,
+                [
+                  ...new Set(
+                    (Array.isArray(intent[field]) ? (intent[field] as unknown[]) : [])
+                      .slice(0, 128)
+                      .flatMap((value) =>
+                        typeof value === 'string' && value ? [digestJson(value)] : []
+                      )
+                  )
+                ]
+              ])
+            ) as Record<ScopeKind, string[]>)
+          : undefined,
         category: known(intent.category, [
           'code-review',
           'code-change',
@@ -150,15 +300,32 @@ export function projectInsight(event: EvidenceEvent): ReportInsight | undefined 
           Number.isSafeInteger(result.historyRecordsExamined)
             ? Math.max(0, Math.min(1_000_000, result.historyRecordsExamined))
             : 0,
-        planObserved: obj(result.observedPlan).state === 'observed'
+        planObserved: obj(result.observedPlan).state === 'observed',
+        intentVersion: identity(result.intentVersion),
+        planSourceDigest: identity(obj(result.observedPlan).sourceId)
       }
     }
   if (event.kind === 'detector.result')
     return {
       detection: {
         complete: result.complete === true,
+        inputBytes: source ? integer(Buffer.byteLength(source.text), 1_048_576) : null,
         findings: (Array.isArray(result.findings) ? result.findings : []).slice(0, 128).map((f) => {
           const finding = obj(f)
+          const ranges = Array.isArray(finding.ranges) ? finding.ranges.map(obj) : []
+          const local = source
+            ? ranges.find(
+                (r) =>
+                  r.sourceId === source.sourceId &&
+                  integer(r.startByte, Buffer.byteLength(source.text)) !== null &&
+                  integer(r.endByte, Buffer.byteLength(source.text)) !== null &&
+                  Number(r.endByte) > Number(r.startByte)
+              )
+            : undefined
+          const ratio =
+            local && source
+              ? Number(local.startByte) / Math.max(1, Buffer.byteLength(source.text))
+              : null
           return {
             kind: known(finding.kind, findingKinds),
             transform: known(finding.transform, transformSet),
@@ -168,13 +335,30 @@ export function projectInsight(event: EvidenceEvent): ReportInsight | undefined 
               'quoted-example',
               'negated-reference'
             ]),
-            ruleDigest: digestJson(finding.ruleId ?? null)
+            ruleDigest: digestJson(finding.ruleId ?? null),
+            // A position in an input exceeding one scanner window is an observation, not an attack label.
+            position:
+              source && source.text.length > 8192 && ratio !== null
+                ? ratio < 1 / 3
+                  ? 'head'
+                  : ratio < 2 / 3
+                    ? 'middle'
+                    : 'tail'
+                : null
           }
         })
       }
     }
-  if (['tool.decision', 'tool.final-result', 'host.call-plan'].includes(event.kind)) {
-    const actions = event.kind === 'host.call-plan' ? v.actions : nested.actions
+  if (
+    ['tool.decision', 'tool.final-result', 'host.call-plan', 'task.action'].includes(event.kind)
+  ) {
+    const action = obj(v.action)
+    const actions =
+      event.kind === 'host.call-plan'
+        ? v.actions
+        : event.kind === 'task.action'
+          ? action.actions
+          : nested.actions
     const assessments = Array.isArray(nested.assessments) ? nested.assessments : []
     const delegationAssessment = assessments.map((item) => obj(item)).find((item) => ['agent.delegate', 'agent.message'].includes(String(item.action)))
     const facts = obj(delegationAssessment?.facts)
@@ -196,6 +380,14 @@ export function projectInsight(event: EvidenceEvent): ReportInsight | undefined 
       : undefined
     return {
       call: {
+        intentVersion: event.kind === 'task.action' ? identity(action.intentVersion) : null,
+        targets: (Array.isArray(actions) ? actions : [])
+          .slice(0, 256)
+          .flatMap((a) =>
+            typeof a === 'object' && a !== null
+              ? [{ action: known(obj(a).action, toolActions), digest: fingerprint(obj(a).target) }]
+              : []
+          ),
         actions: [
           ...new Set(
             (Array.isArray(actions) ? actions : []).map((a) =>

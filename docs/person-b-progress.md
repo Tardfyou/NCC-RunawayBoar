@@ -30,6 +30,8 @@ PR 集成阶段已接入主干 `63d7e49` 的 A 运行时/前端、原生 dsh 和
 
 ## 来源与事实的交接约定
 
+前端现已在既有任务分析页接入授权修订/调用版本、脱敏范围与排除、来源信任、三类记忆召回及显式写入关联；注释移除、长输入位置和业务材料规则可追溯。使用与事实边界见[前端说明](frontend.md)。该增量读取本包事件，不改变后端授权/检索/检测机制，也不关闭本表完整项目验收。
+
 来源保留 source ID、同根 parents、trust、version、digest；区间对应 source.text 的 UTF-8 字节。JSON 字符串映射到保存文件原字节；递归解码及聚合映射可以是保守整段范围。PDF/DOCX 提取区间通过原件 SHA 与 fragment locator 关联，不表示二进制精确偏移或模型 token offsets。
 
 任务保留原始及当前请求、授权来源、版本、允许及排除范围。只有同根、无父链的 authenticated-user 来源能更新任务；摘要、网页、MCP、文档和子消息没有该权限。显式计划不授予权限。`task.action` 保留实际身份、关键事实、intentVersion、planSourceId 和 executionId；未完成、未知或旧记录不补成当前已执行步骤。

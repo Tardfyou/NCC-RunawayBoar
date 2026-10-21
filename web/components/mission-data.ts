@@ -1,5 +1,5 @@
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
-import { sourceLabels, summarizeTasks } from '../report-tasks.js'
+import { evidenceSourceLabels as sourceLabels, summarizeTasks } from '../report-tasks.js'
 import { eventLabels } from './observatory-data.js'
 export interface MissionNode {
   id: string

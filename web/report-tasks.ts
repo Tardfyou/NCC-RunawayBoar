@@ -17,6 +17,8 @@ export const sourceLabels: Record<string, string> = {
   'mcp-result': 'MCP 返回',
   'mcp-description': '工具描述'
 }
+// Plans are evidence produced during execution, outside the fifteen ingress categories.
+export const evidenceSourceLabels: Record<string, string> = { ...sourceLabels, 'assistant-plan': '执行计划' }
 export interface TaskSummary {
   id: string
   label: string | null

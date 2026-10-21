@@ -1,5 +1,5 @@
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
-import { sourceLabels, summarizeTasks } from '../report-tasks.js'
+import { evidenceSourceLabels as sourceLabels, summarizeTasks } from '../report-tasks.js'
 export const eventLabels: Record<string, string> = {
   'source.register': '上下文来源',
   'detector.result': '注入检测',
@@ -10,6 +10,11 @@ export const eventLabels: Record<string, string> = {
   'host.call-plan': '动作与目标',
   'alignment.assessment': '意图研判',
   'task.action': '任务动作',
+  'task.established': '初始任务授权',
+  'task.amended': '任务授权修订',
+  'task.observed-plan': '可见执行计划',
+  'memory.entry': '记忆条目',
+  'memory.recalled': '记忆召回',
   'agent.created': 'Agent 委派',
   'model.request-admitted': '模型准入',
   'effect.observed': '效果观察',
