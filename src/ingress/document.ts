@@ -28,7 +28,8 @@ export class DocumentParser {
   readonly #wheel: string
   readonly #workerDigest: string
   readonly version: string
-  constructor(readonly resources: ResourceResolver, assetsDirectory = packageDirectory()) {
+  constructor(readonly resources: ResourceResolver, assetsDirectory = packageDirectory(), readonly bubblewrapPath = '/usr/bin/bwrap') {
+    if (!bubblewrapPath.startsWith('/') || bubblewrapPath.includes('\u0000')) throw new Error('Invalid document Bubblewrap path')
     this.#worker = resolve(assetsDirectory, 'scripts/parse-document.py')
     this.#wheel = resolve(assetsDirectory, 'vendor/python/pypdf-6.1.3-py3-none-any.whl')
     this.#workerDigest = hash(readFileSync(this.#worker))
@@ -60,7 +61,7 @@ export class DocumentParser {
         '--size', '8388608', '--tmpfs', '/tmp', '--ro-bind-fd', '3', '/input', '--ro-bind-fd', '4', '/parser.py', '--ro-bind-fd', '5', '/pypdf.whl',
         '--chdir', '/', '--', '/usr/bin/python3', '-I', '-B', '/parser.py', kind]
       const output = await new Promise<string>((resolveOutput, reject) => {
-        const child = spawn('/usr/bin/bwrap', args, { env: {}, stdio: ['ignore', 'pipe', 'pipe', ...fds] })
+        const child = spawn(this.bubblewrapPath, args, { env: {}, stdio: ['ignore', 'pipe', 'pipe', ...fds] })
         const chunks: Buffer[] = []; let size = 0, failure: Error | undefined
         const stop = (message: string) => { failure ??= new Error(message); child.kill('SIGKILL') }
         const abort = () => stop('Document parser cancelled')

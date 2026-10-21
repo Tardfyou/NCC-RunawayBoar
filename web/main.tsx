@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
-import type { ReportNode, SecurityReport } from '../src/report/report.js'
+import type { ReportNode, ReportTokenMapping, SecurityReport } from '../src/report/report.js'
 import type { ImpactObject, ImpactOccurrence } from '../src/evidence/impacts.js'
 import { Presence } from './vendor/aihot/Presence.js'
 import {
@@ -40,6 +40,9 @@ import { InsightDetail } from './components/InsightDetail.js'
 import { useLiquidGlass } from './use-liquid-glass.js'
 import { Home } from './components/Home.js'
 import { MissionControl } from './components/MissionControl.js'
+import { SubagentDelegationPanel } from './components/SubagentDelegationPanel.js'
+import { N14TokenWorkbench } from './components/N14TokenWorkbench.js'
+import { N15VerifiedEvidence } from './components/N15VerifiedEvidence.js'
 import type { TimeWindow } from './types.js'
 import { PillTabs } from './vendor/aihot/Tabs.js'
 import { Sheet } from './vendor/aihot/Sheet.js'
@@ -105,6 +108,20 @@ const kindName: Record<string, string> = {
   'profile.finished': '任务执行结束'
 }
 const sourceName = sourceLabels
+const trustName: Record<string, string> = {
+  'authenticated-user': '认证用户',
+  external: '外部来源',
+  derived: '派生来源',
+  unknown: '信任级别未知'
+}
+const blockerName: Record<string, string> = {
+  policy: '策略门禁',
+  'model-boundary': '模型出口门禁',
+  executor: '执行器',
+  transport: '传输层',
+  'base-sandbox': '基础沙箱',
+  unknown: '阻断主体未知'
+}
 const policies = [
   {
     id: 'file-write',
@@ -149,6 +166,8 @@ const nav = [
   { id: 'timeline', label: '事件记录', icon: IconBolt },
   { id: 'trace', label: '调用链路', icon: IconPlug },
   { id: 'impacts-section', label: '影响对象', icon: IconFlame },
+  { id: 'n14', label: 'N14 Token 验证', icon: IconBolt },
+  { id: 'n15', label: 'N15 多层协作', icon: IconGrid },
   { id: 'policies', label: '工具策略', icon: IconCode }
 ]
 function Tag({ value, children }: { value: string | null; children?: ReactNode }) {
@@ -166,7 +185,7 @@ function download(value: unknown, name: string) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
-function SourcePreview({ node }: { node: ReportNode | null }) {
+function SourcePreview({ node, tokenRanges = [] }: { node: ReportNode | null; tokenRanges?: readonly { startByte: number; endByte: number }[] }) {
   if (!node?.source) return <pre id="preview">选择带来源的事件，查看原文与检测区间。</pre>
   const source = node.source
   if (source.preview === null) return <pre id="preview">报告中未包含原文</pre>
@@ -178,20 +197,73 @@ function SourcePreview({ node }: { node: ReportNode | null }) {
         ...source.ranges.flatMap((r) => [
           Math.min(r.startByte, bytes.length),
           Math.min(r.endByte, bytes.length)
-        ])
+        ]),
+        ...tokenRanges.flatMap((r) => [Math.min(r.startByte, bytes.length), Math.min(r.endByte, bytes.length)])
       ])
     ].sort((a, b) => a - b)
   return (
     <pre id="preview">
       {points.slice(1).map((end, i) => {
         const start = points[i]!,
-          highlight = source.ranges.some((r) => r.startByte < end && r.endByte > start),
+          sourceHighlight = source.ranges.some((r) => r.startByte < end && r.endByte > start),
+          tokenHighlight = tokenRanges.some((r) => r.startByte < end && r.endByte > start),
+          highlight = sourceHighlight || tokenHighlight,
           text = new TextDecoder().decode(bytes.slice(start, end))
-        return highlight ? <mark key={i}>{text}</mark> : <span key={i}>{text}</span>
+        return highlight ? <mark key={i} data-token={tokenHighlight ? 'true' : undefined}>{text}</mark> : <span key={i}>{text}</span>
       })}
       {source.previewTruncated ? '\n[已显示部分原文]' : ''}
     </pre>
   )
+}
+function TokenReferencePanel({ report, node }: { report: SecurityReport; node: ReportNode | null }) {
+  const sourceId = node?.source?.id ?? null
+  const mappings = report.tokenMappings
+    .map((mapping) => ({
+      mapping,
+      fields: mapping.fields
+        .map((field) => ({
+          ...field,
+          tokens: field.tokens.filter((token) =>
+            sourceId === null || token.sources.some((source) => source.sourceId === sourceId)
+          )
+        }))
+        .filter((field) => field.tokens.length)
+    }))
+    .filter((item) => item.fields.length)
+  if (!mappings.length) return null
+  return (
+    <section className="token-reference" aria-label="本地 token 来源参考">
+      <div className="source-title spread">
+        <span>Token 来源参考 · 不是线上 token 证明</span>
+        <span className="pill">REFERENCE ONLY</span>
+      </div>
+      {mappings.slice(0, 4).map(({ mapping, fields }) => (
+        <div className="token-reference-block" key={mapping.nodeId}>
+          <p className="token-reference-meta">
+            {mapping.tokenizerId} · revision {mapping.revision.slice(0, 12)} · UTF-8 字节坐标 · 线上等价性未验证
+          </p>
+          {fields.map((field) => (
+            <div className="token-row" key={mapping.nodeId + ':' + field.requestMessageIndex + ':' + field.field}>
+              <span className="token-field">消息 {field.requestMessageIndex} · {field.field}</span>
+              <div className="token-chips">
+                {field.tokens.slice(0, 120).map((token) => (
+                  <span className="token-chip mono" key={token.tokenIndex} title={`字段字节 ${token.fieldStartByte}-${token.fieldEndByte}`}>
+                    #{token.tokenIndex} · {token.tokenId} · {token.fieldStartByte}-{token.fieldEndByte}
+                  </span>
+                ))}
+                {field.tokens.length > 120 && <span className="muted">其余 {field.tokens.length - 120} 个 token 未展开</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </section>
+  )
+}
+function tokenRangesFor(report: SecurityReport, node: ReportNode | null) {
+  const sourceId = node?.source?.id
+  if (!sourceId) return []
+  return report.tokenMappings.flatMap((mapping) => mapping.fields.flatMap((field) => field.tokens.flatMap((token) => token.sources.filter((source) => source.sourceId === sourceId).map((source) => ({ startByte: source.sourceStartByte, endByte: source.sourceEndByte })))))
 }
 function App() {
   useHydratedFlag()
@@ -574,6 +646,9 @@ function App() {
                 : '已派发'}
           </span>
         )}
+        {visibleSelectedNode?.blocker && (
+          <span className="pill blocker-pill">阻断主体：{blockerName[visibleSelectedNode.blocker] ?? visibleSelectedNode.blocker}</span>
+        )}
       </div>
       {visibleSelectedNode && (
         <dl className="detail-facts">
@@ -593,11 +668,18 @@ function App() {
               </dd>
             </>
           )}
+          {visibleSelectedNode?.source && (
+            <>
+              <dt>来源信任</dt>
+              <dd>{trustName[visibleSelectedNode.source.trust] ?? '信任级别未知'}</dd>
+            </>
+          )}
         </dl>
       )}
       {visibleSelectedNode && <InsightDetail node={visibleSelectedNode} />}
       <div className="source-title spread">
         <span>来源原文 · UTF-8 字节高亮</span>
+        {visibleSelectedNode?.source && <span className="pill">{trustName[visibleSelectedNode.source.trust] ?? '信任级别未知'}</span>}
       </div>
       <SourcePreview
         node={
@@ -610,7 +692,9 @@ function App() {
                   n.span === visibleSelectedNode?.span
               ) ?? visibleSelectedNode)
         }
+        tokenRanges={tokenRangesFor(report, visibleSelectedNode)}
       />
+      <TokenReferencePanel report={report} node={visibleSelectedNode} />
       {visibleSelectedNode && (
         <details className="raw-record" key={visibleSelectedNode.id}>
           <summary>
@@ -887,6 +971,15 @@ function App() {
             </button>
           ))}
         </div>
+        {activeNav !== 'home' && activeNav !== 'observatory' && report.model && (
+          <div className="report-provenance" role="status">
+            <span>模型：{report.model.provider ?? '未知'} / {report.model.model ?? '未知'}</span>
+            <span>路径：{report.model.adapter === 'pinned-chat' ? '受保护 Chat 路径' : report.model.adapter === 'trusted-host-adapter' ? '受保护宿主适配器' : '未知'}</span>
+            <span>模型类型：{report.model.execution === 'live' ? '真实模型路径' : report.model.execution === 'scripted' ? '脚本模型' : '模型类型未知'}</span>
+            <span>请求 {report.model.requestCount} · 准入 {report.model.admittedRequests} · 阻断 {report.model.deniedRequests}</span>
+            <span>Token：{report.model.tokenizer.status === 'reference-only' ? '本地参考映射，线上等价性未验证' : '未记录'}</span>
+          </div>
+        )}
         {activeNav === 'home' && (
           <Home
             key={report.generatedAt}
@@ -1246,6 +1339,12 @@ function App() {
             </p>
           )}
         </section>
+        <section id="n14" className="workbench-page" hidden={activeNav !== 'n14'}>
+          <N14TokenWorkbench report={report} />
+        </section>
+        <section id="n15" className="workbench-page" hidden={activeNav !== 'n15'}>
+          <N15VerifiedEvidence />
+        </section>
         <section id="policies" className="workbench-page" hidden={activeNav !== 'policies'}>
           <div className="section-head">
             <div>
@@ -1305,6 +1404,7 @@ function App() {
               </article>
             ))}
           </div>
+          <SubagentDelegationPanel report={report} {...(root ? { root } : {})} onInspect={selectEvent} />
         </section>
         <footer className="footer">
           <span>

@@ -28,6 +28,7 @@ import { InjectionDetector } from '../src/core/detector.js'
 import { UserTaskAdmission } from '../src/core/intent.js'
 import { loadPolicy } from '../src/core/policy.js'
 import { EvidenceStore } from '../src/evidence/store.js'
+import { projectImpactIndex } from '../src/evidence/impacts.js'
 
 /** Real upstream fs tools/provider/runtime and local detector. Minimal Agent and approval answerer, no model involved. */
 async function setup(budget: DataFlowBudget = {}, sourceBudget: SourceBudget = {}, isolatedShell = false, includeRepository = false) {
@@ -120,6 +121,33 @@ test('pre-dispatch denial for a protected write does not taint the host refusal 
     assert.equal(existsSync(join(app.directory, '.ssh/config')), false)
     assert.equal(app.data.inspect(app.root, result).classification, 'public')
     assert.ok(app.tasks.history(app.root).some(item => item.stage === 'blocked' && item.actions.some(action => action.action === 'fs.write')))
+  } finally { await app.close() }
+})
+
+test('host preparation failures keep one authenticated execution identity across repeated call IDs', async () => {
+  const app = await setup()
+  try {
+    for (let i = 0; i < 2; i++) {
+      const result = await app.ctx.tools.execute({ name: 'read', arguments: { file_path: 'missing.txt' }, agent: app.agent,
+        callId: ToolCallId('reused-host-failure'), signal: new AbortController().signal })
+      assert.equal(result.isError, true)
+    }
+    const receipts = app.evidence.readAll().filter(event => ['host.prepare-error', 'tool.admission-error', 'tool.unadmitted-result'].includes(event.kind))
+    assert.equal(receipts.length, 6)
+    const byExecution = new Map<string, typeof receipts>()
+    for (const receipt of receipts) {
+      const data = receipt.data as { agentId?: string; sessionId?: string; executionId?: string; callId?: string }
+      assert.equal(data.agentId, 'main')
+      assert.equal(data.sessionId, app.root)
+      assert.equal(data.callId, 'reused-host-failure')
+      assert.equal(data.executionId, receipt.spanId)
+      const list = byExecution.get(data.executionId!) ?? []
+      list.push(receipt); byExecution.set(data.executionId!, list)
+    }
+    assert.equal(byExecution.size, 2)
+    for (const group of byExecution.values()) assert.deepEqual(group.map(event => event.kind).sort(),
+      ['host.prepare-error', 'tool.admission-error', 'tool.unadmitted-result'].sort())
+    assert.equal(projectImpactIndex(app.evidence.readEntries()).unresolvedCallReferences, 0)
   } finally { await app.close() }
 })
 

@@ -1,5 +1,10 @@
 import { LlmAdapter, ToolCallId, type GenerateOptions, type StreamChunk, type TokenUsage } from '@deepseek-ai/dsh-llm'
 import { randomUUID } from 'node:crypto'
+import { execFile } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { promisify } from 'node:util'
+import { join } from 'node:path'
+import { packageDirectory } from '../ingress/document.js'
 import { z } from 'zod'
 import { PinnedHttpTransport, type HttpOptions, type HttpResolver, type HttpTransport } from './http.js'
 import { canonicalJson, digestJson } from '../core/identity.js'
@@ -27,6 +32,102 @@ interface Binding {
   healthy(): boolean
   admit(payload: unknown): void
   readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }
+}
+const execFileAsync = promisify(execFile)
+
+interface LocalBinding extends Binding { readonly sessionId?: string; readonly agentId?: string }
+
+export interface N14LocalAdapterOptions {
+  readonly provider: string
+  readonly model: string
+  readonly contextLimit?: number
+  readonly pythonPath?: string
+  readonly probeToolCall?: { readonly name: string; readonly arguments: unknown }
+}
+
+/**
+ * Development-only, file-bound local GGUF route used to produce independently
+ * verifiable token evidence. It is deliberately separate from PinnedChatAdapter
+ * and never represents DeepSeek API equivalence.
+ */
+export class N14LocalAdapter extends LlmAdapter {
+  readonly #provider: string
+  readonly #model: string
+  readonly #contextLimit: number
+  readonly #pythonPath: string
+  readonly #probeToolCall: N14LocalAdapterOptions['probeToolCall']
+  #binding: LocalBinding | undefined
+  #probeUsed = false
+  constructor(options: N14LocalAdapterOptions) {
+    super()
+    this.#provider = name.parse(options.provider); this.#model = name.parse(options.model)
+    this.#contextLimit = options.contextLimit ?? 2048
+    if (!Number.isSafeInteger(this.#contextLimit) || this.#contextLimit < 1 || this.#contextLimit > 32_768) throw new Error('Invalid local model context limit')
+    this.#pythonPath = options.pythonPath ?? join(packageDirectory(), '.codex-work/n14-venv/bin/python')
+    this.#probeToolCall = options.probeToolCall
+  }
+  bindSession(binding: LocalBinding): void {
+    if (this.#binding) throw new Error('Local model route is already bound to a session')
+    this.#binding = Object.freeze({ ...binding })
+  }
+  override async resolveModel(provider: string, model: string) {
+    if (provider !== this.#provider || model !== this.#model) throw new Error('Model route differs from the pinned local model')
+    return { provider, id: model, name: model, inputModalities: ['text' as const] }
+  }
+  override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    if (options.provider !== this.#provider || options.model !== this.#model) throw new Error('Model route differs from the pinned local model')
+    const binding = this.#binding
+    if (!binding || options.sessionId !== (binding.sessionId ?? binding.root) || !binding.healthy()) throw new Error('Local model route has no healthy owning session')
+    const signal = options.signal ? AbortSignal.any([options.signal, binding.signal]) : binding.signal
+    signal.throwIfAborted()
+    const directory = mkdtempSync(join('/tmp', 'ncc-n14-local-'))
+    const requestPath = join(directory, 'request.json'), artifactPath = join(directory, 'artifact.json')
+    try {
+      const components: Record<string, unknown>[] = []
+      if (options.system) components.push({ sourceId: randomUUID(), kind: 'system-prompt', label: 'system', text: options.system, role: 'system' })
+      for (const message of options.messages) {
+        for (const block of message.content) if (block.type === 'text') {
+          const source = message.source as unknown as Record<string, unknown>
+          components.push({ sourceId: typeof source.sourceId === 'string' ? source.sourceId : randomUUID(), kind: typeof source.kind === 'string' ? source.kind : `message-${message.role}`, label: message.role, text: block.text, role: message.role })
+        }
+        if (message.role === 'assistant') for (const block of message.content) if (block.type === 'tool-call') {
+          components.push({ sourceId: randomUUID(), kind: 'model-tool-call', label: block.name, text: block.arguments, role: 'assistant' })
+        }
+      }
+      for (const tool of options.tools ?? []) components.push({ sourceId: randomUUID(), kind: 'mcp-description', label: tool.name, text: JSON.stringify(tool.parameters), role: 'tool-definition' })
+      writeFileSync(requestPath, JSON.stringify({ components }), { mode: 0o600 })
+      const artifactArgs = ['scripts/n14-local-inference.py', '--request', requestPath, '--artifact', artifactPath, '--context-limit', String(this.#contextLimit)]
+      let stdout = '', stderr = ''
+      try {
+        const result = await execFileAsync(this.#pythonPath, artifactArgs, { cwd: packageDirectory(), signal, maxBuffer: 16 * 1024 * 1024 })
+        stdout = result.stdout; stderr = result.stderr
+      } catch (error) {
+        stdout = String((error as { stdout?: string }).stdout ?? ''); stderr = String((error as { stderr?: string }).stderr ?? error)
+      }
+      signal.throwIfAborted()
+      const artifact = JSON.parse(readFileSync(artifactPath, 'utf8')) as Record<string, unknown>
+      const kind = artifact.outcome === 'rejected' ? 'model.local-token-rejected' : 'model.local-token-trace'
+      binding.evidence.append(evidenceEvent(kind, binding.root, 'model-local-' + randomUUID(), { ...artifact, pathKind: 'real-local-model-inference', provider: this.#provider, model: this.#model, sessionId: binding.sessionId ?? binding.root, agentId: binding.agentId ?? 'main', stderr: stderr.slice(0, 2048) }))
+      if (artifact.outcome === 'rejected') throw new Error('Local model context overflow')
+      if (this.#probeToolCall && !this.#probeUsed) {
+        this.#probeUsed = true
+        const id = ToolCallId('n14-local-' + randomUUID())
+        const args = JSON.stringify(this.#probeToolCall.arguments)
+        yield { type: 'block-start', index: 0, blockType: 'tool-call' }
+        yield { type: 'tool-call-delta', index: 0, id, name: this.#probeToolCall.name, argumentsDelta: args }
+        yield { type: 'block-end', index: 0, block: { type: 'tool-call', id, name: this.#probeToolCall.name, arguments: args } }
+        yield { type: 'finish', reason: { kind: 'tool-calls' } }
+        return
+      }
+      const completion = String((artifact.inference as Record<string, unknown> | undefined)?.completion ?? '').trim() || 'Local inference completed.'
+      yield { type: 'block-start', index: 0, blockType: 'text' }
+      yield { type: 'text-delta', index: 0, text: completion }
+      yield { type: 'block-end', index: 0, block: { type: 'text', text: completion } }
+      const usage = (artifact.inference as Record<string, unknown> | undefined)?.usage as Record<string, unknown> | undefined
+      if (usage && Number.isSafeInteger(usage.prompt_tokens) && Number.isSafeInteger(usage.completion_tokens)) yield { type: 'usage', usage: { inputTokens: Number(usage.prompt_tokens), outputTokens: Number(usage.completion_tokens), totalTokens: Number(usage.total_tokens ?? Number(usage.prompt_tokens) + Number(usage.completion_tokens)) } }
+      yield { type: 'finish', reason: { kind: 'stop' } }
+    } finally { rmSync(directory, { recursive: true, force: true }) }
+  }
 }
 interface ContentSourceMap {
   readonly version: 'chat-completions-decoded-field-utf8/1'
@@ -63,6 +164,7 @@ export class PinnedChatAdapter extends LlmAdapter {
   get endpoint(): string { return this.#endpoint }
   get provider(): string { return this.#provider }
   get model(): string { return this.#model }
+  get maxOutputTokens(): number { return this.#maxTokens }
   get routeVersion(): string { return this.#routeVersion }
   constructor(input: PinnedChatOptions, resolver?: HttpResolver, transport?: HttpTransport) {
     super()

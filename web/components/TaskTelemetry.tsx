@@ -6,6 +6,7 @@ import { sourceLabels } from '../report-tasks.js'
 import { actionNames } from './mission-data.js'
 import { taskPulse } from './task-pulse.js'
 import type { TimeWindow } from '../types.js'
+import { ModelRouteCard } from './ModelRouteCard.js'
 const decisionLabels: Record<string, string> = {
   allow: '合规放行',
   ask: '单次确认',
@@ -68,6 +69,7 @@ export function TaskTelemetry({
     : 0
   return (
     <div className="task-telemetry">
+      <ModelRouteCard model={report.model} />
       <div className="telemetry-instruments">
         <article className="decision-instrument">
           <BorderBeam duration={11} />

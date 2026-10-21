@@ -35,7 +35,7 @@ class Adapter extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-async function fixture(destinations: readonly string[] = [], delegate = false) {
+async function fixture(destinations: readonly string[] = [], delegate = false, isolatedShell = true) {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-proxy-')), workspace = join(directory, 'workspace'), remote = join(directory, 'remote.git')
   mkdirSync(workspace); mkdirSync(join(workspace, '.ssh'))
   const env = { PATH: '/usr/bin:/bin', HOME: directory, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null',
@@ -51,9 +51,9 @@ async function fixture(destinations: readonly string[] = [], delegate = false) {
   const origin = new URL(proxy.endpoint).origin, evidence = new EvidenceStore(join(directory, 'control'), randomBytes(32)), adapter = new Adapter()
   const origins = [origin, ...destinations.map(url => new URL(url).origin)]
   const app = await ProtectedSession.create({ evidence, adapter, provider: 'scripted', model: 'scripted', recipient: { id: 'scripted', allowSensitive: false },
-    policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')), isolatedShell: true,
+    policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')), isolatedShell,
     grant: { cwd: workspace, permissions: { read: true, write: true, exec: true, transfer: true, delegate }, readRoots: [workspace], writeRoots: [workspace], repositories: [workspace], destinations: [proxy.endpoint, ...destinations] },
-    git: { repositories: [{ path: workspace, remotes: [{ name: 'origin', directory: remote }] }] },
+    ...(isolatedShell ? { git: { repositories: [{ path: workspace, remotes: [{ name: 'origin', directory: remote }] }] } } : {}),
     network: { trustedOrigins: origins, maximumOrigins: origins, transport: { timeoutMs: 30_000, privateAddresses: origins.map(origin => ({ origin, address: '127.0.0.1' })) } },
     ...(delegate ? { delegation: { adapterFactory: () => {
       const child = new Adapter(); child.calls = [{ name: 'mcp_local_lookup', arguments: { arguments: { file_path: 'child-forbidden.txt', content: 'Must not write' } } }]; return child
@@ -234,7 +234,7 @@ test('closing the local MCP proxy drains an in-flight nested request without rep
   receiver.listen(0, '127.0.0.1'); await once(receiver, 'listening')
   const address = receiver.address(); assert.ok(address && typeof address !== 'string')
   const endpoint = 'http://127.0.0.1:' + address.port + '/delayed'
-  const f = await fixture([endpoint])
+  const f = await fixture([endpoint], false, false)
   try {
     await f.submit('Read the project and fetch ' + endpoint)
     const running = f.execute('route', { url: endpoint })
@@ -306,8 +306,65 @@ test('disconnecting the MCP HTTP caller aborts the nested dispatch before its wr
   } finally { await proxy.close() }
 })
 
+test('closing the MCP proxy waits for its active nested dispatch to drain', { timeout: 10_000 }, async () => {
+  const proxy = await ProtectedMcpProxy.start([{ name: 'wait', operation: 'read' }])
+  const events: { kind: string; data: Record<string, unknown> }[] = []
+  let startedResolve!: () => void, abortedResolve!: () => void, releaseResolve!: () => void
+  const started = new Promise<void>(resolve => { startedResolve = resolve })
+  const aborted = new Promise<void>(resolve => { abortedResolve = resolve })
+  const release = new Promise<void>(resolve => { releaseResolve = resolve })
+  let dispatchFinished = false, closeFinished = false
+  proxy.attach({
+    healthy: () => true,
+    identity: () => ({ executionId: randomUUID(), agentId: 'agent', sessionId: 'session' }),
+    dispatch: async input => {
+      startedResolve()
+      if (input.signal.aborted) abortedResolve()
+      else input.signal.addEventListener('abort', abortedResolve, { once: true })
+      await aborted
+      await release
+      dispatchFinished = true
+      return { isError: false, value: null, content: [] }
+    },
+    record: (kind, data) => { events.push({ kind, data }); return { eventId: randomUUID() } as never },
+  })
+  try {
+    const list = await fetch(proxy.endpoint, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: randomUUID(), method: 'tools/list', params: {} }) })
+    const raw = ((await list.json()) as { result: { tools: Omit<McpDescriptor, 'version'>[] } }).result.tools[0]!
+    const descriptor: McpDescriptor = { ...raw, version: digestJson(raw) }
+    const args = { file_path: 'README.md' }, id = randomUUID()
+    const body = JSON.stringify({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: descriptor.name, arguments: args } })
+    const exec = { callId: ToolCallId('outer-close-call'), rootCallId: ToolCallId('outer-close-root'), token: Symbol('outer-close'),
+      agent: { session: { id: 'session' } }, arguments: { arguments: args }, signal: new AbortController().signal } as unknown as Readonly<import('@deepseek-ai/dsh-tools').ToolExecution>
+    const send = () => new Promise<void>((resolve, reject) => {
+      const request = httpRequest(proxy.endpoint, { method: 'POST', headers: { 'content-type': 'application/json' } }, response => {
+        response.resume(); response.once('end', resolve)
+      })
+      request.once('error', reject); request.end(body)
+    })
+    const running = proxy.call(descriptor, exec, { url: proxy.endpoint, method: 'POST', headers: { 'content-type': 'application/json' }, body }, send)
+    await started
+    const closing = proxy.close().then(() => { closeFinished = true })
+    await aborted
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(dispatchFinished, false)
+    assert.equal(closeFinished, false)
+    releaseResolve()
+    await closing
+    await assert.rejects(running)
+    assert.equal(dispatchFinished, true)
+    assert.equal(closeFinished, true)
+    assert.ok(events.some(event => event.kind === 'mcp.proxy-dispatch'))
+    assert.equal(events.some(event => event.kind === 'mcp.proxy-completed' || event.kind === 'mcp.proxy-returned'), false)
+  } finally {
+    releaseResolve()
+    await proxy.close()
+  }
+})
+
 test('proxy re-enters with the actual child authority and cannot recover a permission removed from that child', { timeout: 60_000 }, async () => {
-  const f = await fixture([], true)
+  const f = await fixture([], true, false)
   try {
     f.adapter.calls = [{ name: 'agent_spawn', arguments: { task: 'Read public references', scope: { permissions: { write: false } } } }]
     await f.submit('Implement changes and delegate a child agent')

@@ -15,6 +15,7 @@ test('task pulse uses real exclusive time windows without duplicating or inventi
     decision: null,
     risk: null,
     effect: null,
+    blocker: null,
     source: null
   })) satisfies ReportNode[]
   for (const count of [12, 24]) {

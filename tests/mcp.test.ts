@@ -269,6 +269,7 @@ test('late MCP tools/list responses cannot restore a quarantined descriptor gene
     server.state.delayNextList = true
     const staleRefresh = client.validateGeneration(clean, new AbortController().signal)
     while (!server.state.releaseList) await new Promise<void>(resolve => setTimeout(resolve, 5))
+    assert.doesNotThrow(() => client.callInput(clean, { query: 'still admitted' }, 'refresh-race'))
 
     server.state.description = poison
     assert.deepEqual(await client.list(new AbortController().signal), [])

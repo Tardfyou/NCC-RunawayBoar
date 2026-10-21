@@ -51,7 +51,6 @@ export class McpClient {
   async list(signal: AbortSignal): Promise<readonly McpDescriptor[]> {
     if (!this.#initialized) throw new Error('MCP client is not initialized')
     const generation = ++this.#listGeneration
-    this.#descriptors.clear()
     const result = z.object({ tools: z.array(toolSchema).max(32), nextCursor: z.never().optional() }).parse(await this.#rpc('tools/list', {}, signal))
     if (new Set(result.tools.map(tool => tool.name)).size !== result.tools.length) throw new Error('MCP tool list has duplicate identities')
     const accepted: McpDescriptor[] = []

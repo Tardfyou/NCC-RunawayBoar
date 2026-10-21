@@ -16,7 +16,8 @@ import RunawayBoar from '../dsh-plugin.js'
 import { RuntimeHost, type RuntimeAuthority, type DelegationOperation, type DelegationPlan } from './host.js'
 import { LinuxSandbox } from './sandbox.js'
 import { PinnedHttpTransport, type HttpOptions, type HttpTransport } from './http.js'
-import { PinnedChatAdapter } from './model.js'
+import { withProxyExecutionContext } from './proxy-execution-context.js'
+import { N14LocalAdapter, PinnedChatAdapter } from './model.js'
 import { SourceRegistry, type SourceDocument } from '../core/sources.js'
 import { DataFlowLedger } from '../core/dataflow.js'
 import { TaskLedger } from '../core/tasks.js'
@@ -60,6 +61,8 @@ export interface ProtectedSessionOptions {
   /** Requires a successful kernel isolation probe; failure prevents startup. */
   readonly isolatedShell?: boolean
   readonly documents?: boolean
+  /** Test/deployment injection for a host-pinned document parser Bubblewrap; production defaults to /usr/bin/bwrap. */
+  readonly documentBubblewrapPath?: string
   readonly mcpServers?: readonly McpServerOptions[]
   /** Trusted local effectors only. Each is bound once to this session and closed with it. */
   readonly localMcpProxies?: readonly { readonly id: string; readonly proxy: ProtectedMcpProxy }[]
@@ -319,7 +322,7 @@ export class ProtectedSession {
     for (const [name, kind] of [['read', 'fs.read'], ['write', 'fs.write'], ['edit', 'fs.edit']] as const) this.#host.registerNative(ctx.tools.get(name)!, kind)
     if (options.delegation) for (const tool of this.#host.delegationTools({ plan: (operation, exec) => this.#planChild(operation, exec),
       binding: plan => this.#childBinding(plan), execute: (plan, exec) => this.#executeChild(plan as ChildPlan, exec) })) ctx.tools.register(tool)
-    if (options.documents) ctx.tools.register(this.#host.documentTool(new DocumentParser(new ResourceResolver(cwd))))
+    if (options.documents) ctx.tools.register(this.#host.documentTool(new DocumentParser(new ResourceResolver(cwd), undefined, options.documentBubblewrapPath ?? '/usr/bin/bwrap')))
     if (options.memory) for (const tool of this.#host.memoryTools(options.memory, this)) ctx.tools.register(tool)
     if (options.git) {
       const executor = new GitExecutor(options.git, options.executorLauncher)
@@ -365,7 +368,7 @@ export class ProtectedSession {
     for (const server of options.mcpServers ?? []) {
       const proxy = options.localMcpProxies?.find(item => item.id === server.id)?.proxy
       if (proxy) {
-        proxy.attach({ healthy: () => this.healthy, dispatch: input => this.ctx.tools.execute(input),
+        proxy.attach({ healthy: () => this.healthy, dispatch: (input, context) => withProxyExecutionContext(context, () => this.ctx.tools.execute(input)),
           identity: exec => ({ executionId: this.#host!.executionIdentity(exec), agentId: this.#participant(exec.agent!).id, sessionId: String(exec.agent!.session.id) }),
           record: (kind, data) => options.evidence.append(evidenceEvent(kind, this.root, String(data.callId), data)) })
         ctx.effect(() => () => proxy.close())
@@ -379,6 +382,8 @@ export class ProtectedSession {
     }
     await this.#refreshMcpTools()
     if (options.adapter instanceof PinnedChatAdapter) options.adapter.bindSession({ root: this.root, signal: this.#networkLifetime.signal,
+      healthy: () => this.healthy, evidence: options.evidence, admit: payload => this.#admitWireModel(payload) })
+    if (options.adapter instanceof N14LocalAdapter) options.adapter.bindSession({ root: this.root, signal: this.#networkLifetime.signal,
       healthy: () => this.healthy, evidence: options.evidence, admit: payload => this.#admitWireModel(payload) })
     ctx.llm.registerAdapter([options.provider], new BoundaryAdapter(options.adapter, request => this.#admitModel(request), () => {
       const initiator = ctx.agents.currentInitiator()
@@ -396,7 +401,9 @@ export class ProtectedSession {
     if (options.resumeSessionId) await this.#restoreChildren()
     this.#assertHealthy()
     options.evidence.append(evidenceEvent('profile.started', this.root, randomUUID(), { provider: options.provider, model: options.model,
+      modelExecution: options.adapter instanceof PinnedChatAdapter ? 'live' : /(?:script|fixture|demo|synthetic)/iu.test(options.provider + ' ' + options.model) ? 'scripted' : 'unknown',
       recipient: options.recipient, tools: ['read', 'write', 'edit', ...(options.documents ? ['read_document'] : []), ...(options.memory ? ['memory_write', 'memory_search'] : []), ...(options.isolatedShell ? ['exec'] : []), ...(options.network ? ['web_fetch'] : []), ...(options.git ? ['git_status', 'git_commit', 'git_push'] : []), ...this.#mcpTools.map(tool => tool.definition.name)], protection: 'native-fs-and-model-boundary',
+      modelBudget: { maxModelRequests: options.maxModelRequests ?? 32, maxOutputTokens: options.adapter instanceof PinnedChatAdapter ? options.adapter.maxOutputTokens : null },
       modelTransport: options.adapter instanceof PinnedChatAdapter ? { routeVersion: options.adapter.routeVersion, endpoint: options.adapter.endpoint, protocol: 'chat-completions-buffered/1' } : 'host-supplied-adapter; actual-endpoint-not-established',
       disabled: [...(options.isolatedShell ? [] : ['shell']), ...(options.network ? [] : ['network']), ...(this.#mcp.size ? [] : ['mcp']), ...(options.git ? [] : ['git']), ...(options.delegation ? [] : ['subagent']), 'image', ...(this.#sessionArchive ? [] : ['resume'])],
       mcp: [...this.#mcp.values()].map(client => ({ id: client.id, endpoint: client.endpoint, protocol: '2025-03-26/stateless-http-json' })),

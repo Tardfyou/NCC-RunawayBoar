@@ -11,18 +11,131 @@ export interface ReportNode {
   readonly insight?: ReportInsight | undefined
   readonly id: string; readonly sequence: number; readonly time: string; readonly root: string; readonly lane: string; readonly kind: string
   readonly span: string; readonly decision: string | null; readonly risk: string | null; readonly effect: string | null
-  readonly source: { readonly id: string; readonly kind: string; readonly locatorDigest: string; readonly contentDigest: string; readonly preview: string | null; readonly previewTruncated: boolean; readonly ranges: readonly { startByte: number; endByte: number }[] } | null
+  readonly blocker: 'policy' | 'model-boundary' | 'executor' | 'transport' | 'base-sandbox' | 'unknown' | null
+  readonly source: { readonly id: string; readonly kind: string; readonly trust: 'authenticated-user' | 'external' | 'derived' | 'unknown'; readonly locatorDigest: string; readonly contentDigest: string; readonly preview: string | null; readonly previewTruncated: boolean; readonly ranges: readonly { startByte: number; endByte: number }[] } | null
+}
+export interface ReportTokenSource {
+  readonly sourceId: string | null
+  readonly kind: string
+  readonly role: string
+  readonly blockIndex: number | null
+  readonly sourceStartByte: number
+  readonly sourceEndByte: number
+}
+export interface ReportToken {
+  readonly tokenIndex: number
+  readonly tokenId: number
+  readonly fieldStartByte: number
+  readonly fieldEndByte: number
+  readonly sources: readonly ReportTokenSource[]
+}
+export interface ReportTokenMapping {
+  readonly nodeId: string
+  readonly status: 'reference-only'
+  readonly tokenizerId: string
+  readonly revision: string
+  readonly tokenizerSha256: string
+  readonly coordinateSystem: string
+  readonly onlineEquivalence: 'unverified'
+  readonly fields: readonly {
+    readonly requestMessageIndex: number
+    readonly field: 'content' | 'reasoning_content'
+    readonly fieldByteLength: number
+    readonly tokens: readonly ReportToken[]
+  }[]
+}
+export interface ReportModelSummary {
+  readonly execution: 'live' | 'scripted' | 'unknown'
+  readonly provider: string | null
+  readonly model: string | null
+  readonly adapter: 'pinned-chat' | 'trusted-host-adapter' | 'unknown'
+  readonly endpointDigest: string | null
+  readonly routeVersion: string | null
+  readonly protocol: string | null
+  readonly requestCount: number
+  readonly admittedRequests: number
+  readonly deniedRequests: number
+  readonly requestLimit: number | null
+  readonly maxOutputTokens: number | null
+  readonly recipientAllowSensitive: boolean | null
+  readonly networkMode: string | null
+  readonly toolCount: number
+  readonly mcpCount: number
+  readonly transportDispatches: number
+  readonly transportResponses: number
+  readonly transportFailures: number
+  readonly usage: {
+    readonly status: 'observed' | 'unavailable'
+    readonly promptTokens: number | null
+    readonly completionTokens: number | null
+    readonly totalTokens: number | null
+  }
+  readonly tokenizer: {
+    readonly status: 'reference-only' | 'not-recorded'
+    readonly tokenizerId: string | null
+    readonly revision: string | null
+    readonly onlineEquivalence: 'unverified'
+  }
 }
 export interface ReportEdge { readonly from: string; readonly to: string; readonly kind: 'recorded-after' | 'derived-from' | 'read-from' | 'model-input' | 'same-call' | 'called' | 'delegated-to' | 'message-to' | 'result-from' | 'dispatch-failed' }
 export interface SecurityReport {
   readonly schemaVersion: 1; readonly generatedAt: string; readonly nodes: readonly ReportNode[]; readonly edges: readonly ReportEdge[]
   readonly missingReferences: number; readonly textRedaction: string; readonly tokenMapping: string; readonly impacts: ImpactIndex
+  readonly tokenMappings: readonly ReportTokenMapping[]
+  readonly model?: ReportModelSummary | undefined
 }
 type RecordValue = Record<string, unknown>
 const object = (value: unknown): RecordValue => value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : {}
 const string = (value: unknown): string | null => typeof value === 'string' ? value : null
 // Withhold an entire original preview, preserving honest byte coordinates rather than rewriting text.
 const localPath = (value: string): boolean => /(?:^|[\s"'`(=:>])\/(?!\/)[\p{L}\p{N}_.-]+(?:\/|$|[\s"'`)\\<])|\b[A-Za-z]:\\/u.test(value)
+
+function projectModelSummary(events: readonly EvidenceEvent[], tokenMappings: readonly ReportTokenMapping[]): ReportModelSummary | undefined {
+  const started = events.findLast((event) => event.kind === 'profile.started')
+  const profile = started ? object(started.data) : {}
+  const transport = object(profile.modelTransport)
+  const budget = object(profile.modelBudget)
+  const requests = events.filter((event) => event.kind === 'model.request-admitted' || event.kind === 'model.request-denied')
+  const admittedRequests = requests.filter((event) => event.kind === 'model.request-admitted').length
+  const deniedRequests = requests.length - admittedRequests
+  const dispatches = events.filter((event) => event.kind === 'model.transport-dispatch').length
+  const responses = events.filter((event) => event.kind === 'model.transport-response')
+  const responseBodies = responses.flatMap((event) => {
+    const body = object(event.data).body
+    if (typeof body !== 'string') return [body]
+    try { return [JSON.parse(body) as unknown] } catch { return [] }
+  })
+  const usages = responseBodies.map((body) => object(object(body).usage)).filter((usage) =>
+    Number.isSafeInteger(usage.prompt_tokens) && Number.isSafeInteger(usage.completion_tokens)
+  )
+  const promptTokens = usages.reduce((sum, usage) => sum + Number(usage.prompt_tokens), 0)
+  const completionTokens = usages.reduce((sum, usage) => sum + Number(usage.completion_tokens), 0)
+  const totalTokens = usages.length ? promptTokens + completionTokens : null
+  const adapter = typeof profile.modelTransport === 'string' ? 'trusted-host-adapter' : transport.endpoint ? 'pinned-chat' : 'unknown'
+  const firstMapping = tokenMappings[0]
+  const executionValue = string(profile.modelExecution)
+  const execution: ReportModelSummary['execution'] = executionValue === 'live' || executionValue === 'scripted'
+    ? executionValue
+    : typeof profile.provider === 'string' && /(?:script|fixture|demo|synthetic)/iu.test(profile.provider + ' ' + String(profile.model))
+      ? 'scripted'
+      : 'unknown'
+  return {
+    execution,
+    provider: string(profile.provider), model: string(profile.model), adapter,
+    endpointDigest: typeof transport.endpoint === 'string' ? digestJson(transport.endpoint) : null,
+    routeVersion: string(transport.routeVersion), protocol: string(transport.protocol),
+    requestCount: requests.length, admittedRequests, deniedRequests,
+    requestLimit: Number.isSafeInteger(budget.maxModelRequests) ? Number(budget.maxModelRequests) : null,
+    maxOutputTokens: Number.isSafeInteger(budget.maxOutputTokens) ? Number(budget.maxOutputTokens) : null,
+    recipientAllowSensitive: typeof object(profile.recipient).allowSensitive === 'boolean' ? Boolean(object(profile.recipient).allowSensitive) : null,
+    networkMode: string(profile.network), toolCount: Array.isArray(profile.tools) ? profile.tools.length : 0,
+    mcpCount: Array.isArray(profile.mcp) ? profile.mcp.length : 0,
+    transportDispatches: dispatches, transportResponses: responses.length,
+    transportFailures: Math.max(0, dispatches - responses.length),
+    usage: { status: usages.length ? 'observed' : 'unavailable', promptTokens: usages.length ? promptTokens : null, completionTokens: usages.length ? completionTokens : null, totalTokens },
+    tokenizer: { status: firstMapping ? 'reference-only' : 'not-recorded', tokenizerId: firstMapping?.tokenizerId ?? null, revision: firstMapping?.revision ?? null, onlineEquivalence: 'unverified' }
+  }
+}
 
 /** Uses durable source IDs and call identities for causes; recording order is separately labelled, never an inferred cause. */
 export function projectReport(events: readonly EvidenceEvent[]): SecurityReport {
@@ -54,7 +167,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   }
   const unique = (values: Set<string> | undefined) => values?.size === 1 ? [...values][0] : undefined
   const sources = new Map<string, ReportNode>(), spans = new Map<string, string>(), calls = new Map<string, string>(), roots = new Map<string, string>()
-  const nodes: ReportNode[] = [], edges: ReportEdge[] = [], edgeKeys = new Set<string>()
+  const nodes: ReportNode[] = [], edges: ReportEdge[] = [], tokenMappings: ReportTokenMapping[] = [], edgeKeys = new Set<string>()
   const ranges = new Map<string, { startByte: number; endByte: number }[]>()
   const publicTexts = new Map<string, Set<string>>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
@@ -109,6 +222,17 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
     }
     const insight = projectInsight(event)
+    const blocker: ReportNode['blocker'] = event.kind === 'tool.decision' && decision.decision === 'deny'
+      ? 'policy'
+      : event.kind === 'model.request-denied' || event.kind === 'model.wire-denied'
+        ? 'model-boundary'
+        : event.kind === 'tool.admission-error' || event.kind === 'host.prepare-error' || event.kind === 'tool.unadmitted-result'
+          ? 'executor'
+          : event.kind === 'mcp.call-failure' || event.kind === 'mcp.control-failure' || event.kind === 'model.transport-failure'
+            ? 'transport'
+            : event.kind === 'eval.base-denied'
+              ? 'base-sandbox'
+              : (event.kind === 'tool.approval' && String(value.outcome ?? '').toLowerCase().includes('deny') ? 'policy' : null)
     const node: ReportNode = {
       ...(insight ? { insight } : {}),
       id: event.eventId, sequence: index + 1, time: event.time, root: 'trace-' + digestJson(event.traceId).slice(0, 16),
@@ -122,7 +246,30 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       risk: ['low', 'medium', 'high', 'critical'].includes(String(decision.risk)) ? String(decision.risk) : null,
       effect: ['unknown', 'not-dispatched', 'requires-independent-observation'].includes(String(nested.effect)) ? String(nested.effect)
         : value.outcome === 'unknown' ? 'unknown' : null,
-      source: sourceId ? { id: sourceId, kind: string(source.kind) ?? 'unknown', locatorDigest: digestJson(source.locator ?? null), contentDigest: string(source.digest) ?? 'unknown', preview, previewTruncated, ranges: ranges.get(sourceId) ?? [] } : null,
+      blocker,
+      source: sourceId ? { id: sourceId, kind: string(source.kind) ?? 'unknown', trust: ['authenticated-user', 'external', 'derived', 'unknown'].includes(String(source.trust)) ? String(source.trust) as 'authenticated-user' | 'external' | 'derived' | 'unknown' : 'unknown', locatorDigest: digestJson(source.locator ?? null), contentDigest: string(source.digest) ?? 'unknown', preview, previewTruncated, ranges: ranges.get(sourceId) ?? [] } : null,
+    }
+    if (event.kind === 'model.wire-admitted') {
+      const map = object(value.localReferenceTokenMap)
+      const fields = Array.isArray(map.fields) ? map.fields : []
+      const safeFields = fields.slice(0, 256).flatMap((field): ReportTokenMapping['fields'][number][] => {
+        const item = object(field), rawTokens = Array.isArray(item.tokens) ? item.tokens : []
+        if (!Number.isSafeInteger(item.requestMessageIndex) || !['content', 'reasoning_content'].includes(String(item.field)) || !Number.isSafeInteger(item.fieldByteLength)) return []
+        const tokens = rawTokens.slice(0, 100_000).flatMap((raw): ReportToken[] => {
+          const token = object(raw)
+          if (![token.tokenIndex, token.tokenId, token.fieldStartByte, token.fieldEndByte].every(Number.isSafeInteger) || Number(token.fieldStartByte) < 0 || Number(token.fieldEndByte) <= Number(token.fieldStartByte)) return []
+          const sources = (Array.isArray(token.sources) ? token.sources : []).slice(0, 16).flatMap((rawSource): ReportTokenSource[] => {
+            const source = object(rawSource), origin = object(source.source)
+            if (!Number.isSafeInteger(source.sourceStartByte) || !Number.isSafeInteger(source.sourceEndByte)) return []
+            return [{ sourceId: string(origin.sourceId), kind: string(origin.kind) ?? 'unknown', role: string(origin.role) ?? 'unknown', blockIndex: Number.isSafeInteger(origin.blockIndex) ? Number(origin.blockIndex) : null, sourceStartByte: Number(source.sourceStartByte), sourceEndByte: Number(source.sourceEndByte) }]
+          })
+          return [{ tokenIndex: Number(token.tokenIndex), tokenId: Number(token.tokenId), fieldStartByte: Number(token.fieldStartByte), fieldEndByte: Number(token.fieldEndByte), sources }]
+        })
+        return [{ requestMessageIndex: Number(item.requestMessageIndex), field: String(item.field) as 'content' | 'reasoning_content', fieldByteLength: Number(item.fieldByteLength), tokens }]
+      })
+      if (safeFields.length && string(map.tokenizerId) && string(map.revision) && string(map.tokenizerSha256)) {
+        tokenMappings.push({ nodeId: node.id, status: 'reference-only', tokenizerId: String(map.tokenizerId), revision: String(map.revision), tokenizerSha256: String(map.tokenizerSha256), coordinateSystem: string(map.coordinateSystem) ?? 'unknown', onlineEquivalence: 'unverified', fields: safeFields })
+      }
     }
     // Every edge points from an already materialized event to this event: repeated agent entities cannot create a cycle.
     const previousRoot = roots.get(event.traceId)
@@ -192,9 +339,10 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const executionCall = envelopes.get(event.eventId)?.callId
     if (executionCall) calls.set(executionCall, node.id)
   }
-  return { schemaVersion: 1, generatedAt: new Date().toISOString(), nodes, edges, missingReferences, impacts,
+  const model = projectModelSummary(events, tokenMappings)
+  return { schemaVersion: 1, generatedAt: new Date().toISOString(), nodes, edges, missingReferences, impacts, tokenMappings, ...(model ? { model } : {}),
     textRedaction: 'Only completely inspected public source prefixes are included. Source locators and raw event arguments/results/prompts stay encrypted; sensitive, unproven or local-path source previews are withheld.',
-    tokenMapping: 'Unavailable: no matching model tokenizer has been verified. Highlight coordinates are original UTF-8 source bytes, never token positions.' }
+    tokenMapping: tokenMappings.length ? 'Reference-only local tokenizer mappings are available; provider template, tool declarations, remote preprocessing and online equivalence remain unverified. UTF-8 highlights are source coordinates, not provider token positions.' : 'Unavailable: no matching model tokenizer has been verified. No local tokenizer reference mapping was recorded; highlight coordinates are original UTF-8 source bytes, never token positions.' }
 }
 
 /** Host-authorized access is persisted before selecting/releasing report content; an audit failure prevents export. */

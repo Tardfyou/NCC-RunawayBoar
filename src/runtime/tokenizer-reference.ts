@@ -28,6 +28,8 @@ export interface ModelTextField {
   readonly requestMessageIndex: number
   readonly field: 'content' | 'reasoning_content'
   readonly text: string
+  /** Non-message components may intentionally contain template/schema bytes without a source. */
+  readonly component?: 'message' | 'tool-definition'
 }
 
 export interface DeepSeekV41FlashReference {
@@ -42,6 +44,7 @@ export interface LocalReferenceToken {
   readonly tokenId: number
   readonly fieldStartByte: number
   readonly fieldEndByte: number
+  readonly sourceCoverage: 'complete' | 'partial' | 'unmapped'
   readonly sources: readonly {
     readonly source: ModelTextSourceSpan['source']
     readonly fieldStartByte: number
@@ -64,8 +67,10 @@ export interface LocalReferenceTokenMap {
     readonly requestMessageIndex: number
     readonly field: ModelTextField['field']
     readonly fieldByteLength: number
+    readonly sourceCoverage: 'complete' | 'partial' | 'unmapped'
     readonly tokens: readonly LocalReferenceToken[]
   }[]
+  readonly templateTokens: 'unavailable'
 }
 
 const codePointToByte = new Map<number, number>()
@@ -120,7 +125,12 @@ export function mapLocalReferenceTokens(
     const encoded = reference.tokenizer.encode(field.text, { add_special_tokens: false })
     if (encoded.ids.length !== encoded.tokens.length) throw new Error('Tokenizer returned inconsistent token IDs')
     let cursor = 0
-    const tokens = encoded.tokens.map((token: string, tokenIndex: number): LocalReferenceToken => {
+    const messageField = field.component !== 'tool-definition'
+    for (const span of sourceSpans.filter(span => span.requestMessageIndex === field.requestMessageIndex && span.field === field.field)) {
+      if (span.fieldStartByte < 0 || span.fieldEndByte > fieldBytes.length || span.fieldEndByte <= span.fieldStartByte)
+        throw new Error('Tokenizer source span is outside its model field')
+    }
+    const tokens: LocalReferenceToken[] = encoded.tokens.map((token: string, tokenIndex: number): LocalReferenceToken => {
       const bytes = tokenBytes(token, addedTokens)
       const end = cursor + bytes.length
       if (end <= cursor || !fieldBytes.subarray(cursor, end).equals(bytes)) throw new Error('Tokenizer token bytes do not reproduce the original field')
@@ -137,17 +147,21 @@ export function mapLocalReferenceTokens(
           sourceStartByte: span.source.blockStartByte + start - span.fieldStartByte,
           sourceEndByte: span.source.blockStartByte + stop - span.fieldStartByte }
       })
-      if (coveredTo !== end) throw new Error('Tokenizer token bytes are not fully covered by source spans')
-      const mapped = { tokenIndex, tokenId: encoded.ids[tokenIndex]!, fieldStartByte: cursor, fieldEndByte: end, sources }
+      if (coveredTo !== end && messageField) throw new Error('Tokenizer token bytes are not fully covered by source spans')
+      const sourceCoverage: LocalReferenceToken['sourceCoverage'] = coveredTo === cursor ? 'unmapped' : coveredTo === end ? 'complete' : 'partial'
+      const mapped = { tokenIndex, tokenId: encoded.ids[tokenIndex]!, fieldStartByte: cursor, fieldEndByte: end, sourceCoverage, sources }
       cursor = end
       return mapped
     })
     if (cursor !== fieldBytes.length) throw new Error('Tokenizer token bytes do not cover the complete model field')
-    return { requestMessageIndex: field.requestMessageIndex, field: field.field, fieldByteLength: fieldBytes.length, tokens }
+    const sourceCoverage: LocalReferenceTokenMap['fields'][number]['sourceCoverage'] = tokens.every((token: LocalReferenceToken) => token.sourceCoverage === 'unmapped') ? 'unmapped'
+      : tokens.every((token: LocalReferenceToken) => token.sourceCoverage === 'complete') ? 'complete' : 'partial'
+    if (messageField && sourceCoverage !== 'complete') throw new Error('Tokenizer token bytes are not fully covered by source spans')
+    return { requestMessageIndex: field.requestMessageIndex, field: field.field, fieldByteLength: fieldBytes.length, sourceCoverage, tokens }
   })
   return Object.freeze({ version: 'local-token-reference/1', status: 'reference-only', tokenizerId: reference.tokenizerId,
     revision: reference.revision, tokenizerSha256: reference.tokenizerSha256,
     coordinateSystem: 'decoded-chat-completions-field-utf8-byte', onlineEquivalence: 'unverified',
     excludedComponents: ['provider chat template and API serialization', 'tool declarations and tool-call JSON arguments', 'remote preprocessing and tokenizer binding'] as const,
-    fields: mappedFields })
+    fields: mappedFields, templateTokens: 'unavailable' })
 }

@@ -8,6 +8,7 @@ import { canonicalJson, digestJson } from '../core/identity.js'
 import type { EvidenceReceipt } from '../evidence/store.js'
 import type { HttpInput } from './http.js'
 import { validateArguments, validateSchema, type McpDescriptor } from './mcp.js'
+import type { ProxyExecutionContext } from './proxy-execution-context.js'
 
 export const proxyOperations = ['read', 'write', 'edit', 'exec', 'git_status', 'git_commit', 'git_push', 'web_fetch', 'mcp_forward'] as const
 export type ProxyOperation = typeof proxyOperations[number]
@@ -17,7 +18,7 @@ interface ResolvedTool { readonly name: string; readonly operation: ProxyOperati
 interface ProxyHost {
   healthy(): boolean
   identity(exec: Readonly<ToolExecution>): { executionId: string; agentId: string; sessionId: string }
-  dispatch(input: ToolExecutionInput): Promise<ToolExecutionResult>
+  dispatch(input: ToolExecutionInput, context: ProxyExecutionContext): Promise<ToolExecutionResult>
   record(kind: string, data: Record<string, unknown>): EvidenceReceipt
 }
 interface Ticket {
@@ -170,7 +171,10 @@ export class ProtectedMcpProxy {
       const signal = AbortSignal.any([ticket.exec.signal, ticket.abort.signal, this.#lifetime.signal])
       signal.throwIfAborted(); host.record('mcp.proxy-dispatch', detail)
       const result = await host.dispatch({ callId, rootCallId: ticket.exec.rootCallId, parent: ticket.exec.token, agent: ticket.exec.agent!,
-        name: ticket.tool.target, arguments: ticket.tool.operation === 'mcp_forward' ? { arguments: ticket.args } : ticket.args, signal })
+        name: ticket.tool.target, arguments: ticket.tool.operation === 'mcp_forward' ? { arguments: ticket.args } : ticket.args, signal }, {
+        operation: ticket.tool.operation === 'mcp_forward' ? 'mcp_forward' : 'local', targetTool: ticket.tool.target,
+        effectCallId: String(callId), parentCallId: String(ticket.exec.callId), agentId: parentIdentity.agentId,
+      })
       signal.throwIfAborted()
       ticket.resultEventId = host.record('mcp.proxy-completed', { ...detail, isError: result.isError }).eventId
       // Results have already passed native result/source gates. Preserve only that checked rendering.

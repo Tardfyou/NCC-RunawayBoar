@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { randomBytes } from 'node:crypto'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, rmdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -30,12 +30,19 @@ type Values = {
 
 const systemdRun = '/usr/bin/systemd-run'
 
+function systemdRunSupports(option: string): boolean {
+  if (!existsSync(systemdRun)) return false
+  const probe = spawnSync(systemdRun, ['--help'], { encoding: 'utf8' })
+  if (probe.error || probe.status !== 0) return false
+  return `${probe.stdout ?? ''}\n${probe.stderr ?? ''}`.includes(option)
+}
+
 function enterProcessTreeScope(argv: readonly string[]): Promise<void> {
   if (!existsSync(systemdRun)) throw new Error('Delegated cgroup resource scope is unavailable')
   return new Promise((resolve, reject) => {
     const unit = `ncc-runawayboar-${process.pid}`
     const command = [
-      '--user', '--scope', '--collect', '--quiet', '--expand-environment=no', '--same-dir', `--unit=${unit}`,
+      '--user', '--scope', '--collect', '--quiet', ...(systemdRunSupports('--expand-environment') ? ['--expand-environment=no'] : []), '--same-dir', `--unit=${unit}`,
       '-p', `CPUQuota=${processTreeLimits.cpuQuotaPercent}%`, '-p', `MemoryMax=${processTreeLimits.memoryMaxBytes}`,
       '-p', `MemorySwapMax=${processTreeLimits.memorySwapMaxBytes}`, '-p', `TasksMax=${processTreeLimits.tasksMax}`,
       '--', '/usr/bin/env', 'NCC_PROCESS_TREE_SCOPE=1', process.execPath, ...process.execArgv, process.argv[1]!, ...argv,

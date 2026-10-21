@@ -16,6 +16,43 @@ const schema = z.object({
   missingReferences: count,
   textRedaction: text,
   tokenMapping: text,
+  tokenMappings: z
+    .array(
+      z.object({
+        nodeId: id,
+        status: z.literal('reference-only'),
+        tokenizerId: id,
+        revision: id,
+        tokenizerSha256: z.string().regex(/^[a-f0-9]{64}$/u),
+        coordinateSystem: id,
+        onlineEquivalence: z.literal('unverified'),
+        fields: z.array(z.object({
+          requestMessageIndex: count,
+          field: z.enum(['content', 'reasoning_content']),
+          fieldByteLength: count,
+          tokens: z.array(z.object({
+            tokenIndex: count,
+            tokenId: z.number().int(),
+            fieldStartByte: count,
+            fieldEndByte: count,
+            sources: z.array(z.object({ sourceId: id.nullable(), kind: id, role: id, blockIndex: z.number().int().nullable(), sourceStartByte: count, sourceEndByte: count }))
+          })).max(100000)
+        })).max(256)
+      })
+    )
+    .max(10000)
+    .default([]),
+  model: z.object({
+    execution: z.enum(['live', 'scripted', 'unknown']).default('unknown'),
+    provider: id.nullable(), model: id.nullable(),
+    adapter: z.enum(['pinned-chat', 'trusted-host-adapter', 'unknown']),
+    endpointDigest: id.nullable(), routeVersion: id.nullable(), protocol: id.nullable(),
+    requestCount: count, admittedRequests: count, deniedRequests: count,
+    requestLimit: count.nullable(), maxOutputTokens: count.nullable(), recipientAllowSensitive: z.boolean().nullable(), networkMode: id.nullable(), toolCount: count, mcpCount: count,
+    transportDispatches: count, transportResponses: count, transportFailures: count,
+    usage: z.object({ status: z.enum(['observed', 'unavailable']), promptTokens: count.nullable(), completionTokens: count.nullable(), totalTokens: count.nullable() }),
+    tokenizer: z.object({ status: z.enum(['reference-only', 'not-recorded']), tokenizerId: id.nullable(), revision: id.nullable(), onlineEquivalence: z.literal('unverified') })
+  }).optional(),
   nodes: z
     .array(
       z.object({
@@ -29,6 +66,7 @@ const schema = z.object({
         decision: nullable,
         risk: nullable,
         effect: nullable,
+        blocker: z.enum(['policy', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
         insight: z
           .object({
             intent: z
@@ -79,7 +117,19 @@ const schema = z.object({
                 argumentsDigest: nullable,
                 resultDigest: nullable,
                 dispatched: z.boolean().nullable(),
-                policyDigest: nullable
+                policyDigest: nullable,
+                delegation: z.object({
+                  operation: id,
+                  parentAgentId: nullable,
+                  permissions: z.array(z.enum(['read', 'write', 'exec', 'transfer', 'delegate'])).max(5),
+                  readRootCount: count.nullable(),
+                  writeRootCount: count.nullable(),
+                  networkOriginCount: count.nullable(),
+                  targetInTaskScope: z.boolean().nullable(),
+                  protected: z.boolean().nullable(),
+                  dataClassification: z.enum(['public', 'sensitive', 'unknown']).nullable(),
+                  dataLabelCount: count
+                }).optional()
               })
               .optional()
           })
@@ -88,6 +138,7 @@ const schema = z.object({
           .object({
             id,
             kind: id,
+            trust: z.enum(['authenticated-user', 'external', 'derived', 'unknown']).default('unknown'),
             locatorDigest: id,
             contentDigest: id,
             preview: z.string().max(16384).nullable(),

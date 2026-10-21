@@ -89,6 +89,18 @@ export interface ReportInsight {
         resultDigest: string | null
         dispatched: boolean | null
         policyDigest: string | null
+        delegation?: {
+          operation: string
+          parentAgentId: string | null
+          permissions: string[]
+          readRootCount: number | null
+          writeRootCount: number | null
+          networkOriginCount: number | null
+          targetInTaskScope: boolean | null
+          protected: boolean | null
+          dataClassification: 'public' | 'sensitive' | 'unknown' | null
+          dataLabelCount: number
+        } | undefined
       }
     | undefined
 }
@@ -163,6 +175,25 @@ export function projectInsight(event: EvidenceEvent): ReportInsight | undefined 
     }
   if (['tool.decision', 'tool.final-result', 'host.call-plan'].includes(event.kind)) {
     const actions = event.kind === 'host.call-plan' ? v.actions : nested.actions
+    const assessments = Array.isArray(nested.assessments) ? nested.assessments : []
+    const delegationAssessment = assessments.map((item) => obj(item)).find((item) => ['agent.delegate', 'agent.message'].includes(String(item.action)))
+    const facts = obj(delegationAssessment?.facts)
+    const delegation = delegationAssessment
+      ? {
+          operation: known(facts['delegation.operation'], ['spawn', 'fork', 'message', 'wait']),
+          parentAgentId: typeof facts['delegation.parentAgentId'] === 'string' ? facts['delegation.parentAgentId'] : null,
+          permissions: Array.isArray(facts['delegation.permissions'])
+            ? facts['delegation.permissions'].filter((value): value is string => ['read', 'write', 'exec', 'transfer', 'delegate'].includes(String(value))).slice(0, 5)
+            : [],
+          readRootCount: Array.isArray(facts['delegation.readRoots']) ? facts['delegation.readRoots'].length : null,
+          writeRootCount: Array.isArray(facts['delegation.writeRoots']) ? facts['delegation.writeRoots'].length : null,
+          networkOriginCount: Array.isArray(facts['delegation.networkOrigins']) ? facts['delegation.networkOrigins'].length : null,
+          targetInTaskScope: typeof facts['target.inTaskScope'] === 'boolean' ? facts['target.inTaskScope'] : null,
+          protected: typeof facts['delegation.protected'] === 'boolean' ? facts['delegation.protected'] : null,
+          dataClassification: ['public', 'sensitive', 'unknown'].includes(String(facts['data.classification'])) ? String(facts['data.classification']) as 'public' | 'sensitive' | 'unknown' : null,
+          dataLabelCount: Array.isArray(facts['data.labels']) ? facts['data.labels'].length : 0
+        }
+      : undefined
     return {
       call: {
         actions: [
@@ -180,7 +211,8 @@ export function projectInsight(event: EvidenceEvent): ReportInsight | undefined 
             ? digestJson(v.policyVersion)
             : typeof obj(nested.binding).policyVersion === 'string'
               ? digestJson(obj(nested.binding).policyVersion)
-              : null
+              : null,
+        ...(delegation ? { delegation } : {})
       }
     }
   }

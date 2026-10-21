@@ -5,7 +5,7 @@ import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { ToolDefinition, ToolExecution, ToolExecutionResult } from '@deepseek-ai/dsh-tools'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import { z } from 'zod'
-import { ToolInputError, type Config, type PreparedAdmission, type ResultInspection } from '../dsh-plugin.js'
+import { ToolInputError, type Config, type FailedExecutionIdentity, type PreparedAdmission, type ResultInspection } from '../dsh-plugin.js'
 import { PermitLedger, type ApprovalOutcome, type ExecutionBinding } from '../core/authorization.js'
 import { AlignmentAnalyzer } from '../core/alignment.js'
 import { DataFlowCapacityError, DataFlowLedger } from '../core/dataflow.js'
@@ -17,6 +17,7 @@ import { TaskLedger } from '../core/tasks.js'
 import { analyzeShell } from '../core/shell.js'
 import type { Facts } from '../core/types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
+import { currentProxyExecutionContext } from './proxy-execution-context.js'
 import { LinuxSandbox, type SandboxPlan } from './sandbox.js'
 import { PinnedHttpTransport, redirectedHttpInput, type HttpInput, type HttpPlan, type HttpResponse, type HttpTransport } from './http.js'
 import { DocumentParser } from '../ingress/document.js'
@@ -101,6 +102,7 @@ export class RuntimeHost {
   readonly #agents = new WeakMap<Agent, Enrollment>()
   readonly #manifests = new Map<string, NativeManifest>()
   readonly #calls = new Map<symbol, CallState>()
+  readonly #executionIds = new Map<symbol, string>()
   #sandbox: LinuxSandbox | undefined
   #http: { transport: HttpTransport; access: HttpAccess } | undefined
   #document: DocumentParser | undefined
@@ -303,11 +305,17 @@ export class RuntimeHost {
         try { return await this.prepare(exec) }
         catch (error) {
           const enrollment = exec.agent && this.#agents.get(exec.agent)
-          if (enrollment) this.options.evidence.append(evidenceEvent('host.prepare-error', enrollment.rootSessionId, String(exec.callId), {
-            callId: String(exec.callId), tool: exec.name, message: error instanceof Error ? error.message.slice(0, 4096) : 'Unknown host admission failure' }))
+          if (enrollment && exec.agent && enrollment.sessionId === String(exec.agent.session.id)) {
+            const identity = this.failureIdentity(exec, enrollment)
+            this.options.evidence.append(evidenceEvent('host.prepare-error', enrollment.rootSessionId, identity?.executionId ?? String(exec.callId), {
+              ...(identity ? { agentId: identity.agentId, sessionId: identity.sessionId, executionId: identity.executionId } : {}),
+              callId: String(exec.callId), rootCallId: String(exec.rootCallId), tool: exec.name,
+              message: error instanceof Error ? error.message.slice(0, 4096) : 'Unknown host admission failure' }))
+          }
           throw error
         }
       }, inspectResult: (exec, result, dispatched) => this.inspectResult(exec, result, dispatched),
+      failureIdentity: exec => this.failureIdentity(exec),
       onDecision: (exec, decision) => {
         const call = this.#calls.get(exec.token)
         if (call && decision.decision === 'deny') this.#sequence(exec, call, 'blocked')
@@ -315,7 +323,7 @@ export class RuntimeHost {
       onFinal: (exec, result, dispatched) => {
         const call = this.#calls.get(exec.token)
         try { if (call) this.#sequence(exec, call, dispatched ? result.isError ? 'unknown' : 'observed' : 'blocked') }
-        finally { this.#calls.delete(exec.token) }
+        finally { this.#calls.delete(exec.token); this.#executionIds.delete(exec.token) }
       },
     }
   }
@@ -327,9 +335,22 @@ export class RuntimeHost {
     return call.executionId
   }
 
+  /** Reuses one host-minted identity for every pre-admission failure receipt in this tool token. */
+  failureIdentity(exec: Readonly<ToolExecution>, knownEnrollment?: Enrollment): FailedExecutionIdentity | undefined {
+    const enrollment = knownEnrollment ?? (exec.agent ? this.#agents.get(exec.agent) : undefined)
+    if (!enrollment || !exec.agent || enrollment.sessionId !== String(exec.agent.session.id)) return undefined
+    let executionId = this.#executionIds.get(exec.token)
+    if (!executionId) {
+      executionId = randomUUID()
+      this.#executionIds.set(exec.token, executionId)
+    }
+    return { rootSessionId: enrollment.rootSessionId, agentId: enrollment.agentId,
+      sessionId: enrollment.sessionId, executionId }
+  }
+
   async prepare(exec: Readonly<ToolExecution>): Promise<PreparedAdmission> {
     const enrollment = this.#enrollment(exec)
-    const executionId = randomUUID()
+    const executionId = this.failureIdentity(exec, enrollment)!.executionId
     this.options.sources.assertHealthy(enrollment.rootSessionId)
     const cwd = await this.options.ensureCwd(exec.agent!, exec.signal)
     if (realpathSync.native(cwd) !== enrollment.cwd) throw new Error('Agent working directory changed; reenrollment required')
@@ -506,7 +527,12 @@ export class RuntimeHost {
       target: targets[index]!, facts: assessment.facts, sourceIds: dataSourceIds,
     })), { executionId, agentId: enrollment.agentId, sessionId: enrollment.sessionId })
     const currentBinding = () => this.#binding(exec, call)
-    return { executionId, binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {}, kind: delegation || this.#mcp.get(exec.name)?.client.proxy ? 'composite' : 'leaf',
+    const proxyContext = currentProxyExecutionContext()
+    const trustedForward = proxyContext?.operation === 'mcp_forward'
+      && proxyContext.targetTool === exec.name && proxyContext.effectCallId === String(exec.callId)
+      && proxyContext.agentId === enrollment.agentId
+    return { executionId, binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
+      kind: delegation || this.#mcp.get(exec.name)?.client.proxy || trustedForward ? 'composite' : 'leaf',
       ...(http ? { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n' + http.input.method + ' ' + http.input.url
         + '\n固定连接地址：' + http.addresses.map(entry => entry.address).join(', ') + '\n数据类别：' + String(assessments[0]!.facts['data.classification']) }
         : { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n动作与目标：' + JSON.stringify(assessments.map((item, index) => ({ action: item.action, target: targets[index] })))
@@ -787,7 +813,8 @@ export class RuntimeHost {
       if (call.manifest.kind === 'mcp.call') {
         const mcp = this.#mcp.get(exec.name)!
         this.options.evidence.append(evidenceEvent('mcp.call-response', root, String(exec.callId), { serverId: mcp.client.id, tool: mcp.descriptor.name, descriptorVersion: mcp.descriptor.version,
-          sourceId: source.sourceId, callId: String(exec.callId), rootCallId: String(exec.rootCallId), endpoint: mcp.client.endpoint, status: response.status }))
+          sourceId: source.sourceId, callId: String(exec.callId), rootCallId: String(exec.rootCallId), endpoint: mcp.client.endpoint, status: response.status,
+          executionId: call.executionId, agentId: call.enrollment.agentId, sessionId: call.enrollment.sessionId }))
         assertHealthy(); return response
       }
       const next = redirectedHttpInput(plan.input, response)

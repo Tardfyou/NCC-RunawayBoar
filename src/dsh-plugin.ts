@@ -22,6 +22,12 @@ export interface PreparedAdmission {
   readonly kind: 'leaf' | 'composite'
 }
 export interface ResultInspection { readonly decision: 'accept' | 'block'; readonly reason?: string }
+export interface FailedExecutionIdentity {
+  readonly rootSessionId: string
+  readonly agentId: string
+  readonly sessionId: string
+  readonly executionId: string
+}
 /** A host-verified operational input failure; it still denies execution and conveys no new authority. */
 export class ToolInputError extends Error {}
 export interface Config {
@@ -34,6 +40,8 @@ export interface Config {
   /** Trusted host sequence/provenance observers. Exceptions close admission health. */
   onDecision?(exec: Readonly<ToolExecution>, decision: Decision): void
   onFinal?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>, dispatched: boolean): void
+  /** Host-authenticated identity for attempts rejected before PreparedAdmission exists. */
+  failureIdentity?(exec: Readonly<ToolExecution>): FailedExecutionIdentity | undefined
   readonly permitLifetimeMs?: number
 }
 interface Active {
@@ -106,10 +114,14 @@ export default class RunawayBoar {
       const active = this.#active.get(exec.token)
       try {
         if (active) this.#record(exec, active, 'tool.final-result', { result, dispatched: active.dispatched, effect: active.dispatched ? 'requires-independent-observation' : 'not-dispatched' })
-        else this.config.evidence.append(evidenceEvent('tool.unadmitted-result', String(exec.agent?.session.id ?? 'unknown-session'), randomUUID(), {
+        else {
+          const identity = this.config.failureIdentity?.(exec)
+          this.config.evidence.append(evidenceEvent('tool.unadmitted-result', identity?.rootSessionId ?? String(exec.agent?.session.id ?? 'unknown-session'), identity?.executionId ?? randomUUID(), {
+          ...(identity ? { agentId: identity.agentId, sessionId: identity.sessionId, executionId: identity.executionId } : {}),
           callId: String(exec.callId), rootCallId: String(exec.rootCallId), tool: exec.name,
           arguments: exec.arguments, result, admission: 'missing', effect: 'not-established',
-        }))
+          }))
+        }
         config.onFinal?.(exec, result, active?.dispatched ?? false)
       } catch { this.#healthy = false }
       finally {
@@ -191,7 +203,9 @@ export default class RunawayBoar {
     } catch (error) {
       this.#ledger.cancel(exec.token)
       try {
-        this.config.evidence.append(evidenceEvent('tool.admission-error', String(exec.agent?.session.id ?? 'host'), randomUUID(), {
+        const identity = this.config.failureIdentity?.(exec)
+        this.config.evidence.append(evidenceEvent('tool.admission-error', identity?.rootSessionId ?? String(exec.agent?.session.id ?? 'host'), identity?.executionId ?? randomUUID(), {
+          ...(identity ? { agentId: identity.agentId, sessionId: identity.sessionId, executionId: identity.executionId } : {}),
           tool: exec.name, callId: String(exec.callId), message: error instanceof Error ? error.message.slice(0, 4096) : 'Unknown admission failure',
         }))
       } catch { this.#healthy = false }
