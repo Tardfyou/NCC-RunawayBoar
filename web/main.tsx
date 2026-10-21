@@ -11,9 +11,6 @@ import { createRoot } from 'react-dom/client'
 import { flushSync } from 'react-dom'
 import type { ReportNode, SecurityReport } from '../src/report/report.js'
 import type { ImpactObject, ImpactOccurrence } from '../src/evidence/impacts.js'
-import { SignalRiver, type RiverSource } from './vendor/aihot/SignalRiver.js'
-import { Sparkline } from './vendor/aihot/Sparkline.js'
-import { Halftone } from './vendor/aihot/Halftone.js'
 import { Presence } from './vendor/aihot/Presence.js'
 import {
   IconList,
@@ -35,17 +32,13 @@ import {
   IconChevronRight,
   IconGrid
 } from './vendor/aihot/icons.js'
-import { Observatory } from './components/Observatory.js'
-import { RiskOrbit } from './components/RiskOrbit.js'
-import { EvidenceWeave } from './components/EvidenceWeave.js'
 import { Dag } from './components/Dag.js'
-import { TaskDeck } from './components/TaskDeck.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
-import { Activity, type TimeWindow } from './components/Activity.js'
+import { MissionControl } from './components/MissionControl.js'
+import type { TimeWindow } from './types.js'
 import { PillTabs } from './vendor/aihot/Tabs.js'
 import { Sheet } from './vendor/aihot/Sheet.js'
 import { OutlineSheet } from './vendor/aihot/OutlineSheet.js'
-import { useCurrentSection } from './vendor/aihot/motion.js'
 import { useHydratedFlag } from './vendor/aihot/hydration.js'
 import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
@@ -144,9 +137,9 @@ const policies = [
   }
 ]
 const nav = [
-  { id: 'overview', label: '安全观测台', icon: IconList },
-  { id: 'timeline', label: '检测与决策', icon: IconBolt },
-  { id: 'trace', label: '全链路溯源', icon: IconPlug },
+  { id: 'overview', label: '任务研判', icon: IconList },
+  { id: 'timeline', label: '证据检视', icon: IconBolt },
+  { id: 'trace', label: '调用链路', icon: IconPlug },
   { id: 'impacts-section', label: '影响对象', icon: IconFlame },
   { id: 'policies', label: '工具策略', icon: IconCode }
 ]
@@ -222,7 +215,6 @@ function App() {
   const [paused, setPaused] = useState(
       () => matchMedia('(prefers-reduced-motion: reduce)').matches
     ),
-    [stage, setStage] = useState<number | null>(null),
     [theme, setTheme] = useState(() => {
       try {
         const saved = localStorage.getItem('ncc-theme')
@@ -295,9 +287,15 @@ function App() {
     document.addEventListener('keydown', shortcut)
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
-  const [activeNav, go] = useCurrentSection(nav.map((item) => item.id))
-  const sources = useMemo(() => report.nodes.filter((n) => n.source), [report])
-  const lanes = useMemo(() => new Set(report.nodes.map((n) => n.lane)).size, [report])
+  const [activeNav, setActiveNav] = useState(() =>
+    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : 'overview'
+  )
+  const go = useCallback((id: string) => {
+    if (!nav.some((item) => item.id === id)) return
+    setActiveNav(id)
+    history.replaceState(history.state, '', '#' + id)
+    requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+  }, [])
   const rootOptions = useMemo(() => summarizeTasks(report), [report])
   const policyMatches = useMemo(
     () =>
@@ -403,15 +401,6 @@ function App() {
         .map((o) => ({ obj, o }))
     )
   }, [report, impactQuery, impactState, sourceQuery])
-  const riverSources = useMemo<RiverSource[]>(
-    () =>
-      sources.map((n) => ({
-        name: sourceName[n.source!.kind] ?? n.source!.kind,
-        kind: n.source!.kind,
-        heatOnly: false
-      })),
-    [sources]
-  )
   const totals = useMemo(() => {
     const decisions = report.nodes.filter((n) => n.kind === 'tool.decision')
     return {
@@ -426,13 +415,10 @@ function App() {
   const selectEvent = useCallback(
     (n: ReportNode) => {
       setSelected(n.id)
+      go('timeline')
       if (matchMedia('(max-width: 640px)').matches) setDetailOpen(true)
-      else
-        document
-          .getElementById('timeline')
-          ?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
     },
-    [paused]
+    [go]
   )
   const graphSelect = useCallback(
     (n: ReportNode) => {
@@ -448,17 +434,17 @@ function App() {
     [selectEvent]
   )
   const inspectWindow = useCallback(
-    (window: TimeWindow) => {
+    (window: TimeWindow, scope = '') => {
       setQuery('')
-      setRoot('')
+      setRoot(scope)
       setDecision('')
       setEventKind(window.kind ?? '')
       setActivePolicy('')
       setActiveImpact(null)
       setTimeWindow(window)
-      document.getElementById('timeline')?.scrollIntoView({ behavior: paused ? 'auto' : 'smooth' })
+      go('timeline')
     },
-    [paused]
+    [go]
   )
   const reset = useCallback(() => {
     setQuery('')
@@ -469,25 +455,6 @@ function App() {
     setActiveImpact(null)
     setTimeWindow(null)
   }, [])
-  const inspectTask = useCallback(
-    (taskRoot: string, taskDecision: 'deny' | null) => {
-      reset()
-      setRoot(taskRoot)
-      if (taskDecision) {
-        setDecision(taskDecision)
-        setEventKind('tool.decision')
-      }
-      setSelected(
-        report.nodes.find(
-          (node) =>
-            node.root === taskRoot &&
-            (!taskDecision || (node.kind === 'tool.decision' && node.decision === taskDecision))
-        )?.id ?? null
-      )
-      go('timeline')
-    },
-    [reset, report, go]
-  )
   const chooseImpact = (obj: ImpactObject, o: ImpactOccurrence) => {
     setSelectedImpact({ object: obj, occurrence: o })
     const ids = new Set(o.eventIds)
@@ -517,17 +484,6 @@ function App() {
       if (file.current) file.current.value = ''
     }
   }
-  const spark = (predicate: (n: ReportNode) => boolean) =>
-    Array.from(
-      { length: 12 },
-      (_, i) =>
-        report.nodes
-          .slice(
-            Math.floor((i * report.nodes.length) / 12),
-            Math.floor(((i + 1) * report.nodes.length) / 12)
-          )
-          .filter(predicate).length
-    )
   const selectionIndex = visibleSelectedNode
     ? items.findIndex((n) => n.id === visibleSelectedNode.id)
     : -1
@@ -621,8 +577,15 @@ function App() {
     </aside>
   )
   return (
-    <div className="shell">
-      <a className="skip-link" href="#timeline">
+    <div className="shell command-shell">
+      <a
+        className="skip-link"
+        href="#timeline"
+        onClick={(event) => {
+          event.preventDefault()
+          go('timeline')
+        }}
+      >
         跳转到事件列表
       </a>
       <aside className="sidebar">
@@ -642,12 +605,15 @@ function App() {
           {nav.slice(0, 4).map((n) => (
             <button
               key={n.id}
+              title={n.label}
+              data-page={n.id}
+              aria-label={n.label}
               className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
               aria-current={activeNav === n.id ? 'location' : undefined}
               onClick={() => go(n.id)}
             >
               <n.icon size={16} />
-              {n.label}
+              <span className="nav-label">{n.label}</span>
               {n.id === 'timeline' && <span className="count">{report.nodes.length}</span>}
             </button>
           ))}
@@ -655,12 +621,15 @@ function App() {
           {nav.slice(4).map((n) => (
             <button
               key={n.id}
+              title={n.label}
+              data-page={n.id}
+              aria-label={n.label}
               className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
               aria-current={activeNav === n.id ? 'location' : undefined}
               onClick={() => go(n.id)}
             >
               <n.icon size={16} />
-              {n.label}
+              <span className="nav-label">{n.label}</span>
             </button>
           ))}
         </nav>
@@ -669,13 +638,19 @@ function App() {
             <span className="dot" />
             本地证据 · 离线可用
           </div>
-          <ThemeSwitch value={theme} onChange={chooseTheme} paused={paused} />
           <p className="sidebar-caption">揭榜挂帅 · 华为杯</p>
         </div>
       </aside>
       <main className="main" id="overview">
         <div className="mobile-top">
-          <a className="wordmark" href="#overview">
+          <a
+            className="wordmark"
+            href="#overview"
+            onClick={(event) => {
+              event.preventDefault()
+              go('overview')
+            }}
+          >
             RUNAWAY<i>BOAR</i>
           </a>
           <button
@@ -692,7 +667,7 @@ function App() {
           <OutlineSheet
             open={outlineOpen}
             onClose={() => setOutlineOpen(false)}
-            title="浏览观测台"
+            title="切换工作区"
             current={activeNav}
             go={go}
             outline={nav.map((n, i) => ({
@@ -724,17 +699,26 @@ function App() {
         </div>
         <header className="topbar">
           <div className="page-context">
-            <span className="dot" /> 工作空间 <span className="context-separator">/</span>{' '}
-            <strong>安全观测台</strong>
+            <span className="mini-brand">
+              RUNAWAY<i>BOAR</i>
+            </span>{' '}
+            <span className="context-separator">/</span>{' '}
+            <strong>{nav.find((item) => item.id === activeNav)?.label}</strong>
           </div>
           <div className="top-actions">
+            <div className="desktop-theme">
+              <ThemeSwitch value={theme} onChange={chooseTheme} paused={paused} />
+            </div>
             <div className="search" role="search">
               <IconSearch size={15} />
               <input
                 id="filter"
                 ref={search}
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  if (e.target.value) go('timeline')
+                }}
                 aria-label="搜索事件"
                 placeholder="搜索事件、来源、决策…"
               />
@@ -774,89 +758,6 @@ function App() {
             if (f) void importFile(f)
           }}
         />
-        <section className="hero" aria-label="智能体安全总览">
-          <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="eyebrow-line" /> AGENT SECURITY OBSERVATORY
-            </div>
-            <h1>
-              <Halftone seed={report.generatedAt} paused={paused}>
-                {context.title ?? (
-                  <>
-                    智能体安全
-                    <br />
-                    <span data-accent>观测台</span>
-                  </>
-                )}
-              </Halftone>
-            </h1>
-            <p className="subtitle">
-              串联来源、决策与执行。
-              <br />
-              让每一次工具调用，都有迹可循。
-            </p>
-            <button className="btn hero-cta" onClick={() => go('timeline')}>
-              探索本次运行 <IconArrowUpRight size={15} />
-            </button>
-            <div className="hero-caption">
-              <span className="dot live" /> {report.nodes.length.toLocaleString()} 条事件已归档{' '}
-              <span>·</span> {lanes} 个执行通道
-            </div>
-          </div>
-          <div className="hero-flow">
-            <div className="flow-heading">
-              <span className="eyebrow">CONTEXT → ACTION → EVIDENCE</span>
-              <span className="flow-mode">
-                {paused ? 'PAUSED' : 'REPLAY'}
-                <span className="dot" />
-              </span>
-            </div>
-            <SignalRiver
-              key={String(paused)}
-              sources={riverSources}
-              paused={paused}
-              focus={stage}
-              className="river"
-            />
-            <div className="flow-stages">
-              {[
-                { label: '上下文来源', value: sources.length, target: 'overview' },
-                { label: '执行通道', value: lanes, target: 'trace' },
-                { label: '工具决策', value: totals.decisions, target: 'timeline' },
-                {
-                  label: '影响对象',
-                  value: report.impacts.objects.length,
-                  target: 'impacts-section'
-                }
-              ].map((item, i) => (
-                <button
-                  key={item.label}
-                  className={stage === i ? 'active' : ''}
-                  onPointerEnter={() => setStage(i)}
-                  onPointerLeave={() => setStage(null)}
-                  onFocus={() => setStage(i)}
-                  onBlur={() => setStage(null)}
-                  onClick={() => go(item.target)}
-                >
-                  <span className="stage-number">0{i + 1}</span>
-                  <strong>{item.value.toLocaleString()}</strong>
-                  <span>{item.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-        <div className="summary-line">
-          <span className="summary-date">
-            {beijing(report.generatedAt, 'day')}{' '}
-            <span className="muted">/ 北京时间 {beijing(report.generatedAt)}</span>
-          </span>
-          <span className="row">
-            <span className="dot" />
-            {imported ? '已导入报告' : (context.modelLabel ?? '模型来源未标注')}
-          </span>
-          <span className="grow report-badge">SESSION ARCHIVE / NCC 2026</span>
-        </div>
         {importError && (
           <p role="alert" className="notice error-message">
             {importError}
@@ -872,8 +773,7 @@ function App() {
                 setEventKind('tool.decision')
                 go('timeline')
               },
-              unit: '次',
-              values: spark((n) => n.kind === 'tool.decision')
+              unit: '次'
             },
             {
               label: '强制阻断',
@@ -884,8 +784,7 @@ function App() {
                 setDecision('deny')
                 go('timeline')
               },
-              unit: '次',
-              values: spark((n) => n.kind === 'tool.decision' && n.decision === 'deny')
+              unit: '次'
             },
             {
               label: '单次确认请求',
@@ -896,15 +795,13 @@ function App() {
                 setDecision('ask')
                 go('timeline')
               },
-              unit: '次',
-              values: spark((n) => n.kind === 'tool.decision' && n.decision === 'ask')
+              unit: '次'
             },
             {
               label: '已关联影响对象',
               value: report.impacts.objects.length,
               action: () => go('impacts-section'),
-              unit: '个',
-              values: spark((n) => n.kind === 'host.call-plan')
+              unit: '个'
             }
           ].map((s, i) => (
             <button className="stat" key={s.label} onClick={s.action} aria-label={`查看${s.label}`}>
@@ -917,28 +814,33 @@ function App() {
                   <span>{s.unit}</span>
                 </div>
               </div>
-              <Sparkline values={s.values} className="spark" />
               <IconArrowUpRight size={12} className="stat-arrow" />
             </button>
           ))}
         </div>
-        <Observatory
-          report={report}
-          selected={selected}
-          paused={paused}
-          onPause={() => setPaused(true)}
-          onSelect={graphSelect}
-          onWindow={inspectWindow}
-        />
-        <RiskOrbit report={report} onSelect={graphSelect} />
-        <TaskDeck tasks={rootOptions} paused={paused} onInspect={inspectTask} />
-        <Activity report={report} paused={paused} onInspect={inspectWindow} />
-        <section id="timeline">
-          <EvidenceWeave report={report} />
+        <div hidden={activeNav !== 'overview'}>
+          <MissionControl
+            report={report}
+            active={activeNav === 'overview'}
+            root={root}
+            paused={paused}
+            onTask={(id) => {
+              reset()
+              setRoot(id)
+            }}
+            onInspect={(id, node) => {
+              reset()
+              setRoot(id)
+              selectEvent(node)
+            }}
+            onWindow={(id, window) => inspectWindow(window, id)}
+          />
+        </div>
+        <section id="timeline" className="workbench-page" hidden={activeNav !== 'timeline'}>
           <div className="section-head">
             <div>
               <div className="kicker">DETECTION & DECISION</div>
-              <h2>每一次决策，都有依据。</h2>
+              <h2>事件证据检视</h2>
               <p>原始意图、工具动作、风险三态与来源证据。</p>
             </div>
             <button
@@ -1092,27 +994,32 @@ function App() {
             </span>
           </div>
         </section>
-        <section id="trace">
+        <section id="trace" className="workbench-page" hidden={activeNav !== 'trace'}>
           <div className="section-head">
             <div>
               <div className="kicker">ATTACK PATH & TIMELINE</div>
-              <h2>沿着调用链，回到源头。</h2>
+              <h2>调用链路分析</h2>
               <p>图与事件列表共用筛选；点击节点查看来源和关联回执。</p>
             </div>
             <span className="mono muted">{report.edges.length} EDGES</span>
           </div>
           <Dag
             report={report}
+            active={activeNav === 'trace'}
             items={items}
             selected={visibleSelectedNode?.id ?? null}
             onSelect={selectEvent}
           />
         </section>
-        <section id="impacts-section">
+        <section
+          id="impacts-section"
+          className="workbench-page"
+          hidden={activeNav !== 'impacts-section'}
+        >
           <div className="section-head">
             <div>
               <div className="kicker">IMPACT ANALYSIS</div>
-              <h2>执行触及了什么。</h2>
+              <h2>执行影响对象</h2>
               <p>查看文件、网络、仓库、凭据及子 Agent 的调用与效果。</p>
             </div>
             <span className="mono muted">{report.impacts.objects.length} OBJECTS</span>
@@ -1194,11 +1101,11 @@ function App() {
             </p>
           )}
         </section>
-        <section id="policies">
+        <section id="policies" className="workbench-page" hidden={activeNav !== 'policies'}>
           <div className="section-head">
             <div>
               <div className="kicker">SEMANTIC TOOL POLICIES</div>
-              <h2>在动作发生之前，作出判断。</h2>
+              <h2>工具准入策略</h2>
               <p>五类工具策略，关联放行、确认与阻断记录。</p>
             </div>
             <span className="pill">ALLOW / ASK / DENY</span>
@@ -1233,12 +1140,18 @@ function App() {
           </div>
         </section>
         <footer className="footer">
-          <span>RUNAWAYBOAR · NCC 2026 / 揭榜挂帅 · 华为杯</span>
+          <span>
+            RUNAWAYBOAR · 揭榜挂帅 · 华为杯{' '}
+            <span className="footer-model">
+              {imported ? '已导入报告' : (context.modelLabel ?? '归档证据')}
+            </span>
+          </span>
           <span>
             开源组件{' '}
             <a href="https://github.com/KKKKhazix/AIHOT" target="_blank" rel="noreferrer">
               AIHOT / MIT
-            </a>
+            </a>{' '}
+            · React Bits · Magic UI
           </span>
         </footer>
       </main>

@@ -33,7 +33,7 @@ export function useCanvasScene(
     const media = matchMedia('(prefers-reduced-motion: reduce)')
     let colors: Record<string, string> = {}
     const palette = () => {
-      const style = getComputedStyle(document.documentElement)
+      const style = getComputedStyle(element)
       colors = Object.fromEntries(
         [
           'accent',

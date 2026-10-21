@@ -1,81 +1,67 @@
-# 安全观测台
+# 智能体任务研判工作台
 
-入口：`pnpm ui`，默认 `http://127.0.0.1:4173`。页面复用实际加密证据的 `projectReport`/`reportFromEvidence` 投影，支持 CLI 导出的自包含 HTML，和本地 JSON 导入。服务只监听回环地址、仅接受 GET/HEAD，不提供工具执行或远程审批接口。
+入口 `pnpm ui`。服务器监听 `http://127.0.0.1:4173`；Mac 使用 SSH 转发后访问 **http://127.0.0.1:14173**。报告为自包含 HTML，也可直接复制到 Mac 离线打开。
 
-## 页面与数据
+## 工作区
 
-| 界面 | 数据与交互 |
+| 工作区 | 数据与操作 |
 | --- | --- |
-| 概览指标 | 点击决策、阻断、确认卡片直接筛选对应工具决策；影响对象卡片跳转对象列表 |
-| 首屏证据流 | 点阵标题、来源汇聚 Canvas 与四阶段统计；悬停/键盘聚焦突出对应阶段，点击进入相关业务区块 |
-| 任务巡览 | 按实际用户任务聚合，按业务线切换；可仅看有确认、阻断或检出记录的任务。显示真实决策环、来源类别与任务曲线，一键进入该根任务的事件或阻断记录 |
-| 证据观测台 | 单张来源扫描卡片、来源队列与汇入记录；三条旋臂分别按来源种类、工具动作/决策和根任务分组。星图支持拖拽、方向键旋转、Home 复位，选择框和 Enter 进入真实证据；数据频谱显示分组记录数 |
-| 分层事件流 | 八类记录按真实时间分入 32 个窗口；带宽、节点尺寸和数量来自实际记录。点击窗口或使用左右键/Enter，将事件类型与时间条件一起带入列表 |
-| 风险调用观察 | 切换实际 ask/deny 调用；辐射图展示同次调用、显式来源关联和两级上游，最多 40 个节点。节点、证据卡片和底部调用条联动，支持键盘打开详情 |
-| 决策索引 | 最近至多 48 条工具决策的点阵，放行/确认/阻断按颜色区分；点选或选择框定位同一实际事件 |
-| 事件节奏 | 按当前报告时间范围划分至多 32 个窗口，显示全部事件、工具决策或来源注册的记录条数；曲线支持指针、键盘与区间定位，列表和 DAG 同步筛选 |
-| 决策与来源 | 中英文搜索事件/来源/通道/决策及公开原文，支持空格修剪；按根任务和三态过滤。详情先展示时间、通道与原文，JSON 收起；无结果时清空详情 |
-| DAG / 时序 | 同一事件/边集合切换布局，显示/隐藏记录顺序，缩放、复位和定位选中节点；放大视图支持焦点圈定与 Escape 关闭。选中节点有三层错峰呼吸波纹，显式关联保留实线并叠加流动亮点；悬停/键盘聚焦有光晕反馈，时序通道标题保持可见；关联邻域仅展示选中事件与直接上下游，并显示筛选范围外的关联数量 |
-| 影响对象 | 文件、网络、Git、凭据、记忆、子 Agent；按状态、对象和来源派生链筛选，联动精确调用。unknown 不被改写为阻断成功 |
-| 工具策略 | 五类策略卡片及 allow/ask/deny 状态，按实际动作和显式事件 ID 定位关联记录；筛选标签可单独移除 |
-| 导入/导出 | 导出脱敏 JSON；导入上限 24 MiB，校验结构、预算、唯一 ID、引用和有向无环顺序；非法文件保留当前视图 |
+| 任务研判 | 同屏任务队列、调用拓扑、当前证据和回放游标。按根任务切换，选中节点、播放、单步、拖动和速度调整同步更新证据焦点 |
+| 全局星图 / 时间分布 | 研判舞台内切换视角。星图按来源、工具动作/决策和任务组织三条旋臂；时间分布按当前任务的记录聚合，点击窗口同时带入根任务、事件类型和时间条件 |
+| 证据检视 | 中英文搜索、根任务与决策筛选、结构化详情、原始 UTF-8 字节高亮和折叠 JSON；`/` 聚焦搜索，`Esc` 清空退出 |
+| 调用链路 | 完整 DAG / 时序切换、缩放、记录顺序、关联邻域、选中节点定位和专注弹层；显式因果边与记录顺序区分 |
+| 影响对象 | 文件、网络、Git、凭据、记忆、子 Agent 等实际对象，按状态与来源派生关系过滤，联动关联事件；unknown 保留原义 |
+| 工具策略 | 五类策略与实际动作关联，直接定位相应记录 |
 
-演示覆盖研发协作、企业知识、客户服务三条业务线，每条实际运行发布巡检、邮件工单、知识库召回、网页检索和命令巡检五种流程，另保留多级 Agent/MCP 委派与文件策略三态两条基线，共 17 次流程运行、19 个 Agent。包含 14 种来源类型和文件、网络、记忆、子 Agent、命令范围等影响对象。模型与审批均为脚本，页面标为“多场景演示 · 脚本模型 · 自动审批”。
+顶部计数属于整份报告；舞台内计数属于当前任务。左侧导航切换工作区并同步 URL hash，手机复用 AIHOT 目录抽屉；旧首页式长页面已删除。
 
-`pnpm ui:demo` 复用实际 dsh、文件/文档解析、记忆/向量召回、隔离命令和本地 HTTP/MCP 执行器生成证据；每条流程核对工具最终回执、实际文件内容、敏感文件未写入、编码命令未派发和恶意上下文未进入模型。HTTP 页面由临时回环服务提供，生成结束关闭服务并清理临时工作区。数据保持原始事件时间与显式关系，不复制事件或改写时间。报告仍受 10,000 条事件预算和导入大小限制。
+任务拓扑按报告节点和影响索引建立来源、模型、Agent、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。全局星图每组最多抽取 180 个真实成员形成背景点，完整数量仍显示在标签中。
 
-根任务选择器优先显示已通过脱敏投影的用户任务名称和事件数量，例如“研发协作 · 发布巡检”；没有公开名称时显示原有 trace ID。原始统计、各流程运行记录在 `.runtime/observatory/manifest.json`，本轮规模与验证摘要见 [演示数据记录](../reports/verification-observatory.json)。浏览器查看不触发模型请求。普通报告不包含原始参数、敏感目标或受保护原文；需要原文时使用带原因和审计的 CLI `--raw-event`。
+回放游标选择真实记录中的关键事件，使用原始事件时间。默认每秒推进一个关键事件，可切换 0.5×/1×/2×；这是浏览节奏，不表示原始执行耗时。切换工作区、任务或手动检视时停止播放。界面读取与回放不会执行工具或调用模型。
 
-## 界面与组件
+## 动效与复用
 
-配色直接沿用 AIHOT：浅色背景 `#faf9f6`、正文 `#202a30`、主色 `#176b75`；深色背景 `#13191c`、正文 `#e7eceb`、主色 `#12ccd8`。风险使用同源砖红和琥珀色。玻璃控件由当前主题色混合，正文和证据使用实底。
+主色继续沿用 AIHOT 的暖白/墨灰/深青与炭黑/亮青；中央舞台为深色绘图区。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。
 
-对照 AISafetyHot 的整块观测台布局实现业务可视化；该站公开内容仓库未提供对应展示模块源码，新增场景几何为本项目实现。直接复用 AIHOT MIT 代码：`web/vendor/aihot/` 中的 SignalRiver、Sparkline、curve、icons、Halftone、IssueDots、Presence、HeatChart、Tabs、Sheet、modal、ThemeSwitch、hydration、OutlineSheet、motion、Controls/ToggleChip、SourceAvatar、useCanvasScene。复用其 Canvas/曲线/点阵算法、滑块几何、抽屉/焦点管理和过渡生命周期，适配本地报告数据与交互。页脚保留 AIHOT / MIT 署名；具体版本、版权和修改见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
+- 直接复用 React Bits Galaxy 的 WebGL2 星场，作为环境层；保留其 shader 和可见性调度，接入本项目暂停/减少动效逻辑。
+- Magic UI BorderBeam 的遮罩和 offset-path 光束用于当前证据边缘；CSS 驱动，避免额外动画运行时。
+- D3 cubicOut 用于拓扑入场，拖拽镜头采用阻尼跟随。AIHOT 的 Canvas 生命周期、种子布局算法、曲线、Tabs、Sheet/modal、ThemeSwitch 和 OutlineSheet 继续复用。
+- 数据图中的当前节点有呼吸波纹，显式关系叠加流光；主按钮提供悬停扫光。背景星场不计入事件或节点数量。
 
-布局分为首屏总览、四张可操作指标卡、完整证据观测台、风险调用观察、任务巡览、事件研判与后续溯源。任务巡览采用聚焦面板与可横向浏览的任务卡片，圆环仅表示实际 allow/ask/deny 数量，来源首字标记复用 AIHOT 的颜色算法。首屏将大幅证据流与标题并排，手机端纵向排列。观测台桌面采用左侧扫描卡、右侧立体星图，下方汇入记录和频谱，再接全宽事件流；手机按模块纵向排列，时间流可横向滚动。事件区顶部使用来源标记和汇聚线建立视觉连接。原文集中在事件详情中阅读。筛选标签采用轻量入场/退场过渡。
+WebGL 不可用时，Canvas 数据拓扑、静态背景、回放和全部证据操作仍可使用。暂停、系统减少动效、离屏与页面隐藏会停止对应循环。WebGL2 路径另在 Chromium SwiftShader 中验证，不能代替对用户 Mac GPU 的实测。
 
-星图中的背景点从各分组真实成员抽取，每组最多 48 点，统计标签仍显示完整数量；三条旋臂是三种观察维度，不相加为总事件数。频谱按各维度最大值归一化高度。辐射图保留报告显式边，另外用影响索引中的 callId/sourceIds 表示同次调用来源关联；这类关联单独标为 explicit-call-source。来源扫描只提取已公开片段的 JSON 文本内容，详情页仍显示原始字节及检测区间。旧 Constellation、旧三卡扫描布局和相应样式已移除。
+调研过程、选型与原页面问题见 [设计调研](frontend-design-research.md)。代码来源、完整许可和适配说明见 [第三方通知](../THIRD_PARTY_NOTICES.md)。构建会把供应方许可文本嵌入离线 JS 注释，源目录同时保留许可文件。
 
-产品导航为安全观测台、检测与决策、全链路溯源、影响对象、工具策略。维护分工、部署与运行验证通过工程文档管理。
+## 数据与边界
 
-导航高亮复用 AIHOT motion 跟随页面滚动，按实际 scroll-padding/scroll-margin 定位，并同步 URL 锚点；滚动事件合并到动画帧，ResizeObserver 跟随布局变化。手机导航固定在顶部，点击展开 AIHOT OutlineSheet 目录抽屉，显示当前区块及报告数量，选择后关闭并恢复触发器焦点。旧的原生 select 与手写滚动追踪已移除。按 `/` 聚焦搜索，`Esc` 清空并退出搜索；清空按钮保留输入焦点。手机事件通过可拖拽抽屉阅读，支持前后记录、背景关闭和焦点恢复；桌面保持并排详情。列表始终将选中行保持可见，DAG 节点选择保留当前筛选。手动暂停后，切换来源卡片仍保持可见。
+演示由三条业务线的十五次流程运行与两条基线组成，共 17 次流程、19 个 Agent。模型和审批为脚本，页脚明确标注；数据来自真实 dsh、文件/文档、记忆、隔离命令和本地 HTTP/MCP 执行，保留原始时间、明确关联及效果状态。
 
-曲线纵轴为记录条数，横轴为北京时间，区间定位同步所选事件类型；少于三个时间窗口时显示空态。曲线的左右键选择时间段，Enter 定位记录，Escape 取消固定选择。筛选与图布局使用可横向滚动的滑动控件，并支持方向键和 Home/End。外观切换复用原生 View Transition；暂停状态直接完成过渡。弹层关闭后恢复打开它的按钮，页面滚动锁同时释放。
+`pnpm ui:demo` 生成 `.runtime/observatory/index.html`、脱敏 `report.json` 与 `manifest.json`。生成器核对实际文件内容、工具最终回执、敏感写入未发生和编码命令未派发，并清理临时工作区。当前规模见 [演示数据记录](../reports/verification-observatory.json)。
 
-调用链“全部事件 / 关联邻域”保留事件列表与筛选状态。邻域只从显式边提取一跳上下游，记录顺序不产生因果邻居；节点标注上游、当前、下游，并展示局部/当前筛选的事件数量。切换布局和专注视图保持范围，点击邻居可继续沿链阅读；大图可用此范围减少同时绘制的节点和边。
+报告仍受 10,000 条事件预算、导入 24 MiB 大小限制和结构/引用校验。CSP 禁止外网连接、外部图片、对象和表单；攻击文本只进入文本节点。普通报告只展示脱敏投影，原文高亮仍是 UTF-8 字节位置，不能当作精确 token。带理由和审计的原文访问使用 CLI `--raw-event`。
 
-搜索索引与日期格式器复用；查询延后更新，输入框保持即时响应。立体星图复用 SignalRiver 的 Canvas 生命周期，离屏或页面隐藏时停止帧循环，手动暂停和系统减少动效时静态绘制，拖拽仍可操作；DAG 避免因无关状态变化重复渲染；筛选结果变化时，图与列表同步使用完整事件集合。
+## 预览访问
 
-布局与主题在 `web/style.css`、`web/theme.css`；业务入口 `web/main.tsx`；观测台的 `Observatory/Galaxy/EventRiver/RiskOrbit/EvidenceWeave` 与其他图组件位于 `web/components/`，聚合规则位于 `observatory-data.ts`；导入校验 `web/import.ts`。`scripts/build-ui.mjs` 用 esbuild 生成 `src/report/ui-assets.ts`，生产报告将 JS/CSS 和投影一起内嵌。修改 web 后执行 `pnpm ui:build`，再生成报告；旧报告不会自动更新。 评测源码快照对文件的 Base64 JSON 表示直接计算 SHA-256，以兼容较大的内嵌页面包；已保存的小文件摘要算法保持一致。
+在 Mac 运行 [自动重连脚本](../scripts/open-observatory-mac.command)，保持窗口打开。它统一使用本地 14173，健康检查通过后打开浏览器；SSH 断线后重连，Ctrl+C 只停止自身隧道。可用 `NCC_SSH_TARGET` 指定 SSH 别名。
 
-## 浏览器与安全
-
-报告采用逐份计算的 CSP 脚本/样式摘要，禁止外网连接、外部图片、对象和表单。攻击文本始终通过 React 文本节点显示，不作为 HTML 执行。选中节点复用现有 ripple/breathe 动画，三层波纹以 3.6 秒周期错峰外扩；只有选中节点及其显式关联持续运动。主操作按钮在悬停或键盘聚焦时扫光，任务决策圆环轻微呼吸。暂停/减少动效时隐藏波纹和流动层，保留静态选中圈与实线；扩大节点命中范围，文字位置保持稳定。
-
-支持键盘操作、主题跟随系统、系统减少动效、手动暂停、减少透明度与不支持 backdrop-filter 的降级。
-
-Mac 在本地执行 SSH 转发后访问 `http://127.0.0.1:14173`；服务器监听 `127.0.0.1:4173`。VS Code 仅提示自动转发结果，不再强制本地 4173 或自动打开另一个地址。自包含 HTML 也可直接复制到 Mac 离线打开。视口/主题、筛选、原文高亮、导入拒绝、导出、DAG、CSP 与零外连检查由 `pnpm a:verify` 中的浏览器阶段执行。
-
-仓库中的 [Mac 启动脚本](../scripts/open-observatory-mac.command) 统一使用本地 14173，先检查 `/healthz` 再打开浏览器；已有可用转发直接复用，被无关服务占用则报告进程，不杀死其它程序。保持脚本窗口打开，SSH 中断后自动重连；Ctrl+C 只停止本脚本创建的隧道。可通过 `NCC_SSH_TARGET` 指定 SSH 配置别名。外层旧脚本已替换为此脚本的链接。
-
-在 Mac 终端快速重连：
+手动连接：
 
 ```bash
 ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -L 127.0.0.1:14173:127.0.0.1:4173 yichengzhi@222.20.126.222
 ```
 
-保持终端打开，再访问 `http://127.0.0.1:14173`。服务端 `/healthz` 校验报告仍可读取；报告传输按 Accept-Encoding 使用 gzip，按文件身份和修改时间刷新压缩缓存。报告暂不可读返回 503，恢复后自动继续。压缩只改变传输方式，自包含文件与 CSP 保持有效。
+服务器 `/healthz` 检查报告可读性；HTML 使用 gzip 文件缓存，内容更新自动刷新，暂不可读返回 503。服务只接受回环 Host 和 GET/HEAD。VS Code 只提示转发，不再强制本地 4173。
 
-本地与远端端口可以不同，例如 Mac 的 `127.0.0.1:14173` 转发至服务器的 `127.0.0.1:4173`。预览服务校验 Host 为 loopback 主机（`localhost`、`127.0.0.1` 或 `[::1]`），端口允许与服务器监听端口不同；其它主机名与写入方法仍拒绝。报告测试使用保留 Host 的实际 HTTP 转发验证这一行为。
+## 实现与验证
+
+业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`mission-data.ts`。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+
+统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查按新工作区重写，保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，新增任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。结果见 [前端验证](../reports/verification-frontend.json)。
 
 ## 当前截图
 
-[完整证据观测台](assets/observatory-atlas.png) · [分层事件流](assets/observatory-event-river.png) · [风险辐射图](assets/observatory-risk-orbit.png) · [移动端星图](assets/observatory-mobile-atlas.png)
+[浅色工作台](assets/observatory-desktop-light.png) · [深色工作台](assets/observatory-desktop-dark.png) · [WebGL 增强](assets/observatory-webgl.png) · [全局星图](assets/observatory-galaxy.png) · [任务时间分布](assets/observatory-event-river.png)
 
-[浅色桌面](assets/observatory-desktop-light.png) · [深色桌面](assets/observatory-desktop-dark.png) · [事件详情](assets/observatory-evidence.png) · [事件曲线](assets/observatory-activity.png) · [调用链专注视图](assets/observatory-focus.png) · [任务巡览](assets/observatory-tasks.png)
+[证据检视](assets/observatory-evidence.png) · [调用链专注视图](assets/observatory-focus.png) · [影响对象](assets/observatory-impacts.png) · [工具策略](assets/observatory-policies.png)
 
-[移动端](assets/observatory-mobile.png) · [移动端详情抽屉](assets/observatory-mobile-detail.png) · [移动端目录](assets/observatory-mobile-navigation.png) · [移动端任务巡览](assets/observatory-mobile-tasks.png)
-
-前端独立检查：`pnpm ui:build`、`pnpm typecheck`、`pnpm ui:demo`、`pnpm exec tsx scripts/verify-ui.ts`。浏览器结果保存在 `.runtime/ui-review/results.json`；更新界面后覆盖以上截图。
-
-浏览器检查包含星图暂停/拖拽/键盘复位、事件流计数和窗口联动、风险调用与证据卡片切换、真实帧间波纹变化、系统减少动效切换和手动暂停后的静态选中状态，并覆盖任务巡览的业务线/关注过滤、决策统计、根任务联动与手机布局，以及主题、滑动控件键盘操作、搜索与空态、指标/策略/时间区间联动、来源切换、原文字节高亮、图形专注视图、显式邻域与时间筛选边界、时序通道对齐、目录锚点与固定导航留白、弹层焦点/滚动恢复、抽屉拖拽/背景关闭、导入/导出、DAG 切换、动效暂停，以及 320/390/768 像素布局。当前源码摘要与执行结果见 [前端验证记录](../reports/verification-frontend.json)。
+[移动端工作台](assets/observatory-mobile.png) · [移动端导航](assets/observatory-mobile-navigation.png) · [移动端证据](assets/observatory-mobile-detail.png)

@@ -6,6 +6,7 @@ import {
   representative,
   type GalaxyGroup
 } from './observatory-data.js'
+import { prng } from '../vendor/aihot/random.js'
 import type { ReportNode } from '../../src/report/report.js'
 
 interface Hit {
@@ -17,11 +18,13 @@ export function Galaxy({
   groups,
   activeEvent,
   paused,
+  onPick,
   onInspect
 }: {
   groups: GalaxyGroup[]
   activeEvent: string | null
   paused: boolean
+  onPick?(node: ReportNode): void
   onInspect(node: ReportNode): void
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -39,9 +42,32 @@ export function Galaxy({
         const peers = groups.filter((other) => other.arm === group.arm),
           index = peers.indexOf(group),
           t = (index + 0.6) / (peers.length + 0.5)
-        const angle = (group.arm * Math.PI * 2) / 3 + t * 2.9,
-          radius = 75 + t * 235
-        return { group, angle, radius, height: 18 + Math.log1p(group.count) * 9 }
+        const angle = (group.arm * Math.PI * 2) / 3 + t * 4.9,
+          radius = 30 + t * 280
+        const random = prng(
+          [...group.id].reduce((value, char) => value * 31 + char.charCodeAt(0), 17)
+        )
+        const particles = Array.from({ length: Math.min(180, group.nodes.length) }, () => {
+          const a = angle + (random() + random() - 1) * 0.2,
+            r = radius + (random() + random() - 1) * 32
+          return { x: Math.cos(a) * r, y: Math.sin(a) * r, z: (random() - 0.5) * 20 }
+        })
+        const palette =
+          group.arm === 1
+            ? group.label.includes('阻断')
+              ? 'hot'
+              : group.label.includes('确认')
+                ? 'amber'
+                : 'ok'
+            : ['accent', 'code-title', 'ok', 'amber'][index % 4]!
+        return {
+          group,
+          angle,
+          radius,
+          height: Math.min(150, 24 + Math.sqrt(group.count) * 4),
+          particles,
+          palette
+        }
       }),
     [groups]
   )
@@ -103,8 +129,8 @@ export function Galaxy({
       line(
         Array.from({ length: 64 }, (_, i) => {
           const t = i / 63,
-            a = (arm * Math.PI * 2) / 3 + t * 2.9,
-            r = 75 + t * 235
+            a = (arm * Math.PI * 2) / 3 + t * 4.9,
+            r = 30 + t * 280
           return project(Math.cos(a) * r, Math.sin(a) * r)
         }),
         colors[dimensionColors[arm]!]!,
@@ -123,17 +149,14 @@ export function Galaxy({
       .sort((a, b) => b.tip.depth - a.tip.depth)
     hits.current = []
     for (const item of projected) {
-      const color = colors[dimensionColors[item.group.arm]!]!,
+      const color = colors[item.palette]!,
         emphasized = item.group.id === active?.id || item.group.id === hover
-      // Each small point is sampled from a recorded member; counts stay on the group label.
-      for (let i = 0; i < Math.min(48, item.group.count); i++) {
-        const a = item.angle + ((i % 7) - 3) * 0.018,
-          r = item.radius + (Math.floor(i / 7) - 3) * 3.2,
-          p = project(Math.cos(a) * r, Math.sin(a) * r)
-        ctx.globalAlpha = 0.22 + (i % 3) * 0.1
+      for (const [i, particle] of item.particles.entries()) {
+        const p = project(particle.x, particle.y, particle.z)
+        ctx.globalAlpha = 0.25 + (i % 4) * 0.08
         ctx.fillStyle = color
         ctx.beginPath()
-        ctx.arc(p.x, p.y, 0.7 + (i % 3) * 0.23, 0, Math.PI * 2)
+        ctx.arc(p.x, p.y, 0.65 + (i % 3) * 0.25, 0, Math.PI * 2)
         ctx.fill()
       }
       line([item.base, item.tip], color, emphasized ? 0.9 : 0.3)
@@ -155,7 +178,7 @@ export function Galaxy({
       hits.current.push({ x: item.tip.x, y: item.tip.y, group: item.group })
     }
     for (const arm of [0, 1, 2]) {
-      const a = (arm * Math.PI * 2) / 3 + 2.95,
+      const a = (arm * Math.PI * 2) / 3 + 4.95,
         p = project(Math.cos(a) * 345, Math.sin(a) * 345, 40)
       ctx.globalAlpha = 0.9
       ctx.fillStyle = colors[dimensionColors[arm]!]!
@@ -210,13 +233,19 @@ export function Galaxy({
               hit = nearest(event.clientX - box.left, event.clientY - box.top)
             setHover(hit?.group.id ?? null)
             event.currentTarget.style.cursor = hit ? 'pointer' : 'grab'
+            event.currentTarget.title = hit
+              ? `${hit.group.label} · ${hit.group.count} 条记录`
+              : '拖动旋转证据星图'
           }
         }}
         onPointerUp={(event) => {
           if (pointer.current && pointer.current.distance < 6) {
             const box = event.currentTarget.getBoundingClientRect(),
               hit = nearest(event.clientX - box.left, event.clientY - box.top)
-            if (hit) setSelected(hit.group.id)
+            if (hit) {
+              setSelected(hit.group.id)
+              onPick?.(representative(hit.group))
+            }
           }
           pointer.current = null
           camera.current.drag = false
@@ -246,34 +275,15 @@ export function Galaxy({
           }
         }}
       />
-      <div className="galaxy-callouts">
-        {([0, 1, 2] as const).map((arm) => {
-          const group = active?.arm === arm ? active : groups.find((group) => group.arm === arm)
-          return (
-            group && (
-              <button
-                key={arm}
-                className={`galaxy-callout arm-${arm}`}
-                onClick={() => {
-                  setSelected(group.id)
-                  onInspect(representative(group))
-                }}
-              >
-                <span>
-                  {dimensionNames[arm]} · {group.count.toLocaleString()} 条记录
-                </span>
-                <strong>{group.label}</strong>
-                <small>查看关联证据 ↗</small>
-              </button>
-            )
-          )
-        })}
-      </div>
       <div className="galaxy-access">
         <select
           aria-label="选择星图节点"
           value={active?.id ?? ''}
-          onChange={(event) => setSelected(event.target.value)}
+          onChange={(event) => {
+            setSelected(event.target.value)
+            const group = groups.find((group) => group.id === event.target.value)
+            if (group) onPick?.(representative(group))
+          }}
         >
           {groups.map((group) => (
             <option value={group.id} key={group.id}>

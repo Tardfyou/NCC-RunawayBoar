@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { SecurityReport } from '../../src/report/report.js'
 import { curvePath, type Pt } from '../vendor/aihot/curve.js'
-import type { TimeWindow } from './Activity.js'
+import type { TimeWindow } from '../types.js'
 import { eventLabels, timeText } from './observatory-data.js'
 const channels = [
   'source.register',
@@ -28,7 +28,7 @@ export function EventRiver({
   activeTime,
   onInspect
 }: {
-  report: SecurityReport
+  report: Pick<SecurityReport, 'nodes'>
   activeTime: string | null
   onInspect(window: TimeWindow): void
 }) {

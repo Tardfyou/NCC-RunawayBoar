@@ -6,11 +6,13 @@ import { Sheet } from '../vendor/aihot/Sheet.js'
 
 export const Dag = memo(function Dag({
   report,
+  active = true,
   items,
   selected,
   onSelect
 }: {
   report: SecurityReport
+  active?: boolean
   items: readonly ReportNode[]
   selected: string | null
   onSelect(n: ReportNode): void
@@ -103,7 +105,7 @@ export const Dag = memo(function Dag({
         )
       })
   }
-  useEffect(locate, [selected, expanded, diagram])
+  useEffect(locate, [selected, expanded, diagram, active])
   const select = (node: ReportNode) => {
     setExpanded(false)
     onSelect(node)
