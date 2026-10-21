@@ -388,19 +388,30 @@ try {
       'homepage width ' + width
     )
     const collisions = await app.evaluate(`(()=>{
-      const sets=['.home-actions > button','.home-proof','.home-chain-step','.home-capability'];
+      const sets=['.home-actions > button','.home-proof','.home-chain-step','.home-capability','.home-scene-module, .home-core-word'];
       const errors=[];for(const selector of sets){const rects=[...document.querySelectorAll(selector)].map(e=>e.getBoundingClientRect());for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)errors.push(selector)}}return errors
     })()`)
     assert.deepEqual(collisions, [], 'home element collisions ' + width)
+    assert.ok(
+      await app.evaluate(
+        'document.querySelectorAll(".home-scene-module").length===4 && [...document.querySelectorAll(".home-scene-module")].every(el=>el.scrollWidth<=el.clientWidth+1)'
+      ),
+      'home relationship module content fits ' + width
+    )
     if (width === 390) {
       await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
       await shot('home-mobile')
+      await app.evaluate(
+        'document.querySelector(".home-visual").scrollIntoView({block:"center",behavior:"instant"})'
+      )
+      await shot('home-scene-mobile')
       await app.evaluate(
         'document.getElementById("home-path").scrollIntoView({behavior:"instant"})'
       )
       await shot('home-mobile-path')
     }
   }
+  checks.push('home-relationship-modules-and-core-fit-without-collisions-in-four-viewports')
   await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
   await click('.top-actions button[aria-pressed]')
   await until('document.documentElement.dataset.motion === "paused"')
@@ -468,7 +479,7 @@ try {
     await app.evaluate(
       'getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()'
     ),
-    '#9c623e'
+    '#176b75'
   )
   const legendDay = await app.evaluate(
     'getComputedStyle(document.querySelector(".trace-key")).backgroundColor'
@@ -480,7 +491,7 @@ try {
       .every((n: string) => Number(n) > 200),
     legendDay
   )
-  checks.push('warm-daytime-palette-retains-original-blue-cyan-night-palette')
+  checks.push('original-teal-daytime-and-blue-cyan-night-palettes')
   await click('[role=radio][aria-label=深色]')
   await until('document.documentElement.dataset.theme === "dark"')
   await new Promise((r) => setTimeout(r, 250))

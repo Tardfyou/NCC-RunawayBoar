@@ -8,7 +8,7 @@
 
 ## 项目首页
 
-默认入口为 `#home`（没有 hash 时也进入首页）。首页使用大幅标题、旋转网格球、React Bits 星场、流光按钮和玻璃控件展示项目身份；网格球与轨道是装饰，不作为事件样本或在线流量。数据带展示加载报告的任务、事件、决策和影响对象数量。
+默认入口为 `#home`（没有 hash 时也进入首页）。首页使用大幅标题、React Bits 星场、流光按钮和玻璃控件展示项目身份。右侧关系示意围绕天蓬核心排列来源上下文、策略研判、工具调用、行为溯源四组模块，配以小型关系图、流动连线、网格点云、分段扫描环和透视底座；网格与动效是关系示意，不作为事件样本或在线流量。四组模块与中心文字有独立布局槽，窄屏保留全部模块。数据带展示加载报告的任务、事件、决策和影响对象数量。
 
 首页案例直接选自原始任务，支持切换多级 Agent/MCP、邮件工单与知识库记忆流程；每项数字和趋势图都从对应根任务计算。“打开这条任务”带上真实任务 ID 进入工作台。四个能力入口分别打开事件记录、工具策略、调用链路和影响对象；`/` 仍可跳到事件搜索。
 
@@ -48,7 +48,7 @@
 
 ## 动效与复用
 
-黑夜保留原有炭黑/蓝青配色；白天改为暖白、暖铜与柔和的棕灰，替换深绿强调色；中央绘图区随浅色/深色主题切换。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。星图支持 25%—300%、拓扑支持 10%—400% 缩放，两者在鼠标悬停时直接响应滚轮，详见[总览迁移与视角说明](overview-motion-reference.md)。
+黑夜保留原有炭黑/蓝青配色；白天恢复原来的浅底、青绿强调色和状态颜色；中央绘图区随浅色/深色主题切换。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。星图支持 25%—300%、拓扑支持 10%—400% 缩放，两者在鼠标悬停时直接响应滚轮，详见[总览迁移与视角说明](overview-motion-reference.md)。
 
 - 直接复用 React Bits Galaxy 的 WebGL2 星场，作为环境层；保留其 shader 和可见性调度，接入本项目暂停/减少动效逻辑。
 - Magic UI BorderBeam 的遮罩和 offset-path 光束用于当前证据边缘；CSS 驱动，避免额外动画运行时。
@@ -113,7 +113,7 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 
 [运行概况](assets/observatory-telemetry.png) · [放大视图](assets/observatory-mission-focus.png) · [移动端仪表](assets/observatory-mobile-telemetry.png) · [移动端专注舞台](assets/observatory-mobile-mission-focus.png)
 
-[项目首页 · 深色](assets/observatory-home-dark.png) · [项目首页 · 浅色](assets/observatory-home-light.png) · [首页任务案例](assets/observatory-home-path.png) · [手机首页](assets/observatory-home-mobile.png) · [手机案例](assets/observatory-home-mobile-path.png)
+[项目首页 · 深色](assets/observatory-home-dark.png) · [项目首页 · 浅色](assets/observatory-home-light.png) · [首页任务案例](assets/observatory-home-path.png) · [手机首页](assets/observatory-home-mobile.png) · [手机关系示意](assets/observatory-home-scene-mobile.png) · [手机案例](assets/observatory-home-mobile-path.png)
 
 [玻璃悬停 · 深色](assets/observatory-glass-hover-dark.png) · [玻璃悬停 · 浅色](assets/observatory-glass-hover-light.png)
 

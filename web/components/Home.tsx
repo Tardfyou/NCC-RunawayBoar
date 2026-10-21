@@ -160,11 +160,95 @@ export function Home({
               <span>AGENT SECURITY</span>
               <span>CONTEXT / ACTION / EFFECT</span>
             </div>
-            <div className="home-sphere">
+            <div className="home-sphere" aria-label="来源、工具、策略与溯源关系示意">
               <HomeScene paused={paused} />
+              <div className="home-scene-caption" aria-hidden="true">
+                <span>CONTEXT</span>
+                <i />
+                <span>ACTION</span>
+                <i />
+                <span>EVIDENCE</span>
+              </div>
+              <div className="home-scene-modules">
+                {[
+                  {
+                    icon: IconDoc,
+                    label: '来源上下文',
+                    sub: 'WEB · DOC · MEMORY',
+                    type: 'context'
+                  },
+                  { icon: IconBolt, label: '策略研判', sub: 'ALLOW · ASK · DENY', type: 'policy' },
+                  { icon: IconPlug, label: '工具调用', sub: 'AGENT · MCP · TOOLS', type: 'tools' },
+                  {
+                    icon: IconFlame,
+                    label: '行为溯源',
+                    sub: 'CALL · SOURCE · EFFECT',
+                    type: 'trace'
+                  }
+                ].map((module, i) => (
+                  <div className={'home-scene-module home-module-' + module.type} key={module.type}>
+                    <div className="home-module-heading">
+                      <module.icon size={15} />
+                      <span>{module.label}</span>
+                      <small>0{i + 1}</small>
+                    </div>
+                    <svg
+                      className="home-module-diagram"
+                      viewBox="0 0 120 26"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      {i === 0 ? (
+                        <>
+                          <path d="M3 6h18m-18 7h27m-27 7h18M34 6h18m-18 7h26m-26 7h18M68 13h16l7-7h25M84 13l7 7h25" />
+                          <circle cx="62" cy="13" r="3" />
+                        </>
+                      ) : i === 1 ? (
+                        <>
+                          <path d="M4 13h22m17 0h22m17 0h30" />
+                          <circle cx="34" cy="13" r="8" />
+                          <circle cx="74" cy="13" r="8" />
+                          <path d="m30 13 3 3 5-6m32 0 8 6m0-6-8 6" />
+                        </>
+                      ) : i === 2 ? (
+                        <>
+                          <path d="M6 13h16l12-8h30l12 8h37M22 13l12 8h30l12-8" />
+                          <circle cx="6" cy="13" r="3" />
+                          <circle cx="48" cy="5" r="3" />
+                          <circle cx="48" cy="21" r="3" />
+                          <circle cx="113" cy="13" r="3" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M5 18 26 7l22 12L70 7l22 11 23-12" />
+                          {[
+                            [5, 18],
+                            [26, 7],
+                            [48, 19],
+                            [70, 7],
+                            [92, 18],
+                            [115, 6]
+                          ].map(([x, y]) => (
+                            <circle key={x} cx={x} cy={y} r="3" />
+                          ))}
+                        </>
+                      )}
+                    </svg>
+                    <p>{module.sub}</p>
+                  </div>
+                ))}
+              </div>
               <div className="home-core-word" aria-hidden="true">
+                <b>TRACE CORE</b>
                 <span>天蓬</span>
-                <small>AGENT / MCP / TOOLS</small>
+                <small>任务 · 调用 · 证据</small>
+              </div>
+              <div className="home-scene-rail" aria-hidden="true">
+                <span>输入来源</span>
+                <i />
+                <span>调用决策</span>
+                <i />
+                <span>执行回执</span>
               </div>
             </div>
             <div className="home-visual-foot">

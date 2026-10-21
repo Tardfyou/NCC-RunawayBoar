@@ -143,10 +143,6 @@ function u({ canvas: u, participants: d, heat: f, reduce: p }) {
       else {
         let { h1: e, h2: t, letter: i } = n(a.p.name),
           o = r.createLinearGradient(a.x - c, a.y - c, a.x + c, a.y + c)
-        if (!h.dark) {
-          e = 18 + (e % 32)
-          t = e + 24
-        }
         ;(o.addColorStop(0, `hsl(${e} 58% ${h.dark ? 48 : 56}%)`),
           o.addColorStop(1, `hsl(${t} 62% ${h.dark ? 36 : 44}%)`),
           (r.fillStyle = o),

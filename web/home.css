@@ -283,8 +283,10 @@
 }
 .home-sphere {
   position: relative;
-  aspect-ratio: 1.12;
-  min-height: 380px;
+  aspect-ratio: 1.1;
+  min-height: 400px;
+  isolation: isolate;
+  container-type: inline-size;
 }
 .home-scene-canvas {
   position: absolute;
@@ -294,20 +296,22 @@
 }
 .home-core-word {
   position: absolute;
-  inset: 0;
+  left: 34%;
+  top: 39%;
+  width: 32%;
+  height: 22%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 10px;
   pointer-events: none;
-  padding-bottom: 4%;
 }
 .home-core-word > span {
   font:
-    750 76px/1 ui-monospace,
+    750 clamp(36px, 10cqi, 62px) / 1 ui-monospace,
     monospace;
-  letter-spacing: -7px;
+  letter-spacing: -4px;
   color: var(--ink);
   text-shadow: 0 0 35px var(--accent-soft);
 }
@@ -318,6 +322,192 @@
   letter-spacing: 2px;
   color: var(--accent);
   padding-left: 6px;
+}
+/* Module slots reserve space independently of the animated Canvas underneath. */
+.home-sphere::before,
+.home-sphere::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--accent);
+  opacity: 0.4;
+  pointer-events: none;
+}
+.home-sphere::before {
+  left: 0;
+  top: 18px;
+  border-right: 0;
+  border-bottom: 0;
+}
+.home-sphere::after {
+  right: 0;
+  bottom: 18px;
+  border-left: 0;
+  border-top: 0;
+}
+.home-scene-caption,
+.home-scene-rail {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font:
+    7px ui-monospace,
+    monospace;
+  letter-spacing: 1.4px;
+  color: var(--ink-4);
+  pointer-events: none;
+}
+.home-scene-caption {
+  top: 7%;
+}
+.home-scene-rail {
+  bottom: 7%;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.home-scene-caption > i,
+.home-scene-rail > i {
+  flex: 1;
+  height: 1px;
+  max-width: 30px;
+  background: var(--line-strong);
+}
+.home-scene-rail > i {
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+.home-scene-modules {
+  position: absolute;
+  inset: 14% 1%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 8px;
+  pointer-events: none;
+}
+.home-scene-module {
+  --module-tone: var(--accent);
+  min-width: 0;
+  align-self: center;
+  padding: clamp(8px, 2.4cqi, 15px);
+  border: 1px solid color-mix(in srgb, var(--module-tone) 30%, var(--line));
+  border-radius: 10px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--surface) 86%, transparent),
+    color-mix(in srgb, var(--surface) 64%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 #ffffff14,
+    0 8px 25px var(--accent-softer);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  color: var(--module-tone);
+}
+.home-module-context {
+  grid-area: 1 / 1;
+}
+.home-module-policy {
+  grid-area: 1 / 3;
+  --module-tone: var(--code-title);
+}
+.home-module-tools {
+  grid-area: 3 / 1;
+  --module-tone: var(--ok);
+}
+.home-module-trace {
+  grid-area: 3 / 3;
+  --module-tone: var(--amber-ink);
+}
+.home-module-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.home-module-heading > svg {
+  flex: none;
+  width: clamp(10px, 3cqi, 15px);
+  height: auto;
+}
+.home-module-heading > span {
+  font-size: clamp(9px, 2.1cqi, 12px);
+  white-space: nowrap;
+}
+.home-module-heading > small {
+  margin-left: auto;
+  font:
+    7px ui-monospace,
+    monospace;
+  opacity: 0.5;
+}
+.home-module-diagram {
+  width: 100%;
+  height: 26px;
+  display: block;
+  margin: 12px 0 9px;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.7;
+}
+.home-scene-module > p {
+  margin: 0;
+  font:
+    clamp(5px, 1.25cqi, 7px) ui-monospace,
+    monospace;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  color: var(--ink-4);
+}
+.home-core-word > b {
+  font:
+    6px ui-monospace,
+    monospace;
+  letter-spacing: 2px;
+  color: var(--ink-4);
+}
+.home-core-word > small {
+  font-size: clamp(5px, 1.4cqi, 8px);
+  letter-spacing: 1px;
+  padding-left: 0;
+}
+@container (max-width: 360px) {
+  .home-module-heading {
+    gap: 4px;
+  }
+  .home-module-heading > small {
+    display: none;
+  }
+  .home-module-diagram {
+    height: 19px;
+    margin: 8px 0 6px;
+  }
+  .home-core-word {
+    gap: 7px;
+  }
+  .home-core-word > b {
+    font-size: 5px;
+    letter-spacing: 1px;
+  }
+  .home-scene-caption {
+    font-size: 6px;
+    gap: 6px;
+    letter-spacing: 0.8px;
+  }
+  .home-scene-rail {
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .home-scene-module {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--surface);
+    border-color: var(--ink-3);
+  }
 }
 .home-proof-strip {
   position: relative;
@@ -795,7 +985,7 @@
     min-height: 300px;
   }
   .home-core-word > span {
-    font-size: 64px;
+    font-size: clamp(30px, 10cqi, 48px);
   }
   .home-core-word > small {
     font-size: 6px;
@@ -940,10 +1130,10 @@
   }
   .home-sphere {
     min-height: 0;
-    aspect-ratio: 1.25;
+    aspect-ratio: 1;
   }
   .home-core-word > span {
-    font-size: 60px;
+    font-size: clamp(30px, 10cqi, 44px);
   }
   .home-proof-strip {
     grid-template-columns: 1fr 1fr;
