@@ -14,3 +14,5 @@ Adaptations: React lifecycle cleanup, paused/hidden/coarse-pointer gating, theme
 selectors, bounded inward deformation and local component targets. Foreground
 content and hit boxes do not move. The separate bitmap/Snell refraction filter is
 not included; the report retains its existing CSP and offline behavior.
+
+`sliding-glass.js` additionally migrates the sliding navigation capsule from `studio/motion.js`: retargetable position/shape springs (430/33), strain (300/24), pressure (420/27), conserved area and trailing reflection. Adapted to buttons and ARIA selection state with explicit listener/observer cleanup. Small native inputs use glass wrappers; their text and hit areas remain fixed.

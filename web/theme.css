@@ -1,37 +1,37 @@
-/* Palette copied from AIHOT app.css (MIT); see THIRD_PARTY_NOTICES.md. */
+/* AIHOT palette structure (MIT), adapted to the requested warm light theme; original blue/cyan dark theme retained. */
 :root {
   color-scheme: light;
-  --bg: #faf9f6;
-  --bg-sunk: #f3f3ef;
-  --bg-muted: #e9ede9;
+  --bg: #faf7f2;
+  --bg-sunk: #f2ede6;
+  --bg-muted: #eee5da;
   /* Sunk fills: wells, pill tracks, search fields, quiet badges. */
   --well: var(--bg-sunk);
   --surface: #ffffff;
-  --surface-2: #fdfdfb;
+  --surface-2: #fffaf4;
   --raised: #ffffff;
-  --sidebar: #fdfdfb;
-  --daybar: #f0f2ee;
-  --ink: #202a30;
-  --ink-2: #303c42;
-  --ink-3: #59656b;
-  --ink-4: #657176;
-  --line: #dfe4e1;
-  --line-strong: #d1d9d5;
-  --line-soft: #e9ede9;
-  --accent: #176b75;
-  --accent-ink: #145f68;
-  --accent-soft: rgba(23, 107, 117, 0.08);
-  --accent-softer: rgba(23, 107, 117, 0.05);
+  --sidebar: #fffaf4;
+  --daybar: #f4ece1;
+  --ink: #342b25;
+  --ink-2: #4b3c32;
+  --ink-3: #746559;
+  --ink-4: #89786b;
+  --line: #e6ddd2;
+  --line-strong: #d8c9ba;
+  --line-soft: #eee5da;
+  --accent: #9c623e;
+  --accent-ink: #844829;
+  --accent-soft: rgba(156, 98, 62, 0.08);
+  --accent-softer: rgba(156, 98, 62, 0.05);
   --accent-contrast: #ffffff;
-  --note: #526f72;
+  --note: #92775f;
   --hot: #b3402a;
   --hot-soft: rgba(179, 64, 42, 0.08);
   --amber: #b8873a;
   --amber-ink: #7c5a24;
   --amber-soft: rgba(184, 135, 58, 0.1);
-  --ok: #2f7d5c;
-  --ok-soft: rgba(47, 125, 92, 0.1);
-  --ok-ink: #2a6e51;
+  --ok: #8c7851;
+  --ok-soft: rgba(140, 120, 81, 0.1);
+  --ok-ink: #76603b;
   --rank-1: #b3402a;
   --rank-2: #a3642f;
   --rank-3: #96702e;
@@ -49,9 +49,9 @@
   --code-title: #6f42c1;
   --code-variable: #a13d10;
   --code-meta: #b42348;
-  --selection: rgba(23, 107, 117, 0.16);
+  --selection: rgba(156, 98, 62, 0.16);
   --line-rule: var(--line-strong);
-  --sys: #526f72;
+  --sys: #92775f;
 }
 [data-theme='dark'] {
   color-scheme: dark;

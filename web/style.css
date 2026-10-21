@@ -2788,7 +2788,7 @@ mark {
   min-width: 0;
   background: transparent;
 }
-.mission-node-picker > span {
+.mission-node-picker > span:not(.glass-control) {
   margin-left: auto;
   font-size: 8px;
   white-space: nowrap;
@@ -3242,7 +3242,7 @@ mark {
   .mission-task-select select {
     max-width: 300px;
   }
-  .mission-node-picker > span {
+  .mission-node-picker > span:not(.glass-control) {
     display: none;
   }
 }
@@ -4597,7 +4597,7 @@ mark {
   padding: 5px 7px;
   min-width: 0;
 }
-.mission-queue-controls > span {
+.mission-queue-controls > span:not(.glass-control) {
   margin-left: auto;
   color: var(--accent);
   white-space: nowrap;

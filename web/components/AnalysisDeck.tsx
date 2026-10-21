@@ -179,21 +179,23 @@ export function AnalysisDeck({
       {(tab === 'alignment' || tab === 'calls') && (
         <div className="analysis-call-selector">
           <label htmlFor="analysis-call">选择调用</label>
-          <select
-            id="analysis-call"
-            value={selectedCall?.span ?? ''}
-            onChange={(e) => setCallId(e.target.value)}
-          >
-            {!calls.length && <option value="">暂无工具决策</option>}
-            {calls.map((n) => (
-              <option key={n.id} value={n.span}>
-                #{n.sequence} ·{' '}
-                {(n.insight?.call?.actions ?? []).map((a) => actionNames[a] ?? a).join(' / ') ||
-                  '工具调用'}{' '}
-                · {decisionNames[n.decision ?? ''] ?? '未知'}
-              </option>
-            ))}
-          </select>
+          <span className="glass-control">
+            <select
+              id="analysis-call"
+              value={selectedCall?.span ?? ''}
+              onChange={(e) => setCallId(e.target.value)}
+            >
+              {!calls.length && <option value="">暂无工具决策</option>}
+              {calls.map((n) => (
+                <option key={n.id} value={n.span}>
+                  #{n.sequence} ·{' '}
+                  {(n.insight?.call?.actions ?? []).map((a) => actionNames[a] ?? a).join(' / ') ||
+                    '工具调用'}{' '}
+                  · {decisionNames[n.decision ?? ''] ?? '未知'}
+                </option>
+              ))}
+            </select>
+          </span>
           <span>{callNodes.length} 条关联记录</span>
         </div>
       )}

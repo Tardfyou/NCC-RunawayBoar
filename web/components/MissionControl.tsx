@@ -14,7 +14,7 @@ import { taskPulse } from './task-pulse.js'
 import { AnalysisDeck } from './AnalysisDeck.js'
 import { TraceStage } from './TraceStage.js'
 import { Galaxy } from './Galaxy.js'
-import { EventRiver } from './EventRiver.js'
+import { OverviewTimeRiver } from './OverviewTimeRiver.js'
 import { galaxyGroups, eventLabels, timeText } from './observatory-data.js'
 import { PillTabs } from '../vendor/aihot/Tabs.js'
 import { BorderBeam } from '../vendor/magicui/BorderBeam.js'
@@ -204,10 +204,16 @@ export function MissionControl({
           onPick={focusGlobal}
         />
       ) : (
-        <EventRiver
-          report={{ nodes: task.nodes }}
-          activeTime={event?.time ?? null}
-          onInspect={(window) => {
+        <OverviewTimeRiver
+          compact
+          nodes={task.nodes}
+          received={event}
+          paused={paused || !active}
+          onInspect={(node) => {
+            setExpanded(false)
+            onInspect(task.id, node)
+          }}
+          onWindow={(window) => {
             setExpanded(false)
             onWindow(task.id, window)
           }}
@@ -248,13 +254,15 @@ export function MissionControl({
       <div className="mission-commandbar">
         <div className="mission-task-select">
           <label htmlFor="mission-task">当前任务</label>
-          <select id="mission-task" value={task.id} onChange={(e) => onTask(e.target.value)}>
-            {tasks.map((item) => (
-              <option key={item.id} value={item.id}>
-                {missionTitle(item.label, item.id)}
-              </option>
-            ))}
-          </select>
+          <span className="glass-control">
+            <select id="mission-task" value={task.id} onChange={(e) => onTask(e.target.value)}>
+              {tasks.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {missionTitle(item.label, item.id)}
+                </option>
+              ))}
+            </select>
+          </span>
         </div>
         <div className="mission-counters">
           <span>
@@ -274,26 +282,30 @@ export function MissionControl({
       </div>
       <div className="mission-queue-controls">
         <label htmlFor="mission-search">搜索任务</label>
-        <input
-          id="mission-search"
-          type="search"
-          value={taskQuery}
-          onChange={(e) => setTaskQuery(e.target.value)}
-          placeholder="搜索任务名称…"
-        />
-        <select
-          id="mission-project"
-          aria-label="业务线"
-          value={project}
-          onChange={(e) => setProject(e.target.value)}
-        >
-          <option value="">全部业务线</option>
-          {[...new Set(tasks.map((t) => t.group))].map((group) => (
-            <option key={group} value={group}>
-              {group}
-            </option>
-          ))}
-        </select>
+        <span className="glass-control">
+          <input
+            id="mission-search"
+            type="search"
+            value={taskQuery}
+            onChange={(e) => setTaskQuery(e.target.value)}
+            placeholder="搜索任务名称…"
+          />
+        </span>
+        <span className="glass-control">
+          <select
+            id="mission-project"
+            aria-label="业务线"
+            value={project}
+            onChange={(e) => setProject(e.target.value)}
+          >
+            <option value="">全部业务线</option>
+            {[...new Set(tasks.map((t) => t.group))].map((group) => (
+              <option key={group} value={group}>
+                {group}
+              </option>
+            ))}
+          </select>
+        </span>
         <span>
           {visibleTasks.length} / {tasks.length} TASKS
         </span>
@@ -388,22 +400,24 @@ export function MissionControl({
           )}
           <div className="mission-node-picker">
             <label>聚焦节点</label>
-            <select
-              id="mission-node"
-              aria-label="选择拓扑节点"
-              value={focusedNode?.id ?? ''}
-              onChange={(e) => {
-                const node = scene.nodes.find((node) => node.id === e.target.value)
-                if (node) pick(node)
-              }}
-            >
-              <option value="">选择证据节点</option>
-              {scene.nodes.map((node) => (
-                <option value={node.id} key={node.id}>
-                  {node.label} · {node.count} 条
-                </option>
-              ))}
-            </select>
+            <span className="glass-control">
+              <select
+                id="mission-node"
+                aria-label="选择拓扑节点"
+                value={focusedNode?.id ?? ''}
+                onChange={(e) => {
+                  const node = scene.nodes.find((node) => node.id === e.target.value)
+                  if (node) pick(node)
+                }}
+              >
+                <option value="">选择证据节点</option>
+                {scene.nodes.map((node) => (
+                  <option value={node.id} key={node.id}>
+                    {node.label} · {node.count} 条
+                  </option>
+                ))}
+              </select>
+            </span>
             <span>滚动查看 · 点击节点查看详情</span>
           </div>
         </div>
@@ -505,16 +519,18 @@ export function MissionControl({
               {event ? timeText(event.time) : '—'} · 关键事件 {current + 1}/{steps.length}
             </small>
           </div>
-          <select
-            id="mission-speed"
-            aria-label="任务回放速度"
-            value={speed}
-            onChange={(e) => setSpeed(Number(e.target.value))}
-          >
-            <option value={0.5}>0.5×</option>
-            <option value={1}>1×</option>
-            <option value={2}>2×</option>
-          </select>
+          <span className="glass-control">
+            <select
+              id="mission-speed"
+              aria-label="任务回放速度"
+              value={speed}
+              onChange={(e) => setSpeed(Number(e.target.value))}
+            >
+              <option value={0.5}>0.5×</option>
+              <option value={1}>1×</option>
+              <option value={2}>2×</option>
+            </select>
+          </span>
         </div>
         <div className="mission-timeline">
           <div className="mission-event-ticks">

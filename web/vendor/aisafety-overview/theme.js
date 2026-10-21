@@ -16,12 +16,12 @@ var hr = {
   light: {
     attack: [181, 74, 44],
     agent: [180, 98, 31],
-    defense: [31, 122, 95],
+    defense: [154, 111, 57],
     alignment: [90, 75, 176],
     eval: [44, 103, 155],
     incident: [147, 100, 12],
     governance: [163, 61, 110],
-    tools: [77, 122, 29],
+    tools: [161, 123, 68],
     opinion: [107, 103, 95],
     ainews: [141, 138, 132],
     company: [20, 20, 18]

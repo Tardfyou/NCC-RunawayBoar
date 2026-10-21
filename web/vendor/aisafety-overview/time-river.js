@@ -34,7 +34,7 @@ function yt(e, t = 0) {
   for (let t = 0; t < e.length; t++) n = Math.imul(n ^ e.charCodeAt(t), 16777619)
   return ((n >>> 0) % 10007) / 10007
 }
-function bt({ canvas: e, data: t, reduce: n, onOpen: r, locale: i = `zh` }) {
+function bt({ canvas: e, data: t, reduce: n, onOpen: r, onWindow: openWindow, locale: i = `zh` }) {
   let a = (e) => N(i, e),
     o = e.getContext(`2d`),
     s = document.createElement(`canvas`),
@@ -427,7 +427,24 @@ function bt({ canvas: e, data: t, reduce: n, onOpen: r, locale: i = `zh` }) {
     },
     oe = (e) => {
       let t = K(e)
-      t && r?.(t.href)
+      if (t) {
+        r?.(t.href)
+        return
+      }
+      if (openWindow) {
+        const rect = e.currentTarget.getBoundingClientRect(),
+          px = e.clientX - rect.left,
+          py = e.clientY - rect.top
+        if (px >= f && px <= p && py >= m && py <= h) {
+          const bin = Math.min(31, Math.max(0, Math.floor(((px - f) / (p - f)) * 32))),
+            lane = Math.min(Z.length - 1, Math.max(0, Math.floor((py - m) / g)))
+          openWindow({
+            start: _ + ((v + 1 - _) * bin) / 32,
+            end: _ + ((v + 1 - _) * (bin + 1)) / 32,
+            lane: Z[lane][0]
+          })
+        }
+      }
     }
   return (
     e.addEventListener(`pointermove`, ie),

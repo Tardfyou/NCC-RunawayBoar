@@ -2,6 +2,7 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObje
 import { createTimeRiver } from '../vendor/aisafety-overview/time-river.js'
 import { watchAppearance } from '../vendor/aihot/appearance.js'
 import { eventLabels, timeText } from './observatory-data.js'
+import type { TimeWindow } from '../types.js'
 import type { ReportNode } from '../../src/report/report.js'
 const lanes: Record<string, string> = {
   'source.register': 'opinion',
@@ -23,18 +24,27 @@ export function OverviewTimeRiver({
   paused,
   received,
   onInspect,
+  onWindow,
+  compact = false,
   handle
 }: {
   nodes: ReportNode[]
   paused: boolean
   received: ReportNode | null
   onInspect(node: ReportNode): void
-  handle: RefObject<RiverHandle | null>
+  handle?: RefObject<RiverHandle | null>
+  onWindow?(window: TimeWindow): void
+  compact?: boolean
 }) {
   const canvas = useRef<HTMLCanvasElement>(null),
     engine = useRef<ReturnType<typeof createTimeRiver> | null>(null),
     open = useRef(onInspect)
   open.current = onInspect
+  const fallbackHandle = useRef<RiverHandle | null>(null)
+  const windowCallback = useRef(onWindow)
+  windowCallback.current = onWindow
+  const [windowKind, setWindowKind] = useState(''),
+    [windowBin, setWindowBin] = useState(0)
   const [selected, setSelected] = useState('')
   const data = useMemo(() => {
     const cards = nodes.map((node) => ({
@@ -47,12 +57,16 @@ export function OverviewTimeRiver({
     }))
     return {
       cards,
-      from: cards[0]?.at ?? new Date(0).toISOString(),
-      snapshotAt: cards.at(-1)?.at ?? new Date(1).toISOString()
+      from: new Date(
+        cards.length ? Math.min(...cards.map((card) => Date.parse(card.at))) : 0
+      ).toISOString(),
+      snapshotAt: new Date(
+        cards.length ? Math.max(...cards.map((card) => Date.parse(card.at))) : 1
+      ).toISOString()
     }
   }, [nodes])
   useImperativeHandle(
-    handle,
+    handle ?? fallbackHandle,
     () => ({
       landing(node) {
         return (
@@ -70,6 +84,19 @@ export function OverviewTimeRiver({
       canvas: el,
       data,
       reduce: media.matches,
+      onWindow(window) {
+        const kinds = [
+          ...new Set(
+            nodes.filter((node) => lanes[node.kind] === window.lane).map((node) => node.kind)
+          )
+        ]
+        windowCallback.current?.({
+          start: window.start,
+          end: window.end,
+          kind: kinds.length === 1 ? kinds[0]! : null,
+          label: '所选时间窗口'
+        })
+      },
       onOpen(id) {
         const node = nodes.find((n) => n.id === id)
         if (node) {
@@ -118,26 +145,85 @@ export function OverviewTimeRiver({
     }
   }, [received, data])
   return (
-    <section className="overview-time-river">
+    <section className={`overview-time-river ${compact ? 'task-time-river' : ''}`}>
       <header>
-        <strong>03 / 关键证据时间流</strong>
-        <span>{nodes.length.toLocaleString()} 条关键记录 · 按原始时间排列</span>
+        <strong>{compact ? '时间分布' : '03 / 关键证据时间流'}</strong>
+        <span>
+          {nodes.length.toLocaleString()} 条{compact ? '事件' : '关键记录'} · 按原始时间排列
+        </span>
       </header>
       <div className="overview-time-scroll">
         <canvas ref={canvas} aria-label="关键证据时间分布，扫描光带仅表示浏览动画" />
       </div>
+      {onWindow && (
+        <div className="time-window-controls">
+          <span className="glass-control">
+            <select
+              aria-label="时间分布类型"
+              value={windowKind}
+              onChange={(e) => setWindowKind(e.target.value)}
+            >
+              <option value="">全部类型</option>
+              {[...new Set(nodes.map((node) => node.kind))].map((kind) => (
+                <option key={kind} value={kind}>
+                  {eventLabels[kind] ?? kind}
+                </option>
+              ))}
+            </select>
+          </span>
+          <label>
+            时间窗口{' '}
+            <input
+              aria-label="时间窗口"
+              type="range"
+              min="0"
+              max="31"
+              value={windowBin}
+              onChange={(e) => setWindowBin(Number(e.target.value))}
+            />
+          </label>
+          <button
+            className="text-link"
+            data-start={
+              Date.parse(data.from) +
+              ((Date.parse(data.snapshotAt) + 1 - Date.parse(data.from)) * windowBin) / 32
+            }
+            data-end={
+              Date.parse(data.from) +
+              ((Date.parse(data.snapshotAt) + 1 - Date.parse(data.from)) * (windowBin + 1)) / 32
+            }
+            onClick={() =>
+              onWindow({
+                start:
+                  Date.parse(data.from) +
+                  ((Date.parse(data.snapshotAt) + 1 - Date.parse(data.from)) * windowBin) / 32,
+                end:
+                  Date.parse(data.from) +
+                  ((Date.parse(data.snapshotAt) + 1 - Date.parse(data.from)) * (windowBin + 1)) /
+                    32,
+                kind: windowKind || null,
+                label: '所选时间窗口'
+              })
+            }
+          >
+            查看窗口记录 ↗
+          </button>
+        </div>
+      )}
       <footer>
-        <select
-          aria-label="选择时间流证据"
-          value={selected || nodes[0]?.id || ''}
-          onChange={(e) => setSelected(e.target.value)}
-        >
-          {nodes.map((node) => (
-            <option value={node.id} key={node.id}>
-              #{node.sequence} · {timeText(node.time)} · {eventLabels[node.kind] ?? node.kind}
-            </option>
-          ))}
-        </select>
+        <span className="glass-control">
+          <select
+            aria-label="选择时间流证据"
+            value={selected || nodes[0]?.id || ''}
+            onChange={(e) => setSelected(e.target.value)}
+          >
+            {nodes.map((node) => (
+              <option value={node.id} key={node.id}>
+                #{node.sequence} · {timeText(node.time)} · {eventLabels[node.kind] ?? node.kind}
+              </option>
+            ))}
+          </select>
+        </span>
         <button
           className="text-link"
           onClick={() => {

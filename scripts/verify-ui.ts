@@ -166,8 +166,52 @@ try {
   await click('[role=radio][aria-label=深色]')
   await until('document.documentElement.dataset.theme === "dark"')
   await click('[role=radio][aria-label=浅色]')
+  assert.equal(await app.evaluate('document.querySelectorAll(".evidence-observatory").length'), 0)
+  await click('.home-actions .home-enter')
+  await until('location.hash === "#observatory"')
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".overview-deck").getBoundingClientRect().top < innerHeight/2'
+    )
+  )
+  checks.push('home-entry-opens-dedicated-observatory-without-scrolling')
+  await until('!!document.querySelector(".sidebar nav > .glass-flow-indicator")')
+  const stableNav = await app.evaluate(
+    '[...document.querySelectorAll(".sidebar nav .nav-link")].map(el=>el.getBoundingClientRect().toJSON())'
+  )
+  await app.hover('nav [data-page=policies]')
+  const flowFrames = await app.evaluate(
+    `new Promise(resolve=>{const values=[];function frame(){values.push(document.querySelector('.sidebar nav>.glass-flow-indicator').getBoundingClientRect().top);if(values.length<24)requestAnimationFrame(frame);else resolve(values)}requestAnimationFrame(frame)})`
+  )
+  assert.ok(new Set(flowFrames.map((n: number) => Math.round(n))).size > 4)
+  await until(
+    'Math.abs(document.querySelector(".sidebar nav>.glass-flow-indicator").getBoundingClientRect().top-document.querySelector("nav [data-page=policies]").getBoundingClientRect().top)<1'
+  )
+  assert.equal(await app.evaluate('location.hash'), '#observatory')
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll(".sidebar nav .nav-link")].map(el=>el.getBoundingClientRect().toJSON())'
+    ),
+    stableNav
+  )
+  await shot('glass-flow-light')
+  await app.hover('.overview-heading')
+  await until(
+    'Math.abs(document.querySelector(".sidebar nav>.glass-flow-indicator").getBoundingClientRect().top-document.querySelector("nav [data-page=observatory]").getBoundingClientRect().top)<1'
+  )
+  await app.reducedMotion(true)
+  await until('document.querySelectorAll(".glass-flow-track.is-travelling").length === 0')
+  await app.reducedMotion(false)
+  assert.ok(
+    await app.evaluate(
+      '[...document.querySelectorAll(".glass-flow-track")].every(el=>el.querySelectorAll(":scope>.glass-flow-indicator").length===1)'
+    )
+  )
+  checks.push(
+    'academic-sliding-capsule-follows-hover-restores-selection-and-keeps-hit-targets-fixed'
+  )
+
   // The overview replays existing evidence; scan/turn/arrival phases must all be observable.
-  await app.hover('.home-edition', 0.5, 0.5)
   await app.evaluate(
     'document.querySelector(".evidence-observatory").scrollIntoView({behavior:"instant"})'
   )
@@ -376,7 +420,10 @@ try {
   await app.reducedMotion(false)
   await click('.top-actions button[aria-pressed]')
   await click('.home-actions .home-enter')
-  await until('document.querySelector("nav [aria-current=location]").dataset.page === "overview"')
+  await until(
+    'document.querySelector("nav [aria-current=location]").dataset.page === "observatory"'
+  )
+  await nav('overview')
   checks.push('launch-home-default-dark-and-real-report-counters')
   checks.push('home-case-opens-the-exact-original-task')
   checks.push('home-capabilities-and-search-open-correct-workspaces')
@@ -407,10 +454,23 @@ try {
   checks.push('workbench-is-separate-from-launch-home')
   assert.equal(await app.evaluate('document.documentElement.dataset.theme'), 'dark')
   checks.push('default-dark-without-system-theme-dependency')
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()'
+    ),
+    '#12ccd8'
+  )
   await click('[role=radio][aria-label=浅色]')
   await until('document.documentElement.dataset.theme === "light"')
   await new Promise((r) => setTimeout(r, 450))
   await shot('desktop-light')
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.documentElement).getPropertyValue("--accent").trim()'
+    ),
+    '#9c623e'
+  )
+  checks.push('warm-daytime-palette-retains-original-blue-cyan-night-palette')
   await click('[role=radio][aria-label=深色]')
   await until('document.documentElement.dataset.theme === "dark"')
   await new Promise((r) => setTimeout(r, 250))
@@ -462,7 +522,7 @@ try {
   await app.input('mission-task', initialRoot, 'change')
   await until('document.getElementById("mission-task").value === ' + JSON.stringify(initialRoot))
   await app.evaluate(
-    'document.querySelector(".mission-task-list").scrollTop=0;window.scrollTo(0,0)'
+    'document.querySelector(".mission-task-list").scrollTop=0;window.scrollTo({top:0,behavior:"instant"})'
   )
   checks.push('expanded-queue-all-roots-last-task-selection-and-attention-filter')
   const summaries = summarizeTasks(report).filter((t) => t.hasUser)
@@ -479,6 +539,26 @@ try {
   await app.input('mission-project', '', 'change')
   await until('document.querySelectorAll(".mission-task-list > button").length === 44')
   checks.push('expanded-44-tasks-search-and-project-filter')
+  assert.ok(
+    await app.evaluate(
+      'document.getElementById("mission-search").parentElement.classList.contains("glass-control") && document.getElementById("mission-task").parentElement.classList.contains("glass-control")'
+    )
+  )
+  await app.evaluate(
+    'document.getElementById("mission-search").blur();window.scrollTo({top:0,behavior:"instant"})'
+  )
+  await app.hover('.mission-queue-controls .glass-control:has(input)', 0.1, 0.1)
+  await until(
+    'Number(document.querySelector(".mission-queue-controls .glass-control:has(input) .liquid-rim").style.opacity)>.1'
+  )
+  assert.ok(
+    await app.evaluate(
+      'getComputedStyle(document.getElementById("mission-search").parentElement).backdropFilter.includes("blur")'
+    )
+  )
+  await app.hover('.mission-heading')
+  checks.push('search-and-selection-controls-share-liquid-glass-with-native-input-behavior')
+
   const originalTask = summaries.find((t) => t.id === initialRoot)!
   const callCount = originalTask.nodes.filter((n) => n.kind === 'tool.decision').length
   assert.equal(
@@ -570,38 +650,28 @@ try {
   assert.equal(await app.evaluate('document.getElementById("mission-progress").value'), stopped)
   await app.input('mission-speed', '2', 'change')
   checks.push('task-playback-play-pause-scrub-and-step')
-  // Sample rendered frames: final coordinates alone would also pass with an instant jump.
   await app.input('mission-task', tasks[0]!.id, 'change')
-  await setRange(0)
   await until('document.querySelector(".trace-stage-canvas").dataset.following === "false"')
-  const replayFrames = await app.evaluate(`new Promise(resolve => {
-    const viewport = document.querySelector('.trace-viewport')
-    viewport.dispatchEvent(new PointerEvent('pointerdown', {bubbles:true}))
-    viewport.scrollTo({left:0,top:0,behavior:'instant'})
-    const thumb = document.querySelector('.mission-progress-thumb')
-    const before = {y:viewport.scrollTop, x:thumb.getBoundingClientRect().x}
-    const select = document.getElementById('mission-node')
-    select.value = [...select.options].filter(o => o.value.startsWith('call:')).at(-1).value
-    select.dispatchEvent(new Event('change',{bubbles:true}))
-    const samples = []
-    function frame() {
-      samples.push({y:viewport.scrollTop,x:thumb.getBoundingClientRect().x})
-      if (samples.length < 55) requestAnimationFrame(frame)
-      else resolve({before,samples,event:document.querySelector('.mission-event').dataset.eventId})
-    }
-    requestAnimationFrame(frame)
+  const fitGeometry = `(()=>{const v=document.querySelector('.trace-viewport').getBoundingClientRect(),ns=[...document.querySelectorAll('.trace-node')].map(n=>n.getBoundingClientRect());const x0=Math.min(...ns.map(n=>n.left)),y0=Math.min(...ns.map(n=>n.top)),x1=Math.max(...ns.map(n=>n.right)),y1=Math.max(...ns.map(n=>n.bottom));return {inside:x0>=v.left+12&&y0>=v.top+12&&x1<=v.right-12&&y1<=v.bottom-12,dx:Math.abs((x0+x1-v.left-v.right)/2),dy:Math.abs((y0+y1-v.top-v.bottom)/2)}})()`
+  const initialFit = await app.evaluate(fitGeometry)
+  assert.ok(initialFit.inside && initialFit.dx < 1 && initialFit.dy < 1)
+  await setRange(0)
+  await click('.trace-reset')
+  // Observe actual DOM frames, not just the final camera coordinates.
+  const replayFrames = await app.evaluate(`new Promise(resolve=>{
+    const world=document.querySelector('.trace-world-content'),thumb=document.querySelector('.mission-progress-thumb');
+    const before={y:world.getBoundingClientRect().top,x:thumb.getBoundingClientRect().x};
+    const select=document.getElementById('mission-node');select.value=[...select.options].filter(o=>o.value.startsWith('call:')).at(-1).value;select.dispatchEvent(new Event('change',{bubbles:true}));
+    const samples=[];function frame(){samples.push({y:world.getBoundingClientRect().top,x:thumb.getBoundingClientRect().x});if(samples.length<55)requestAnimationFrame(frame);else resolve({before,samples,event:document.querySelector('.mission-event').dataset.eventId})}requestAnimationFrame(frame)
   })`)
   for (const coordinate of ['x', 'y'] as const) {
     const values = replayFrames.samples.map(
-      (sample: { x: number; y: number }) => sample[coordinate]
-    )
-    const start = replayFrames.before[coordinate],
+        (sample: { x: number; y: number }) => sample[coordinate]
+      ),
+      start = replayFrames.before[coordinate],
       end = values.at(-1)!
-    assert.ok(Math.abs(end - start) > 20, 'Replay exercise must move the viewport and thumb')
-    assert.ok(
-      new Set(values.map((v: number) => Math.round(v))).size > 4,
-      'Replay must render intermediate positions'
-    )
+    assert.ok(Math.abs(end - start) > 20)
+    assert.ok(new Set(values.map((v: number) => Math.round(v))).size > 4)
     assert.ok(
       values.some((v: number) => v > Math.min(start, end) + 2 && v < Math.max(start, end) - 2)
     )
@@ -610,38 +680,69 @@ try {
     report.nodes.some((node) => node.id === replayFrames.event && node.root === tasks[0]!.id)
   )
   checks.push('replay-camera-and-progress-render-intermediate-positions-with-exact-event-selection')
-  const manualScroll = await app.evaluate(`new Promise(resolve => {
-    const viewport=document.querySelector('.trace-viewport')
-    viewport.scrollTo({left:0,top:0,behavior:'instant'})
-    document.querySelector('.trace-zoom .text-link').click()
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      viewport.dispatchEvent(new WheelEvent('wheel',{bubbles:true,deltaY:37}))
-      viewport.scrollTo({left:0,top:37,behavior:'instant'})
-      const expected=viewport.scrollTop
-      setTimeout(()=>resolve({expected,actual:viewport.scrollTop}),500)
-    }))
-  })`)
-  assert.equal(manualScroll.actual, manualScroll.expected)
-  assert.equal(manualScroll.expected, 37)
-  checks.push('manual-scroll-interrupts-replay-camera-without-snapback')
-  await app.evaluate(
-    'document.querySelector(".trace-viewport").scrollTo({top:200,left:0,behavior:"instant"})'
+  await app.drag('.trace-viewport', 100)
+  await click('.trace-locate')
+  await app.drag('.trace-viewport', 80)
+  const afterInterrupt = await app.evaluate(
+    'document.querySelector(".trace-world-content").getBoundingClientRect().top'
+  )
+  await app.evaluate('new Promise(r=>setTimeout(r,450))')
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".trace-world-content").getBoundingClientRect().top'
+    ),
+    afterInterrupt
   )
   const eventBeforePan = await app.evaluate(
     'document.querySelector(".mission-event").dataset.eventId'
   )
-  await app.drag('.trace-viewport', -80)
-  assert.ok(await app.evaluate('document.querySelector(".trace-viewport").scrollTop>250'))
+  for (let i = 0; i < 4; i++) await app.drag('.trace-viewport', 180)
+  assert.ok(
+    (await app.evaluate(
+      'document.querySelector(".trace-world-content").getBoundingClientRect().top'
+    )) >
+      afterInterrupt + 650
+  )
   assert.equal(
     await app.evaluate('document.querySelector(".mission-event").dataset.eventId'),
     eventBeforePan
   )
-  await app.evaluate(
-    `document.querySelector('.trace-viewport').dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100,clientX:500,clientY:500}))`
+  await click('.trace-fit')
+  const centered = await app.evaluate(fitGeometry)
+  assert.ok(centered.inside && centered.dx < 1 && centered.dy < 1)
+  const wheelBefore = await app.evaluate(
+    `(()=>{const r=document.querySelector('.trace-viewport').getBoundingClientRect(),n=document.querySelector('.trace-node').getBoundingClientRect();return {x:n.left,y:n.top,cx:r.x+r.width/2,cy:r.y+r.height/2,z:Number(document.querySelector('.trace-stage-canvas').dataset.camera.split(',')[2]),scroll:scrollY}})()`
   )
-  await until('parseInt(document.querySelector(".trace-zoom output").textContent)>100')
-  await click('.trace-reset')
-  checks.push('topology-drag-pans-without-selecting-a-node-and-modified-wheel-zooms')
+  await app.wheel('.trace-viewport', -140)
+  await until(
+    'Number(document.querySelector(".trace-stage-canvas").dataset.camera.split(",")[2])>' +
+      wheelBefore.z
+  )
+  const wheelAfter = await app.evaluate(
+    `(()=>{const n=document.querySelector('.trace-node').getBoundingClientRect();return {x:n.left,y:n.top,z:Number(document.querySelector('.trace-stage-canvas').dataset.camera.split(',')[2]),scroll:scrollY}})()`
+  )
+  assert.equal(wheelAfter.scroll, wheelBefore.scroll)
+  const ratio = wheelAfter.z / wheelBefore.z
+  assert.ok(
+    Math.abs(wheelAfter.x - (wheelBefore.cx + (wheelBefore.x - wheelBefore.cx) * ratio)) < 2
+  )
+  assert.ok(
+    Math.abs(wheelAfter.y - (wheelBefore.cy + (wheelBefore.y - wheelBefore.cy) * ratio)) < 2
+  )
+  await app.pinch('.trace-viewport', 1.4)
+  assert.ok(
+    (await app.evaluate(
+      'Number(document.querySelector(".trace-stage-canvas").dataset.camera.split(",")[2])'
+    )) >
+      wheelAfter.z * 1.2
+  )
+  assert.equal(
+    await app.evaluate('document.querySelector(".mission-event").dataset.eventId'),
+    eventBeforePan
+  )
+  await click('.trace-fit')
+  checks.push('unbounded-centered-canvas-direct-wheel-anchor-and-touch-pinch')
+  checks.push('manual-pan-cancels-follow-and-never-selects-a-node')
   const fixedPositions = await app.evaluate(
     `Object.fromEntries([...document.querySelectorAll('.trace-node')].map(n=>[n.dataset.nodeId,[n.style.left,n.style.top]]))`
   )
@@ -654,10 +755,7 @@ try {
     assert.deepEqual(position, fixedPositions[id])
   await click('.trace-filter')
   await app.reducedMotion(true)
-  await app.evaluate(
-    `document.querySelector('.trace-viewport').scrollTo({top:100,left:0,behavior:'instant'})`
-  )
-  await click('.trace-zoom .text-link')
+  await click('.trace-locate')
   assert.equal(
     await app.evaluate('document.querySelector(".trace-stage-canvas").dataset.following'),
     'false'
@@ -715,14 +813,24 @@ try {
     await app.evaluate('document.querySelector(".trace-stage-canvas").toDataURL()'),
     still
   )
-  await app.evaluate('document.querySelector(".trace-viewport").scrollTo(100,100)')
-  await until('document.querySelector(".trace-viewport").scrollTop > 0')
+  const beforeKeyboard = await app.evaluate(
+    'document.querySelector(".trace-stage-canvas").dataset.camera'
+  )
+  await app.evaluate(
+    'document.querySelector(".trace-viewport").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true}))'
+  )
+  assert.notEqual(
+    await app.evaluate('document.querySelector(".trace-stage-canvas").dataset.camera'),
+    beforeKeyboard
+  )
   await app.evaluate(
     'document.querySelector(".trace-viewport").dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true}))'
   )
-  await until('document.querySelector(".trace-viewport").scrollTop === 0')
+  const resetFit = await app.evaluate(fitGeometry)
+  assert.ok(resetFit.inside && resetFit.dx < 1 && resetFit.dy < 1)
+  await click('.trace-reset')
   await click('[aria-label=放大拓扑]')
-  await until('document.querySelector(".trace-zoom output").textContent === "115%"')
+  await until('document.querySelector(".trace-zoom output").textContent === "110%"')
   await click('[aria-label=缩小拓扑]')
   await until('document.querySelector(".trace-zoom output").textContent === "100%"')
   await click('.trace-filter')
@@ -758,6 +866,16 @@ try {
   )
   await shot('galaxy')
   checks.push('dense-global-galaxy-pause-and-camera')
+  const galaxyZoom = await app.evaluate(
+    'document.querySelector(".galaxy-camera-controls output").textContent'
+  )
+  await app.wheel('.galaxy-canvas', -100)
+  await until(
+    'document.querySelector(".galaxy-camera-controls output").textContent !== ' +
+      JSON.stringify(galaxyZoom)
+  )
+  await click('.galaxy-camera-controls button:last-of-type')
+
   await click('[role=radio][aria-label=浅色]')
   await app.evaluate('new Promise(r=>setTimeout(r,250))')
   const dayBackground = await app.evaluate(
@@ -787,7 +905,7 @@ try {
     await app.evaluate('document.querySelector(".galaxy-camera-controls output").textContent'),
     '300%'
   )
-  await click('.galaxy-camera-controls button:last-child')
+  await click('.galaxy-camera-controls button:last-of-type')
   await click('.galaxy-camera-controls [aria-pressed]')
   await click('[role=radio][aria-label=深色]')
   checks.push('galaxy-daylight-palette-pan-rotate-and-25-to-300-percent-zoom')
@@ -804,17 +922,46 @@ try {
   checks.push('global-node-selection-switches-task-context')
 
   await click('.mission-viewbar .pill-track button:nth-child(3)')
-  await until('!!document.querySelector(".stream-lane")')
+  await until('document.querySelector(".task-time-river canvas")?.dataset.ready === "true"')
+  const timeNodes = report.nodes.filter((node) => node.root === timeRoot)
   assert.equal(
-    Number(await app.evaluate('document.querySelector(".stream-count").textContent')),
-    report.nodes.filter((n) => n.root === timeRoot && n.kind === 'source.register').length
+    await app.evaluate(
+      'document.querySelectorAll(".task-time-river [aria-label=选择时间流证据] option").length'
+    ),
+    timeNodes.length
   )
-  await shot('event-river')
+  await click('.top-actions button[aria-pressed]')
   await app.evaluate(
-    'document.querySelector(".stream-lane").focus();document.querySelector(".stream-lane").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}));document.querySelector(".stream-lane").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))'
+    'document.querySelector(".task-time-river").scrollIntoView({behavior:"instant",block:"center"})'
+  )
+  const taskFrame = await app.evaluate(
+    'document.querySelector(".task-time-river canvas").dataset.frame'
   )
   await until(
-    '!document.getElementById("timeline").hidden && Number(document.getElementById("events").dataset.total)>0'
+    'Number(document.querySelector(".task-time-river canvas").dataset.frame)>' + taskFrame
+  )
+  await click('.top-actions button[aria-pressed]')
+  await app.evaluate('new Promise(r=>setTimeout(r,120))')
+  await shot('event-river')
+  const sourceEvent = timeNodes.find((node) => node.kind === 'source.register')!,
+    start = Math.min(...timeNodes.map((n) => Date.parse(n.time))),
+    end = Math.max(...timeNodes.map((n) => Date.parse(n.time))) + 1,
+    bin = Math.min(31, Math.floor(((Date.parse(sourceEvent.time) - start) / (end - start)) * 32))
+  await app.evaluate(
+    `(()=>{const select=document.querySelector('.task-time-river [aria-label="时间分布类型"]');select.value='source.register';select.dispatchEvent(new Event('change',{bubbles:true}));const input=document.querySelector('.task-time-river [aria-label="时间窗口"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${bin});input.dispatchEvent(new Event('input',{bubbles:true}))})()`
+  )
+  const windowStart = start + ((end - start) * bin) / 32,
+    windowEnd = start + ((end - start) * (bin + 1)) / 32
+  const windowCount = timeNodes.filter(
+    (n) =>
+      n.kind === 'source.register' &&
+      Date.parse(n.time) >= windowStart &&
+      Date.parse(n.time) < windowEnd
+  ).length
+  await click('.task-time-river .time-window-controls button')
+  await until(
+    '!document.getElementById("timeline").hidden && Number(document.getElementById("events").dataset.total)===' +
+      windowCount
   )
   assert.equal(await app.evaluate('document.getElementById("root").value'), timeRoot)
   assert.ok(
@@ -984,13 +1131,15 @@ try {
     '[...document.querySelectorAll("#mission-task option")].map(o=>o.value)'
   )
   let collisionCases = 0
+  let autoFitCases = 0
   const geometry = `(()=>{
     const nodes=[...document.querySelectorAll('.trace-node')], rects=nodes.map(e=>e.getBoundingClientRect()), errors=[];
+    const halo=6*Number(document.querySelector('.trace-stage-canvas').dataset.camera.split(',')[2]);
     const viewport=document.querySelector('.trace-viewport').getBoundingClientRect(), toolbar=document.querySelector('.trace-toolbar').getBoundingClientRect(), key=document.querySelector('.trace-key').getBoundingClientRect();
     if(toolbar.bottom>viewport.top+.5 || viewport.bottom>key.top+.5) errors.push('controls overlap map');
     for(let i=0;i<rects.length;i++) {
       const a=rects[i];
-      for(let j=i+1;j<rects.length;j++){const b=rects[j];if(a.left<b.right+6 && a.right+6>b.left && a.top<b.bottom+6 && a.bottom+6>b.top)errors.push('node overlap '+i+':'+j)}
+      for(let j=i+1;j<rects.length;j++){const b=rects[j];if(a.left<b.right+halo && a.right+halo>b.left && a.top<b.bottom+halo && a.bottom+halo>b.top)errors.push('node overlap '+i+':'+j)}
       const children=[...nodes[i].children].map(e=>e.getBoundingClientRect());
       for(let j=1;j<children.length;j++)if(children[j-1].bottom>children[j].top+.5)errors.push('internal label collision '+i);
     }
@@ -1003,8 +1152,14 @@ try {
       await app.input('mission-task', root, 'change')
       await until('document.querySelector(".trace-stage-canvas")?.dataset.ready === "true"')
       await new Promise((r) => setTimeout(r, 40))
+      const fit = await app.evaluate(fitGeometry)
+      assert.ok(
+        fit.inside && fit.dx < 1 && fit.dy < 1,
+        'initial centered fit ' + width + '/' + root
+      )
+      autoFitCases++
       for (const scale of ['minimum', 'maximum']) {
-        const value = scale === 'minimum' ? 25 : 300
+        const value = scale === 'minimum' ? 10 : 400
         await app.evaluate(
           `(()=>{const input=document.querySelector('[aria-label="拓扑缩放"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${value});input.dispatchEvent(new Event('input',{bubbles:true}))})()`
         )
@@ -1021,6 +1176,7 @@ try {
     }
   }
   checks.push('all-tasks-full-node-and-label-bounds-at-four-widths-both-zoom-limits')
+  checks.push('every-task-initially-fits-centered-at-four-widths')
   await app.viewport(1440, 1000)
   await app.input('mission-task', initialRoot, 'change')
   await click('.trace-zoom .text-link')
@@ -1240,6 +1396,7 @@ try {
         checks,
         screenshots,
         collisionCases,
+        autoFitCases,
         events: report.nodes.length,
         edges: report.edges.length
       },

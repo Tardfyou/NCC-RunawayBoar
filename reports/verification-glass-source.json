@@ -10,7 +10,9 @@
   "migrated": [
     "lens.js liquid-rim section",
     "motion.js interaction-only reflection",
-    "corresponding rim and glass CSS"
+    "corresponding rim and glass CSS",
+    "motion.js sliding navigation capsule, position/strain/pressure springs and trailing light",
+    "motion.css sliding indicator; native input glass wrappers"
   ],
   "referenceLicense": "No standalone license declared; explicit user-requested migration; not relabeled MIT."
 }

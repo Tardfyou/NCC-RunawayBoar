@@ -176,7 +176,7 @@ export function Galaxy({
     <div className="galaxy-stage">
       <div className="galaxy-caption">
         <span>02 / 立体证据星图</span>
-        <span>拖动{pan ? '平移' : '旋转'} · Ctrl + 滚轮缩放</span>
+        <span>拖动{pan ? '平移' : '旋转'} · 滚轮缩放</span>
       </div>
       <div className="galaxy-camera-controls" aria-label="星图视角">
         <button
@@ -238,21 +238,23 @@ export function Galaxy({
       />
       {!fx && <canvas ref={localFx} className="galaxy-fx" aria-hidden="true" />}
       <div className="galaxy-access">
-        <select
-          aria-label="选择星图节点"
-          value={active?.id ?? ''}
-          onChange={(event) => {
-            setSelected(event.target.value)
-            const group = groups.find((g) => g.id === event.target.value)
-            if (group) onPick?.(representative(group))
-          }}
-        >
-          {groups.map((g) => (
-            <option key={g.id} value={g.id}>
-              {dimensionNames[g.arm]} · {g.label} · {g.count}
-            </option>
-          ))}
-        </select>
+        <span className="glass-control">
+          <select
+            aria-label="选择星图节点"
+            value={active?.id ?? ''}
+            onChange={(event) => {
+              setSelected(event.target.value)
+              const group = groups.find((g) => g.id === event.target.value)
+              if (group) onPick?.(representative(group))
+            }}
+          >
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {dimensionNames[g.arm]} · {g.label} · {g.count}
+              </option>
+            ))}
+          </select>
+        </span>
         <button
           className="text-link"
           disabled={!active}

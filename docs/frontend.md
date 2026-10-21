@@ -12,7 +12,7 @@
 
 首页案例直接选自原始任务，支持切换多级 Agent/MCP、邮件工单与知识库记忆流程；每项数字和趋势图都从对应根任务计算。“打开这条任务”带上真实任务 ID 进入工作台。四个能力入口分别打开事件记录、工具策略、调用链路和影响对象；`/` 仍可跳到事件搜索。
 
-`#overview` 可直接进入研判工作台；侧栏、品牌按钮和手机导航可返回首页。离开首页会卸载首页绘图与星场，手动暂停和系统减少动效均生效。首页支持深浅主题及 320/390/768/1440 像素布局。
+首页“进入工作台”打开独立的 `#observatory` 任务观测页，扫描、翻页、星图和频谱在首屏呈现。`#overview` 可直接进入研判工作台；侧栏、品牌按钮和手机导航可返回首页。离开首页会卸载首页绘图与星场，手动暂停和系统减少动效均生效。首页支持深浅主题及 320/390/768/1440 像素布局。
 
 ## 工作区
 
@@ -34,7 +34,7 @@
 
 任务拓扑按报告节点和影响索引建立来源、模型、Agent、MCP、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。星图的可选节点和频谱柱对应来源、调用与根任务分组，标签数量来自报告。背景星尘、尾迹和冲击波只作装饰，不计入事件数量。
 
-拓扑卡片的标题、状态、计数与焦点光环共用完整包围盒；四列之间保留连线通道。密集任务增加图面高度，窄屏在图内滚动，节点不会被压成重叠坐标。缩放范围 25%—300%，同步缩放几何和卡片；列标题、工具栏、图面和图例独立占行。支持全部/关联邻域、定位焦点、Tab 点选、方向键滚动与 Home 回到图面起点。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。“放大查看”复用 AIHOT Sheet，移动同一舞台到放大视图，支持播放/单步和打开证据。Esc 关闭并恢复按钮焦点；背景不滚动，不保留第二份绘图循环。
+拓扑使用可自由平移的坐标视图，四列布局与连线同步变换。首次进入任务时根据全部节点边界自动缩放并居中；图面可向任意方向拖动，没有滚动容器的左上角限制。鼠标在图内直接滚轮缩放，围绕指针保持锚点；支持双指捏合。缩放范围 10%—400%，工具栏提供居中全览、定位焦点和 100% 复位。方向键平移，Home 全览，0 恢复比例；Tab 可聚焦节点，拖动不会触发点选。列标题、工具栏、图面和图例独立占行。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。“放大查看”复用 AIHOT Sheet，移动同一舞台到放大视图，支持播放/单步和打开证据。Esc 关闭并恢复按钮焦点；背景不滚动，不保留第二份绘图循环。
 
 回放游标选择真实记录中的关键事件，使用原始事件时间。默认每秒推进一个关键事件，可切换 0.5×/1×/2×；这是浏览节奏，不表示原始执行耗时。切换工作区、任务或手动检视时停止播放。界面读取与回放不会执行工具或调用模型。
 
@@ -48,7 +48,7 @@
 
 ## 动效与复用
 
-主色继续沿用 AIHOT 的暖白/墨灰/深青与炭黑/亮青；中央绘图区随浅色/深色主题切换。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。星图与拓扑均支持拖动及 25%—300% 缩放，详见[总览迁移与视角说明](overview-motion-reference.md)。
+黑夜保留原有炭黑/蓝青配色；白天改为暖白、暖铜与柔和的棕灰，替换深绿强调色；中央绘图区随浅色/深色主题切换。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。星图支持 25%—300%、拓扑支持 10%—400% 缩放，两者在鼠标悬停时直接响应滚轮，详见[总览迁移与视角说明](overview-motion-reference.md)。
 
 - 直接复用 React Bits Galaxy 的 WebGL2 星场，作为环境层；保留其 shader 和可见性调度，接入本项目暂停/减少动效逻辑。
 - Magic UI BorderBeam 的遮罩和 offset-path 光束用于当前证据边缘；CSS 驱动，避免额外动画运行时。
@@ -83,7 +83,7 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 ## 实现与验证
 
-业务入口是 `web/main.tsx`；`web/use-liquid-glass.ts` 管理悬停组件的挂载和清理，`web/vendor/academic/` 保存迁移实现与来源说明；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+业务入口是 `web/main.tsx`；研判时间分布与观测页复用 `OverviewTimeRiver.tsx`，保留扫描线、波纹、浮动标题和精确事件跳转；研判页另提供按类型/时间窗口筛选。旧静态 EventRiver 组件已删除。`web/use-liquid-glass.ts` 管理悬停组件的挂载和清理，`web/vendor/academic/` 保存迁移实现与来源说明；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
 统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，并检查任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。扩容后检查队列全部根任务、末项选择和需关注筛选，并对全部 44 个任务、4 种屏宽、缩放上下限执行共 352 组 DOM 几何检查，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。实际通过结果见 [前端验证](../reports/verification-frontend.json)。
 
@@ -91,9 +91,9 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射](frontend-requirements.md)。
 
-## 首页观测台
+## 独立任务观测台
 
-首页新增证据扫描、叠纸翻页、三旋臂星图、汇入粒子与尾迹、频谱、关联记录、关键证据时间流和任务观察。扫描标题、摘要、数量与落点来自现有归档。鼠标悬停暂停扫描以便阅读，按钮可切换记录；详情与时间流均能打开实际证据。全部迁移项及原始资源见[逐项对照](overview-motion-reference.md)。
+任务观测页 `#observatory` 集中展示证据扫描、叠纸翻页、三旋臂星图、汇入粒子与尾迹、频谱、关联记录、关键证据时间流和任务观察。首页保留品牌、统计与任务案例，不再嵌入这套观测台。扫描标题、摘要、数量与落点来自现有归档。鼠标悬停暂停扫描以便阅读，按钮可切换记录；详情与时间流均能打开实际证据。全部迁移项及原始资源见[逐项对照](overview-motion-reference.md)。
 
 ## 回放过渡
 
@@ -118,3 +118,5 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 [玻璃悬停 · 深色](assets/observatory-glass-hover-dark.png) · [玻璃悬停 · 浅色](assets/observatory-glass-hover-light.png)
 
 [总览 · 深色](assets/observatory-overview-scan-dark.png) · [总览 · 浅色](assets/observatory-overview-scan-light.png) · [手机总览](assets/observatory-overview-mobile.png) · [关键证据时间流](assets/observatory-overview-time-river.png) · [任务观察](assets/observatory-overview-task-orbits.png) · [浅色星图](assets/observatory-galaxy-light.png)
+
+导航、分段切换与主题切换复用 academic 的跟随胶囊：悬停时以位置/形状弹簧移动、拉伸和回弹，离开后回到当前选项。搜索与下拉框使用原生输入控件及玻璃外壳；文字和点击范围不移动。页面隐藏、减少动效、减少透明度和高对比度统一处理。

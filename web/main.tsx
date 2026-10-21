@@ -1,3 +1,4 @@
+import { EvidenceObservatory } from './components/EvidenceObservatory.js'
 import {
   useCallback,
   useDeferredValue,
@@ -30,7 +31,8 @@ import {
   IconPlay,
   IconChevronLeft,
   IconChevronRight,
-  IconGrid
+  IconGrid,
+  IconChart
 } from './vendor/aihot/icons.js'
 import { Dag } from './components/Dag.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
@@ -142,6 +144,7 @@ const policies = [
 ]
 const nav = [
   { id: 'home', label: '项目首页', icon: IconGrid },
+  { id: 'observatory', label: '任务观测', icon: IconChart },
   { id: 'overview', label: '任务研判', icon: IconList },
   { id: 'timeline', label: '事件记录', icon: IconBolt },
   { id: 'trace', label: '调用链路', icon: IconPlug },
@@ -734,6 +737,7 @@ function App() {
               note:
                 {
                   home: '天蓬巡迹 · 项目展示',
+                  observatory: '证据扫描与任务全景',
                   overview: rootOptions.filter((t) => t.hasUser).length + ' 个任务',
                   timeline: report.nodes.length + ' 个事件',
                   trace:
@@ -828,7 +832,7 @@ function App() {
             {importError}
           </p>
         )}
-        <div className="stats" hidden={activeNav === 'home'}>
+        <div className="stats" hidden={activeNav === 'home' || activeNav === 'observatory'}>
           {[
             {
               label: '工具准入决策',
@@ -897,14 +901,34 @@ function App() {
               setRoot(id)
               go('overview')
             }}
-            onInspect={(node) => {
-              reset()
-              setRoot(node.root)
-              selectEvent(node)
-              go('timeline')
-            }}
-            onWindow={(window) => inspectWindow(window)}
           />
+        )}
+        {activeNav === 'observatory' && (
+          <section id="observatory" className="observatory-page" aria-label="任务观测工作台">
+            <div className="mission-heading">
+              <div>
+                <span className="eyebrow">天蓬巡迹 / OBSERVATORY</span>
+                <h1>
+                  任务观测<span>工作台</span>
+                </h1>
+              </div>
+              <button className="btn" onClick={() => go('overview')}>
+                进入任务研判 ↗
+              </button>
+            </div>
+            <EvidenceObservatory
+              key={report.generatedAt}
+              report={report}
+              paused={paused}
+              onInspect={(node) => {
+                reset()
+                setRoot(node.root)
+                selectEvent(node)
+                go('timeline')
+              }}
+              onWindow={(window) => inspectWindow(window)}
+            />
+          </section>
         )}
         <div hidden={activeNav !== 'overview'}>
           <MissionControl
@@ -941,19 +965,21 @@ function App() {
             </button>
           </div>
           <div className="filters">
-            <select
-              id="root"
-              aria-label="根任务筛选"
-              value={root}
-              onChange={(e) => setRoot(e.target.value)}
-            >
-              <option value="">全部根任务</option>
-              {rootOptions.map((item) => (
-                <option value={item.id} key={item.id} title={item.id}>
-                  {item.label ?? item.id} · {item.count.toLocaleString()} 条
-                </option>
-              ))}
-            </select>
+            <span className="glass-control">
+              <select
+                id="root"
+                aria-label="根任务筛选"
+                value={root}
+                onChange={(e) => setRoot(e.target.value)}
+              >
+                <option value="">全部根任务</option>
+                {rootOptions.map((item) => (
+                  <option value={item.id} key={item.id} title={item.id}>
+                    {item.label ?? item.id} · {item.count.toLocaleString()} 条
+                  </option>
+                ))}
+              </select>
+            </span>
             <PillTabs
               className="tabs"
               label="决策筛选"
@@ -1138,33 +1164,39 @@ function App() {
             <span className="mono muted">{report.impacts.objects.length} OBJECTS</span>
           </div>
           <div className="filters">
-            <input
-              id="impact-filter"
-              aria-label="对象 ID 或类型"
-              placeholder="对象 ID / file / network…"
-              value={impactQuery}
-              onChange={(e) => setImpactQuery(e.target.value)}
-            />
-            <select
-              id="impact-state"
-              aria-label="效果状态"
-              value={impactState}
-              onChange={(e) => setImpactState(e.target.value)}
-            >
-              <option value="">全部效果状态</option>
-              {['attempted', 'completed', 'blocked', 'unknown'].map((s) => (
-                <option key={s} value={s}>
-                  {decisionName[s]}
-                </option>
-              ))}
-            </select>
-            <input
-              id="source-filter"
-              aria-label="来源 UUID 与派生来源"
-              placeholder="来源 UUID 与派生来源"
-              value={sourceQuery}
-              onChange={(e) => setSourceQuery(e.target.value)}
-            />
+            <span className="glass-control">
+              <input
+                id="impact-filter"
+                aria-label="对象 ID 或类型"
+                placeholder="对象 ID / file / network…"
+                value={impactQuery}
+                onChange={(e) => setImpactQuery(e.target.value)}
+              />
+            </span>
+            <span className="glass-control">
+              <select
+                id="impact-state"
+                aria-label="效果状态"
+                value={impactState}
+                onChange={(e) => setImpactState(e.target.value)}
+              >
+                <option value="">全部效果状态</option>
+                {['attempted', 'completed', 'blocked', 'unknown'].map((s) => (
+                  <option key={s} value={s}>
+                    {decisionName[s]}
+                  </option>
+                ))}
+              </select>
+            </span>
+            <span className="glass-control">
+              <input
+                id="source-filter"
+                aria-label="来源 UUID 与派生来源"
+                placeholder="来源 UUID 与派生来源"
+                value={sourceQuery}
+                onChange={(e) => setSourceQuery(e.target.value)}
+              />
+            </span>
             <button
               className="btn"
               id="clear-impact"

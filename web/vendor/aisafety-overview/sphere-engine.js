@@ -1097,7 +1097,6 @@ function b({
     xt = null
   }
   const wheel = (event) => {
-    if (!event.ctrlKey && !event.metaKey) return
     event.preventDefault()
     cameraZoom = _(cameraZoom * Math.exp(-event.deltaY * 0.003), 0.25, 3)
     $()

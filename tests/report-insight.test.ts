@@ -87,7 +87,7 @@ test('topology reserves full card and halo bounds for dense asymmetric scenes at
         state: null
       })
   for (const width of [280, 390, 640, 768, 1440])
-    for (const zoom of [0.25, 0.5, 1, 2, 3]) {
+    for (const zoom of [0.1, 0.5, 1, 2, 4]) {
       const layout = layoutTrace(scene, width, zoom)
       assert.equal(layout.nodes.length, scene.nodes.length)
       for (const a of layout.nodes) {

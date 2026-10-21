@@ -186,7 +186,7 @@ export function EvidenceObservatory({
               ? '216 106 82'
               : item.event.decision === 'ask'
                 ? '184 135 58'
-                : '23 140 145'
+                : 'var(--scan-neutral)'
         } as CSSProperties
       }
     >

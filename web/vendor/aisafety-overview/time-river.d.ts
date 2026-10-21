@@ -11,6 +11,7 @@ export function createTimeRiver(options: {
   data: { cards: RiverCard[]; from: string; snapshotAt: string }
   reduce: boolean
   onOpen(id: string): void
+  onWindow?(window: { start: number; end: number; lane: string }): void
 }): {
   landing(item: { topics: string[]; at: string }): { x: number; y: number } | null
   receive(item: {

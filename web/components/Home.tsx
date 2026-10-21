@@ -1,7 +1,6 @@
+import { scrollBehavior } from '../vendor/aihot/motion.js'
 import { useMemo, useState } from 'react'
-import type { TimeWindow } from '../types.js'
-import { EvidenceObservatory } from './EvidenceObservatory.js'
-import type { ReportNode, SecurityReport } from '../../src/report/report.js'
+import type { SecurityReport } from '../../src/report/report.js'
 import { summarizeTasks, sourceLabels } from '../report-tasks.js'
 import { missionTitle } from './mission-data.js'
 import { HomeScene } from './HomeScene.js'
@@ -22,16 +21,12 @@ export function Home({
   report,
   paused,
   onOpen,
-  onTask,
-  onInspect,
-  onWindow
+  onTask
 }: {
   report: SecurityReport
   paused: boolean
   onOpen(page: string): void
   onTask(root: string): void
-  onInspect(node: ReportNode): void
-  onWindow(window: TimeWindow): void
 }) {
   const tasks = useMemo(() => summarizeTasks(report).filter((t) => t.hasUser), [report])
   const featured = useMemo(() => {
@@ -47,10 +42,6 @@ export function Home({
   const decisions = report.nodes.filter((n) => n.kind === 'tool.decision'),
     sources = new Set(report.nodes.flatMap((n) => (n.source ? [n.source.kind] : []))),
     links = report.edges.filter((e) => e.kind !== 'recorded-after').length
-  const scroll = () =>
-    document
-      .getElementById('home-observatory')
-      ?.scrollIntoView({ behavior: paused ? 'instant' : 'smooth', block: 'start' })
   const metrics = [
     { value: tasks.length, label: '任务', unit: 'TRACES' },
     { value: report.nodes.length, label: '事件记录', unit: 'EVENTS' },
@@ -141,12 +132,19 @@ export function Home({
               追踪 Agent 的工具调用和执行记录。
             </p>
             <div className="home-actions">
-              <button className="home-enter" onClick={() => onOpen('overview')}>
+              <button className="home-enter" onClick={() => onOpen('observatory')}>
                 进入工作台
                 <IconArrowUpRight size={18} />
               </button>
-              <button className="home-explore" onClick={scroll}>
-                查看观测台<span>↓</span>
+              <button
+                className="home-explore"
+                onClick={() =>
+                  document
+                    .getElementById('home-path')
+                    ?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+                }
+              >
+                查看案例<span>↓</span>
               </button>
             </div>
             <div className="home-mode">
@@ -192,12 +190,6 @@ export function Home({
           ))}
         </div>
       </section>
-      <EvidenceObservatory
-        report={report}
-        paused={paused}
-        onInspect={onInspect}
-        onWindow={onWindow}
-      />
       <section className="home-path-section" id="home-path">
         <header className="home-section-heading">
           <div>
@@ -330,7 +322,7 @@ export function Home({
           <span className="home-overline">WORKBENCH</span>
           <h2>查看完整记录</h2>
         </div>
-        <button className="home-enter" onClick={() => onOpen('overview')}>
+        <button className="home-enter" onClick={() => onOpen('observatory')}>
           打开工作台
           <IconArrowUpRight size={18} />
         </button>

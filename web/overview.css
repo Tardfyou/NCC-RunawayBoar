@@ -774,7 +774,7 @@
   padding: 5px 8px;
   background: var(--surface);
 }
-.overview-time-river footer > span {
+.overview-time-river footer > span:not(.glass-control) {
   margin-left: auto;
   font-size: 9px;
 }
@@ -813,4 +813,184 @@
   min-width: 120px;
   text-align: right;
   line-height: 1.5;
+}
+/* Dedicated entry workspace and unbounded, centered topology camera. */
+.observatory-page .evidence-observatory {
+  margin: 0 0 32px;
+}
+.observatory-page > .mission-heading {
+  margin: 4px 0 18px;
+}
+.observatory-page .mission-heading > .btn {
+  font-size: 11px;
+}
+.mission-control {
+  --stage-height: clamp(560px, calc(100dvh - 290px), 820px);
+}
+.mission-layout {
+  grid-template-columns: 160px minmax(0, 1fr) 220px;
+}
+.trace-viewport {
+  overflow: clip !important;
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+.trace-world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.trace-world-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.trace-columnbar {
+  height: 32px;
+}
+.trace-layers {
+  width: 100%;
+  height: 32px;
+  transform: none !important;
+}
+.trace-layers > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  gap: 4px;
+}
+.trace-layers > span > b {
+  flex: none;
+}
+.task-time-river {
+  height: calc(100% - 30px);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+  border-top: 0;
+}
+.task-time-river > .overview-time-scroll {
+  flex: 1;
+  min-height: 160px;
+  overflow-x: auto;
+  padding: 0 4px;
+}
+.task-time-river .overview-time-scroll canvas {
+  height: 100%;
+  min-height: 160px;
+  min-width: 690px;
+}
+.task-time-river > header {
+  padding: 12px 14px;
+  gap: 10px;
+}
+.task-time-river > header strong {
+  font-size: 11px;
+}
+.task-time-river > footer {
+  padding: 8px 12px;
+  gap: 8px;
+}
+.task-time-river > footer > span:last-child {
+  display: none;
+}
+.time-window-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 10px;
+}
+.time-window-controls > .glass-control {
+  max-width: 180px;
+  min-width: 0;
+}
+.time-window-controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-3);
+}
+.time-window-controls input {
+  width: 90px;
+  accent-color: var(--accent);
+}
+.time-window-controls button {
+  font-size: 10px;
+}
+@media (max-width: 1200px) {
+  .mission-layout {
+    grid-template-columns: 145px minmax(0, 1fr) 200px;
+  }
+}
+@media (max-width: 1000px) {
+  .mission-layout {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+  .mission-inspector {
+    grid-column: 1/-1;
+  }
+  .mission-control {
+    --stage-height: 650px;
+  }
+}
+@media (max-width: 640px) {
+  .mission-layout {
+    grid-template-columns: 1fr;
+  }
+  .mission-control {
+    --stage-height: 560px;
+  }
+  .mission-queue {
+    display: none;
+  }
+  .mission-task-select > .glass-control {
+    max-width: calc(100vw - 110px);
+  }
+  .mission-queue-controls > .glass-control {
+    max-width: 100%;
+    flex: 1 1 130px;
+  }
+  .filters > .glass-control {
+    max-width: 100%;
+  }
+  .mission-node-picker > .glass-control {
+    max-width: 190px;
+  }
+  .time-window-controls {
+    gap: 8px;
+  }
+  .time-window-controls > .glass-control {
+    max-width: 150px;
+  }
+  .task-time-river > footer > .glass-control {
+    max-width: 65%;
+  }
+}
+
+.mission-queue-controls > .glass-control {
+  margin-left: 0;
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+}
+.mission-queue-controls > .glass-control:has(input) {
+  flex: 0 1 220px;
+}
+.mission-node-picker > .glass-control {
+  margin-left: 0;
+}
+:root {
+  --scan-neutral: 156 98 62;
+}
+[data-theme='dark'] {
+  --scan-neutral: 23 140 145;
 }
