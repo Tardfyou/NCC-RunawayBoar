@@ -165,6 +165,140 @@ try {
 
   await click('[role=radio][aria-label=深色]')
   await until('document.documentElement.dataset.theme === "dark"')
+  await click('[role=radio][aria-label=浅色]')
+  // The overview replays existing evidence; scan/turn/arrival phases must all be observable.
+  await app.hover('.home-edition', 0.5, 0.5)
+  await app.evaluate(
+    'document.querySelector(".evidence-observatory").scrollIntoView({behavior:"instant"})'
+  )
+  await app.hover('.overview-heading', 0.5, 0.5)
+  await until('document.querySelector(".evidence-observatory").dataset.running === "true"')
+  const scanCycle = await app.evaluate(`new Promise(resolve=>{
+    const samples=[];let count=0;
+    const tick=()=>{const card=document.querySelector('.overview-flip-card:not([data-state=under])');samples.push({id:card.dataset.eventId,state:card.dataset.state,transform:getComputedStyle(card).transform,scan:getComputedStyle(card.querySelector('.overview-flip-trace-line')).strokeDashoffset});if(++count<68)setTimeout(tick,100);else resolve(samples)};tick()
+  })`)
+  assert.ok(new Set(scanCycle.map((sample: { id: string }) => sample.id)).size > 1)
+  assert.ok(
+    scanCycle.some(
+      (sample: { state: string; transform: string }) =>
+        sample.state === 'turning' && sample.transform.startsWith('matrix3d')
+    )
+  )
+  assert.ok(new Set(scanCycle.map((sample: { scan: string }) => sample.scan)).size > 4)
+  assert.ok(
+    scanCycle.every((sample: { id: string }) => report.nodes.some((node) => node.id === sample.id))
+  )
+  assert.ok(await app.evaluate('document.querySelectorAll(".overview-log article").length>0'))
+  await shot('overview-scan-light')
+  const scanBeforePause = await app.evaluate(
+    'document.querySelector(".overview-flip-card:not([data-state=under])").dataset.eventId'
+  )
+  await click('.top-actions button[aria-pressed]')
+  await until('document.documentElement.dataset.motion === "paused"')
+  await app.evaluate('new Promise(r=>setTimeout(r,180))')
+  const frozenOverview = await app.evaluate(
+    'document.querySelector(".evidence-observatory .galaxy-canvas").toDataURL()'
+  )
+  await app.evaluate('new Promise(r=>setTimeout(r,250))')
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".evidence-observatory .galaxy-canvas").toDataURL()'
+    ),
+    frozenOverview
+  )
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".overview-flip-card:not([data-state=under])").dataset.eventId'
+    ),
+    scanBeforePause
+  )
+  await click('[aria-label=下一条扫描证据]')
+  assert.notEqual(
+    await app.evaluate(
+      'document.querySelector(".overview-flip-card:not([data-state=under])").dataset.eventId'
+    ),
+    scanBeforePause
+  )
+  assert.equal(
+    await app.evaluate(
+      'getComputedStyle(document.querySelector(".overview-flip-title")).maskImage'
+    ),
+    'none'
+  )
+  await click('[role=radio][aria-label=深色]')
+  await shot('overview-scan-dark')
+  for (const width of [320, 390, 768, 1440]) {
+    await app.viewport(width, 1000, width < 800)
+    await app.evaluate('new Promise(r=>setTimeout(r,120))')
+    assert.ok(await app.evaluate('document.documentElement.scrollWidth<=innerWidth+1'))
+    assert.ok(
+      await app.evaluate(
+        `(()=>{const a=document.querySelector('.overview-flip-scan').getBoundingClientRect(),b=document.querySelector('.overview-sphere').getBoundingClientRect();return a.right<=b.left+1||a.bottom<=b.top+1})()`
+      )
+    )
+    if (width === 390) {
+      await app.evaluate(
+        'document.querySelector(".evidence-observatory").scrollIntoView({behavior:"instant"})'
+      )
+      await shot('overview-mobile')
+    }
+  }
+  await app.reducedMotion(true)
+  assert.equal(
+    await app.evaluate('getComputedStyle(document.querySelector(".overview-flip-trace")).display'),
+    'none'
+  )
+  await app.reducedMotion(false)
+  await click('.top-actions button[aria-pressed]')
+  await click('[role=radio][aria-label=深色]')
+  const riverIds = await app.evaluate(
+    '[...document.querySelectorAll("[aria-label=选择时间流证据] option")].map(option=>option.value)'
+  )
+  assert.ok(riverIds.length > 100)
+  assert.equal(new Set(riverIds).size, riverIds.length)
+  assert.ok(riverIds.every((id: string) => report.nodes.some((node) => node.id === id)))
+  await app.evaluate(
+    'document.querySelector(".overview-time-river").scrollIntoView({behavior:"instant"})'
+  )
+  await until('document.querySelector(".overview-time-scroll canvas").dataset.ready === "true"')
+  const riverFrame = await app.evaluate(
+    'document.querySelector(".overview-time-scroll canvas").dataset.frame'
+  )
+  await until(
+    'Number(document.querySelector(".overview-time-scroll canvas").dataset.frame)>' + riverFrame
+  )
+  await app.reducedMotion(true)
+  await app.evaluate('new Promise(r=>setTimeout(r,100))')
+  const riverStill = await app.evaluate(
+    'document.querySelector(".overview-time-scroll canvas").toDataURL()'
+  )
+  await app.evaluate('new Promise(r=>setTimeout(r,150))')
+  assert.equal(
+    await app.evaluate('document.querySelector(".overview-time-scroll canvas").toDataURL()'),
+    riverStill
+  )
+  await shot('overview-time-river')
+  await app.evaluate(
+    'document.querySelector(".overview-watch").scrollIntoView({behavior:"instant"})'
+  )
+  await shot('overview-task-orbits')
+  await app.reducedMotion(false)
+  const pickedRiver = report.nodes.find((node) => node.id === riverIds.at(-1))!
+  await app.evaluate(
+    '(()=>{const select=document.querySelector("[aria-label=选择时间流证据]");select.value=' +
+      JSON.stringify(pickedRiver.id) +
+      ';select.dispatchEvent(new Event("change",{bubbles:true}))})()'
+  )
+  await click('.overview-time-river footer button')
+  await until(
+    'document.querySelector("#event-inspector .inspector-title .mono").textContent === ' +
+      JSON.stringify('#' + pickedRiver.sequence)
+  )
+  assert.equal(await app.evaluate('document.getElementById("root").value'), pickedRiver.root)
+  await nav('home')
+  checks.push('overview-time-river-uses-real-key-events-animates-pauses-and-opens-exact-evidence')
+  checks.push('overview-source-scan-token-reveal-page-turn-and-real-record-arrivals')
+  checks.push('overview-pause-manual-navigation-reduced-motion-and-responsive-panels')
   await app.evaluate('document.getElementById("home-path").scrollIntoView({behavior:"instant"})')
   await shot('home-path')
   const featured = report.nodes.find(
@@ -490,6 +624,24 @@ try {
   assert.equal(manualScroll.actual, manualScroll.expected)
   assert.equal(manualScroll.expected, 37)
   checks.push('manual-scroll-interrupts-replay-camera-without-snapback')
+  await app.evaluate(
+    'document.querySelector(".trace-viewport").scrollTo({top:200,left:0,behavior:"instant"})'
+  )
+  const eventBeforePan = await app.evaluate(
+    'document.querySelector(".mission-event").dataset.eventId'
+  )
+  await app.drag('.trace-viewport', -80)
+  assert.ok(await app.evaluate('document.querySelector(".trace-viewport").scrollTop>250'))
+  assert.equal(
+    await app.evaluate('document.querySelector(".mission-event").dataset.eventId'),
+    eventBeforePan
+  )
+  await app.evaluate(
+    `document.querySelector('.trace-viewport').dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-100,clientX:500,clientY:500}))`
+  )
+  await until('parseInt(document.querySelector(".trace-zoom output").textContent)>100')
+  await click('.trace-reset')
+  checks.push('topology-drag-pans-without-selecting-a-node-and-modified-wheel-zooms')
   const fixedPositions = await app.evaluate(
     `Object.fromEntries([...document.querySelectorAll('.trace-node')].map(n=>[n.dataset.nodeId,[n.style.left,n.style.top]]))`
   )
@@ -606,6 +758,39 @@ try {
   )
   await shot('galaxy')
   checks.push('dense-global-galaxy-pause-and-camera')
+  await click('[role=radio][aria-label=浅色]')
+  await app.evaluate('new Promise(r=>setTimeout(r,250))')
+  const dayBackground = await app.evaluate(
+    'getComputedStyle(document.querySelector(".mission-stage")).backgroundColor'
+  )
+  assert.ok(
+    dayBackground
+      .match(/\d+/g)
+      .slice(0, 3)
+      .every((n: string) => Number(n) > 200),
+    dayBackground
+  )
+  await shot('galaxy-light')
+  await click('.galaxy-camera-controls [aria-pressed]')
+  const panBefore = await app.evaluate('document.querySelector(".galaxy-canvas").dataset.camera')
+  await app.drag('.galaxy-canvas', 35)
+  const panAfter = await app.evaluate('document.querySelector(".galaxy-canvas").dataset.camera')
+  assert.notEqual(panAfter, panBefore)
+  assert.equal(panAfter.split(',')[0], panBefore.split(',')[0])
+  for (let i = 0; i < 6; i++) await click('[aria-label=缩小星图]')
+  assert.equal(
+    await app.evaluate('document.querySelector(".galaxy-camera-controls output").textContent'),
+    '25%'
+  )
+  for (let i = 0; i < 20; i++) await click('[aria-label=放大星图]')
+  assert.equal(
+    await app.evaluate('document.querySelector(".galaxy-camera-controls output").textContent'),
+    '300%'
+  )
+  await click('.galaxy-camera-controls button:last-child')
+  await click('.galaxy-camera-controls [aria-pressed]')
+  await click('[role=radio][aria-label=深色]')
+  checks.push('galaxy-daylight-palette-pan-rotate-and-25-to-300-percent-zoom')
   const globalTask = await app.evaluate(
     'document.querySelector(".galaxy-access option:last-child").value'
   )
@@ -663,6 +848,8 @@ try {
   )
   checks.push('search-empty-state-clear-and-keyboard')
   assert.ok(await app.evaluate('document.querySelectorAll("#events button").length <= 200'))
+  if (await app.evaluate('document.querySelector("[aria-label=下一页事件]").disabled'))
+    await click('[aria-label=上一页事件]')
   const firstPage = await app.evaluate('document.querySelector("#events .seq").textContent')
   await click('[aria-label=下一页事件]')
   assert.notEqual(
@@ -817,8 +1004,14 @@ try {
       await until('document.querySelector(".trace-stage-canvas")?.dataset.ready === "true"')
       await new Promise((r) => setTimeout(r, 40))
       for (const scale of ['minimum', 'maximum']) {
-        const control = scale === 'minimum' ? '缩小拓扑' : '放大拓扑'
-        for (let i = 0; i < 6; i++) await click('[aria-label=' + control + ']')
+        const value = scale === 'minimum' ? 25 : 300
+        await app.evaluate(
+          `(()=>{const input=document.querySelector('[aria-label="拓扑缩放"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,${value});input.dispatchEvent(new Event('input',{bubbles:true}))})()`
+        )
+        assert.equal(
+          await app.evaluate('document.querySelector(".trace-zoom output").textContent'),
+          value + '%'
+        )
         await new Promise((r) => setTimeout(r, 30))
         const result = await app.evaluate(geometry)
         assert.ok(result.count > 0)

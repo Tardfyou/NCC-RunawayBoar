@@ -12,7 +12,7 @@
 | [Jaeger Trace Details](https://github.com/jaegertracing/jaeger-ui)                                                                                      | 项目说明和 Trace Details 实例截图                                    | 借鉴以一次 trace 为上下文的操作结构：选任务、选事件、看关系和具体证据          |
 | [D3 cubic easing](https://github.com/d3/d3-ease/blob/4099c6d715f55874ca4117d94cf4f071376bfb86/src/cubic.js)                                             | 缓动函数与 BSD-3-Clause 许可                                         | 复用 cubicInOut 做回放镜头缓动，源码与 BSD-3-Clause 许可保留                     |
 
-AISafetyHot-Hub 提供的公开仓库包含内容、文档和 Skills，未提供该站观测台模块的前端源码。因此新增业务场景几何由本项目实现；实际复用的代码与对应许可证见 [第三方通知](../THIRD_PARTY_NOTICES.md)。
+AISafetyHot-Hub 的公开仓库包含内容、文档、Skills 与演示录像。本轮进一步读取站点实际发布资源，迁移总览的扫描、翻页、星图引擎、频谱、时间流与轨道模块，替换此前本地简化星图。公开框架组件与站点专属资源分别归属；原始资源摘要、迁移项和适配范围见[逐项对照](overview-motion-reference.md)及[第三方通知](../THIRD_PARTY_NOTICES.md)。
 
 ## 对旧页面的诊断
 

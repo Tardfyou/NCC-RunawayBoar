@@ -34,7 +34,7 @@
 
 任务拓扑按报告节点和影响索引建立来源、模型、Agent、MCP、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。全局星图每组最多抽取 180 个真实成员形成背景点，完整数量仍显示在标签中。
 
-拓扑卡片的标题、状态、计数与焦点光环共用完整包围盒；四列之间保留连线通道。密集任务增加图面高度，窄屏在图内滚动，节点不会被压成重叠坐标。缩放范围 85%—160%，同步缩放几何和卡片；列标题、工具栏、图面和图例独立占行。支持全部/关联邻域、定位焦点、Tab 点选、方向键滚动与 Home 回到图面起点。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。“放大查看”复用 AIHOT Sheet，移动同一舞台到放大视图，支持播放/单步和打开证据。Esc 关闭并恢复按钮焦点；背景不滚动，不保留第二份绘图循环。
+拓扑卡片的标题、状态、计数与焦点光环共用完整包围盒；四列之间保留连线通道。密集任务增加图面高度，窄屏在图内滚动，节点不会被压成重叠坐标。缩放范围 25%—300%，同步缩放几何和卡片；列标题、工具栏、图面和图例独立占行。支持全部/关联邻域、定位焦点、Tab 点选、方向键滚动与 Home 回到图面起点。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。“放大查看”复用 AIHOT Sheet，移动同一舞台到放大视图，支持播放/单步和打开证据。Esc 关闭并恢复按钮焦点；背景不滚动，不保留第二份绘图循环。
 
 回放游标选择真实记录中的关键事件，使用原始事件时间。默认每秒推进一个关键事件，可切换 0.5×/1×/2×；这是浏览节奏，不表示原始执行耗时。切换工作区、任务或手动检视时停止播放。界面读取与回放不会执行工具或调用模型。
 
@@ -48,7 +48,7 @@
 
 ## 动效与复用
 
-主色继续沿用 AIHOT 的暖白/墨灰/深青与炭黑/亮青；中央舞台为深色绘图区。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。
+主色继续沿用 AIHOT 的暖白/墨灰/深青与炭黑/亮青；中央绘图区随浅色/深色主题切换。证据正文采用稳定实底，工具条与部分控件使用主题玻璃质感。星图与拓扑均支持拖动及 25%—300% 缩放，详见[总览迁移与视角说明](overview-motion-reference.md)。
 
 - 直接复用 React Bits Galaxy 的 WebGL2 星场，作为环境层；保留其 shader 和可见性调度，接入本项目暂停/减少动效逻辑。
 - Magic UI BorderBeam 的遮罩和 offset-path 光束用于当前证据边缘；CSS 驱动，避免额外动画运行时。
@@ -91,6 +91,10 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射](frontend-requirements.md)。
 
+## 首页观测台
+
+首页新增证据扫描、叠纸翻页、三旋臂星图、汇入粒子与尾迹、频谱、关联记录、关键证据时间流和任务观察。扫描标题、摘要、数量与落点来自现有归档。鼠标悬停暂停扫描以便阅读，按钮可切换记录；详情与时间流均能打开实际证据。全部迁移项及原始资源见[逐项对照](overview-motion-reference.md)。
+
 ## 回放过渡
 
 切换关键事件时，调用拓扑在约 380 毫秒内缓动到焦点，底部进度指示同步滑向选中事件，关联线和节点边缘渐变切换。证据内容立即对应选中事件；过渡只影响呈现，不插值事件编号、时间或检测状态。关联邻域使用完整拓扑的固定坐标，避免回放时节点重新排布。
@@ -112,3 +116,5 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 [项目首页 · 深色](assets/observatory-home-dark.png) · [项目首页 · 浅色](assets/observatory-home-light.png) · [首页任务案例](assets/observatory-home-path.png) · [手机首页](assets/observatory-home-mobile.png) · [手机案例](assets/observatory-home-mobile-path.png)
 
 [玻璃悬停 · 深色](assets/observatory-glass-hover-dark.png) · [玻璃悬停 · 浅色](assets/observatory-glass-hover-light.png)
+
+[总览 · 深色](assets/observatory-overview-scan-dark.png) · [总览 · 浅色](assets/observatory-overview-scan-light.png) · [手机总览](assets/observatory-overview-mobile.png) · [关键证据时间流](assets/observatory-overview-time-river.png) · [任务观察](assets/observatory-overview-task-orbits.png) · [浅色星图](assets/observatory-galaxy-light.png)

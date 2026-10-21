@@ -2727,17 +2727,7 @@ mark {
   position: relative;
   height: var(--stage-height);
   overflow: hidden;
-  background: #111b20;
-  --accent: #12ccd8;
-  --hot: #f09076;
-  --amber: #dbb36c;
-  --ok: #76b99b;
-  --ink: #e7eceb;
-  --ink-3: #a4b6bd;
-  --ink-4: #718791;
-  --line: rgba(139, 175, 189, 0.16);
-  --surface: #17262e;
-  --code-title: #b2a1ed;
+  background: var(--bg-sunk);
   color: var(--ink);
 }
 .mission-starfield {
@@ -2824,7 +2814,7 @@ mark {
 }
 .mission-stage .galaxy-access select {
   color: var(--ink-3);
-  background: #17262e;
+  background: var(--surface);
   border-color: var(--line);
   max-width: 240px;
 }
@@ -3474,7 +3464,7 @@ mark {
   z-index: 2;
   height: calc(100% - 30px);
   display: grid;
-  grid-template-rows: 42px auto minmax(0, 1fr) 28px;
+  grid-template-rows: auto auto minmax(0, 1fr) 28px;
 }
 .trace-toolbar {
   display: flex;
@@ -3483,7 +3473,7 @@ mark {
   gap: 12px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
-  background: #11212ac9;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
 }
 .trace-filter {
   display: flex;
@@ -3493,8 +3483,8 @@ mark {
   color: var(--ink-3);
 }
 .trace-filter span {
-  background: #28434c;
-  border: 1px solid #38606d;
+  background: var(--accent-soft);
+  border: 1px solid var(--line-strong);
   padding: 1px 6px;
   border-radius: 4px;
   font:
@@ -3546,7 +3536,7 @@ mark {
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #345967 #0d1b22;
+  scrollbar-color: var(--line-strong) var(--bg-sunk);
 }
 .trace-world {
   position: relative;
@@ -3560,7 +3550,7 @@ mark {
 .trace-columnbar {
   position: relative;
   overflow: hidden;
-  background: #102029;
+  background: var(--bg-sunk);
   border-bottom: 1px solid var(--line);
 }
 .trace-layers {
@@ -3595,9 +3585,13 @@ mark {
   justify-content: space-between;
   text-align: left;
   padding: 9px 11px;
-  border: 1px solid color-mix(in srgb, var(--node-tone) 28%, #14242c);
+  border: 1px solid color-mix(in srgb, var(--node-tone) 28%, var(--surface));
   border-radius: 8px;
-  background: linear-gradient(120deg, color-mix(in srgb, var(--node-tone) 8%, #102029), #111d25);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--node-tone) 8%, var(--surface)),
+    var(--surface)
+  );
   color: var(--ink);
   isolation: isolate;
   transition:
@@ -3624,7 +3618,7 @@ mark {
 }
 .trace-node:hover {
   border-color: var(--node-tone);
-  background: #1b303a;
+  background: var(--bg-muted);
 }
 .trace-node.selected::after {
   content: '';

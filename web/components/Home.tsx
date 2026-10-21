@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
-import type { SecurityReport } from '../../src/report/report.js'
+import type { TimeWindow } from '../types.js'
+import { EvidenceObservatory } from './EvidenceObservatory.js'
+import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { summarizeTasks, sourceLabels } from '../report-tasks.js'
 import { missionTitle } from './mission-data.js'
 import { HomeScene } from './HomeScene.js'
@@ -20,12 +22,16 @@ export function Home({
   report,
   paused,
   onOpen,
-  onTask
+  onTask,
+  onInspect,
+  onWindow
 }: {
   report: SecurityReport
   paused: boolean
   onOpen(page: string): void
   onTask(root: string): void
+  onInspect(node: ReportNode): void
+  onWindow(window: TimeWindow): void
 }) {
   const tasks = useMemo(() => summarizeTasks(report).filter((t) => t.hasUser), [report])
   const featured = useMemo(() => {
@@ -43,7 +49,7 @@ export function Home({
     links = report.edges.filter((e) => e.kind !== 'recorded-after').length
   const scroll = () =>
     document
-      .getElementById('home-path')
+      .getElementById('home-observatory')
       ?.scrollIntoView({ behavior: paused ? 'instant' : 'smooth', block: 'start' })
   const metrics = [
     { value: tasks.length, label: '任务', unit: 'TRACES' },
@@ -140,7 +146,7 @@ export function Home({
                 <IconArrowUpRight size={18} />
               </button>
               <button className="home-explore" onClick={scroll}>
-                查看任务<span>↓</span>
+                查看观测台<span>↓</span>
               </button>
             </div>
             <div className="home-mode">
@@ -186,6 +192,12 @@ export function Home({
           ))}
         </div>
       </section>
+      <EvidenceObservatory
+        report={report}
+        paused={paused}
+        onInspect={onInspect}
+        onWindow={onWindow}
+      />
       <section className="home-path-section" id="home-path">
         <header className="home-section-heading">
           <div>

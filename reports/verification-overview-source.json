@@ -1,0 +1,21 @@
+{
+  "site": "https://aisafetyhot.com/zh",
+  "retrievedAt": "2026-10-21",
+  "assets": {
+    "all-CNdjE8dw.js": "d4cb4e6bb7202d2ab269d9a719cd48a98e379dfc094e92ece7b30df5456b1ed3",
+    "all-DhE8_Jlj.css": "e27272274a428fb41ca46d013be5d899322f3aaa40b35ea71eb51d13bc0af934",
+    "sphere-engine-Bd-lDks7.js": "e98e050884773f0d2baa312e46a2fb89c7a5558a7b31c2e3807aa1d8ec496143",
+    "shared-C2FHxK-C.js": "52302e3db6644bac8f280c95f8c3667d8902a1e1d18ef1896c7c302a7edb9caa",
+    "hot-constellation-B1y-26QI.js": "ce04035610063bfa557a1c18b309f4fd08b4e7b57d073d7ee88209879785142f",
+    "avatar-CU4CMlWf.js": "21d59ce0bc425c8ba51404ed51a50e4ef8afc88a449747ad8984b845614ba5ce"
+  },
+  "migrated": [
+    "sphere engine (geometry, callouts, arrival route, particles, spectrum)",
+    "scan and page-turn CSS",
+    "text segmentation and reveal",
+    "theme palette/conversion",
+    "task constellation orbital participants and traveling signals",
+    "time river engine (bands, scan beam, particles, labels and arrival ripples)"
+  ],
+  "license": "Deployed overview assets have no standalone license declaration; recorded separately from KKKKhazix/AIHOT MIT components."
+}

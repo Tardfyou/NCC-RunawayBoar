@@ -897,6 +897,13 @@ function App() {
               setRoot(id)
               go('overview')
             }}
+            onInspect={(node) => {
+              reset()
+              setRoot(node.root)
+              selectEvent(node)
+              go('timeline')
+            }}
+            onWindow={(window) => inspectWindow(window)}
           />
         )}
         <div hidden={activeNav !== 'overview'}>

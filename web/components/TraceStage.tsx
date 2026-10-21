@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReportNode } from '../../src/report/report.js'
 import { cubicInOut } from '../vendor/d3-ease/cubic.js'
 import { useCanvasScene } from '../vendor/aihot/useCanvasScene.js'
@@ -58,7 +58,7 @@ export function TraceStage({
     [scene, related, connected, activeIds]
   )
   // Keep each node's coordinates stable when the active neighborhood changes.
-  const layout = useMemo(() => layoutTrace(scene, width, zoom), [scene, width, zoom])
+  const layout = useMemo(() => layoutTrace(scene, width, 1), [scene, width])
   const visibleIds = useMemo(() => new Set(displayed.nodes.map((n) => n.id)), [displayed])
   const camera = useRef<{
     fromX: number
@@ -67,6 +67,67 @@ export function TraceStage({
     toY: number
     elapsed: number
   } | null>(null)
+  const panGesture = useRef<{
+    id: number
+    x: number
+    y: number
+    left: number
+    top: number
+    moved: boolean
+  } | null>(null)
+  const skipClick = useRef(false)
+  const zoomAnchor = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
+  const zoomRef = useRef(zoom)
+  zoomRef.current = zoom
+  const changeZoom = (value: number, point?: { x: number; y: number }) => {
+    const el = viewport.current
+    if (!el) return
+    camera.current = null
+    const rect = el.getBoundingClientRect(),
+      px = point ? point.x - rect.left : el.clientWidth / 2,
+      py = point ? point.y - rect.top : el.clientHeight / 2
+    zoomAnchor.current = {
+      x: (el.scrollLeft + px) / zoomRef.current,
+      y: (el.scrollTop + py) / zoomRef.current,
+      px,
+      py
+    }
+    setZoom(Math.min(3, Math.max(0.25, Math.round(value * 100) / 100)))
+  }
+  useLayoutEffect(() => {
+    const el = viewport.current,
+      point = zoomAnchor.current
+    if (el && point) {
+      el.scrollTo({
+        left: point.x * zoom - point.px,
+        top: point.y * zoom - point.py,
+        behavior: 'instant'
+      })
+      zoomAnchor.current = null
+      redraw()
+    }
+  }, [zoom])
+  useEffect(() => {
+    const el = viewport.current
+    if (!el) return
+    const wheel = (event: WheelEvent) => {
+      camera.current = null
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault()
+        changeZoom(zoomRef.current * Math.exp(-event.deltaY * 0.003), {
+          x: event.clientX,
+          y: event.clientY
+        })
+      }
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [])
+  const finishPan = () => {
+    if (panGesture.current?.moved) skipClick.current = true
+    panGesture.current = null
+    if (viewport.current) viewport.current.dataset.dragging = 'false'
+  }
   const located = useRef(false)
   const linkStrength = useRef(new Map<string, number>())
   const stopFollowing = () => {
@@ -260,22 +321,43 @@ export function TraceStage({
           <button
             className="icon-btn"
             aria-label="缩小拓扑"
-            disabled={zoom <= 0.85}
-            onClick={() => setZoom((z) => Math.max(0.85, +(z - 0.15).toFixed(2)))}
+            disabled={zoom <= 0.25}
+            onClick={() => changeZoom(zoom - 0.15)}
           >
             −
           </button>
+          <input
+            type="range"
+            aria-label="拓扑缩放"
+            min="25"
+            max="300"
+            step="1"
+            value={Math.round(zoom * 100)}
+            onChange={(e) => changeZoom(Number(e.target.value) / 100)}
+          />
           <output>{Math.round(zoom * 100)}%</output>
           <button
             className="icon-btn"
             aria-label="放大拓扑"
-            disabled={zoom >= 1.6}
-            onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.15).toFixed(2)))}
+            disabled={zoom >= 3}
+            onClick={() => changeZoom(zoom + 0.15)}
           >
             +
           </button>
           <button className="text-link" onClick={() => locate()}>
             定位焦点
+          </button>
+          <button
+            className="text-link trace-fit"
+            onClick={() => {
+              const el = viewport.current
+              if (el) changeZoom(Math.min(1, el.clientWidth / layout.width))
+            }}
+          >
+            适宽
+          </button>
+          <button className="text-link trace-reset" onClick={() => changeZoom(1)}>
+            100%
           </button>
         </div>
       </div>
@@ -303,13 +385,64 @@ export function TraceStage({
           ref={viewport}
           className="trace-viewport"
           tabIndex={0}
-          aria-label="调用拓扑，可滚动浏览，Home 返回起点"
+          aria-label="调用拓扑，可拖动平移，Ctrl 加滚轮缩放，Home 返回起点，0 恢复比例"
           onScroll={redraw}
           onWheel={stopFollowing}
-          onPointerDown={stopFollowing}
+          onPointerDown={(e) => {
+            stopFollowing()
+            if (!e.isPrimary || e.button !== 0) return
+            skipClick.current = false
+            const capture = (e.target as HTMLElement).closest('button') ?? e.currentTarget
+            capture.setPointerCapture(e.pointerId)
+            panGesture.current = {
+              id: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              left: e.currentTarget.scrollLeft,
+              top: e.currentTarget.scrollTop,
+              moved: false
+            }
+          }}
+          onPointerMove={(e) => {
+            const pan = panGesture.current
+            if (!pan || pan.id !== e.pointerId) return
+            const dx = e.clientX - pan.x,
+              dy = e.clientY - pan.y
+            if (Math.hypot(dx, dy) < 5 && !pan.moved) return
+            pan.moved = true
+            e.currentTarget.dataset.dragging = 'true'
+            e.currentTarget.scrollTo({
+              left: pan.left - dx,
+              top: pan.top - dy,
+              behavior: 'instant'
+            })
+            redraw()
+          }}
+          onPointerUp={finishPan}
+          onPointerCancel={finishPan}
+          onLostPointerCapture={finishPan}
+          onClickCapture={(e) => {
+            if (skipClick.current) {
+              e.preventDefault()
+              e.stopPropagation()
+              skipClick.current = false
+            }
+          }}
           onTouchStart={stopFollowing}
           onKeyDown={(e) => {
             stopFollowing()
+            if (e.key === '+' || e.key === '=') {
+              e.preventDefault()
+              changeZoom(zoom + 0.15)
+            }
+            if (e.key === '-') {
+              e.preventDefault()
+              changeZoom(zoom - 0.15)
+            }
+            if (e.key === '0') {
+              e.preventDefault()
+              changeZoom(1)
+            }
             if (e.key === 'Home') {
               e.preventDefault()
               e.currentTarget.scrollTo(0, 0)
@@ -372,7 +505,7 @@ export function TraceStage({
           <i />
           显式记录 / 调用关联
         </span>
-        <span>滚动查看 · Tab 选择节点</span>
+        <span>拖动平移 · Ctrl + 滚轮缩放</span>
       </div>
     </div>
   )

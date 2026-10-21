@@ -43,3 +43,7 @@ Jaeger UI 的 Trace Details 示例用于研究以单次 trace 为中心的信息
 来源：[Tardfyou/academic](https://github.com/Tardfyou/academic)，固定提交 `2aa6c68441ee8f6025e83693447d68f0d75ca631`。本次按用户指定迁移 `studio/lens.js` 的液态边缘部分、`studio/motion.js` 的指针反光层及对应 CSS。源仓库未为该部分声明独立许可证，此处不将其标为 MIT；来源和适配说明保存在 `web/vendor/academic/NOTICE.md`，随离线包嵌入。
 
 `liquid-rim.js` 保留原始圆角周长采样、高斯形变、弹簧参数、按压与回弹逻辑。适配仅涉及 DOM/React 生命周期、暂停与媒体设置、深浅主题以及向内形变；文字和点击区域保持原位。独立的位图折射/Snell 法线贴图部分未引入，原 CSP 与离线限制保持不变。
+
+## AISafetyHot 站点总览资源
+
+本轮按用户指定迁移 `https://aisafetyhot.com/zh` 的扫描、翻页、星图、汇入特效、频谱、时间流和任务轨道实现。发布资源及 SHA-256 见 [来源记录](reports/verification-overview-source.json)，代码与适配范围见 [NOTICE](web/vendor/aisafety-overview/NOTICE.md)。这些站点专属资源未发现独立许可证声明，与上方 AIHOT 框架 MIT 组件分别归属，不将其重新标为 MIT。无新闻正文、商标、追踪脚本或外部请求随报告分发。
