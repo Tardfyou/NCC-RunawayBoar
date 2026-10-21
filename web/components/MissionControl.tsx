@@ -8,6 +8,7 @@ import {
   summarizeTasks,
   type MissionNode
 } from './mission-data.js'
+import { AnalysisDeck } from './AnalysisDeck.js'
 import { TraceStage } from './TraceStage.js'
 import { Galaxy } from './Galaxy.js'
 import { EventRiver } from './EventRiver.js'
@@ -252,7 +253,13 @@ export function MissionControl({
             </div>
             <div className="mission-scanlines" aria-hidden="true" />
             {view === 'trace' ? (
-              <TraceStage key={task.id} scene={scene} event={event} paused={paused} onPick={pick} />
+              <TraceStage
+                key={task.id}
+                scene={scene}
+                event={event}
+                paused={paused || !active}
+                onPick={pick}
+              />
             ) : view === 'galaxy' ? (
               <Galaxy
                 groups={groups}
@@ -303,7 +310,7 @@ export function MissionControl({
                 </option>
               ))}
             </select>
-            <span>拖拽改变视角 · 点选追踪证据</span>
+            <span>滚动展开链路 · 点选追踪证据</span>
           </div>
         </div>
         <aside className="mission-inspector" aria-label="当前回放证据">
@@ -455,6 +462,13 @@ export function MissionControl({
           </div>
         </div>
       </div>
+      <AnalysisDeck
+        key={task.id}
+        report={report}
+        root={task.id}
+        event={event}
+        onInspect={onInspect}
+      />
     </section>
   )
 }

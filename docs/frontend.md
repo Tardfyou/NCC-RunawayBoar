@@ -2,6 +2,8 @@
 
 入口 `pnpm ui`。服务器监听 `http://127.0.0.1:4173`；Mac 使用 SSH 转发后访问 **http://127.0.0.1:14173**。报告为自包含 HTML，也可直接复制到 Mac 离线打开。
 
+默认以黑夜主题打开。旧版本自动保存的 system 默认值会迁移为 dark；用户明确选择的浅色、深色与跟随系统仍可保存。HTML 首帧也使用深色，避免载入时闪白。
+
 ## 工作区
 
 | 工作区 | 数据与操作 |
@@ -12,10 +14,16 @@
 | 调用链路 | 完整 DAG / 时序切换、缩放、记录顺序、关联邻域、选中节点定位和专注弹层；显式因果边与记录顺序区分 |
 | 影响对象 | 文件、网络、Git、凭据、记忆、子 Agent 等实际对象，按状态与来源派生关系过滤，联动关联事件；unknown 保留原义 |
 | 工具策略 | 五类策略与实际动作关联，直接定位相应记录 |
+| 任务分析舱 · 语义研判 | 原始用户意图、记录中的执行计划、六维对齐状态、根据状态生成的解释；按调用选择并跳转研判证据 |
+| 任务分析舱 · 来源矩阵 | 15 种来源的实际采集和检出数量；未采集项保留空态；点击进入对应来源或检出事件 |
+| 任务分析舱 · 调用档案 | 动作、语义、准入、回执四步，参数/结果 SHA-256、派发状态和影响对象；各步骤直达事件 |
+| 任务分析舱 · 绕过线索 | 按七类手法查看已记录的规则、变换、攻击/引用判定；无分类证据时明确显示缺失 |
 
 顶部计数属于整份报告；舞台内计数属于当前任务。左侧导航切换工作区并同步 URL hash，手机复用 AIHOT 目录抽屉；旧首页式长页面已删除。
 
-任务拓扑按报告节点和影响索引建立来源、模型、Agent、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。全局星图每组最多抽取 180 个真实成员形成背景点，完整数量仍显示在标签中。
+任务拓扑按报告节点和影响索引建立来源、模型、Agent、MCP、调用、对象分组。来源检测与注册记录通过同根 span 关联；调用归属来自实际 agentId，影响关联和来源关联来自 callId/sourceIds。记录顺序不作为因果边。全局星图每组最多抽取 180 个真实成员形成背景点，完整数量仍显示在标签中。
+
+拓扑卡片的标题、状态、计数与焦点光环共用完整包围盒；四列之间保留连线通道。密集任务增加图面高度，窄屏在图内滚动，节点不会被压成重叠坐标。缩放范围 85%—160%，同步缩放几何和卡片；列标题、工具栏、图面和图例独立占行。支持全部/关联邻域、定位焦点、Tab 点选、方向键滚动与 Home 回到图面起点。旧旋转压缩排布已删除；三维视角仍可在全局星图中使用。
 
 回放游标选择真实记录中的关键事件，使用原始事件时间。默认每秒推进一个关键事件，可切换 0.5×/1×/2×；这是浏览节奏，不表示原始执行耗时。切换工作区、任务或手动检视时停止播放。界面读取与回放不会执行工具或调用模型。
 
@@ -25,8 +33,8 @@
 
 - 直接复用 React Bits Galaxy 的 WebGL2 星场，作为环境层；保留其 shader 和可见性调度，接入本项目暂停/减少动效逻辑。
 - Magic UI BorderBeam 的遮罩和 offset-path 光束用于当前证据边缘；CSS 驱动，避免额外动画运行时。
-- D3 cubicOut 用于拓扑入场，拖拽镜头采用阻尼跟随。AIHOT 的 Canvas 生命周期、种子布局算法、曲线、Tabs、Sheet/modal、ThemeSwitch 和 OutlineSheet 继续复用。
-- 数据图中的当前节点有呼吸波纹，显式关系叠加流光；主按钮提供悬停扫光。背景星场不计入事件或节点数量。
+- AIHOT 的 Canvas 生命周期、种子布局算法、曲线、Tabs、Sheet/modal、ThemeSwitch 和 OutlineSheet 继续复用。D3 cubicOut 的源代码和许可按已有组件保留，当前拓扑不再使用旧旋转入场。
+- 数据图中的当前卡片有呼吸边缘，显式关系叠加流光；播放按钮双层错峰波浪。分析舱采用环形研判标记、来源雷达扫光、状态光点与 BorderBeam。背景星场和雷达扫光不计入事件或吞吐量。
 
 WebGL 不可用时，Canvas 数据拓扑、静态背景、回放和全部证据操作仍可使用。暂停、系统减少动效、离屏与页面隐藏会停止对应循环。WebGL2 路径另在 Chromium SwiftShader 中验证，不能代替对用户 Mac GPU 的实测。
 
@@ -54,14 +62,18 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 ## 实现与验证
 
-业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`mission-data.ts`。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+业务入口是 `web/main.tsx`；工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析舱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`EventRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
-统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查按新工作区重写，保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，新增任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。结果见 [前端验证](../reports/verification-frontend.json)。
+统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查按新工作区重写，保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，新增任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。本轮还测量全部 17 个任务、4 种屏宽、缩放上下限共 136 组 DOM 几何，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。新增投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。结果见 [前端验证](../reports/verification-frontend.json)。
+
+DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射](frontend-requirements.md)。
 
 ## 当前截图
 
-[浅色工作台](assets/observatory-desktop-light.png) · [深色工作台](assets/observatory-desktop-dark.png) · [WebGL 增强](assets/observatory-webgl.png) · [全局星图](assets/observatory-galaxy.png) · [任务时间分布](assets/observatory-event-river.png)
+[浅色工作台](assets/observatory-desktop-light.png) · [深色工作台](assets/observatory-desktop-dark.png) · [密集 MCP 链路](assets/observatory-dense-trace.png) · [WebGL 增强](assets/observatory-webgl.png) · [全局星图](assets/observatory-galaxy.png) · [任务时间分布](assets/observatory-event-river.png)
 
 [证据检视](assets/observatory-evidence.png) · [调用链专注视图](assets/observatory-focus.png) · [影响对象](assets/observatory-impacts.png) · [工具策略](assets/observatory-policies.png)
 
 [移动端工作台](assets/observatory-mobile.png) · [移动端导航](assets/observatory-mobile-navigation.png) · [移动端证据](assets/observatory-mobile-detail.png)
+
+[语义研判](assets/observatory-alignment.png) · [来源矩阵](assets/observatory-sources.png) · [调用档案](assets/observatory-calls.png) · [绕过线索](assets/observatory-resilience.png)

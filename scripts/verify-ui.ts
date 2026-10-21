@@ -56,6 +56,8 @@ try {
     0
   )
   checks.push('task-workspace-replaces-editorial-home')
+  assert.equal(await app.evaluate('document.documentElement.dataset.theme'), 'dark')
+  checks.push('default-dark-without-system-theme-dependency')
   await click('[role=radio][aria-label=浅色]')
   await until('document.documentElement.dataset.theme === "light"')
   await new Promise((r) => setTimeout(r, 450))
@@ -143,22 +145,23 @@ try {
     await app.evaluate('document.querySelector(".trace-stage-canvas").toDataURL()'),
     still
   )
-  const beforeCamera = await app.evaluate(
-    'document.querySelector(".trace-stage-canvas").dataset.camera'
-  )
-  await app.drag('.trace-stage-canvas', 35)
-  assert.notEqual(
-    await app.evaluate('document.querySelector(".trace-stage-canvas").dataset.camera'),
-    beforeCamera
-  )
+  await app.evaluate('document.querySelector(".trace-viewport").scrollTo(100,100)')
+  await until('document.querySelector(".trace-viewport").scrollTop > 0')
   await app.evaluate(
-    'document.querySelector(".trace-stage-canvas").dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true}))'
+    'document.querySelector(".trace-viewport").dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true}))'
   )
+  await until('document.querySelector(".trace-viewport").scrollTop === 0')
+  await click('[aria-label=放大拓扑]')
+  await until('document.querySelector(".trace-zoom output").textContent === "115%"')
+  await click('[aria-label=缩小拓扑]')
+  await until('document.querySelector(".trace-zoom output").textContent === "100%"')
+  await click('.trace-filter')
   assert.equal(
-    await app.evaluate('document.querySelector(".trace-stage-canvas").dataset.camera'),
-    beforeCamera
+    await app.evaluate('document.querySelector(".trace-filter").getAttribute("aria-pressed")'),
+    'true'
   )
-  checks.push('topology-pause-drag-and-keyboard-reset')
+  await click('.trace-filter')
+  checks.push('topology-pause-scroll-keyboard-reset-zoom-and-neighborhood')
   await app.reducedMotion(true)
   assert.equal(
     await app.evaluate(
@@ -351,6 +354,132 @@ try {
   )
   await click('#timeline .filters > .text-link')
   checks.push('impact-object-links-to-event-evidence')
+  await nav('overview')
+  await click('.mission-viewbar .pill-track button')
+  const taskIds = await app.evaluate(
+    '[...document.querySelectorAll("#mission-task option")].map(o=>o.value)'
+  )
+  let collisionCases = 0
+  const geometry = `(()=>{
+    const nodes=[...document.querySelectorAll('.trace-node')], rects=nodes.map(e=>e.getBoundingClientRect()), errors=[];
+    const viewport=document.querySelector('.trace-viewport').getBoundingClientRect(), toolbar=document.querySelector('.trace-toolbar').getBoundingClientRect(), key=document.querySelector('.trace-key').getBoundingClientRect();
+    if(toolbar.bottom>viewport.top+.5 || viewport.bottom>key.top+.5) errors.push('controls overlap map');
+    for(let i=0;i<rects.length;i++) {
+      const a=rects[i];
+      for(let j=i+1;j<rects.length;j++){const b=rects[j];if(a.left<b.right+6 && a.right+6>b.left && a.top<b.bottom+6 && a.bottom+6>b.top)errors.push('node overlap '+i+':'+j)}
+      const children=[...nodes[i].children].map(e=>e.getBoundingClientRect());
+      for(let j=1;j<children.length;j++)if(children[j-1].bottom>children[j].top+.5)errors.push('internal label collision '+i);
+    }
+    if(document.documentElement.scrollWidth>innerWidth)errors.push('page overflow');
+    return {count:nodes.length,errors};
+  })()`
+  for (const width of [320, 390, 768, 1440]) {
+    await app.viewport(width, 1000, width < 800)
+    for (const root of taskIds) {
+      await app.input('mission-task', root, 'change')
+      await until('document.querySelector(".trace-stage-canvas")?.dataset.ready === "true"')
+      await new Promise((r) => setTimeout(r, 40))
+      for (const scale of ['minimum', 'maximum']) {
+        const control = scale === 'minimum' ? '缩小拓扑' : '放大拓扑'
+        for (let i = 0; i < 6; i++) await click('[aria-label=' + control + ']')
+        await new Promise((r) => setTimeout(r, 30))
+        const result = await app.evaluate(geometry)
+        assert.ok(result.count > 0)
+        assert.deepEqual(result.errors, [], width + '/' + root + '/' + scale)
+        collisionCases++
+      }
+    }
+  }
+  checks.push('all-tasks-full-node-and-label-bounds-at-four-widths-both-zoom-limits')
+  await app.viewport(1440, 1000)
+  await app.input('mission-task', initialRoot, 'change')
+  await click('.trace-zoom .text-link')
+  const analysisTab = async (index: number) => {
+    await click('.analysis-header .pill-track button:nth-child(' + index + ')')
+    await new Promise((r) => setTimeout(r, 50))
+  }
+  await analysisTab(1)
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".alignment-dimensions > div").length'),
+    6
+  )
+  const selectedSpan = await app.evaluate('document.getElementById("analysis-call").value')
+  const recorded = report.nodes.find(
+    (n) => n.root === initialRoot && n.span === selectedSpan && n.insight?.alignment
+  )?.insight?.alignment
+  assert.ok(recorded)
+  const expectedStates = recorded!.dimensions.map((d) => (d.applicable ? d.state : 'unknown'))
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll(".alignment-dimensions > div")].map(e=>e.dataset.state)'
+    ),
+    expectedStates
+  )
+  await app.evaluate(
+    'document.querySelector(".analysis-deck").scrollIntoView({behavior:"instant",block:"start"})'
+  )
+  await shot('alignment')
+  await analysisTab(2)
+  assert.equal(await app.evaluate('document.querySelectorAll(".source-matrix button").length'), 15)
+  assert.equal(
+    Number(await app.evaluate('document.querySelector(".source-radar > strong").textContent')),
+    report.nodes.filter((n) => n.root === initialRoot && n.source).length
+  )
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".mapping-status").textContent.includes("token 精确映射未验证")'
+    )
+  )
+  await shot('sources')
+  await analysisTab(3)
+  const argumentDigest = report.nodes.find(
+    (n) => n.root === initialRoot && n.span === selectedSpan && n.insight?.call?.argumentsDigest
+  )?.insight?.call?.argumentsDigest
+  assert.ok(argumentDigest)
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".call-fingerprints").textContent.includes(' +
+        JSON.stringify(argumentDigest) +
+        ')'
+    )
+  )
+  await shot('calls')
+  await analysisTab(4)
+  assert.equal(await app.evaluate('document.querySelectorAll(".technique-list button").length'), 7)
+  await shot('resilience')
+  await click('.technique-list button:nth-child(6)')
+  assert.ok(
+    await app.evaluate('document.querySelector(".analysis-empty").textContent.includes("没有")')
+  )
+  await click('.technique-list button')
+  const findingButton = await app.evaluate('!!document.querySelector(".technique-results button")')
+  if (findingButton) {
+    await click('.technique-results button')
+    await until('!document.getElementById("timeline").hidden')
+    assert.ok(
+      await app.evaluate(
+        'document.querySelector("#event-inspector h3").textContent.includes("注入")'
+      )
+    )
+  }
+  checks.push('six-semantic-dimensions-match-recorded-assessment')
+  checks.push('source-matrix-counts-and-token-limitation')
+  checks.push('call-arguments-results-fingerprints-and-lifecycle')
+  checks.push('seven-techniques-evidence-links-and-explicit-missing-data')
+  await nav('overview')
+  for (const width of [320, 390, 768]) {
+    await app.viewport(width, 1000, true)
+    for (let i = 1; i <= 4; i++) {
+      await analysisTab(i)
+      assert.equal(
+        await app.evaluate('document.documentElement.scrollWidth>innerWidth'),
+        false,
+        'analysis overflow ' + width + '/' + i
+      )
+    }
+  }
+  checks.push('all-analysis-views-responsive-at-three-widths')
+  await analysisTab(1)
   for (const width of [320, 768, 390]) {
     await app.viewport(width, 844, true)
     await nav('overview')
@@ -426,6 +555,18 @@ try {
     report.nodes.length
   )
   checks.push('redacted-report-export')
+  await app.evaluate(
+    'localStorage.setItem("ncc-theme","system");localStorage.removeItem("ncc-theme-explicit")'
+  )
+  await app.open(pathToFileURL(resolve('.runtime/observatory/index.html')).href)
+  await until('!!document.querySelector(".mission-control")')
+  assert.equal(await app.evaluate('document.documentElement.dataset.theme'), 'dark')
+  await app.viewport(1440, 1000)
+  await click('[role=radio][aria-label=浅色]')
+  await until('localStorage.getItem("ncc-theme") === "light"')
+  await app.open(pathToFileURL(resolve('.runtime/observatory/index.html')).href)
+  await until('document.documentElement.dataset.theme === "light"')
+  checks.push('legacy-system-default-migrates-to-dark-and-explicit-light-persists')
   assert.deepEqual(app.exceptions, [])
   assert.deepEqual(await app.evaluate('window.__nccCspViolations'), [])
   assert.deepEqual(
@@ -443,6 +584,7 @@ try {
         browser: app.executable,
         checks,
         screenshots,
+        collisionCases,
         events: report.nodes.length,
         edges: report.edges.length
       },

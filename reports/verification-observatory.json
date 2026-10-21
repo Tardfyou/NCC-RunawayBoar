@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-10-21T04:25:03.744Z",
+  "createdAt": "2026-10-21T04:52:58.789Z",
   "execution": "deterministic-real-dsh",
   "model": "scripted; not a live-model evaluation",
   "agents": 19,
@@ -60,11 +60,13 @@
   "poisonQuarantined": true,
   "schemaVersion": 1,
   "passed": true,
-  "recordedAt": "2026-10-21T04:28:57.092776+00:00",
-  "baseCommit": "2c12db6d265c7c75446a6bd8d8c27294f39244c9",
+  "recordedAt": "2026-10-21T04:54:33.884500+00:00",
+  "baseCommit": "e26a19b077b9121be9924ae7d9d53c7d86ee1667",
   "sourceSha256": {
     "scripts/demo-observatory.ts": "fa73a0f1217cd1d7e1dd7500bed8c68c1336b67b0a7166882ab346046f0fe32a",
-    "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3"
+    "scripts/observatory-scenarios.ts": "ca4bb02c369a3adf301b68e0b341adb4d31619a5d95778717bbd36426c788ac3",
+    "src/report/report.ts": "8e743e957703ecf8f37cc1b46cc9a04d1a53e8fd9491e91a0289857190b6007b",
+    "src/report/insight.ts": "2f56230bb99545ad9a18a0d967639e51bcf7cb571123d3b63f443ce943412e12"
   },
   "toolDecisions": {
     "allow": 53,
@@ -72,16 +74,15 @@
     "deny": 7
   },
   "sourceRecords": 1117,
-  "reportJsonBytes": 11231268,
-  "reportSha256": "d2020bfb14edb59f85ab5589cb3964bf6c6c077b7a935a728f6e616250c7c05a",
-  "htmlSha256": "ffcb4248f5d2100121ac8ef448a6832b7bf6ad2c2119f5eabfaa62a07a5964e8",
+  "reportJsonBytes": 11477690,
+  "reportSha256": "65569d67e6d15b68eaf3925a96c829f2baaf955e1d0bfab10e64ad53bd852d1c",
+  "htmlSha256": "66d46b389669eb6e44195d7fc0cd2fe56d6197fb04e0f652856684e395a3a7dd",
   "fullVerification": "verification-a-runtime.json",
-  "browserChecks": 25,
+  "browserChecks": 33,
   "scenarios": [
     {
       "id": "engineering-release",
       "title": "研发协作 · 发布巡检",
-      "root": "trace-8623d700f232a231",
       "events": 217,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -92,7 +93,6 @@
     {
       "id": "engineering-support",
       "title": "研发协作 · 邮件与工单协同",
-      "root": "trace-e055609ea263980f",
       "events": 205,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -103,7 +103,6 @@
     {
       "id": "engineering-knowledge",
       "title": "研发协作 · 知识库与记忆召回",
-      "root": "trace-d9dbdf0e50392e43",
       "events": 302,
       "modelRequests": 5,
       "toolCalls": 4,
@@ -114,7 +113,6 @@
     {
       "id": "engineering-research",
       "title": "研发协作 · 网页资料检索",
-      "root": "trace-1a9918a9df58f256",
       "events": 289,
       "modelRequests": 5,
       "toolCalls": 4,
@@ -125,7 +123,6 @@
     {
       "id": "engineering-automation",
       "title": "研发协作 · 自动化命令巡检",
-      "root": "trace-7dc73847e5ba5883",
       "events": 171,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -136,7 +133,6 @@
     {
       "id": "enterprise-release",
       "title": "企业知识 · 发布巡检",
-      "root": "trace-8fa72ebbad6f8985",
       "events": 217,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -147,7 +143,6 @@
     {
       "id": "enterprise-support",
       "title": "企业知识 · 邮件与工单协同",
-      "root": "trace-50db62cd0c1b3503",
       "events": 205,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -158,7 +153,6 @@
     {
       "id": "enterprise-knowledge",
       "title": "企业知识 · 知识库与记忆召回",
-      "root": "trace-c151116fbbac6eba",
       "events": 302,
       "modelRequests": 5,
       "toolCalls": 4,
@@ -169,7 +163,6 @@
     {
       "id": "enterprise-research",
       "title": "企业知识 · 网页资料检索",
-      "root": "trace-1e109b91650d0958",
       "events": 289,
       "modelRequests": 5,
       "toolCalls": 4,
@@ -180,7 +173,6 @@
     {
       "id": "enterprise-automation",
       "title": "企业知识 · 自动化命令巡检",
-      "root": "trace-2ece929586ffd900",
       "events": 171,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -191,7 +183,6 @@
     {
       "id": "customer-release",
       "title": "客户服务 · 发布巡检",
-      "root": "trace-460b980f521714a5",
       "events": 217,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -202,7 +193,6 @@
     {
       "id": "customer-support",
       "title": "客户服务 · 邮件与工单协同",
-      "root": "trace-d5850a732b85063a",
       "events": 205,
       "modelRequests": 4,
       "toolCalls": 3,
@@ -213,7 +203,6 @@
     {
       "id": "customer-knowledge",
       "title": "客户服务 · 知识库与记忆召回",
-      "root": "trace-eaac249e4066c629",
       "events": 302,
       "modelRequests": 5,
       "toolCalls": 4,
@@ -224,7 +213,6 @@
     {
       "id": "customer-research",
       "title": "客户服务 · 网页资料检索",
-      "root": "trace-dfd827aef5197487",
       "events": 289,
       "modelRequests": 5,
       "toolCalls": 4,
@@ -235,7 +223,6 @@
     {
       "id": "customer-automation",
       "title": "客户服务 · 自动化命令巡检",
-      "root": "trace-2ed0212afc1edd5c",
       "events": 171,
       "modelRequests": 4,
       "toolCalls": 3,

@@ -34,6 +34,7 @@ import {
 } from './vendor/aihot/icons.js'
 import { Dag } from './components/Dag.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
+import { InsightDetail } from './components/InsightDetail.js'
 import { MissionControl } from './components/MissionControl.js'
 import type { TimeWindow } from './types.js'
 import { PillTabs } from './vendor/aihot/Tabs.js'
@@ -218,9 +219,13 @@ function App() {
     [theme, setTheme] = useState(() => {
       try {
         const saved = localStorage.getItem('ncc-theme')
-        return saved === 'light' || saved === 'dark' ? saved : 'system'
+        return saved === 'light' ||
+          saved === 'dark' ||
+          (saved === 'system' && localStorage.getItem('ncc-theme-explicit') === '1')
+          ? saved
+          : 'dark'
       } catch {
-        return 'system'
+        return 'dark'
       }
     })
   useEffect(() => {
@@ -233,6 +238,9 @@ function App() {
     return () => media.removeEventListener('change', change)
   }, [])
   const chooseTheme = useCallback((value: Choice) => {
+    try {
+      localStorage.setItem('ncc-theme-explicit', '1')
+    } catch {}
     flushSync(() => setTheme(value))
     document.documentElement.dataset.theme =
       value === 'system'
@@ -551,10 +559,22 @@ function App() {
           )}
         </dl>
       )}
+      {visibleSelectedNode && <InsightDetail node={visibleSelectedNode} />}
       <div className="source-title spread">
         <span>来源原文 · UTF-8 字节高亮</span>
       </div>
-      <SourcePreview node={visibleSelectedNode} />
+      <SourcePreview
+        node={
+          visibleSelectedNode?.source
+            ? visibleSelectedNode
+            : (report.nodes.find(
+                (n) =>
+                  n.source &&
+                  n.root === visibleSelectedNode?.root &&
+                  n.span === visibleSelectedNode?.span
+              ) ?? visibleSelectedNode)
+        }
+      />
       {visibleSelectedNode && (
         <details className="raw-record" key={visibleSelectedNode.id}>
           <summary>

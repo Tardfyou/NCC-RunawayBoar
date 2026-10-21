@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { reportCss, reportScript } from './ui-assets.js'
+import { projectInsight, type ReportInsight } from './insight.js'
 import { DataFlowLedger } from '../core/dataflow.js'
 import { digestJson } from '../core/identity.js'
 import { evidenceEvent, type EvidenceEntry, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
@@ -7,6 +8,7 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly insight?: ReportInsight | undefined
   readonly id: string; readonly sequence: number; readonly time: string; readonly root: string; readonly lane: string; readonly kind: string
   readonly span: string; readonly decision: string | null; readonly risk: string | null; readonly effect: string | null
   readonly source: { readonly id: string; readonly kind: string; readonly locatorDigest: string; readonly contentDigest: string; readonly preview: string | null; readonly previewTruncated: boolean; readonly ranges: readonly { startByte: number; endByte: number }[] } | null
@@ -106,10 +108,13 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         }
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
     }
+    const insight = projectInsight(event)
     const node: ReportNode = {
+      ...(insight ? { insight } : {}),
       id: event.eventId, sequence: index + 1, time: event.time, root: 'trace-' + digestJson(event.traceId).slice(0, 16),
       lane: origin?.serverId ? 'mcp-' + digestJson(origin.serverId).slice(0, 12)
         : event.kind.startsWith('mcp.proxy-') && typeof value.proxyId === 'string' ? 'mcp-proxy-' + digestJson(value.proxyId).slice(0, 12)
+        : event.kind.startsWith('mcp.') && typeof value.serverId === 'string' ? 'mcp-' + digestJson(value.serverId).slice(0, 12)
         : typeof value.agentId === 'string' ? value.agentId === 'main' ? 'main' : 'agent-' + digestJson(value.agentId).slice(0, 12)
         : event.kind.startsWith('http.') ? 'http-executor' : event.kind.startsWith('model.') ? 'model-route' : event.kind.startsWith('memory.') ? 'memory' : 'host',
       kind: event.kind, span: envelopes.get(event.eventId)?.callId ?? digestJson([event.traceId, event.spanId]),
@@ -216,5 +221,5 @@ export function renderReport(report: SecurityReport, presentation: ReportPresent
   const script = reportScript.replace(/<\/script/giu, '<\\/script')
   const hash = (text: string) => createHash('sha256').update(text).digest('base64')
   const csp = "default-src 'none'; script-src 'sha256-" + hash(script) + "'; style-src 'sha256-" + hash(reportCss) + "'; style-src-attr 'none'; img-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
-  return '<!doctype html><html lang="zh-CN" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="color-scheme" content="light dark"><title>RunawayBoar · 智能体安全观测台</title><style>' + reportCss + '</style></head><body><div id="app"></div><noscript>请启用 JavaScript 查看证据报告。</noscript><script type="application/json" id="data">' + serialize(report) + '</script><script type="application/json" id="context">' + serialize(presentation) + '</script><script>' + script + '</script></body></html>'
+  return '<!doctype html><html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="color-scheme" content="light dark"><title>RunawayBoar · 智能体安全观测台</title><style>' + reportCss + '</style></head><body><div id="app"></div><noscript>请启用 JavaScript 查看证据报告。</noscript><script type="application/json" id="data">' + serialize(report) + '</script><script type="application/json" id="context">' + serialize(presentation) + '</script><script>' + script + '</script></body></html>'
 }

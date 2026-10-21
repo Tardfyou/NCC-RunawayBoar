@@ -4,7 +4,7 @@ import { eventLabels } from './observatory-data.js'
 export interface MissionNode {
   id: string
   label: string
-  kind: 'source' | 'model' | 'agent' | 'call' | 'impact'
+  kind: 'source' | 'model' | 'agent' | 'mcp' | 'call' | 'impact'
   count: number
   events: ReportNode[]
   state: string | null
@@ -131,6 +131,17 @@ export function buildMission(report: SecurityReport, root: string): MissionScene
         [decision]
       )
       links.push({ from: id, to: call, kind: '调用归属' })
+    }
+    for (const lane of new Set(
+      events.filter((node) => node.lane.startsWith('mcp-')).map((node) => node.lane)
+    )) {
+      const proxy = put(
+        'mcp:' + lane,
+        lane.startsWith('mcp-proxy-') ? 'MCP 代理' : 'MCP Server',
+        'mcp',
+        events.filter((node) => node.lane === lane)
+      )
+      links.push({ from: proxy, to: call, kind: 'MCP 调用记录' })
     }
     for (const { object, occ } of occurrences.filter((item) => item.occ.callId === decision.span)) {
       const target = put(

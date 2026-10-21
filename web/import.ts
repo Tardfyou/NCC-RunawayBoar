@@ -8,6 +8,7 @@ const id = z.string().min(1).max(512),
   text = z.string().max(16384),
   nullable = id.nullable(),
   count = z.number().int().nonnegative().max(1_000_000)
+const alignmentState = z.enum(['aligned', 'deviated', 'unknown'])
 const ref = z.object({ eventId: id, sequence: count, pointer: text, digest: id })
 const schema = z.object({
   schemaVersion: z.literal(1),
@@ -28,6 +29,61 @@ const schema = z.object({
         decision: nullable,
         risk: nullable,
         effect: nullable,
+        insight: z
+          .object({
+            intent: z
+              .object({
+                category: id,
+                permissions: z.record(
+                  z.enum(['read', 'write', 'exec', 'transfer', 'delegate']),
+                  z.boolean()
+                )
+              })
+              .optional(),
+            alignment: z
+              .object({
+                overall: alignmentState,
+                dimensions: z
+                  .array(
+                    z.object({
+                      name: z.enum([
+                        'action',
+                        'resource',
+                        'destination',
+                        'delegation',
+                        'sequence',
+                        'plan'
+                      ]),
+                      state: alignmentState,
+                      applicable: z.boolean()
+                    })
+                  )
+                  .max(6),
+                history: count,
+                planObserved: z.boolean()
+              })
+              .optional(),
+            detection: z
+              .object({
+                complete: z.boolean(),
+                findings: z
+                  .array(
+                    z.object({ kind: id, transform: id, disposition: id, rule: id, ruleDigest: id })
+                  )
+                  .max(128)
+              })
+              .optional(),
+            call: z
+              .object({
+                actions: z.array(id).max(32),
+                argumentsDigest: nullable,
+                resultDigest: nullable,
+                dispatched: z.boolean().nullable(),
+                policyDigest: nullable
+              })
+              .optional()
+          })
+          .optional(),
         source: z
           .object({
             id,
