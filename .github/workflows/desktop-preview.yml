@@ -1,123 +1,119 @@
-name: Desktop preview packages
+name: Windows local capabilities from desktop.7
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing draft release with an existing desktop tag
+        description: Source release label, recorded only
         required: true
         type: string
       platform:
-        description: Native package to build
+        description: Preserved dispatch input, probe runs only on Windows
         type: choice
         options: [all, win32-x64, darwin-arm64, darwin-x64]
-        default: all
-permissions:
-  contents: write
+        default: win32-x64
+permissions: {}
 concurrency:
-  group: desktop-preview-${{ inputs.release_tag }}
+  group: windows-local-capabilities-${{ github.ref }}
   cancel-in-progress: false
-env:
-  TIANPENG_RELEASE_TAG: ${{ inputs.release_tag }}
 jobs:
-  release-source:
-    runs-on: ubuntu-24.04
+  read-only-capabilities:
+    runs-on: windows-2025
     timeout-minutes: 5
-    outputs:
-      commit: ${{ steps.source.outputs.commit }}
-      release_id: ${{ steps.source.outputs.release_id }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Verify release guards
-        run: python3 -B -m unittest discover -s tests -p test_desktop_release.py
-      - name: Resolve the existing draft and immutable source commit
-        id: source
+      - name: Query existing Windows and WSL capabilities without preparing a guest
+        timeout-minutes: 4
+        shell: pwsh
         env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET_PLATFORM: ${{ inputs.platform }}
+          PROBE_SOURCE_LABEL: ${{ inputs.release_tag }}
         run: |
-          set -euo pipefail
-          case "$TARGET_PLATFORM" in all|win32-x64|darwin-arm64|darwin-x64) ;; *) exit 1 ;; esac
-          python3 scripts/desktop-release.py resolve --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --github-output "$GITHUB_OUTPUT"
-  native-package:
-    needs: release-source
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: ${{ fromJSON(inputs.platform == 'win32-x64' && '["win32-x64"]' || inputs.platform == 'darwin-arm64' && '["darwin-arm64"]' || inputs.platform == 'darwin-x64' && '["darwin-x64"]' || '["win32-x64","darwin-arm64","darwin-x64"]') }}
-    runs-on: ${{ matrix.platform == 'win32-x64' && 'windows-2025' || matrix.platform == 'darwin-arm64' && 'macos-26' || 'macos-26-intel' }}
-    defaults:
-      run:
-        shell: bash
-    timeout-minutes: 50
-    env:
-      SOURCE_COMMIT: ${{ needs.release-source.outputs.commit }}
-      RELEASE_ID: ${{ needs.release-source.outputs.release_id }}
-      BUILD_PLATFORM: ${{ matrix.platform }}
-    steps:
-      - name: Preserve committed source bytes on every native platform
-        run: git config --global core.autocrlf false
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: ${{ needs.release-source.outputs.commit }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24.18.0
-      - name: Verify the source and install the frozen desktop toolchain
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 scripts/desktop-release.py preflight --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID"
-          python3 -B tests/test_desktop_release.py DesktopReleaseTests.test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking
-          npm install --prefix .runtime/ci-pnpm pnpm@12.10.1
-          pnpm_path="$PWD/.runtime/ci-pnpm/node_modules/.bin"
-          if [[ "$RUNNER_OS" == Windows ]]; then pnpm_path="$(cygpath -w "$pnpm_path")"; fi
-          echo "$pnpm_path" >> "$GITHUB_PATH"
-          .runtime/ci-pnpm/node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts
-          node node_modules/electron/install.js
-      - name: Fetch the sealed architecture-specific local environment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 scripts/fetch-preview-material.py "$BUILD_PLATFORM" .runtime/ci-local-kit.tar
-          mkdir -p .runtime/ci-local-kit
-          tar -xf .runtime/ci-local-kit.tar -C .runtime/ci-local-kit
-          rm .runtime/ci-local-kit.tar
-          pnpm desktop:stage-local --manifest .runtime/ci-local-kit/manifest.json --source .runtime/ci-local-kit --platform "$BUILD_PLATFORM"
-      - name: Build and open the complete native package
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          set -euo pipefail
-          pnpm test:desktop:native
-          pnpm desktop:build
-          case "$BUILD_PLATFORM" in
-            win32-x64)
-              filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-win-x64-development.exe"
-              pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --win nsis --x64 --publish never --config.artifactName="$filename"
-              appdir=.runtime/desktop-release/win-unpacked
-              ;;
-            darwin-arm64|darwin-x64)
-              arch="${BUILD_PLATFORM#darwin-}"
-              filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-mac-$arch-development.dmg"
-              pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dmg "--$arch" --publish never --config.mac.identity=- --config.mac.notarize=false --config.mac.entitlements=deploy/desktop/entitlements.mac-development.plist --config.mac.entitlementsInherit=deploy/desktop/entitlements.mac-development.plist --config.directories.output=.runtime/desktop-release --config.artifactName="$filename"
-              appdir=.runtime/desktop-release/mac/Tianpeng.app
-              if [[ "$arch" == arm64 ]]; then appdir=.runtime/desktop-release/mac-arm64/Tianpeng.app; fi
-              ;;
-          esac
-          pnpm exec tsx scripts/verify-desktop-package.ts --app "$appdir" --installer ".runtime/desktop-release/$filename" --output ".runtime/desktop-release/verification-$BUILD_PLATFORM.json"
-      - name: Upload the verified package to the same draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          case "$BUILD_PLATFORM" in
-            win32-x64) filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-win-x64-development.exe" ;;
-            darwin-arm64|darwin-x64) filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-mac-${BUILD_PLATFORM#darwin-}-development.dmg" ;;
-          esac
-          python3 scripts/desktop-release.py upload --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID" ".runtime/desktop-release/$filename" ".runtime/desktop-release/verification-$BUILD_PLATFORM.json"
+          $ErrorActionPreference = 'Stop'
+          function Decode-Output([byte[]] $Bytes) {
+            if ($Bytes.Length -eq 0) { return '' }
+            $zeroes = 0
+            for ($i = 1; $i -lt $Bytes.Length; $i += 2) {
+              if ($Bytes[$i] -eq 0) { $zeroes++ }
+            }
+            if (($Bytes.Length -ge 2 -and $Bytes[0] -eq 255 -and $Bytes[1] -eq 254) -or
+                ($Bytes.Length -ge 4 -and $zeroes -ge [Math]::Floor($Bytes.Length / 4))) {
+              return [Text.Encoding]::Unicode.GetString($Bytes).TrimStart([char]0xFEFF)
+            }
+            return [Text.Encoding]::UTF8.GetString($Bytes).TrimStart([char]0xFEFF)
+          }
+          function Read-Command([string] $Name, [string] $File, [string[]] $Arguments, [int] $Seconds) {
+            $entry = [ordered]@{
+              name = $Name; arguments = $Arguments; startedAt = [DateTime]::UtcNow.ToString('o')
+              queryStatus = 'query-failed'; timedOut = $false; exitCode = $null
+              stdout = ''; stderr = ''; error = $null
+            }
+            $process = [Diagnostics.Process]::new()
+            $output = [IO.MemoryStream]::new()
+            $errors = [IO.MemoryStream]::new()
+            try {
+              $process.StartInfo = [Diagnostics.ProcessStartInfo]::new()
+              $process.StartInfo.FileName = $File
+              $process.StartInfo.UseShellExecute = $false
+              $process.StartInfo.CreateNoWindow = $true
+              $process.StartInfo.RedirectStandardOutput = $true
+              $process.StartInfo.RedirectStandardError = $true
+              foreach ($argument in $Arguments) { $process.StartInfo.ArgumentList.Add($argument) }
+              if (-not $process.Start()) { throw 'Query process did not start' }
+              $outputTask = $process.StandardOutput.BaseStream.CopyToAsync($output)
+              $errorTask = $process.StandardError.BaseStream.CopyToAsync($errors)
+              if (-not $process.WaitForExit($Seconds * 1000)) {
+                $entry.timedOut = $true
+                # End only this query process. Never terminate a distro or the WSL platform.
+                try { $process.Kill() } catch { $entry.error = $_.Exception.Message }
+              }
+              if ($process.WaitForExit(5000)) { $entry.exitCode = $process.ExitCode }
+              try {
+                if (-not [Threading.Tasks.Task]::WaitAll([Threading.Tasks.Task[]]@($outputTask, $errorTask), 3000)) {
+                  $entry.error = 'Query output did not drain within its deadline'
+                }
+              } catch { $entry.error = $_.Exception.Message }
+              $entry.stdout = Decode-Output ($output.ToArray())
+              $entry.stderr = Decode-Output ($errors.ToArray())
+              $entry.queryStatus = if ($entry.timedOut) { 'timeout' } elseif ($entry.exitCode -eq 0 -and -not $entry.error) { 'completed' } else { 'query-failed' }
+            } catch {
+              $entry.error = $_.Exception.Message
+            } finally {
+              $process.Dispose(); $output.Dispose(); $errors.Dispose()
+            }
+            return [pscustomobject]$entry
+          }
+          function Read-PowerShell([string] $Name, [string] $Code, [int] $Seconds) {
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('$ErrorActionPreference="Stop";' + $Code))
+            return Read-Command $Name (Join-Path $PSHOME 'pwsh.exe') @('-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', $encoded) $Seconds
+          }
+          $featureCode = @'
+          $wanted = @('Microsoft-Windows-Subsystem-Linux', 'VirtualMachinePlatform', 'HypervisorPlatform')
+          $features = @(Get-WindowsOptionalFeature -Online -ErrorAction Stop)
+          $values = foreach ($name in $wanted) {
+            $found = @($features | Where-Object FeatureName -eq $name)
+            if ($found.Count -eq 1) {
+              [pscustomobject]@{ name = $name; queryStatus = 'found'; state = $found[0].State.ToString() }
+            } else {
+              [pscustomobject]@{ name = $name; queryStatus = 'not-found'; state = $null }
+            }
+          }
+          $values | ConvertTo-Json -Compress
+          '@
+          $wsl = Join-Path $env:SystemRoot 'System32\wsl.exe'
+          $queries = @(
+            (Read-Command 'wsl-version' $wsl @('--version') 25)
+            (Read-Command 'wsl-status' $wsl @('--status') 25)
+            (Read-Command 'wsl-list-quiet' $wsl @('--list', '--quiet') 25)
+            (Read-PowerShell 'computer-system' 'Get-CimInstance -ClassName Win32_ComputerSystem -OperationTimeoutSec 15 | Select-Object Manufacturer, Model, HypervisorPresent, NumberOfLogicalProcessors, TotalPhysicalMemory | ConvertTo-Json -Compress' 25)
+            (Read-PowerShell 'cpu-virtualization' 'Get-CimInstance -ClassName Win32_Processor -OperationTimeoutSec 15 | Select-Object Name, VirtualizationFirmwareEnabled, VMMonitorModeExtensions, SecondLevelAddressTranslationExtensions, NumberOfCores, NumberOfLogicalProcessors | ConvertTo-Json -Compress' 25)
+            (Read-PowerShell 'optional-features' $featureCode 35)
+          )
+          [ordered]@{
+            schemaVersion = 1
+            sourceCommit = $env:GITHUB_SHA
+            sourceLabel = $env:PROBE_SOURCE_LABEL
+            workflowRun = $env:GITHUB_RUN_ID
+            runnerImageVersion = $env:ImageVersion
+            powershell = $PSVersionTable.PSVersion.ToString()
+            scope = 'read-only-existing-host-capabilities-without-guest-start-or-import'
+            fullStrictAcceptancePerformed = $false
+            queries = $queries
+          } | ConvertTo-Json -Depth 8
