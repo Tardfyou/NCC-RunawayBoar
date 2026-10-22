@@ -70,7 +70,7 @@ if (!item) throw new Error('The complete local environment must be bundled')
 for (const file of [item.image, ...item.tools]) {
   const path = localChildPath(root, file.path)
   if ((await localDigest(path)) !== file.sha256)
-    throw new Error('Packaged material digest mismatch')
+    throw new Error('Packaged material digest mismatch: ' + file.path)
   if (file === item.image && statSync(path).size !== item.image.size)
     throw new Error('Image size mismatch')
 }

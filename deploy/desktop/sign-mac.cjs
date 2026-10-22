@@ -12,7 +12,7 @@ const { join, resolve, relative, isAbsolute } = require('node:path')
 // Sign the VZ helper before sealing the application, then record its signed bytes.
 // @electron/osx-sign must not subsequently replace this signature with Electron's entitlements.
 module.exports = async function sign(options) {
-  const root = join(options.app, 'Contents', 'Resources', 'local')
+  const root = resolve(options.app, 'Contents', 'Resources', 'local')
   const manifestPath = join(root, 'manifest.json')
   if (existsSync(manifestPath)) {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
@@ -104,6 +104,12 @@ module.exports = async function sign(options) {
           })
         }
       : {}),
-    ignore: [...ignored, (path) => path === root || path.startsWith(root + '/')]
+    ignore: [
+      ...ignored,
+      (path) => {
+        const absolute = resolve(path)
+        return absolute === root || absolute.startsWith(root + '/')
+      }
+    ]
   })
 }
