@@ -8,7 +8,7 @@
 
 当前任务工作台使用 HeatChart、Sparkline、Tabs、Sheet/modal、OutlineSheet、ThemeSwitch、Presence、curve 和 icons；HeatChart 的曲线、最近点选择和时间区间检视、Sparkline 的曲线与面积绘制直接用于真实记录分箱。Canvas 生命周期 `useCanvasScene.ts` 与种子布局 `random.ts` 改编自 SignalRiver。适配包括本地回调、CSS 类映射、外观/暂停接口、焦点管理、窗口拖拽和无需路由的导航。SourceAvatar 首字规则来自上游 `lib/format.ts`。原 SignalRiver、Halftone、IssueDots 等组件源码及许可保留供应用复用。
 
-`web/theme.css` 的浅/深颜色取自上游 `apps/web/app/app.css`。工作台的中央深色绘图区使用该色系的语义颜色。新增的 Home/HomeScene、WorkbenchHero、MissionControl、TraceStage、任务投影与全局星图场景几何由本项目实现。首页直接使用已有 AIHOT Tabs/Sparkline/icons/useCanvasScene、React Bits Starfield 和 Magic UI BorderBeam。
+`web/theme.css` 的语义色和深色基础取自上游 `apps/web/app/app.css`；浅色中性底/边框结合下述 shadcn-portfolio 适配。工作台的中央深色绘图区使用该色系的语义颜色。新增的 Home/HomeScene、WorkbenchHero、MissionControl、TraceStage、任务投影与全局星图场景几何由本项目实现。首页直接使用已有 AIHOT Tabs/Sparkline/icons/useCanvasScene、React Bits Starfield 和 Magic UI BorderBeam。
 
 ## AISafetyHot / Jaeger 的视觉与交互参考
 

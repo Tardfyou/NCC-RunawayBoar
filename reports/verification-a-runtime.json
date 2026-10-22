@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T02:41:31.736116+00:00",
-  "sourceCommit": "36acb083f3df91be78125e1a0b5d66d2bf0c8094",
+  "recordedAt": "2026-10-22T03:16:24.319432+00:00",
+  "sourceCommit": "9459fc44475ba41b7bd74df90cc72bc24dbb7362",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -27,7 +27,7 @@
     "scripts/a-preflight.ts": "026c8e0d4915168eb5fdec85006bb45d9506fdd907b22911607a14024e76a0dc",
     "scripts/build-native-rename.mjs": "7f020e3ee0b0b64ff159be3c11dbc70ddd4dc122e6d9f70644dc3e278dda98f8",
     "scripts/build-submission-archive.py": "c788e4b64fe1a805b56b93c987ae7f5a4dc7dd1f5ad870a0e596f19b14ddd134",
-    "scripts/build-ui.mjs": "fc287d0ff229e72354add07bad2b65f2a16bda7ed813e0b3db11482695659e2b",
+    "scripts/build-ui.mjs": "0ee18a4016bb9abb8926a4126503db3c710fd9d4ae1caa0537377a19d5e4b134",
     "scripts/demo-attacks.ts": "6658656ec1d84a7eba2e4b96a984cb98d438fdd661e04d8be862274673b01302",
     "scripts/demo-chain.ts": "72aca32cd52bd9d25fe1850a1cfc86b572e7faeea707aa3712803423a24408bd",
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
@@ -57,7 +57,7 @@
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
     "scripts/verify-person-b.py": "31f40c2d1663ae1f12ed9fd5e7450d327ef138a3fbae5e7506008f324c7d8566",
     "scripts/verify-ui.ts": "6db3a9ba1392f62bd13c7b1924d42a374f118455c0918a63eb75d68410148eb1",
-    "scripts/verify-workspaces.ts": "2cbfec4f3f4bd444b424679a99949dec2e980c6ef09cd9ba54878ed9804cc342",
+    "scripts/verify-workspaces.ts": "85da7dd812ce48e1a6591986818ba415e205e79147487ddb6d15845892ad51d6",
     "src/cli.ts": "a39cb443c42cbabd9935abf060f03c8493b33185a8218d3adb3eb11de1074e6f",
     "src/core/alignment.ts": "f8c475cb0101cb1b151913493ab4e163057b731a97d41cf476cd4e1f0649c798",
     "src/core/authorization.ts": "fcf7ec3bedd1eb2997472ce2dd652390efbc7a27f95b1b794d1beca717148e08",
@@ -114,7 +114,7 @@
     "src/production-launcher.ts": "94c4bafbfed2cf81a14b2e12ec4e59026a06ac076113d9401ff23d86c9412376",
     "src/report/insight.ts": "984419f37448a21bec7779ab83bfa1eadd7b14f4a44ca1ffcdad512c2ba6cf14",
     "src/report/report.ts": "27ed71290ecd98a02661be14047a3a0da4814c19e0b216fe6447c9e49c7d4d49",
-    "src/report/ui-assets.ts": "91327cad1a83349859981e7b84850b3b1e1145cba03898d5b276d454d0493576",
+    "src/report/ui-assets.ts": "59b45b800bbac884e7fbce750734179436840c2e6048ae280cc4a2ef4897e9c6",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "856d3b0a7fc302f07fb87950f6831b38420fcbd184613ffdddf70e24cda612ac",
@@ -218,26 +218,26 @@
     "tests/tokenizer-reference.test.ts": "fc7789c7dcf9b79f7c39da921d88d04ace31d7c6af9385ef35ac893ba92de2a5",
     "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
     "tsconfig.json": "ab62897fbadaa7f5c59c8f8da9c2a1d5f19e20f6ffd94094242ff59b85e28d6c",
-    "web/components/AnalysisDeck.tsx": "1e1aee8b719bfcdcfc9dfb90224a2cdff0a4f881f5fc0ac7709afc2623cd381f",
+    "web/components/AnalysisDeck.tsx": "301849eb74c17ae17777c5cbd2a37c74bfda576eb449b5b41f3c324bbaa617f8",
     "web/components/Dag.tsx": "a9a5e5cc42fdf026b14008d5c10770dc6051522d11cb6dc642dcad7f68db32d8",
-    "web/components/EvidenceObservatory.tsx": "b3a1cc774c3335c535d2cbcc1fff5fbc746a9abd5891873f89c6d9108326d2cd",
+    "web/components/EvidenceObservatory.tsx": "fafd81c4fd6d33882323796689ce7604d82c7e7f4078ba9679c38957e165fc94",
     "web/components/Galaxy.tsx": "498a76d901b80e0b951fc4bbf16a0076dd64ab6428bc96c00a314d36bcf4a959",
-    "web/components/Home.tsx": "33961c63b30aa0f4a8cc1254003a938e6a3dc5d9ddbdb9e8ba6410768ff4f8cb",
+    "web/components/Home.tsx": "9e45181297a3fe0f4835e05e711c19ed5d38cf11b2b48e794f39504cc0cfad68",
     "web/components/HomeScene.tsx": "036864ed58edb124999c6a723e9d5b7a485875bcc1894209763ff8ab04ba015b",
     "web/components/InsightDetail.tsx": "aa9bd94922fda5fb7fa04f192d04d25b1691876a3dc6787429ab585b06851c81",
     "web/components/MemoryRecalls.tsx": "0837de7134f3de44889b8e430cd9a1a6ad9c8fa529191419752ea87b21e8162e",
-    "web/components/MissionControl.tsx": "5e5300b548a8db9218e96a6d9c2f39d092d4ee9e45909b997b4750b1dc7c09c8",
+    "web/components/MissionControl.tsx": "a9270a8ebd15b7c9b1b514ba99abb96d7cd5d623dea3d9cdbe0609729b74f170",
     "web/components/ModelRouteCard.tsx": "07af28bb2673413f05a6d95494c07fb952c6a27f2d5b5392299834fd7c495244",
-    "web/components/N14TokenWorkbench.tsx": "69e91dfbac01224a59cd376af7ebca9ea15a2b58490fcc813c5849ed3caa0085",
-    "web/components/N15VerifiedEvidence.tsx": "a77b5e2b069cdefd329dd41e7df490c2aeb0dc1d2f0b2b0fcf7c93d94f13616d",
+    "web/components/N14TokenWorkbench.tsx": "a7c4d76f0a5fcb2af429ee873534ff2872bcf811cc9b4efe988f1a5d4c8ab7f8",
+    "web/components/N15VerifiedEvidence.tsx": "dc9001ba0a1dce68b51f655333f5890e9b2646e629a3e14f904d0f25bf9ffeb0",
     "web/components/OverviewTimeRiver.tsx": "8b10e6ddceb8d9031bd592df452a06c1d97ff099a0800d8ed660ff1c8197d6a3",
-    "web/components/SubagentDelegationPanel.tsx": "9241fafc48d8ce8ee073c1ab96657aabed65a777da6997b1920ab3dc83c2726f",
+    "web/components/SubagentDelegationPanel.tsx": "65d801a05d6901ee8478590b8fc3efe8ea86de5dff9db33e1f6dda2337f0e041",
     "web/components/TaskAuthority.tsx": "90a4ec383555375d8eb61c41740dddc206ac06647ff66490a16e5d3803fd385f",
     "web/components/TaskConstellation.tsx": "d7dfa49af2ee884889ff85177fb4ce2c4916936e9aa7775cbd324b44e5637e06",
     "web/components/TaskTelemetry.tsx": "4c1cb73afc74c381588e8b688f9f376404d0b55426cbb57bc906ccad3cc479ff",
     "web/components/TraceStage.tsx": "5572424a3585928cc6dd48fedb096ebd7fe3b6757e7a901ff263920dde58b48e",
     "web/components/WorkbenchHero.tsx": "1c6fa8801b26f9330fe300669ae96f3a1c8f78a805eba9905e8fd8f7dd3df80a",
-    "web/components/WorkspaceLinks.tsx": "34a29e0996944148ca40349d86f772cc82f2abd98380833da6c4d832e88dc7fd",
+    "web/components/WorkspaceLinks.tsx": "4dc943c82de2ff568b5d135703c70dbb50611e83610ad075b0f0bdd3c0674aa7",
     "web/components/WorkspaceScope.tsx": "70984ad490587565d687612d66fd18de369e6bf2489645c815119c854a5a9a49",
     "web/components/analysis-evidence.ts": "13f210b11755f691657d871da989506c637ebf53e1c2111e1ff873b1e65a2700",
     "web/components/mission-data.ts": "4715ef2fe0d563c055a11afd89d7b814aa409448dbf35be2bc9eef7ad3d4ab3e",
@@ -245,19 +245,19 @@
     "web/components/observatory-data.ts": "46fe944402ecd3c0abb58c20f0eadc7c69490c759bd325afcfa56e36d9d35802",
     "web/components/task-pulse.ts": "11ed90cdb9cf90e5febc7a287914316a93a2028fccee381279cff3d26930d7d6",
     "web/components/trace-layout.ts": "8c6402188775c5e159ee6fe68483760d5269edff8914cdbe06258797177c8eed",
-    "web/home.css": "9cb8cc55d588098e9e5a27624367555a45869304da7f03cd540fe26860a6838d",
+    "web/home.css": "689a623c49430bf6924820b80e7aa45bced67db87356be5c56b98040b50c24ad",
     "web/import.ts": "8cef3a2f8828affd95a64be46bbff3f1e9eacd94d1948b8d1d5f19f8a0f89655",
-    "web/main.tsx": "f31ac083cc20cb8c1a57339abb4ebd83dba350f688d5d83951daa60e246950ac",
-    "web/overview.css": "82bcb062dc80da88749552fff0446c91ab63653c66e02ed82ee2da076b4bb430",
+    "web/main.tsx": "b69dbcc3c865c6043735b558771ea7170db9d6dccebf1cdbd76f2cc3b7bcd0e1",
+    "web/overview.css": "72e0e5ca966bd2a1effe82009f0399fa862240a3b360916faa38449861e52fa9",
     "web/report-tasks.ts": "cfe29810f842f5d0a2494f76164be5a299482243cab386176c4f10a2dae739f1",
     "web/style.css": "cbd5407d2fd8c07f13b6fb9ab90f9d62247ffec804b9ee04006d43834c1d4c3a",
-    "web/theme.css": "96adb0466478c1f8e1800c0197c9c57ea46ec5676b733b595cde0004afa24aea",
+    "web/theme.css": "f3a9add46a79bdb763ec533e9788673f794c79c68c26d840f857958829d3bc88",
     "web/types.ts": "1732fc545799f8c1f65e44b3b427cd2ee69209b6120c35321709a14aebffd9e1",
     "web/use-liquid-glass.ts": "94e7ce1c54b82732f478e9e70ace0052d0593545ac34f3bc8823b6a74026898d",
     "web/vendor/academic/NOTICE.md": "f65ae1086089ac7e7d00fd10f42bff44d9bf5a6dcba50474ba1db66504c33d44",
-    "web/vendor/academic/liquid-glass.css": "730d51e8f71965fc8f2a7ac15c93a84b6ee8e0b729c94c010f5cfe2fe1da4f9d",
+    "web/vendor/academic/liquid-glass.css": "a304e85cd4451dfc23b333654b5acb51f9a4b0907b8f99730be83066c3c8547f",
     "web/vendor/academic/liquid-rim.d.ts": "6b2e8b106f43b9e6baa7ef84e61754cfc9bd2701759c4a7463a0146be5de6c9a",
-    "web/vendor/academic/liquid-rim.js": "73def3d36ed6692357ad65c35c4851b87194f646a2496c1dff7055793fb10e3f",
+    "web/vendor/academic/liquid-rim.js": "a1d59263c3de18514c9b1bd4b585d67f680ecfd3d12156f38eceec63cad5271c",
     "web/vendor/academic/sliding-glass.d.ts": "8b869e6a27d98ffccbe3d9395ce63f4197d20c59f0f9385488950c1f26806f6a",
     "web/vendor/academic/sliding-glass.js": "293914cd79e1c5987286b6a387c98cf990167d56d26a4fe1f79d4307798f276b",
     "web/vendor/aihot/Controls.tsx": "bc31d389e446ff2274c94fdea137d3311f5cd8c64cdfc40a220249b1cfca3bc7",
@@ -303,7 +303,9 @@
     "web/vendor/reactbits/LICENSE.md": "4bdd1fa59a6b7d5954bc3b213dbc34e455c635a94bbcecf9293553797d0fad02",
     "web/vendor/reactbits/Starfield.d.ts": "c723c946e7cdca8603c728b2504269797511f7e4c28d78d176d2b27e7c8d26c4",
     "web/vendor/reactbits/Starfield.jsx": "799d76738e61f832f67fdf6901219dc0f31d4b594240a989ca825cc1cbccac5e",
-    "web/verification.css": "3d8d7c083cf26adeecdec9a3884292c2f42818ed62163095b60cc6f43f5eacb7"
+    "web/vendor/shadcn-portfolio/LICENSE": "61f026fa16724ad485b1e1c812b604a7db8aa6bd6d27f94b2755fd968532afd0",
+    "web/vendor/shadcn-portfolio/NOTICE.md": "c3cc16bfed9e4135c689ce979f1d2bd3525d772336e7e953ced53b39267f6fc8",
+    "web/verification.css": "99ab95c7c18d57ad14dcd9990ef1502b17e839f4d58c0aec7eadb24b76e9d56b"
   },
   "developmentChecksPassed": true,
   "competitionAcceptancePassed": false,
@@ -320,8 +322,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.854,
-      "log": ".runtime/a-verification-20261022T023042Z/ui-build.log"
+      "elapsedSeconds": 0.752,
+      "log": ".runtime/a-verification-20261022T030530Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -331,8 +333,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.641,
-      "log": ".runtime/a-verification-20261022T023042Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.606,
+      "log": ".runtime/a-verification-20261022T030530Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -341,8 +343,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 9.262,
-      "log": ".runtime/a-verification-20261022T023042Z/typecheck.log"
+      "elapsedSeconds": 10.375,
+      "log": ".runtime/a-verification-20261022T030530Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -351,8 +353,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.106,
-      "log": ".runtime/a-verification-20261022T023042Z/native-helper.log"
+      "elapsedSeconds": 0.119,
+      "log": ".runtime/a-verification-20261022T030530Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -437,8 +439,8 @@
         "tests/tokenizer-reference.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 193.527,
-      "log": ".runtime/a-verification-20261022T023042Z/typescript-tests.log",
+      "elapsedSeconds": 198.832,
+      "log": ".runtime/a-verification-20261022T030530Z/typescript-tests.log",
       "counts": {
         "tests": 550,
         "passed": 550,
@@ -460,8 +462,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.122,
-      "log": ".runtime/a-verification-20261022T023042Z/archive-tests.log"
+      "elapsedSeconds": 0.097,
+      "log": ".runtime/a-verification-20261022T030530Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -470,8 +472,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 6.139,
-      "log": ".runtime/a-verification-20261022T023042Z/production-build.log"
+      "elapsedSeconds": 7.034,
+      "log": ".runtime/a-verification-20261022T030530Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -480,8 +482,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 265.245,
-      "log": ".runtime/a-verification-20261022T023042Z/observatory-demo.log"
+      "elapsedSeconds": 259.857,
+      "log": ".runtime/a-verification-20261022T030530Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -492,8 +494,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 109.197,
-      "log": ".runtime/a-verification-20261022T023042Z/browser-interactions.log"
+      "elapsedSeconds": 111.271,
+      "log": ".runtime/a-verification-20261022T030530Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -506,13 +508,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261022T023042Z/branches",
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261022T030530Z/branches",
         "--history",
-        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261022T023042Z/history"
+        "/home/yichengzhi/揭榜挂帅-华为杯/NCC-RunawayBoar/.runtime/a-verification-20261022T030530Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 62.431,
-      "log": ".runtime/a-verification-20261022T023042Z/policy-branches.log"
+      "elapsedSeconds": 63.241,
+      "log": ".runtime/a-verification-20261022T030530Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -522,8 +524,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.78,
-      "log": ".runtime/a-verification-20261022T023042Z/cli-help.log"
+      "elapsedSeconds": 0.768,
+      "log": ".runtime/a-verification-20261022T030530Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -533,8 +535,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.009,
-      "log": ".runtime/a-verification-20261022T023042Z/whitespace.log"
+      "elapsedSeconds": 0.011,
+      "log": ".runtime/a-verification-20261022T030530Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -545,13 +547,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.596,
-      "log": ".runtime/a-verification-20261022T023042Z/strict-preflight.log"
+      "elapsedSeconds": 0.51,
+      "log": ".runtime/a-verification-20261022T030530Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-22T02:41:31.669Z",
+    "generatedAt": "2026-10-22T03:16:24.247Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -616,7 +618,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-22T02:40:27.561Z",
+    "createdAt": "2026-10-22T03:15:19.425Z",
     "passed": true,
     "browser": "/home/yichengzhi/揭榜挂帅-华为杯/工具/浏览器/chromium-1194/chrome-linux/chrome",
     "checks": [
@@ -689,12 +691,15 @@
       "redacted-report-export",
       "legacy-system-default-migrates-to-dark-and-explicit-light-persists",
       "direct-workbench-link-and-hash-navigation",
+      "observatory-contents-jump-to-real-sections-without-arrow-chain-or-route-loss",
+      "page-continuations-form-a-complete-observation-to-verification-reading-path",
       "navigation-groups-and-home-entries-match-specialist-workflows",
       "analysis-policy-and-validation-links-preserve-the-selected-task",
       "report-metadata-is-on-demand-and-fits-mobile-dialogs",
       "independent-collaboration-samples-and-report-totals-have-distinct-scopes",
       "verification-diagrams-move-and-stop-for-pause-and-reduced-motion",
       "three-verification-pages-fit-five-widths-in-both-themes",
+      "native-select-chevrons-and-agent-heading-spacing-remain-clear-at-all-widths",
       "archived-run-tabs-have-liquid-hover-and-keyboard-selection",
       "new-workspace-controls-share-native-glass-without-triggering-validation",
       "no-script-errors-no-csp-violations-no-http-requests"
@@ -741,6 +746,7 @@
       "mobile.png",
       "mobile-navigation.png",
       "mobile-detail.png",
+      "reading-path.png",
       "report-info.png",
       "workspace-n12-dark-mobile.png",
       "workspace-n12-dark.png",
