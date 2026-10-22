@@ -18,6 +18,8 @@ import {
 } from 'node:fs'
 import { tmpdir, release } from 'node:os'
 import { basename, join, resolve } from 'node:path'
+import { rm } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { extractFile, listPackage, statFile, uncache } from '@electron/asar'
@@ -453,15 +455,64 @@ async function hashFile(path: string) {
   return hash.digest('hex')
 }
 
-async function verifyNativeApplication(executable: string) {
-  const temporary = realpathSync(
-      mkdtempSync(join(tmpdir(), 'tianpeng-native-package-'))
+export function createNativePackageProfile() {
+  const parent = realpathSync.native(process.env.RUNNER_TEMP ?? tmpdir()),
+    directory = realpathSync.native(
+      mkdtempSync(join(parent, 'tianpeng-native-package-'))
     ),
-    userData = join(temporary, 'profile'),
+    identity = lstatSync(directory, { bigint: true }),
+    userData = join(directory, 'profile')
+  mkdirSync(userData, { mode: 0o700 })
+  return {
+    directory,
+    userData,
+    async cleanup(
+      stopOwnedChild: () => Promise<void>,
+      validationFailure?: { error: unknown }
+    ) {
+      try {
+        await stopOwnedChild()
+        for (let attempt = 0; ; attempt++) {
+          try {
+            const current = lstatSync(directory, { bigint: true })
+            if (
+              !current.isDirectory() ||
+              current.isSymbolicLink() ||
+              current.dev !== identity.dev ||
+              current.ino !== identity.ino ||
+              realpathSync.native(directory) !== directory
+            )
+              throw new Error(
+                'Native test profile identity changed; directory was retained'
+              )
+            await rm(directory, { recursive: true, force: false, maxRetries: 0 })
+            return
+          } catch (error) {
+            const code = (error as NodeJS.ErrnoException).code
+            if (code === 'ENOENT') return
+            if ((code !== 'EPERM' && code !== 'EBUSY') || attempt >= 24)
+              throw error
+            await delay(100)
+          }
+        }
+      } catch (cleanupError) {
+        if (validationFailure)
+          throw new AggregateError(
+            [validationFailure.error, cleanupError],
+            'Native application verification and isolated profile cleanup both failed'
+          )
+        throw cleanupError
+      }
+    }
+  }
+}
+
+async function verifyNativeApplication(executable: string) {
+  const profile = createNativePackageProfile(),
+    userData = profile.userData,
     rendererPort = await freePort()
   let inspectorPort = await freePort()
   while (inspectorPort === rendererPort) inspectorPort = await freePort()
-  mkdirSync(userData, { mode: 0o700 })
   const env = { ...process.env }
   delete env.ELECTRON_RUN_AS_NODE
   delete env.NODE_OPTIONS
@@ -483,7 +534,9 @@ async function verifyNativeApplication(executable: string) {
   child.stderr?.on('data', (block) => {
     diagnostics = (diagnostics + block.toString()).slice(-8192)
   })
-  let rendererCdp: Cdp | undefined, inspectorCdp: Cdp | undefined
+  let rendererCdp: Cdp | undefined,
+    inspectorCdp: Cdp | undefined,
+    validationFailure: { error: unknown } | undefined
   try {
     const endpoint = async (port: number, renderer: boolean) => {
       const deadline = Date.now() + 45_000
@@ -633,49 +686,56 @@ async function verifyNativeApplication(executable: string) {
         renderers: native.renderers
       }
     }
+  } catch (error) {
+    validationFailure = { error }
+    throw error
   } finally {
-    rendererCdp?.close()
-    inspectorCdp?.close()
-    if (child.pid && child.exitCode === null && child.signalCode === null) {
-      if (process.platform === 'win32')
-        spawnSync(
-          join(
-            process.env.SystemRoot ?? 'C:\\Windows',
-            'System32',
-            'taskkill.exe'
-          ),
-          ['/PID', String(child.pid), '/T', '/F'],
-          {
-            windowsHide: true,
-            stdio: 'ignore',
-            timeout: 5000
-          }
-        )
-      else child.kill('SIGTERM')
-      const waitForExit = (milliseconds: number) =>
-        new Promise<boolean>((accept) => {
-          const exited = () => {
-            clearTimeout(timer)
-            child.removeListener('exit', exited)
-            accept(true)
-          }
-          const timer = setTimeout(() => {
-            child.removeListener('exit', exited)
-            accept(false)
-          }, milliseconds)
-          child.once('exit', exited)
-          if (child.exitCode !== null || child.signalCode !== null) exited()
-        })
-      if (!(await waitForExit(5000))) {
-        child.kill('SIGKILL')
-        if (!(await waitForExit(2000)))
-          throw new Error(
-            'Native test application did not exit; isolated profile was retained'
+    await profile.cleanup(async () => {
+      rendererCdp?.close()
+      inspectorCdp?.close()
+      if (child.pid && child.exitCode === null && child.signalCode === null) {
+        if (process.platform === 'win32')
+          spawnSync(
+            join(
+              process.env.SystemRoot ?? 'C:\\Windows',
+              'System32',
+              'taskkill.exe'
+            ),
+            ['/PID', String(child.pid), '/T', '/F'],
+            {
+              windowsHide: true,
+              stdio: 'ignore',
+              timeout: 5000
+            }
           )
+        else child.kill('SIGTERM')
+        const waitForExit = (milliseconds: number) =>
+          new Promise<boolean>((accept) => {
+            const exited = () => {
+              clearTimeout(timer)
+              child.removeListener('exit', exited)
+              accept(true)
+            }
+            const timer = setTimeout(() => {
+              child.removeListener('exit', exited)
+              accept(false)
+            }, milliseconds)
+            child.once('exit', exited)
+            if (child.exitCode !== null || child.signalCode !== null) exited()
+          })
+        if (!(await waitForExit(5000))) {
+          child.kill('SIGKILL')
+          if (!(await waitForExit(2000)))
+            throw new Error(
+              'Native test application did not exit; isolated profile was retained'
+            )
+        }
       }
-    }
-    if (!child.pid || child.exitCode !== null || child.signalCode !== null)
-      rmSync(temporary, { recursive: true, force: true })
+      if (child.pid && child.exitCode === null && child.signalCode === null)
+        throw new Error(
+          'Native test application is still running; isolated profile was retained'
+        )
+    }, validationFailure)
   }
 }
 

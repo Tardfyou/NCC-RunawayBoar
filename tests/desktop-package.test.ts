@@ -1,21 +1,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   mkdirSync,
   mkdtempSync,
+  existsSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import { createPackage, createPackageWithOptions } from '@electron/asar'
 import {
   inspectPe,
-  verifyEmbeddedBuild
+  verifyEmbeddedBuild,
+  createNativePackageProfile
 } from '../scripts/verify-desktop-package.js'
 
 const releaseTag = 'v0.1.0-desktop.17'
@@ -28,6 +33,100 @@ function temporaryRoot(prefix: string) {
     mkdtempSync(join(realpathSync.native(parent), prefix))
   )
 }
+
+test('native package profile cleanup rejects a replacement directory and retains its contents', async () => {
+  const profile = createNativePackageProfile(),
+    holding = temporaryRoot('ncc-native-profile-owner-'),
+    moved = join(holding, 'original')
+  try {
+    assert.equal(realpathSync.native(profile.directory), profile.directory)
+    assert.equal(dirname(profile.userData), profile.directory)
+    renameSync(profile.directory, moved)
+    mkdirSync(profile.directory)
+    const sentinel = join(profile.directory, 'replacement.txt')
+    writeFileSync(sentinel, 'retain replacement fixture')
+    await assert.rejects(profile.cleanup(async () => {}), /identity changed/u)
+    assert.equal(readFileSync(sentinel, 'utf8'), 'retain replacement fixture')
+  } finally {
+    rmSync(profile.directory, { recursive: true, force: true })
+    rmSync(holding, { recursive: true, force: true })
+  }
+})
+
+test('native package cleanup preserves validation and shutdown errors and retains the profile when shutdown fails', async () => {
+  const profile = createNativePackageProfile(),
+    validationError = new Error('native validation fixture failed'),
+    shutdownError = new Error('owned child fixture has not exited')
+  try {
+    await assert.rejects(
+      profile.cleanup(async () => {
+        throw shutdownError
+      }, { error: validationError }),
+      (error: unknown) => {
+        assert.ok(error instanceof AggregateError)
+        assert.deepEqual(error.errors, [validationError, shutdownError])
+        return true
+      }
+    )
+    assert.equal(existsSync(profile.directory), true)
+    await profile.cleanup(async () => {})
+    assert.equal(existsSync(profile.directory), false)
+  } finally {
+    rmSync(profile.directory, { recursive: true, force: true })
+  }
+})
+
+test('Windows native profile cleanup retries a real exclusive file lock and retains an expired lock failure', {
+  skip: process.platform !== 'win32' ? 'Windows FileShare.None fixture requires Windows.' : false,
+  timeout: 20_000
+}, async () => {
+  const script = `$ErrorActionPreference='Stop';$stream=[System.IO.File]::Open($env:NCC_NATIVE_LOCK_FILE,[System.IO.FileMode]::Open,[System.IO.FileAccess]::ReadWrite,[System.IO.FileShare]::None);try{[Console]::Out.WriteLine('locked');[Console]::In.ReadLine()|Out-Null}finally{$stream.Dispose()}`
+  for (const expire of [false, true]) {
+    const profile = createNativePackageProfile(),
+      file = join(profile.userData, 'exclusive-fixture.bin')
+    writeFileSync(file, 'private lock fixture')
+    const child = spawn(join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'), [
+      '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')
+    ], { env: { ...process.env, NCC_NATIVE_LOCK_FILE: file }, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
+    let closed = false, output = ''
+    const exit = new Promise<void>((accept) => child.once('close', () => { closed = true; accept() }))
+    const ready = new Promise<void>((accept, reject) => {
+      const timer = setTimeout(() => reject(new Error('Exclusive lock fixture did not start')), 5000)
+      child.on('error', reject)
+      child.stderr.on('data', (block) => { output = (output + block.toString()).slice(-2048) })
+      child.stdout.on('data', (block) => {
+        if (block.toString().includes('locked')) { clearTimeout(timer); accept() }
+      })
+      child.once('close', () => { clearTimeout(timer); reject(new Error('Exclusive lock fixture exited: ' + output)) })
+    })
+    let cleanup: Promise<void> | undefined
+    try {
+      await ready
+      await assert.rejects(rm(file), (error: NodeJS.ErrnoException) => error.code === 'EPERM' || error.code === 'EBUSY')
+      cleanup = profile.cleanup(async () => {})
+      if (expire) {
+        await assert.rejects(cleanup, (error: NodeJS.ErrnoException) => error.code === 'EPERM' || error.code === 'EBUSY')
+        assert.equal(existsSync(profile.directory), true)
+      } else {
+        let settled = false
+        void cleanup.then(() => { settled = true }, () => { settled = true })
+        await delay(150)
+        assert.equal(settled, false)
+      }
+      child.stdin.end('release\n')
+      await exit
+      if (expire) await profile.cleanup(async () => {})
+      else await cleanup
+      assert.equal(existsSync(profile.directory), false)
+    } finally {
+      if (!closed) child.kill('SIGKILL')
+      await exit
+      await cleanup?.catch(() => {})
+      await profile.cleanup(async () => {})
+    }
+  }
+})
+
 async function fixture() {
   const root = temporaryRoot('ncc-package-gate-'),
     checkout = join(root, 'checkout'),
