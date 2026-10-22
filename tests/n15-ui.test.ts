@@ -15,11 +15,11 @@ test('N15 page displays only passed multi-agent validation evidence', { timeout:
   try {
     await app.open(pathToFileURL(reportPath).href + '#n15')
     assert.equal(await app.evaluate('document.querySelector("#n15")?.hidden'), false)
-    assert.equal(await app.evaluate('document.querySelector(".n15-live-runner button")?.textContent?.includes("运行 N15 验证")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n15-live-runner button")?.textContent?.includes("运行协作验证")'), true)
     assert.equal(await app.evaluate('document.querySelectorAll(".n15-live-runner select option").length'), 2)
     assert.equal(await app.evaluate('document.querySelector(".n15-header h2")?.textContent'), '多层 Agent 与 MCP 并发')
     assert.equal(await app.evaluate('document.querySelectorAll(".n15-run-tabs [role=tab]").length'), 3)
-    assert.equal(await app.evaluate('document.querySelector(".n15-verified-mark")?.textContent?.includes("已验证开发证据")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".n15-verified-mark")?.textContent?.includes("归档运行记录")'), true)
     assert.equal(await app.evaluate('document.querySelector(".n15-agent-tree")?.textContent?.includes("孙 Agent · alpha")'), true)
     assert.equal(await app.evaluate('document.querySelectorAll(".n15-track-bar").length'), 2)
     assert.equal(await app.evaluate('document.querySelector(".n15-overlap-label")?.textContent?.includes("已观察到并发")'), true)

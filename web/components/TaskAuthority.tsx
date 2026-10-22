@@ -61,6 +61,7 @@ export function TaskAuthority({
             <button
               key={node.id}
               className={node.id === selected?.id ? 'is-current' : ''}
+              aria-current={node.id === selected?.id ? 'step' : undefined}
               onClick={() => onInspect(node)}
             >
               <span>

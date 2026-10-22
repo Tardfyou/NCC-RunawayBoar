@@ -33,6 +33,7 @@ const css =
   readFileSync('web/theme.css', 'utf8') +
   readFileSync('web/style.css', 'utf8') +
   readFileSync('web/home.css', 'utf8') +
+  readFileSync('web/verification.css', 'utf8') +
   readFileSync('web/vendor/academic/liquid-glass.css', 'utf8') +
   readFileSync('web/vendor/aisafety-overview/scan.css', 'utf8') +
   readFileSync('web/overview.css', 'utf8')

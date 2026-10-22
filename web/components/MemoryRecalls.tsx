@@ -1,3 +1,4 @@
+import { PillTabs } from '../vendor/aihot/Tabs.js'
 import { useMemo, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import type { ReportMemory } from '../../src/report/insight.js'
@@ -61,15 +62,16 @@ export function MemoryRecalls({
             记忆召回明细 <small>{recalls.length} 条</small>
           </h3>
         </div>
-        <div className="recall-filters" aria-label="召回类型">
-          {Object.entries(routeLabels)
-            .filter(([k]) => k !== 'unknown')
-            .map(([key, label]) => (
-              <button key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-                {label}
-              </button>
-            ))}
-        </div>
+        <PillTabs
+          className="recall-filters"
+          label="召回类型"
+          layoutId={'memory-recall-' + root}
+          active={filter}
+          onSelect={setFilter}
+          items={Object.entries(routeLabels)
+            .filter(([key]) => key !== 'unknown')
+            .map(([key, label]) => ({ key, label }))}
+        />
       </header>
       <p>相似度表示检索匹配程度；检测、隔离与模型请求记录分别展示。</p>
       <div className="recall-list">

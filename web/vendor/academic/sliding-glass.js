@@ -159,7 +159,7 @@ export function attachSlidingGlass(nav, allowed) {
   const selected = () =>
     links.find((link) =>
       link.matches(
-        '[aria-current]:not([aria-current=false]),[aria-pressed=true],[aria-checked=true],.active,.selected'
+        '[aria-current]:not([aria-current=false]),[aria-pressed=true],[aria-selected=true],[aria-checked=true],.active,.selected'
       )
     )
   const restore = () =>
@@ -250,7 +250,7 @@ export function attachSlidingGlass(nav, allowed) {
   observer.observe(nav, {
     subtree: true,
     attributes: true,
-    attributeFilter: ['aria-current', 'aria-pressed', 'aria-checked']
+    attributeFilter: ['aria-current', 'aria-pressed', 'aria-selected', 'aria-checked']
   })
   const resize = new ResizeObserver(restore)
   resize.observe(nav)

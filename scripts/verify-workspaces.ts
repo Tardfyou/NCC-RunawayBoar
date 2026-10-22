@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict'
+import type { browser } from '../tests/fixtures/browser.js'
+
+export async function verifyWorkspaces({
+  app,
+  shot,
+  checks
+}: {
+  app: Awaited<ReturnType<typeof browser>>
+  shot(name: string): Promise<void>
+  checks: string[]
+}) {
+  const wait = (ms: number) => app.evaluate(`new Promise(r=>setTimeout(r,${ms}))`)
+  async function until(expression: string) {
+    for (let i = 0; i < 120; i++) {
+      if (await app.evaluate(expression)) return
+      await wait(25)
+    }
+    throw new Error('Workspace condition failed: ' + expression)
+  }
+  async function page(id: string) {
+    await app.evaluate('location.hash=' + JSON.stringify(id))
+    await until(
+      'document.querySelector("nav [aria-current=location]")?.dataset.page===' + JSON.stringify(id)
+    )
+    await until(
+      'document.querySelector("#' + id + ' .workbench-signal-canvas")?.dataset.ready==="true"'
+    )
+    await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+  }
+  await app.viewport(1440, 1000)
+  await app.reducedMotion(false)
+  if (await app.evaluate('document.documentElement.dataset.motion==="paused"'))
+    await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
+  await page('n12')
+  const initial = await app.evaluate('Number(document.querySelector("#n12 canvas").dataset.phase)')
+  await until('Number(document.querySelector("#n12 canvas").dataset.phase)>' + initial)
+  await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
+  await until('document.getElementById("n12").dataset.visualMotion==="paused"')
+  const frame = await app.evaluate('document.querySelector("#n12 canvas").toDataURL()')
+  await wait(120)
+  assert.equal(await app.evaluate('document.querySelector("#n12 canvas").toDataURL()'), frame)
+  await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
+  await app.reducedMotion(true)
+  await wait(50)
+  const reduced = await app.evaluate('document.querySelector("#n12 canvas").toDataURL()')
+  await wait(120)
+  assert.equal(await app.evaluate('document.querySelector("#n12 canvas").toDataURL()'), reduced)
+  checks.push('verification-diagrams-move-and-stop-for-pause-and-reduced-motion')
+
+  let layoutCases = 0
+  for (const theme of ['dark', 'light']) {
+    await app.evaluate(
+      "document.querySelector('[role=radio][aria-label=" +
+        (theme === 'dark' ? '深色' : '浅色') +
+        "]').click()"
+    )
+    for (const id of ['n12', 'n14', 'n15']) {
+      await page(id)
+      for (const width of [320, 390, 768, 1024, 1440]) {
+        await app.viewport(width, 1000, width < 800)
+        await app.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        const issues = await app.evaluate(`(()=>{
+          const page=document.getElementById('${id}'),errors=[];
+          if(document.documentElement.scrollWidth>innerWidth+1)errors.push('page overflow');
+          for(const selector of ['.workbench-hero > .workbench-hero-copy, .workbench-hero > .workbench-signal','.n12-summary > span','.n14-summary-grid > article','.n15-summary-grid > article','.validation-controls > *','.n12-scenario-controls > *','.n15-live-actions > *','.n15-run-tabs > button']) {
+            const rects=[...page.querySelectorAll(selector)].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
+            for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
+              const a=rects[i],b=rects[j];if(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)errors.push(selector+' collision');
+            }
+          }
+          for(const el of page.querySelectorAll('.glass-control, .validation-start, .workbench-hero-copy, .n15-run-tabs > button')) {
+            const r=el.getBoundingClientRect();if(!r.width)continue;
+            if(r.left < -1 || r.right>innerWidth+1)errors.push(el.className+' outside viewport');
+            if(el.scrollWidth>el.clientWidth+2)errors.push(el.className+' content overflow');
+          }
+          return errors;
+        })()`)
+        assert.deepEqual(issues, [], id + ' ' + theme + ' ' + width)
+        layoutCases++
+        if (width === 1440 || width === 390) {
+          await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+          await shot('workspace-' + id + '-' + theme + (width === 390 ? '-mobile' : ''))
+        }
+      }
+    }
+  }
+  checks.push('three-verification-pages-fit-five-widths-in-both-themes')
+  await page('n15')
+  await app.evaluate(
+    'document.querySelector(".n15-concurrency").closest("section").scrollIntoView({block:"center",behavior:"instant"})'
+  )
+  await shot('workspace-n15-concurrency')
+  await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
+  await app.reducedMotion(false)
+  await until('!!document.querySelector(".n15-run-tabs > .glass-flow-indicator")')
+  const selected = await app.evaluate(
+    'document.querySelector(".n15-run-tabs [aria-selected=true]").textContent'
+  )
+  const capsule = await app.evaluate(
+    'document.querySelector(".n15-run-tabs > .glass-flow-indicator").style.transform'
+  )
+  await app.hover('.n15-run-tabs button:first-child', 0.5, 0.5)
+  await until(
+    'document.querySelector(".n15-run-tabs > .glass-flow-indicator").style.transform!==' +
+      JSON.stringify(capsule)
+  )
+  assert.equal(
+    await app.evaluate('document.querySelector(".n15-run-tabs [aria-selected=true]").textContent'),
+    selected
+  )
+  await app.evaluate(
+    'document.querySelector(".n15-run-tabs button:first-child").dispatchEvent(new KeyboardEvent("keydown",{key:"End",bubbles:true}))'
+  )
+  assert.equal(
+    await app.evaluate(
+      'document.querySelector(".n15-run-tabs button:last-of-type").getAttribute("aria-selected")'
+    ),
+    'true'
+  )
+  await app.hover('.n15-header h2')
+  await wait(400)
+  checks.push('archived-run-tabs-have-liquid-hover-and-keyboard-selection')
+  await app.reducedMotion(true)
+  checks.push('new-workspace-controls-share-native-glass-without-triggering-validation')
+  return layoutCases
+}

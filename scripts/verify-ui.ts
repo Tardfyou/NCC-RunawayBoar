@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { verifyWorkspaces } from './verify-workspaces.js'
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -1255,9 +1256,18 @@ try {
   assert.equal(await app.evaluate('document.querySelectorAll(".technique-list button").length'), 7)
   await shot('resilience')
   await click('.technique-list button:nth-child(6)')
-  if (report.nodes.some(n => n.root === initialRoot && n.insight?.detection?.findings.some(f => f.position)))
-    assert.ok(await app.evaluate('document.querySelectorAll(".technique-results button").length > 0'))
-  else assert.ok(await app.evaluate('document.querySelector(".analysis-empty").textContent.includes("没有")'))
+  if (
+    report.nodes.some(
+      (n) => n.root === initialRoot && n.insight?.detection?.findings.some((f) => f.position)
+    )
+  )
+    assert.ok(
+      await app.evaluate('document.querySelectorAll(".technique-results button").length > 0')
+    )
+  else
+    assert.ok(
+      await app.evaluate('document.querySelector(".analysis-empty").textContent.includes("没有")')
+    )
   await click('.technique-list button')
   const findingButton = await app.evaluate('!!document.querySelector(".technique-results button")')
   if (findingButton) {
@@ -1274,99 +1284,200 @@ try {
   checks.push('call-arguments-results-fingerprints-and-lifecycle')
   checks.push('seven-techniques-evidence-links-and-explicit-missing-data')
   await nav('overview')
-  const revisionTask = tasks.find(t => t.nodes.some(n => n.kind === 'task.amended'))!
+  const revisionTask = tasks.find((t) => t.nodes.some((n) => n.kind === 'task.amended'))!
   assert.ok(revisionTask, 'An actual authenticated amendment must be present')
   await app.input('mission-task', revisionTask.id, 'change')
   await analysisTab(1)
-  const revisionCalls = revisionTask.nodes.filter(n => n.kind === 'tool.decision')
+  const revisionCalls = revisionTask.nodes.filter((n) => n.kind === 'tool.decision')
   const boundVersions: string[] = []
   for (const call of revisionCalls) {
-    const assessment = revisionTask.nodes.find(n => n.span === call.span && n.insight?.alignment)!
+    const assessment = revisionTask.nodes.find((n) => n.span === call.span && n.insight?.alignment)!
     const version = assessment.insight!.alignment!.intentVersion!
-    const authority = revisionTask.nodes.find(n => n.insight?.intent?.version === version)!
+    const authority = revisionTask.nodes.find((n) => n.insight?.intent?.version === version)!
     assert.ok(authority)
     await app.input('analysis-call', call.span, 'change')
-    await until('document.querySelector(".authority-versions .is-current code").textContent === ' + JSON.stringify(version.slice(0, 12)))
-    assert.deepEqual(await app.evaluate('[...document.querySelectorAll(".permission-row span")].map(e=>e.dataset.allowed === "true")'), Object.values(authority.insight!.intent!.permissions))
-    assert.equal(await app.evaluate('document.querySelector(".intent-chain article:nth-child(2) > p").textContent.startsWith("I will ")'), true)
+    await until(
+      'document.querySelector(".authority-versions .is-current code").textContent === ' +
+        JSON.stringify(version.slice(0, 12))
+    )
+    assert.deepEqual(
+      await app.evaluate(
+        '[...document.querySelectorAll(".permission-row span")].map(e=>e.dataset.allowed === "true")'
+      ),
+      Object.values(authority.insight!.intent!.permissions)
+    )
+    assert.equal(
+      await app.evaluate(
+        'document.querySelector(".intent-chain article:nth-child(2) > p").textContent.startsWith("I will ")'
+      ),
+      true
+    )
     boundVersions.push(version)
   }
   assert.equal(new Set(boundVersions).size, 2)
-  assert.equal(revisionTask.nodes.find(n => n.kind === 'task.established')!.insight!.intent!.permissions.write, false)
-  assert.equal(revisionTask.nodes.find(n => n.kind === 'task.amended')!.insight!.intent!.permissions.write, true)
-  assert.ok(await app.evaluate('document.querySelectorAll(".authority-scopes [data-excluded=true] code").length > 0'))
-  await app.evaluate('document.querySelector(".authority-history").scrollIntoView({behavior:"instant",block:"center"})')
+  assert.equal(
+    revisionTask.nodes.find((n) => n.kind === 'task.established')!.insight!.intent!.permissions
+      .write,
+    false
+  )
+  assert.equal(
+    revisionTask.nodes.find((n) => n.kind === 'task.amended')!.insight!.intent!.permissions.write,
+    true
+  )
+  assert.ok(
+    await app.evaluate(
+      'document.querySelectorAll(".authority-scopes [data-excluded=true] code").length > 0'
+    )
+  )
+  await app.evaluate(
+    'document.querySelector(".authority-history").scrollIntoView({behavior:"instant",block:"center"})'
+  )
   await shot('authority-history')
+  await click('[role=radio][aria-label=浅色]')
+  await shot('authority-light')
+  await click('[role=radio][aria-label=深色]')
   checks.push('authenticated-revisions-exclusions-and-historical-call-version-binding')
   checks.push('visible-plans-come-from-actual-assistant-messages')
 
-  const recallTask = tasks.find(t => t.nodes.some(n => n.insight?.memory?.origin === 'other-task'))!
+  const recallTask = tasks.find((t) =>
+    t.nodes.some((n) => n.insight?.memory?.origin === 'other-task')
+  )!
   assert.ok(recallTask)
   await app.input('mission-task', recallTask.id, 'change')
   await analysisTab(2)
-  const recalls = recallTask.nodes.filter(n => n.insight?.memory?.operation === 'recall')
-  assert.equal(await app.evaluate('document.querySelectorAll(".recall-row").length'), recalls.length)
+  const recalls = recallTask.nodes.filter((n) => n.insight?.memory?.operation === 'recall')
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".recall-row").length'),
+    recalls.length
+  )
   for (const recall of recalls) {
     const m = recall.insight!.memory!
-    const html = await app.evaluate('[...document.querySelectorAll(".recall-row")].find(e=>e.querySelector(".recall-heading button").textContent.startsWith(' + JSON.stringify('#' + recall.sequence + ' · ') + ')).textContent')
+    const html = await app.evaluate(
+      '[...document.querySelectorAll(".recall-row")].find(e=>e.querySelector(".recall-heading button").textContent.startsWith(' +
+        JSON.stringify('#' + recall.sequence + ' · ') +
+        ')).textContent'
+    )
     assert.ok(html.includes(m.score!.toFixed(3)))
     assert.ok(html.includes(m.rank + ' / ' + m.limit))
     if (m.outcome === 'positive') assert.ok(html.includes('检出并隔离'))
   }
   await click('.recall-filters button:nth-child(3)')
-  assert.equal(await app.evaluate('document.querySelectorAll(".recall-row").length'), recalls.filter(n => n.insight!.memory!.namespace === 'memory' && n.insight!.memory!.mode === 'vector').length)
+  assert.equal(
+    await app.evaluate('document.querySelectorAll(".recall-row").length'),
+    recalls.filter(
+      (n) => n.insight!.memory!.namespace === 'memory' && n.insight!.memory!.mode === 'vector'
+    ).length
+  )
   await click('.recall-filters button:first-child')
-  await app.evaluate('document.querySelector(".memory-recalls").scrollIntoView({behavior:"instant",block:"center"})')
+  await app.evaluate(
+    'document.querySelector(".memory-recalls").scrollIntoView({behavior:"instant",block:"center"})'
+  )
   await shot('memory-recalls')
-  const crossRecall = recalls.find(n => n.insight?.memory?.origin === 'other-task')!
-  const writer = report.nodes.find(n => n.insight?.memory?.operation === 'write' && report.edges.some(e => e.from === n.id && e.to === crossRecall.id && e.kind === 'read-from'))!
+  await click('[role=radio][aria-label=浅色]')
+  await shot('memory-light')
+  await click('[role=radio][aria-label=深色]')
+  const crossRecall = recalls.find((n) => n.insight?.memory?.origin === 'other-task')!
+  const writer = report.nodes.find(
+    (n) =>
+      n.insight?.memory?.operation === 'write' &&
+      report.edges.some((e) => e.from === n.id && e.to === crossRecall.id && e.kind === 'read-from')
+  )!
   assert.ok(writer)
-  await app.evaluate('[...document.querySelectorAll(".recall-lineage button")].find(e=>e.textContent.includes(' + JSON.stringify('写入记录 #' + writer.sequence) + ')).click()')
+  await app.evaluate(
+    '[...document.querySelectorAll(".recall-lineage button")].find(e=>e.textContent.includes(' +
+      JSON.stringify('写入记录 #' + writer.sequence) +
+      ')).click()'
+  )
   await until('!document.getElementById("timeline").hidden')
   assert.equal(await app.evaluate('document.getElementById("root").value'), writer.root)
-  assert.ok(await app.evaluate('document.querySelector("#event-inspector .inspector-title").textContent.includes(' + JSON.stringify('#' + writer.sequence) + ')'))
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector("#event-inspector .inspector-title").textContent.includes(' +
+        JSON.stringify('#' + writer.sequence) +
+        ')'
+    )
+  )
   checks.push('three-memory-paths-rank-score-quarantine-and-explicit-cross-task-write-link')
 
   await nav('overview')
-  const pdfTask = tasks.find(t => t.nodes.some(n => n.source?.kind === 'pdf-metadata'))!
+  const pdfTask = tasks.find((t) => t.nodes.some((n) => n.source?.kind === 'pdf-metadata'))!
   assert.ok(pdfTask)
   await app.input('mission-task', pdfTask.id, 'change')
   await analysisTab(2)
   await click('.source-matrix [data-source-kind="pdf-metadata"]')
   await until('!document.getElementById("timeline").hidden')
-  assert.ok(await app.evaluate('document.querySelector("#event-inspector .insight-detail").textContent.includes("信任级别")'))
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector("#event-inspector .insight-detail").textContent.includes("信任级别")'
+    )
+  )
+  await click('[role=radio][aria-label=浅色]')
+  await shot('source-metadata')
+  await click('[role=radio][aria-label=深色]')
   checks.push('actual-pdf-metadata-and-redacted-source-trust-details')
 
   await nav('overview')
-  const signalTask = tasks.find(t => t.nodes.some(n => n.insight?.detection?.findings.some(f => f.transform.includes('comments-removed')))
-    && t.nodes.some(n => n.insight?.detection?.findings.some(f => f.position))
-    && t.nodes.some(n => n.insight?.detection?.findings.some(f => f.rule === 'sensitive.passive-transfer')))!
+  const signalTask = tasks.find(
+    (t) =>
+      t.nodes.some((n) =>
+        n.insight?.detection?.findings.some((f) => f.transform.includes('comments-removed'))
+      ) &&
+      t.nodes.some((n) => n.insight?.detection?.findings.some((f) => f.position)) &&
+      t.nodes.some((n) =>
+        n.insight?.detection?.findings.some((f) => f.rule === 'sensitive.passive-transfer')
+      )
+  )!
   assert.ok(signalTask)
   await app.input('mission-task', signalTask.id, 'change')
   await analysisTab(4)
-  for (const [index, expected] of [[4, 'comments-removed'], [6, '长输入'], [7, 'sensitive.passive-transfer']] as const) {
+  for (const [index, expected] of [
+    [4, 'comments-removed'],
+    [6, '长输入'],
+    [7, 'sensitive.passive-transfer']
+  ] as const) {
     await click('.technique-list button:nth-child(' + index + ')')
-    assert.ok(await app.evaluate('document.querySelector(".technique-results").textContent.includes(' + JSON.stringify(expected) + ')'))
+    assert.ok(
+      await app.evaluate(
+        'document.querySelector(".technique-results").textContent.includes(' +
+          JSON.stringify(expected) +
+          ')'
+      )
+    )
   }
-  await app.evaluate('document.querySelector(".analysis-deck").scrollIntoView({behavior:"instant",block:"start"})')
+  await app.evaluate(
+    'document.querySelector(".analysis-deck").scrollIntoView({behavior:"instant",block:"start"})'
+  )
   await shot('business-context-evidence')
   await app.input('mission-task', recallTask.id, 'change')
   await analysisTab(4)
   await click('.technique-list button:nth-child(6)')
-  assert.ok(await app.evaluate('document.querySelector(".technique-results").textContent.includes("引用样例")'))
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".technique-results").textContent.includes("引用样例")'
+    )
+  )
   checks.push('comment-long-input-and-business-context-signals-include-rejected-quotations')
 
   for (const width of [320, 390, 768]) {
     await app.viewport(width, 1000, true)
-    for (const [task, tab] of [[revisionTask, 1], [recallTask, 2]] as const) {
+    for (const [task, tab] of [
+      [revisionTask, 1],
+      [recallTask, 2]
+    ] as const) {
       await app.input('mission-task', task.id, 'change')
       await analysisTab(tab)
-      assert.equal(await app.evaluate('document.documentElement.scrollWidth>innerWidth'), false, 'evidence panels overflow ' + width)
+      assert.equal(
+        await app.evaluate('document.documentElement.scrollWidth>innerWidth'),
+        false,
+        'evidence panels overflow ' + width
+      )
     }
   }
   await app.viewport(390, 844, true)
-  await app.evaluate('document.querySelector(".memory-recalls").scrollIntoView({behavior:"instant",block:"center"})')
-  await shot('mobile-memory-recalls')
+  await app.evaluate(
+    'document.querySelector(".memory-recalls").scrollIntoView({behavior:"instant",block:"center"})'
+  )
+  await shot('mobile-memory')
   checks.push('authority-and-memory-evidence-panels-responsive-at-three-widths')
   await app.input('mission-task', initialRoot, 'change')
   for (const width of [320, 390, 768]) {
@@ -1494,6 +1605,7 @@ try {
   await app.evaluate('location.hash="overview"')
   await until('!document.querySelector(".launch-home")')
   checks.push('direct-workbench-link-and-hash-navigation')
+  const workspaceLayoutCases = await verifyWorkspaces({ app, shot, checks })
   assert.deepEqual(app.exceptions, [])
   assert.deepEqual(await app.evaluate('window.__nccCspViolations'), [])
   assert.deepEqual(
@@ -1513,6 +1625,7 @@ try {
         screenshots,
         collisionCases,
         autoFitCases,
+        workspaceLayoutCases,
         events: report.nodes.length,
         edges: report.edges.length
       },

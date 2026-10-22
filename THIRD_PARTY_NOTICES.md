@@ -8,7 +8,7 @@
 
 当前任务工作台使用 HeatChart、Sparkline、Tabs、Sheet/modal、OutlineSheet、ThemeSwitch、Presence、curve 和 icons；HeatChart 的曲线、最近点选择和时间区间检视、Sparkline 的曲线与面积绘制直接用于真实记录分箱。Canvas 生命周期 `useCanvasScene.ts` 与种子布局 `random.ts` 改编自 SignalRiver。适配包括本地回调、CSS 类映射、外观/暂停接口、焦点管理、窗口拖拽和无需路由的导航。SourceAvatar 首字规则来自上游 `lib/format.ts`。原 SignalRiver、Halftone、IssueDots 等组件源码及许可保留供应用复用。
 
-`web/theme.css` 的浅/深颜色取自上游 `apps/web/app/app.css`。工作台的中央深色绘图区使用该色系的语义颜色。新增的 Home/HomeScene、MissionControl、TraceStage、任务投影与全局星图场景几何由本项目实现。首页直接使用已有 AIHOT Tabs/Sparkline/icons/useCanvasScene、React Bits Starfield 和 Magic UI BorderBeam。
+`web/theme.css` 的浅/深颜色取自上游 `apps/web/app/app.css`。工作台的中央深色绘图区使用该色系的语义颜色。新增的 Home/HomeScene、WorkbenchHero、MissionControl、TraceStage、任务投影与全局星图场景几何由本项目实现。首页直接使用已有 AIHOT Tabs/Sparkline/icons/useCanvasScene、React Bits Starfield 和 Magic UI BorderBeam。
 
 ## AISafetyHot / Jaeger 的视觉与交互参考
 
@@ -47,3 +47,5 @@ Jaeger UI 的 Trace Details 示例用于研究以单次 trace 为中心的信息
 ## AISafetyHot 站点总览资源
 
 本轮按用户指定迁移 `https://aisafetyhot.com/zh` 的扫描、翻页、星图、汇入特效、频谱、时间流和任务轨道实现。发布资源及 SHA-256 见 [来源记录](reports/verification-overview-source.json)，代码与适配范围见 [NOTICE](web/vendor/aisafety-overview/NOTICE.md)。这些站点专属资源未发现独立许可证声明，与上方 AIHOT 框架 MIT 组件分别归属，不将其重新标为 MIT。无新闻正文、商标、追踪脚本或外部请求随报告分发。
+
+验证工作区继续复用上述 AIHOT Canvas 生命周期、PillTabs、图标、Magic UI BorderBeam 和 academic 液态控件。WorkbenchHero 的关系几何由本项目实现；academic 跟随胶囊增加 ARIA tab 选中态监听，以接入归档样本切换，保留原来源说明。

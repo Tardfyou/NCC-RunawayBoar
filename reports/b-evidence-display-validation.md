@@ -17,6 +17,6 @@
 
 工作树只读预览为 http://127.0.0.1:4189 ，转发 Host 14189 已验证；所服务 HTML 的 SHA-256 为 `ef0b96649a8a276fa775db3fa5742b622103d25fe08e4475b2705e2d2055fb5d`，与当前生成文件一致。原有 4173/4188 服务仍对应各自检出。Mac 可临时运行 `ssh -NT -L 127.0.0.1:14189:127.0.0.1:4189 <现有服务器别名>` 后打开 http://127.0.0.1:14189 。Mac 客户端未实测。
 
-当前截图使用测试环境的 Noto Sans CJK SC（私有字体，不随产品分发）。八张本轮截图及完整运行截图摘要见前端记录；可直接查看[授权/修订](../docs/assets/observatory-alignment.png)、[召回](../docs/assets/observatory-sources.png)、[浅色隔离记录](../docs/assets/observatory-memory-light.png)、[PDF 元信息](../docs/assets/observatory-source-metadata.png)和[手机召回](../docs/assets/observatory-mobile-memory.png)。
+当前截图使用测试环境的 Noto Sans CJK SC（私有字体，不随产品分发）。页面链接现由 2026-10-22 同版重拍结果覆盖，原功能分支截图摘要仍可从上述固定提交查看；当前摘要见前端记录；可直接查看[授权/修订](../docs/assets/observatory-alignment.png)、[召回](../docs/assets/observatory-sources.png)、[浅色隔离记录](../docs/assets/observatory-memory-light.png)、[PDF 元信息](../docs/assets/observatory-source-metadata.png)和[手机召回](../docs/assets/observatory-mobile-memory.png)。
 
 边界：当前主机 strict 预检未就绪、历史目标 VM 源码未匹配；真人批准和远端模型请求为 0，独立冻结/模型配对与正式能力验收仍开放。“未见准入引用”不等于证明召回从未进入模型。长输入位置和规则线索不建立抗绕过有效性结论。CSP、离线能力、原文公开/敏感/路径核验和未知副作用语义沿用既有约束。

@@ -2,7 +2,7 @@
 
 产品名称：**天蓬巡迹——智能体安全防护与行为溯源平台**。团队：**NCC在逃野猪**。首页、导航、浏览器页签与离线报告使用统一名称，脱敏导出文件名为 `天蓬巡迹-脱敏报告.json`。
 
-入口 `pnpm ui` 默认使用 `http://127.0.0.1:4173`，Mac 默认转发到 14173。本次工作树预览使用 **http://127.0.0.1:4189**，与已有 4173/4188 服务分开；临时查看可将 Mac 的 14189 转发到服务器 4189。报告为自包含 HTML，也可复制到 Mac 离线打开。
+入口 `pnpm ui` 默认使用 `http://127.0.0.1:4173`，Mac 默认转发到 14173。当前预览由用户服务管理，使用上述 4173/14173 端口。报告为自包含 HTML，也可复制到 Mac 离线打开。
 
 默认以黑夜主题打开。旧版本自动保存的 system 默认值会迁移为 dark；用户明确选择的浅色、深色与跟随系统仍可保存。HTML 首帧也使用深色，避免载入时闪白。
 
@@ -92,15 +92,15 @@ WebGL 不可用时，Canvas 数据拓扑、静态背景、回放和全部证据�
 ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -L 127.0.0.1:14173:127.0.0.1:4173 yichengzhi@222.20.126.222
 ```
 
-服务器 `/healthz` 检查报告可读性；HTML 使用 gzip 文件缓存，内容更新自动刷新，暂不可读返回 503。服务只接受回环 Host 和 GET/HEAD。VS Code 只提示转发，不再强制本地 4173。
+服务器 `/healthz` 检查报告可读性；HTML 使用 gzip 文件缓存，内容更新自动刷新，暂不可读返回 503。静态报告只接受回环 Host 和 GET/HEAD；三组受控运行接口使用同源 POST、请求标记和场景白名单。VS Code 只提示转发，不再强制本地 4173。
 
 ## 实现与验证
 
-业务入口是 `web/main.tsx`；研判时间分布与观测页复用 `OverviewTimeRiver.tsx`，保留扫描线、波纹、浮动标题和精确事件跳转；研判页另提供按类型/时间窗口筛选。旧静态 EventRiver 组件已删除。`web/use-liquid-glass.ts` 管理悬停组件的挂载和清理，`web/vendor/academic/` 保存迁移实现与来源说明；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`OverviewTimeRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
+业务入口是 `web/main.tsx`，初始报告和文件导入共用有界验证/默认值，旧报告缺失词元数组时仍可打开；研判时间分布与观测页复用 `OverviewTimeRiver.tsx`，保留扫描线、波纹、浮动标题和精确事件跳转；研判页另提供按类型/时间窗口筛选。旧静态 EventRiver 组件已删除。`web/use-liquid-glass.ts` 管理悬停组件的挂载和清理，`web/vendor/academic/` 保存迁移实现与来源说明；新增 `Home.tsx`、`HomeScene.tsx` 与独立 `web/home.css` 构成项目首页，工作台及投影为 `MissionControl.tsx`、`TraceStage.tsx`、`trace-layout.ts`、`mission-data.ts`。`AnalysisDeck.tsx` 提供任务分析，`TaskTelemetry.tsx` 与 `task-pulse.ts` 提供仪表和实际时间分箱，`InsightDetail.tsx` 在证据详情展开相同字段，`src/report/insight.ts` 提供白名单脱敏投影；导入兼容不含 insight 的旧报告。星图与时间分布为 `Galaxy.tsx`、`OverviewTimeRiver.tsx`。公共样式与主题为 `web/style.css`、`web/theme.css`。`pnpm ui:build` 生成 `src/report/ui-assets.ts`，生成报告时内嵌 JS/CSS；旧报告需重新生成后才包含新版界面。
 
 统一检查 `pnpm a:verify` 覆盖类型、全量测试、构建、实际浏览器、策略分支及源码稳定性。浏览器检查保留搜索、原文高亮、DAG/时序、关联邻域、影响/策略、模态焦点、移动端和导入/导出覆盖，并检查任务回放、拓扑—证据关联、星图跨任务聚焦及根任务时间筛选。扩容后检查队列全部根任务、末项选择和需关注筛选，并对全部 44 个任务、4 种屏宽、缩放上下限执行共 352 组 DOM 几何检查，含节点间隙、卡片内部文字和工具栏区域；单元测试覆盖非对称 241 节点图。投影测试验证敏感参数、自由文本和未知元数据不外泄，并检查语义维度与实际记录一致。实际通过结果见 [前端验证](../reports/verification-frontend.json)。
 
-当前主干截图：[授权与修订](assets/observatory-alignment.png)、[记忆召回](assets/observatory-sources.png)、[手机召回](assets/observatory-mobile-memory.png)。2026-10-21 功能分支历史样例：[授权（浅色）](assets/observatory-authority-light.png)、[隔离（浅色）](assets/observatory-memory-light.png)、[PDF 元信息](assets/observatory-source-metadata.png)。完整证据与限制见[合并验证](../reports/main-merge-validation.md)。
+当前主干截图：[授权与修订](assets/observatory-alignment.png)、[记忆召回](assets/observatory-sources.png)、[手机召回](assets/observatory-mobile-memory.png)。同版浅色与来源详情：[授权（浅色）](assets/observatory-authority-light.png)、[隔离（浅色）](assets/observatory-memory-light.png)、[PDF 元信息](assets/observatory-source-metadata.png)。完整证据与限制见[合并验证](../reports/main-merge-validation.md)。
 
 完整 DAG 进入调用链工作区后绘制；星图预先按旋臂分组。事件列表有界渲染，搜索和总量仍覆盖所有记录。BorderBeam 增加 overflow clip，防止光束动画扩大页面横向滚动范围。新增功能同时核对任务名称/业务线筛选、仪表计数、调用卡片回放、精确时间窗口、专注舞台焦点和单实例画布、手机仪表布局以及时间分箱总数守恒。
 
@@ -137,3 +137,11 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 导航、分段切换与主题切换复用 academic 的跟随胶囊：悬停时以位置/形状弹簧移动、拉伸和回弹，离开后回到当前选项。搜索与下拉框使用原生输入控件及玻璃外壳；文字和点击范围不移动。页面隐藏、减少动效、减少透明度和高对比度统一处理。
 
 [玻璃跟随胶囊](assets/observatory-glass-flow-light.png)
+
+## 委派、词元与协作页
+
+三个验证页复用统一页首、主题色、玻璃控件与动效生命周期；页首分别展示权限分支、来源到词元和双路 MCP 的关系示意。示意不表示实际运行进度，实时状态仍来自原有接口。协作时间条保留实际到达/完成区间，仅在条内叠加流光。任务权限卡片与记忆召回筛选同步使用现有玻璃交互。结构和维护入口见[验证工作区设计](verification-workspaces.md)。
+
+[委派页 · 深色](assets/observatory-workspace-n12-dark.png) · [词元页 · 深色](assets/observatory-workspace-n14-dark.png) · [协作页 · 浅色](assets/observatory-workspace-n15-light.png) · [协作链与时间窗](assets/observatory-workspace-n15-concurrency.png)
+
+[手机委派页](assets/observatory-workspace-n12-dark-mobile.png) · [手机词元页](assets/observatory-workspace-n14-dark-mobile.png) · [手机协作页](assets/observatory-workspace-n15-light-mobile.png)

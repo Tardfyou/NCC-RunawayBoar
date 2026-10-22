@@ -58,6 +58,8 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("模型实际 completion")'), true)
     assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("<|im_start|>user")'), true)
     assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("Release 428 passed.")'), true)
+    await app.evaluate('document.querySelector(".n14-token-table tbody tr").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))')
+    assert.equal(await app.evaluate('document.querySelector(".n14-selected-token")?.textContent?.includes("#0")'), true)
     const liveResult = {
       scenario: 'mcp-sources', status: 'completed', admission: 'accepted',
       checks: [{ label: 'MCP 结果进入来源链', status: 'pass', detail: '来源已关联' }],
@@ -79,6 +81,12 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     assert.equal(await app.evaluate('document.querySelector(".n14-event-timeline")?.textContent?.includes("mcp.call-response")'), true)
     assert.equal(await app.evaluate('document.querySelector(".n14-source-lineage")?.textContent?.includes("mcp-result")'), true)
     assert.equal(await app.evaluate('document.querySelector(".n14-source-lineage")?.textContent?.includes("mcp /mcp")'), true)
+    const legacy = { ...projectReport([]), tokenMappings: undefined }
+    const legacyPath = join(directory, 'legacy.html')
+    writeFileSync(legacyPath, renderReport(legacy as unknown as SecurityReport), { mode: 0o600 })
+    await app.open(pathToFileURL(legacyPath).href + '#n14')
+    assert.equal(await app.evaluate('document.querySelector(".n14-hero h2")?.textContent'), 'Token 来源验证工作台')
+    assert.equal(await app.evaluate('document.querySelectorAll(".n14-token-table tbody tr").length'), 0)
     assert.deepEqual(app.exceptions, [])
   } finally {
     await app.close()

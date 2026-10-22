@@ -2,7 +2,7 @@ import { attachSlidingGlass } from './vendor/academic/sliding-glass.js'
 import { useEffect } from 'react'
 import { attachLiquidGlass, type LiquidGlassController } from './vendor/academic/liquid-rim.js'
 const targets =
-  '.home-explore,.home-capability,.theme-switch,.pill-track,.top-actions > .btn.round,.trace-toolbar .icon-btn,.mission-focus-controls > .btn:not(.primary),.policy-card,.glass-control,.top-actions .search,.filters .search,.galaxy-camera-controls,.overview-flip-steps,.toggle-chip'
+  '.home-explore,.home-capability,.theme-switch,.pill-track,.top-actions > .btn.round,.trace-toolbar .icon-btn,.mission-focus-controls > .btn:not(.primary),.policy-card,.glass-control,.top-actions .search,.filters .search,.galaxy-camera-controls,.overview-flip-steps,.toggle-chip,.validation-utility .btn,.verification-secondary,.authority-versions button'
 /** Bind existing surfaces without wrapping or moving React-managed foreground content. */
 export function useLiquidGlass() {
   useEffect(() => {
