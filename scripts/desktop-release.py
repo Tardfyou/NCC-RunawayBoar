@@ -28,6 +28,7 @@ ATOMICITY = (
     "GitHub has no atomic draft/tag/asset lock; each upload is checked before "
     "and after. Failures preserve any uploaded assets for inspection."
 )
+HTTP_ERRORS = {400, 401, 403, 404, 405, 408, 409, 410, 411, 412, 413, 415, 422, 429, 500, 501, 502, 503, 504}
 
 
 class Refused(Exception):
@@ -43,7 +44,12 @@ def positive_id(value, description):
 def api(endpoint, method="GET", source=None):
     command = ["gh", "api", endpoint, "--hostname", "github.com", "--method", method]
     if source is not None:
-        command += ["--header", "Content-Type: application/octet-stream", "--input", "-"]
+        # gh cannot determine the size of --input -, even when stdin is a
+        # verified regular-file descriptor. Release uploads require a length.
+        command += [
+            "--header", "Content-Type: application/octet-stream",
+            "--header", f"Content-Length: {os.fstat(source).st_size}", "--input", "-",
+        ]
     try:
         result = subprocess.run(
             command,
@@ -60,6 +66,11 @@ def api(endpoint, method="GET", source=None):
         raise Refused("GitHub CLI is unavailable.") from error
     if result.returncode:
         detail = "Upload failed or its outcome is unknown; inspect the draft before retrying." if source is not None else "GitHub lookup failed."
+        if source is not None:
+            # Never echo CLI diagnostics, response bodies, URLs or credentials.
+            codes = re.findall(rb"\bHTTP ([45][0-9]{2})\b", result.stderr)
+            if codes and int(codes[-1]) in HTTP_ERRORS:
+                detail += f" HTTP {int(codes[-1])}."
         raise Refused(detail)
     try:
         return json.loads(result.stdout)

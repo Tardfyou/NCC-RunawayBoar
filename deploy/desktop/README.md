@@ -15,7 +15,7 @@ pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dm
 
 主进程以 ESM 打包，构建保留 Node `createRequire` 供 YAML 等 CommonJS 依赖使用；这不向 renderer 开放 Node。入口回归调用真实构建脚本并加载生成的 `main.mjs`，只替换 Electron、在单实例锁处结束，不创建窗口或客体。Windows 文件夹具优先使用 `RUNNER_TEMP` 并取得原生规范路径；不能将 8.3 别名、AppData 或隐藏父目录误当成获准的普通导出目标。
 
-后续预览使用 `.github/workflows/desktop-preview.yml`：先为已推送的精确提交创建新 desktop tag 与同名 draft，再以 `release_tag` 和 `platform=all` 调度。三平台均从同一提交原生编译，Windows 不再取旧 EXE 改名。流程只接受既有 draft；上传前后核验 tag、提交、release ID、资产大小和摘要，拒绝同名资产，不能覆盖已发布版本。仅需重跑一个平台时显式选择该平台，先检查上次是否留下资产或未知上传结果。
+后续预览使用 `.github/workflows/desktop-preview.yml`：先为已推送的精确提交创建新 desktop tag 与同名 draft，再以 `release_tag` 和 `platform=all` 调度。三平台均从同一提交原生编译，Windows 不再取旧 EXE 改名。流程只接受既有 draft；上传前后核验 tag、提交、release ID、资产大小和摘要，拒绝同名资产，不能覆盖已发布版本。上传从已验证的文件描述符发送，并显式声明相同大小的 Content-Length。仅需重跑一个平台时显式选择该平台，先检查上次是否留下资产或未知上传结果。
 
 发布构建设置 `TIANPENG_RELEASE_TAG`，内部应用版本也取该 tag。`build-manifest.json` 记录真实 Git 提交、完整构建输入摘要及客体材料来源；`verify-desktop-package.ts --app <应用目录> --installer <EXE或DMG> --output <回执>` 从实际 `app.asar` 回读每个文件和源码绑定，检查完整离线材料，并原生启动应用检查有限 IPC 与系统沙箱。检查使用独立用户目录和仅测试开启的回环调试端口，不初始化 WSL/VM 或调用模型；它不计为安装器执行或完整平台验收。`@electron/asar` 仅用于构建验证，不进入产品运行依赖。
 
@@ -39,7 +39,7 @@ Windows 的专用 WSL 导入不更改默认发行版、不修改全局 .wslconfi
 
 Mac 的 VZ 工具固定为 [Lima v2.2.1](https://github.com/lima-vm/lima/releases/tag/v2.2.1)。`python3 scripts/fetch-lima-materials.py --architecture x64 --output .runtime/local-kit-darwin-x64` 按固定官方摘要下载 limactl、同架构 Linux guest agent、默认模板及 Apache-2.0 许可；arm64 单独下载。该流程不执行下载的程序。应用签名钩子先按上游 VZ entitlement 签署 Lima，再更新安装材料中的实际字节摘要，最后签署应用；签名设施尚未提供时，这一路径保持待验证。
 
-离线包清单使用 `src/desktop/local.ts` 的 `localManifest` 格式：逐平台记录 buildId、镜像路径/格式/大小/SHA-256、所有工具的相对路径/SHA-256，以及客体资源。用 `pnpm desktop:stage-local --manifest <清单> --source <材料目录> --platform win32-x64`（或 darwin-x64/darwin-arm64）核验并复制到 `.runtime/desktop-local`，然后构建对应架构安装器。此命令只替换自身标记的生成目录；在线变体的固定 HTTPS URL 可省略本地镜像，工具仍须完整。准备时重新核验摘要。材料包的来源、许可和平台验收记录须随包保留。
+离线包清单使用 `src/desktop/local.ts` 的 `localManifest` 格式：逐平台记录 buildId、镜像路径/格式/大小/SHA-256、所有工具的相对路径/SHA-256，以及客体资源。用 `pnpm desktop:stage-local --manifest <清单> --source <材料目录> --platform win32-x64`（或 darwin-x64/darwin-arm64）核验并复制到 `.runtime/desktop-local`，然后构建对应架构安装器。此命令只替换自身标记的生成目录；完整安装包始终要求本地镜像和工具齐全，清单中的 HTTPS URL 不能替代镜像。准备时重新核验摘要。材料包的来源、许可和平台验收记录须随包保留。
 
 下载器固定的 Lima 2.2.1 两种 Mach-O 二进制均实测标记最低 macOS 26.0.0（LC_BUILD_VERSION）。清单必须记录 `minimumMacOS`，准备入口显示并检查它；这个材料版本不能用于声称较旧 Mac 的本机环境已经可用。较旧系统需要在原生 CI 从同一固定源码构建兼容组件并另行验证，继续列入交付缺口；应用的 SSH 功能与本机组件要求分别检查。
 

@@ -100,3 +100,5 @@ pnpm a:verify --without-model-inference
 首轮候选 `v0.1.0-desktop.3` 固定 `6ffac7a`，其[原生 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39836947744) 未通过、未发布且未上传安装包。Windows 的 36 项入口测试为 12 通过、11 失败、13 个既有 POSIX 夹具跳过；失败暴露 8.3 临时路径别名和 AppData 中的不合法文件导出夹具。修复仅将夹具移至普通目录并使用 native canonical 路径，保留生产路径/敏感目录拒绝。两种 Mac 各 36/36 通过，包内源码/材料、签名与 DMG 检查完成后均在等待页面调试目标时超时；页面、有限 IPC、CSP 和系统沙箱均不能记为通过。
 
 另用实际构建脚本生成 `main.mjs`，仅替换 Electron 并让单实例锁提前结束生命周期，真实复现 YAML CommonJS 依赖在 ESM 中报 `Dynamic require of "process" is not supported`。主进程构建现提供 Node `createRequire`，同一回归由失败转为通过；renderer 的 Node 访问仍关闭。该导入错误与 Mac 现象相容，是否为同一根因须由后续原生启动验证确认。旧本地冻结验证因这些实测失败主动终止，日志保存在 `.runtime/desktop-release/materials/a-verify-desktop-source-bound-preview.log`，不产生新的通过记录；下一候选完成后重新冻结验证。
+
+候选 `v0.1.0-desktop.4` 固定 `1ff3188`，[原生 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39839111575) 的 Apple Silicon 已通过 37/37 入口测试、包内源码/材料、签名、DMG、实际页面 IPC/CSP 与系统沙箱检查，随后在上传步骤失败。原日志未保留 HTTP 状态，不能据此断言具体返回码。上传器现从同一已验证文件描述符显式设置 Content-Length；真实 gh 与回环 HTTP 服务已验证完整字节、准确长度和无分块编码，15 项发布守卫通过。错误只记录白名单 HTTP 状态，未知上传结果不自动重试。新提交使用新候选 tag，保留旧 tag 和工件归属。

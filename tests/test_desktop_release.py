@@ -1,13 +1,18 @@
-"""Isolated Git + fake-gh checks; never contact GitHub or publish real assets."""
+"""Isolated Git/fake-gh and loopback HTTP checks; never publish real assets."""
 
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import runpy
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+from unittest import mock
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "desktop-release.py"
@@ -54,6 +59,9 @@ elif method=='POST' and route=='releases/'+str(state['release']['id'])+'/assets'
  name=parse_qs(urlsplit(endpoint).query)['name'][0]
  if any(asset['name']==name for asset in state['assets']):fail()
  content=sys.stdin.buffer.read()
+ assert 'Content-Length: '+str(len(content)) in args
+ if state.get('fail_upload'):
+  print('gh: secret-token-fixture https://private.example.invalid/path (HTTP 411)',file=sys.stderr);fail()
  value={'id':300+len(state['assets']),'name':name,'size':len(content),'state':'uploaded',
   'digest':'sha256:'+hashlib.sha256(content).hexdigest(),'browser_download_url':'https://example.invalid/'+name}
  if state.get('bad_digest'):value['digest']='sha256:'+'0'*64
@@ -291,6 +299,69 @@ class DesktopReleaseTests(unittest.TestCase):
         self.assertIn("Asset changed", self.run_cli("upload", self.asset, expected=False).stderr)
         self.assertEqual(len(self.remote()["assets"]), 1)
         self.assertEqual([call["method"] for call in self.remote()["calls"] if call["method"] != "GET"], ["POST"])
+
+    def test_failed_upload_reports_only_the_http_status_and_never_retries(self):
+        self.state["fail_upload"] = True
+        self.save()
+        result = self.run_cli("upload", self.asset, expected=False)
+        self.assertIn("HTTP 411", result.stderr)
+        self.assertIn("outcome is unknown", result.stderr)
+        self.assertNotIn("secret-token-fixture", result.stderr)
+        self.assertNotIn("private.example.invalid", result.stderr)
+        self.assertEqual(self.remote()["assets"], [])
+        self.assertEqual([call["method"] for call in self.remote()["calls"] if call["method"] != "GET"], ["POST"])
+
+    def test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking(self):
+        self.assertIsNotNone(shutil.which("gh"), "The loopback transport regression requires the real GitHub CLI.")
+        received = []
+
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, *_arguments):
+                pass
+
+            def do_POST(self):
+                length = self.headers.get("Content-Length")
+                received.append({"length": length, "encoding": self.headers.get("Transfer-Encoding")})
+                status = 200 if length is not None else 411
+                content = self.rfile.read(int(length)) if length is not None else b""
+                received[-1]["content"] = content
+                payload = json.dumps({"size": len(content), "sha256": hashlib.sha256(content).hexdigest()}).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(payload)))
+                self.send_header("Connection", "close")
+                self.end_headers()
+                self.wfile.write(payload)
+                self.close_connection = True
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        server.daemon_threads = True
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        config = self.root / "empty-gh-config"
+        config.mkdir()
+        implementation = runpy.run_path(str(SCRIPT), run_name="desktop_release_transport_fixture")
+        source = implementation["Asset"].open(self.asset)
+        try:
+            with mock.patch.dict(os.environ, {
+                "GH_TOKEN": "loopback-fixture-token", "GITHUB_TOKEN": "loopback-fixture-token",
+                "GH_CONFIG_DIR": str(config), "GH_PROMPT_DISABLED": "1",
+                "HTTP_PROXY": "", "HTTPS_PROXY": "", "ALL_PROXY": "",
+                "NO_PROXY": "127.0.0.1,localhost",
+            }):
+                response = implementation["api"](
+                    f"http://127.0.0.1:{server.server_port}/asset", method="POST", source=source.descriptor,
+                )
+            source.verify()
+            self.assertEqual(response, {"size": source.size, "sha256": source.sha256})
+            self.assertEqual(received, [{"length": str(source.size), "encoding": None, "content": self.asset.read_bytes()}])
+        finally:
+            source.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
 
     def test_invalid_tag_and_implicit_or_missing_upload_arguments_do_nothing(self):
         self.assertIn("desktop.N", self.run_cli("resolve", "--tag", "v0.1.0", expected=False).stderr)
