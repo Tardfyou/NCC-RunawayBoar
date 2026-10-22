@@ -229,6 +229,10 @@ await build({
   format: 'esm',
   target: 'node24',
   bundle: true,
+  // Bundled CommonJS dependencies still need Node built-ins in the ESM main.
+  banner: {
+    js: "import { createRequire as createDesktopRequire } from 'node:module'; const require = createDesktopRequire(import.meta.url);"
+  },
   external: ['electron'],
   sourcemap: true,
   legalComments: 'eof'

@@ -13,6 +13,8 @@ pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dm
 
 原生 Windows/Mac 构建机只编译桌面端：先用 `pnpm install --frozen-lockfile --ignore-scripts` 安装冻结依赖，再运行 `node node_modules/electron/install.js` 和 `pnpm desktop:build`。这样不会在宿主构建 Linux 工具插件；服务端原生依赖在对应 Linux 客体中安装/构建。`pnpm test:desktop:native` 检查宿主文件、材料清单和 SSH 协议；Windows 的链接用例须有 Developer Mode 或链接创建权限，不能把跳过它们视作通过。完整服务测试仍在 Linux 上运行。
 
+主进程以 ESM 打包，构建保留 Node `createRequire` 供 YAML 等 CommonJS 依赖使用；这不向 renderer 开放 Node。入口回归调用真实构建脚本并加载生成的 `main.mjs`，只替换 Electron、在单实例锁处结束，不创建窗口或客体。Windows 文件夹具优先使用 `RUNNER_TEMP` 并取得原生规范路径；不能将 8.3 别名、AppData 或隐藏父目录误当成获准的普通导出目标。
+
 后续预览使用 `.github/workflows/desktop-preview.yml`：先为已推送的精确提交创建新 desktop tag 与同名 draft，再以 `release_tag` 和 `platform=all` 调度。三平台均从同一提交原生编译，Windows 不再取旧 EXE 改名。流程只接受既有 draft；上传前后核验 tag、提交、release ID、资产大小和摘要，拒绝同名资产，不能覆盖已发布版本。仅需重跑一个平台时显式选择该平台，先检查上次是否留下资产或未知上传结果。
 
 发布构建设置 `TIANPENG_RELEASE_TAG`，内部应用版本也取该 tag。`build-manifest.json` 记录真实 Git 提交、完整构建输入摘要及客体材料来源；`verify-desktop-package.ts --app <应用目录> --installer <EXE或DMG> --output <回执>` 从实际 `app.asar` 回读每个文件和源码绑定，检查完整离线材料，并原生启动应用检查有限 IPC 与系统沙箱。检查使用独立用户目录和仅测试开启的回环调试端口，不初始化 WSL/VM 或调用模型；它不计为安装器执行或完整平台验收。`@electron/asar` 仅用于构建验证，不进入产品运行依赖。

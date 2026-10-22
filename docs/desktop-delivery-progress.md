@@ -96,3 +96,7 @@ pnpm a:verify --without-model-inference
 下一版预览流程改为 Windows x64、Apple Silicon、Intel 原生构建同一个 tag 的源码，修复旧 Windows EXE 只改名的问题。全局解析 draft/tag 提交，各平台固定 checkout 后重新核验，上传使用固定 release ID、禁止覆盖并回读服务器摘要。`desktop-release` 的临时 Git/fake-gh 回归覆盖标签、发布状态、资产与源文件变化；真实平台结果另记，不能用这些夹具代替。
 
 构建与包内验证现在绑定实际 `app.asar` 文件、Git 输入和内部版本；完整离线镜像缺失即拒绝 staging。封存镜像仍来自 `a2d43fc7…` 档案，当前 130 个后端/策略/部署输入及解析后的依赖锁图均匹配（根构建验证 dev 引用除外）；这不是宣称镜像由新 tag 重建。Mac 签名变更的 helper 和材料清单在包内重新核验，分别记录签名前输入和实际包内摘要。原生启动检查不会准备 WSL/VZ、执行模型或计为系统安装验收，完整平台、最低系统兼容、正式签名/公证仍开放。
+
+首轮候选 `v0.1.0-desktop.3` 固定 `6ffac7a`，其[原生 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39836947744) 未通过、未发布且未上传安装包。Windows 的 36 项入口测试为 12 通过、11 失败、13 个既有 POSIX 夹具跳过；失败暴露 8.3 临时路径别名和 AppData 中的不合法文件导出夹具。修复仅将夹具移至普通目录并使用 native canonical 路径，保留生产路径/敏感目录拒绝。两种 Mac 各 36/36 通过，包内源码/材料、签名与 DMG 检查完成后均在等待页面调试目标时超时；页面、有限 IPC、CSP 和系统沙箱均不能记为通过。
+
+另用实际构建脚本生成 `main.mjs`，仅替换 Electron 并让单实例锁提前结束生命周期，真实复现 YAML CommonJS 依赖在 ESM 中报 `Dynamic require of "process" is not supported`。主进程构建现提供 Node `createRequire`，同一回归由失败转为通过；renderer 的 Node 访问仍关闭。该导入错误与 Mac 现象相容，是否为同一根因须由后续原生启动验证确认。旧本地冻结验证因这些实测失败主动终止，日志保存在 `.runtime/desktop-release/materials/a-verify-desktop-source-bound-preview.log`，不产生新的通过记录；下一候选完成后重新冻结验证。
