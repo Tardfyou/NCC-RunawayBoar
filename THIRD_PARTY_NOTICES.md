@@ -1,5 +1,9 @@
 # 第三方代码与许可
 
+## 内嵌字体
+
+Inter 与 Noto Sans SC 的 WOFF2 子集用于英文/数字和首页品牌标题，均为 SIL OFL 1.1。字体随离线报告内嵌，不请求字体服务。原始版权、完整许可、版本及 SHA-256 见 [字体来源](web/fonts/NOTICE.md) 与 [资源清单](web/fonts/sources.json)。子集内部使用 Tianpeng UI / Tianpeng Display 名称，保留原版权和许可记录。
+
 ## AIHOT / MIT
 
 来源：https://github.com/KKKKhazix/AIHOT ，使用的上游提交 `5633b64`。Copyright (c) 2026 数字生命卡兹克。完整 MIT 文本位于 `web/vendor/aihot/LICENSE`。

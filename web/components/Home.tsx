@@ -120,8 +120,9 @@ export function Home({
               NCC<span>在逃野猪</span>
               <b>研发团队</b>
             </p>
-            <h1>
-              天蓬<em>巡迹</em>
+            <h1 className="home-title">
+              <span>天蓬</span>
+              <em>巡迹</em>
             </h1>
             <p className="home-platform-name">
               <span>智能体安全防护</span>

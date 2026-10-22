@@ -22,8 +22,10 @@
   display: flex;
 }
 .home-shell .mini-brand {
+  font-family: var(--font-display);
   font-size: 16px;
-  letter-spacing: -0.4px;
+  font-weight: 750;
+  letter-spacing: 0.015em;
 }
 .home-shell .context-separator,
 .home-shell .page-context > strong {
@@ -113,9 +115,10 @@
   letter-spacing: 1.8px;
 }
 .home-product {
+  font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.5px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
   margin: 36px 0 18px;
   color: var(--ink);
 }
@@ -130,34 +133,82 @@
   margin-left: 10px;
 }
 .home-intro h1 {
-  font-size: clamp(40px, 5.2vw, 76px);
-  line-height: 1.19;
-  font-weight: 650;
-  letter-spacing: -3px;
-  margin: 0 0 24px;
+  font-family: var(--font-display);
+  font-size: clamp(64px, 7.15vw, 104px);
+  line-height: 1.2;
+  font-weight: 850;
+  letter-spacing: 0.015em;
+  font-optical-sizing: auto;
+  white-space: nowrap;
+  margin: 0 0 22px;
   color: var(--ink);
 }
 .home-intro h1 em {
+  display: inline-block;
+  margin-inline-start: 0.055em;
   font-style: normal;
-  background: linear-gradient(105deg, var(--accent) 5%, var(--accent-ink) 55%, var(--ink) 95%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  font-weight: 800;
+  color: var(--accent-ink);
+}
+/* The highlight stays inside the glyphs; their shape and advance never animate. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .home-title > span {
+    background: linear-gradient(165deg, var(--ink) 25%, var(--ink-2) 78%, var(--ink-3));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+  .home-intro .home-title em {
+    background-image: linear-gradient(
+      110deg,
+      var(--accent-ink) 0%,
+      var(--accent) 36%,
+      var(--accent-ink) 44%,
+      color-mix(in srgb, var(--accent-ink) 35%, var(--ink)) 49%,
+      var(--accent-ink) 54%,
+      var(--accent) 64%,
+      var(--accent-ink) 100%
+    );
+    background-size: 300% 100%;
+    background-position: 100% 50%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: home-type-light 9s ease-in-out infinite;
+  }
+}
+@keyframes home-type-light {
+  0%, 18% { background-position: 100% 50%; }
+  64%, 100% { background-position: 0% 50%; }
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .home-intro .home-title > span,
+  .home-intro .home-title em {
+    background: none;
+    color: var(--ink);
+    animation: none;
+  }
 }
 .home-platform-name {
-  margin: -10px 0 22px;
-  font-size: clamp(19px, 2vw, 28px);
-  line-height: 1.6;
+  font-family: var(--font-display);
+  margin: 0 0 23px;
+  font-size: clamp(19px, 1.85vw, 27px);
+  line-height: 1.65;
   font-weight: 500;
+  letter-spacing: 0.025em;
   color: var(--ink-2);
   text-wrap: balance;
+}
+.home-platform-name > span + span {
+  margin-inline-start: 0.08em;
 }
 .home-platform-name > span {
   display: inline-block;
 }
 .home-lede {
   font-size: 14px;
-  line-height: 2;
+  line-height: 1.95;
+  letter-spacing: 0.015em;
   color: var(--ink-3);
   margin: 0;
 }
@@ -288,10 +339,8 @@
   pointer-events: none;
 }
 .home-core-word > span {
-  font:
-    750 clamp(36px, 10cqi, 62px) / 1 ui-monospace,
-    monospace;
-  letter-spacing: -4px;
+  font: 800 clamp(36px, 10cqi, 62px) / 1.2 var(--font-display);
+  letter-spacing: 0.01em;
   color: var(--ink);
   text-shadow: 0 0 35px var(--accent-soft);
 }
@@ -521,16 +570,13 @@
   display: flex;
   align-items: baseline;
   gap: 14px;
-  font:
-    32px ui-monospace,
-    monospace;
-  letter-spacing: -1px;
+  font: 500 32px / 1.2 var(--font-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -0.035em;
   color: var(--ink);
 }
 .home-proof small {
-  font:
-    10px system-ui,
-    sans-serif;
+  font: 400 10px / 1.5 var(--font-sans);
   color: var(--ink-3);
   letter-spacing: 0;
 }
@@ -556,9 +602,10 @@
   letter-spacing: 2px;
 }
 .home-section-heading h2 {
+  font-family: var(--font-display);
   font-size: 30px;
-  letter-spacing: -1px;
-  font-weight: 550;
+  letter-spacing: 0.015em;
+  font-weight: 650;
   margin: 14px 0 0;
   line-height: 1.4;
 }
@@ -616,8 +663,10 @@
   min-width: 0;
 }
 .home-case-summary h3 {
+  font-family: var(--font-display);
   font-size: 19px;
-  font-weight: 550;
+  font-weight: 600;
+  letter-spacing: 0.01em;
   line-height: 1.6;
   margin: 13px 0 9px;
   overflow-wrap: anywhere;
@@ -788,10 +837,11 @@
   color: var(--ink-4);
 }
 .home-capability h3 {
+  font-family: var(--font-display);
   margin: 30px 0 12px;
   font-size: 19px;
-  letter-spacing: -0.5px;
-  font-weight: 550;
+  letter-spacing: 0.01em;
+  font-weight: 600;
 }
 .home-capability > p {
   font-size: 11px;
@@ -839,10 +889,11 @@
   border-bottom: 1px solid var(--line);
 }
 .home-closing h2 {
+  font-family: var(--font-display);
   font-size: 32px;
-  letter-spacing: -1px;
+  letter-spacing: 0.015em;
   margin: 12px 0 0;
-  font-weight: 550;
+  font-weight: 650;
 }
 @keyframes home-arrival {
   from {
@@ -937,8 +988,7 @@
     min-height: 500px;
   }
   .home-intro h1 {
-    font-size: 46px;
-    letter-spacing: -2px;
+    font-size: clamp(48px, 6.2vw, 64px);
   }
   .home-edition > span {
     display: none;
@@ -1069,13 +1119,12 @@
     margin-left: 8px;
   }
   .home-intro h1 {
-    font-size: clamp(37px, 9vw, 52px);
-    line-height: 1.22;
-    letter-spacing: -2px;
+    font-size: clamp(52px, 13.5vw, 76px);
+    line-height: 1.24;
     margin-bottom: 19px;
   }
   .home-lede {
-    font-size: 12px;
+    font-size: 13px;
     line-height: 1.9;
   }
   .home-actions {
@@ -1150,7 +1199,6 @@
   }
   .home-section-heading h2 {
     font-size: 24px;
-    letter-spacing: -0.8px;
   }
   .home-section-heading > p {
     margin-top: 12px;
@@ -1252,6 +1300,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .home-intro,
+  .home-intro .home-title em,
   .home-visual,
   .home-enter::after,
   .home-chain-index > i::after {

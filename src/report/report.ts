@@ -388,6 +388,6 @@ export function renderReport(report: SecurityReport, presentation: ReportPresent
   const serialize = (value: unknown) => JSON.stringify(value).replace(/[<>&\u2028\u2029]/gu, character => '\\u' + character.charCodeAt(0).toString(16).padStart(4, '0'))
   const script = reportScript.replace(/<\/script/giu, '<\\/script')
   const hash = (text: string) => createHash('sha256').update(text).digest('base64')
-  const csp = "default-src 'none'; script-src 'sha256-" + hash(script) + "'; style-src 'sha256-" + hash(reportCss) + "'; style-src-attr 'none'; img-src 'none'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
+  const csp = "default-src 'none'; script-src 'sha256-" + hash(script) + "'; style-src 'sha256-" + hash(reportCss) + "'; style-src-attr 'none'; font-src data:; img-src 'none'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
   return '<!doctype html><html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="' + csp + '"><meta name="color-scheme" content="light dark"><title>天蓬巡迹——智能体安全防护与行为溯源平台</title><style>' + reportCss + '</style></head><body><div id="app"></div><noscript>请启用 JavaScript 查看证据报告。</noscript><script type="application/json" id="data">' + serialize(report) + '</script><script type="application/json" id="context">' + serialize(presentation) + '</script><script>' + script + '</script></body></html>'
 }

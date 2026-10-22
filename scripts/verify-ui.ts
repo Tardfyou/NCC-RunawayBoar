@@ -43,6 +43,9 @@ async function setRange(value: number) {
 try {
   await app.open(pathToFileURL(resolve('.runtime/observatory/index.html')).href)
   await until('document.querySelector(".home-scene-canvas")?.dataset.ready === "true"')
+  await app.evaluate('document.fonts.ready.then(()=>true)')
+  assert.ok(await app.evaluate(`document.fonts.check('850 64px "Tianpeng Display"', '天蓬巡迹') && document.fonts.check('500 14px "Tianpeng UI"', 'NCC 9638') && [...document.fonts].filter(f=>f.status==='loaded').length===2`))
+  checks.push('embedded-variable-fonts-load-in-offline-report-without-font-network')
   assert.equal(
     await app.evaluate('document.querySelector("nav [aria-current=location]").dataset.page'),
     'home'
@@ -393,6 +396,11 @@ try {
       const errors=[];for(const selector of sets){const rects=[...document.querySelectorAll(selector)].map(e=>e.getBoundingClientRect());for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){const a=rects[i],b=rects[j];if(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)errors.push(selector)}}return errors
     })()`)
     assert.deepEqual(collisions, [], 'home element collisions ' + width)
+    assert.ok(await app.evaluate(`(()=>{
+      const heading=document.querySelector('.home-title'),intro=document.querySelector('.home-intro').getBoundingClientRect();
+      const range=document.createRange();range.selectNodeContents(heading);const text=range.getBoundingClientRect();
+      return text.left>=intro.left-1 && text.right<=intro.right+1 && heading.getBoundingClientRect().bottom<=document.querySelector('.home-platform-name').getBoundingClientRect().top;
+    })()`), 'home title glyphs fit and clear the subtitle ' + width)
     assert.ok(
       await app.evaluate(
         'document.querySelectorAll(".home-scene-module").length===4 && [...document.querySelectorAll(".home-scene-module")].every(el=>el.scrollWidth<=el.clientWidth+1)'
@@ -423,6 +431,10 @@ try {
     homeFrame
   )
   await app.reducedMotion(true)
+  assert.equal(await app.evaluate('getComputedStyle(document.querySelector(".home-title em")).animationName'), 'none')
+  await app.mediaFeatures([{name: 'prefers-contrast', value: 'more'}])
+  assert.ok(await app.evaluate(`['.home-title > span','.home-title em'].every(s=>getComputedStyle(document.querySelector(s)).color!=='rgba(0, 0, 0, 0)')`))
+  await app.mediaFeatures([])
   assert.equal(
     await app.evaluate(
       'getComputedStyle(document.querySelector(".home-enter"),"::after").animationName'
@@ -447,6 +459,7 @@ try {
   checks.push('glass-lifecycle-cleans-detached-surfaces-without-duplicate-layers')
   checks.push('homepage-responsive-and-no-component-collisions-at-four-widths')
   checks.push('home-scene-pause-and-reduced-motion')
+  checks.push('home-title-stays-readable-with-reduced-motion-and-high-contrast')
   await until('document.querySelector(".trace-stage-canvas")?.dataset.ready === "true"')
   assert.equal(await app.evaluate('document.documentElement.scrollWidth > innerWidth'), false)
   assert.equal(

@@ -14,6 +14,9 @@ const result = await build({
 const notices = [
   'web/vendor/shadcn-portfolio/NOTICE.md',
   'web/vendor/shadcn-portfolio/LICENSE',
+  'web/fonts/NOTICE.md',
+  'web/fonts/Inter-OFL.txt',
+  'web/fonts/NotoSansSC-OFL.txt',
   'web/vendor/academic/NOTICE.md',
   'web/vendor/aisafety-overview/NOTICE.md',
   'web/vendor/aihot/LICENSE',
@@ -31,7 +34,14 @@ const script =
   notices.replaceAll('*/', '* /') +
   '\n*/\n' +
   result.outputFiles[0].text
-const css =
+// WOFF2 is embedded so saved reports keep the same typography without network access.
+const fontCss = [
+  ['Tianpeng UI', 'inter-latin-variable.woff2', '100 900'],
+  ['Tianpeng Display', 'noto-display-variable.woff2', '100 900']
+].map(([family, filename, weight]) =>
+  `@font-face{font-family:'${family}';font-style:normal;font-weight:${weight};font-display:swap;src:url(data:font/woff2;base64,${readFileSync('web/fonts/' + filename).toString('base64')}) format('woff2');}\n`
+).join('')
+const css = fontCss +
   readFileSync('web/theme.css', 'utf8') +
   readFileSync('web/style.css', 'utf8') +
   readFileSync('web/home.css', 'utf8') +
