@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "repository": "Tardfyou/NCC-RunawayBoar",
+  "materialReleaseId": 420874423,
+  "materialTag": "v0.1.0-desktop.1",
+  "items": {
+    "windows-x64": {
+      "prefix": "windows-x64.part-",
+      "parts": 35,
+      "sha256": "ce0891b8518d00ccf0a433512d5e5c6ad515cb9107e980983d583e676637051c",
+      "bytes": 1149548520
+    },
+    "darwin-arm64": {
+      "prefix": "darwin-arm64.part-",
+      "parts": 47,
+      "sha256": "f2172d7c8ba657845bd1d7e1401b60fa02af5794c06a1ece761ce1eb0206f886",
+      "bytes": 1570181120
+    },
+    "darwin-x64": {
+      "prefix": "darwin-x64.part-",
+      "parts": 48,
+      "sha256": "1f111fa366ee32a3f253e21a6960026c33e911b697621e106c11854e78f22fd5",
+      "bytes": 1579161600
+    }
+  }
+}

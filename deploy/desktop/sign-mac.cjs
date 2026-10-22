@@ -72,7 +72,7 @@ module.exports = async function sign(options) {
         options.identity,
         '--options',
         'runtime',
-        '--timestamp'
+        options.identity === '-' ? '--timestamp=none' : '--timestamp'
       ]
       if (options.keychain) args.push('--keychain', options.keychain)
       if (tool.path === 'lima/bin/limactl')
@@ -95,6 +95,9 @@ module.exports = async function sign(options) {
     : []
   await signAsync({
     ...options,
+    ...(options.identity === '-'
+      ? { identityValidation: false, timestamp: 'none' }
+      : {}),
     ignore: [...ignored, (path) => path === root || path.startsWith(root + '/')]
   })
 }

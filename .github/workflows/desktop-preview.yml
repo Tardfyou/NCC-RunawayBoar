@@ -1,0 +1,92 @@
+name: Desktop preview packages
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing draft release for the complete platform installers
+        required: true
+        default: v0.1.0-desktop.2
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: desktop-preview-${{ inputs.release_tag }}
+  cancel-in-progress: false
+jobs:
+  windows-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify and publish the complete Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-desktop\.[0-9]+$ ]]
+          filename="Tianpeng-${RELEASE_TAG#v}-win-x64-development.exe"
+          python3 scripts/fetch-preview-material.py windows-x64 "$RUNNER_TEMP/$filename"
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/$filename" --repo "$GITHUB_REPOSITORY" --clobber
+  mac-package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-26
+          - arch: x64
+            runner: macos-26-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+      - name: Install the frozen build toolchain
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/pnpm" pnpm@12.10.1
+          echo "$RUNNER_TEMP/pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/pnpm/node_modules/.bin/pnpm" install --frozen-lockfile --ignore-scripts
+          node node_modules/electron/install.js
+      - name: Fetch the sealed architecture-specific local environment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          python3 scripts/fetch-preview-material.py "darwin-$BUILD_ARCH" "$RUNNER_TEMP/local-kit.tar"
+          mkdir -p "$RUNNER_TEMP/local-kit"
+          tar -xf "$RUNNER_TEMP/local-kit.tar" -C "$RUNNER_TEMP/local-kit"
+          rm "$RUNNER_TEMP/local-kit.tar"
+          pnpm desktop:stage-local --manifest "$RUNNER_TEMP/local-kit/manifest.json" --source "$RUNNER_TEMP/local-kit" --platform "darwin-$BUILD_ARCH"
+      - name: Build and verify the complete native DMG
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-desktop\.[0-9]+$ ]]
+          pnpm test:desktop:native
+          pnpm desktop:build
+          filename="Tianpeng-${RELEASE_TAG#v}-mac-$BUILD_ARCH-development.dmg"
+          pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dmg "--$BUILD_ARCH" --publish never --config.mac.identity=- --config.mac.notarize=false --config.mac.entitlements=entitlements.mac-development.plist --config.mac.entitlementsInherit=entitlements.mac-development.plist --config.directories.output=.runtime/desktop-release --config.artifactName="$filename"
+          appdir=.runtime/desktop-release/mac
+          if [[ "$BUILD_ARCH" == arm64 ]]; then appdir=.runtime/desktop-release/mac-arm64; fi
+          pnpm exec tsx scripts/verify-mac-package.ts --app "$appdir/天蓬巡迹.app" --dmg ".runtime/desktop-release/$filename" --output ".runtime/desktop-release/verification-mac-$BUILD_ARCH.json"
+      - name: Upload the native package and verification receipt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          filename="Tianpeng-${RELEASE_TAG#v}-mac-$BUILD_ARCH-development.dmg"
+          gh release upload "$RELEASE_TAG" ".runtime/desktop-release/$filename" ".runtime/desktop-release/verification-mac-$BUILD_ARCH.json" --repo "$GITHUB_REPOSITORY" --clobber
