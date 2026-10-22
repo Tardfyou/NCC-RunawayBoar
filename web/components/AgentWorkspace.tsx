@@ -14,6 +14,7 @@ import { validateReport } from '../import.js'
 import { WorkbenchHero } from './WorkbenchHero.js'
 import { ModelSettings } from './ModelSettings.js'
 import { WorkspaceFiles } from './WorkspaceFiles.js'
+import { LocalMaintenance } from './LocalMaintenance.js'
 
 interface Instance {
   instanceId: string
@@ -73,6 +74,14 @@ export function AgentWorkspace({
     [busy, setBusy] = useState(false),
     [lastUpdate, setLastUpdate] = useState('')
   const [localBusy, setLocalBusy] = useState(false)
+  const localMaintaining = Boolean(
+    (
+      environment?.local as
+        | (DesktopState['local'] & { maintenance?: unknown })
+        | undefined
+    )?.maintenance
+  )
+  const localUnavailable = localBusy || localMaintaining
   const [code, setCode] = useState(''),
     [connectId, setConnectId] = useState(''),
     [hostKeys, setHostKeys] = useState<
@@ -95,9 +104,22 @@ export function AgentWorkspace({
     cursors = useRef(new Map<string, number>()),
     request = useRef<{ id: string; key: string } | null>(null)
   const taskEpoch = useRef(0)
+  const lastRestoration = useRef<string | undefined>(undefined)
   const [materialIds, setMaterialIds] = useState<string[]>([])
   const refreshState = useCallback(async () => {
     const next = await runtimeClient.state()
+    if (
+      next.local.restorationId &&
+      next.local.restorationId !== lastRestoration.current
+    ) {
+      const localId = next.connections.find(
+        (connection) => connection.kind === 'local'
+      )?.id
+      if (localId)
+        for (const key of cursors.current.keys())
+          if (key.startsWith(localId + ':')) cursors.current.delete(key)
+    }
+    lastRestoration.current = next.local.restorationId
     current.current = next.currentId
     currentInstance.current =
       next.connections.find((item) => item.id === next.currentId)?.instanceId ??
@@ -185,6 +207,10 @@ export function AgentWorkspace({
     environment?.currentId,
     environment?.connections.find((item) => item.id === environment.currentId)
       ?.instanceId,
+    environment?.connections.find((item) => item.id === environment.currentId)
+      ?.kind === 'local'
+      ? environment.local.restorationId
+      : undefined,
     refreshTasks
   ])
   useEffect(() => {
@@ -211,6 +237,14 @@ export function AgentWorkspace({
       ) ?? []
     let refreshTimer: ReturnType<typeof setTimeout> | undefined
     const stop = runtimeClient.onEvent((packet: EventPacket) => {
+      const source = connected.find(
+        (connection) => connection.id === packet.connectionId
+      )
+      if (
+        source?.kind === 'local' &&
+        environment?.local.restorationId !== lastRestoration.current
+      )
+        return
       if (
         !connected.some(
           (connection) =>
@@ -259,6 +293,7 @@ export function AgentWorkspace({
           connection.id + ':' + connection.state + ':' + connection.instanceId
       )
       .join(','),
+    environment?.local.restorationId,
     refreshTask,
     refreshTasks
   ])
@@ -1136,7 +1171,7 @@ export function AgentWorkspace({
             <div className="row">
               <button
                 disabled={
-                  localBusy ||
+                  localUnavailable ||
                   !['win32', 'darwin'].includes(environment?.platform ?? '') ||
                   environment?.local.state === 'available'
                 }
@@ -1146,6 +1181,7 @@ export function AgentWorkspace({
               </button>
               {environment?.local.state === 'preparing' && (
                 <button
+                  disabled={localMaintaining}
                   onClick={() => {
                     void runtimeClient
                       .local('cancel')
@@ -1158,7 +1194,7 @@ export function AgentWorkspace({
               )}
               <button
                 disabled={
-                  localBusy ||
+                  localUnavailable ||
                   !['win32', 'darwin'].includes(environment?.platform ?? '')
                 }
                 onClick={() => void localAction('repair')}
@@ -1166,18 +1202,32 @@ export function AgentWorkspace({
                 修复并连接
               </button>
               <button
-                disabled={localBusy || environment?.local.state !== 'available'}
+                disabled={
+                  localUnavailable || environment?.local.state !== 'available'
+                }
                 onClick={() => void localAction('start')}
               >
                 启动并连接
               </button>
               <button
-                disabled={localBusy || environment?.local.state !== 'available'}
+                disabled={
+                  localUnavailable || environment?.local.state !== 'available'
+                }
                 onClick={() => void localAction('stop')}
               >
                 停止本机环境
               </button>
             </div>
+            {page === 'environments' &&
+              environment &&
+              ['win32', 'darwin'].includes(environment.platform) && (
+                <LocalMaintenance
+                  local={environment.local}
+                  disabled={localBusy}
+                  onBusyChange={setLocalBusy}
+                  onComplete={refreshState}
+                />
+              )}
           </article>
         </div>
         {environment && environment.platform !== 'browser' && (

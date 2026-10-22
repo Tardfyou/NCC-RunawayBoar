@@ -42,6 +42,10 @@ export interface DesktopBridge {
   local(
     operation: 'prepare' | 'repair' | 'cancel' | 'start' | 'stop'
   ): Promise<DesktopState>
+  localMaintenance(input: {
+    operation: 'backup' | 'backup-remove' | 'restore'
+    passphrase: string
+  }): Promise<DesktopState>
   api(connectionId: string, input: ApiCall): Promise<unknown>
   subscribe(connectionId: string, after: number): Promise<unknown>
   onEvent(callback: (event: EventPacket) => void): () => void
@@ -118,6 +122,7 @@ const browserBridge: DesktopBridge = {
   trustHost: unavailable,
   preferences: unavailable,
   local: unavailable,
+  localMaintenance: unavailable,
   connect: async (_id, code) => {
     const pair = (await browserRequest('/pair', { code })) as {
       token: string

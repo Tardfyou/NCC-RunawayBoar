@@ -7,7 +7,11 @@ import {
   existsSync,
   lstatSync,
   mkdirSync,
+  mkdtempSync,
   chmodSync,
+  openSync,
+  closeSync,
+  fsyncSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -19,7 +23,27 @@ import { copyFile } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
 import { Readable } from 'node:stream'
 import { createServer, type Server } from 'node:net'
-import { dirname, join, resolve, relative, isAbsolute } from 'node:path'
+import {
+  dirname,
+  join,
+  resolve,
+  relative,
+  isAbsolute,
+  basename
+} from 'node:path'
+import {
+  inspectLocalHost,
+  localHostFiles,
+  sameLocalHost,
+  assertHostDirectory,
+  type HostIdentity
+} from './local-host.js'
+import {
+  writeLocalBackup,
+  verifyLocalBackup,
+  restoreLocalBackup,
+  type LocalBackupReceipt
+} from './local-backup.js'
 import { z } from 'zod'
 
 const file = z.strictObject({
@@ -85,6 +109,49 @@ const ownedSchema = z.strictObject({
 })
 const preparationSchema = ownedSchema.extend({ phase: z.literal('importing') })
 type Owned = z.infer<typeof ownedSchema>
+const hostIdentitySchema = z
+  .strictObject({
+    platform: z.enum(['win32', 'darwin']),
+    directory: z.string().min(1),
+    dev: z.string(),
+    ino: z.string(),
+    registrationId: z.string().optional(),
+    diskName: z.string()
+  })
+  .transform(
+    ({ registrationId, ...value }): HostIdentity => ({
+      ...value,
+      ...(registrationId === undefined ? {} : { registrationId })
+    })
+  )
+const hostPinSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  installationId: z.uuid(),
+  buildId: z.uuid(),
+  instanceId: z.uuid(),
+  host: hostIdentitySchema,
+  diskDev: z.string(),
+  diskIno: z.string(),
+  recordedAt: z.iso.datetime()
+})
+const maintenanceRecord = z.strictObject({
+  schemaVersion: z.literal(1),
+  operationId: z.uuid(),
+  operation: z.enum(['backup', 'backup-remove', 'restore']),
+  phase: z.string().max(64),
+  recordedAt: z.iso.datetime()
+})
+const backupLocation = z.strictObject({
+  directory: z.string().min(1),
+  recordedAt: z.iso.datetime()
+})
+const backupLayout = z.strictObject({
+  schemaVersion: z.literal(1),
+  directory: z.string(),
+  host: hostIdentitySchema,
+  instanceId: z.uuid()
+})
+
 const guestIdentity = z.object({
   buildId: z.uuid(),
   architecture: z.enum(['x64', 'arm64']),
@@ -168,6 +235,9 @@ export class LocalEnvironment {
   state: 'uninstalled' | 'preparing' | 'available' | 'unavailable' =
     'uninstalled'
   detail = '仅在选择准备后安装本产品的 Linux 环境。'
+  maintenance: { operation: string; phase: string; detail: string } | undefined
+  lastBackup: z.infer<typeof backupLocation> | undefined
+  restorationId: string | undefined
   #manifest: Manifest | undefined
   #lifecycle: Promise<unknown> = Promise.resolve()
   #preparing: AbortController | undefined
@@ -186,6 +256,14 @@ export class LocalEnvironment {
       const path = join(materialsDirectory, 'manifest.json')
       if (existsSync(path))
         this.#manifest = localManifest.parse(this.#read(path, 262_144))
+      if (existsSync(join(directory, 'restored.json')))
+        this.restorationId = z
+          .strictObject({ id: z.uuid() })
+          .parse(this.#read(join(directory, 'restored.json'))).id
+      if (existsSync(join(directory, 'last-backup.json')))
+        this.lastBackup = backupLocation.parse(
+          this.#read(join(directory, 'last-backup.json'))
+        )
       if (this.#owned())
         this.#state('available', '已准备本产品环境；连接后检查实际工具能力。')
       else if (existsSync(join(directory, 'preparing.json')))
@@ -197,6 +275,14 @@ export class LocalEnvironment {
       this.#state(
         'unavailable',
         '本机材料或准备记录不可用；SSH 连接仍可独立使用。'
+      )
+    }
+    try {
+      this.#assertMaintenanceResolved()
+    } catch {
+      this.#state(
+        'unavailable',
+        '上次移除或恢复未确认完成，请保留备份和原文件，核验后再处理；不会自动重试。'
       )
     }
     if (!['win32', 'darwin'].includes(process.platform))
@@ -222,7 +308,16 @@ export class LocalEnvironment {
     const path = join(this.directory, 'owned.json')
     return existsSync(path) ? ownedSchema.parse(this.#read(path)) : undefined
   }
-  #save(name: 'owned.json' | 'preparing.json', value: unknown) {
+  #save(
+    name:
+      | 'owned.json'
+      | 'preparing.json'
+      | 'host-owned.json'
+      | 'maintenance.json'
+      | 'last-backup.json'
+      | 'restored.json',
+    value: unknown
+  ) {
     const path = join(this.directory, name),
       temp = path + '.' + randomUUID() + '.tmp'
     try {
@@ -232,6 +327,17 @@ export class LocalEnvironment {
         flush: true
       })
       renameSync(temp, path)
+      if (process.platform !== 'win32') {
+        const directoryFd = openSync(
+          this.directory,
+          constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW
+        )
+        try {
+          fsyncSync(directoryFd)
+        } finally {
+          closeSync(directoryFd)
+        }
+      }
     } finally {
       try {
         unlinkSync(temp)
@@ -503,6 +609,8 @@ export class LocalEnvironment {
     return cached
   }
   async prepare(repair = false) {
+    this.#assertMaintenanceResolved()
+    if (this.isMaintaining) throw new Error('请先等待本机维护完成。')
     if (this.#preparing) throw new Error('本机环境正在准备。')
     let owned: Owned | undefined
     try {
@@ -698,6 +806,8 @@ export class LocalEnvironment {
       throw new LocalIdentityError('本机环境归属或架构已变化，连接已停止。')
   }
   start(pair = true) {
+    this.#assertMaintenanceResolved()
+    if (this.isMaintaining) throw new Error('请先等待本机维护完成。')
     const pending = this.#lifecycle.then(() => this.#start(pair))
     this.#lifecycle = pending.catch(() => {})
     return pending
@@ -713,6 +823,8 @@ export class LocalEnvironment {
     if (!['win32', 'darwin'].includes(process.platform))
       throw new Error('此平台通过 SSH 连接 Linux 服务。')
     await this.#tools(owned.tools)
+    if (existsSync(join(this.directory, 'host-owned.json')))
+      await this.#checkHost(owned)
     if (process.platform === 'darwin')
       await command(this.lima, ['start', '--tty=false', this.name], this.env)
     await this.#verify(owned)
@@ -762,6 +874,7 @@ export class LocalEnvironment {
     }
   }
   stop() {
+    if (this.isMaintaining) throw new Error('请先等待本机维护完成。')
     const pending = this.#lifecycle.then(() => this.#stop())
     this.#lifecycle = pending.catch(() => {})
     return pending
@@ -783,6 +896,522 @@ export class LocalEnvironment {
     else if (process.platform === 'darwin')
       await command(this.lima, ['stop', this.name], this.env)
   }
+  #assertMaintenanceResolved() {
+    const path = join(this.directory, 'maintenance.json')
+    if (!existsSync(path)) return
+    const record = maintenanceRecord.parse(this.#read(path))
+    if (['removing', 'restoring', 'unknown'].includes(record.phase))
+      throw new Error(
+        '上次移除或恢复结果尚未核验，已停止自动操作。请保留备份和现有文件。'
+      )
+  }
+  get isMaintaining() {
+    return this.maintenance !== undefined
+  }
+  get expectedInstanceId(): string | undefined {
+    const path = join(this.directory, 'host-owned.json')
+    return existsSync(path)
+      ? hostPinSchema.parse(this.#read(path)).instanceId
+      : undefined
+  }
+  async #host() {
+    return inspectLocalHost(this.directory, (executable, args) =>
+      command(executable, args, this.env)
+    )
+  }
+  async #checkHost(owned: Owned) {
+    const path = join(this.directory, 'host-owned.json')
+    if (!existsSync(path))
+      throw new LocalIdentityError(
+        '请先启动并连接本机环境，核验服务和宿主归属后再备份。'
+      )
+    const pin = hostPinSchema.parse(this.#read(path)),
+      host = await this.#host()
+    const disk = lstatSync(join(host.directory, host.diskName), {
+      bigint: true
+    })
+    if (
+      pin.installationId !== owned.installationId ||
+      pin.buildId !== owned.buildId ||
+      !sameLocalHost(pin.host, host) ||
+      pin.diskDev !== String(disk.dev) ||
+      pin.diskIno !== String(disk.ino)
+    )
+      throw new LocalIdentityError(
+        '本机客体的注册、目录或磁盘身份已变化，已停止操作。'
+      )
+    return pin
+  }
+  /** Called only after the pinned application client authenticated this instance. */
+  rememberInstance(instanceId: string) {
+    if (this.isMaintaining)
+      return Promise.reject(new Error('本机环境正在维护。'))
+    const pending = this.#lifecycle.then(() =>
+      this.#rememberInstance(instanceId)
+    )
+    this.#lifecycle = pending.catch(() => {})
+    return pending
+  }
+  async #rememberInstance(instanceId: string) {
+    z.uuid().parse(instanceId)
+    if (this.isMaintaining) throw new Error('本机环境正在维护。')
+    const owned = this.#owned()
+    if (!owned) throw new LocalIdentityError('本机环境归属不可用。')
+    await this.#verify(owned)
+    const host = existsSync(join(this.directory, 'host-owned.json'))
+      ? (await this.#checkHost(owned)).host
+      : await this.#host()
+    const disk = lstatSync(join(host.directory, host.diskName), {
+      bigint: true
+    })
+    this.#save('host-owned.json', {
+      schemaVersion: 1,
+      installationId: owned.installationId,
+      buildId: owned.buildId,
+      instanceId,
+      host,
+      diskDev: String(disk.dev),
+      diskIno: String(disk.ino),
+      recordedAt: new Date().toISOString()
+    })
+  }
+  #maintain<T>(
+    operation: 'backup' | 'backup-remove' | 'restore',
+    action: (progress: (phase: string, detail: string) => void) => Promise<T>
+  ): Promise<T> {
+    if (this.#preparing || this.isMaintaining)
+      return Promise.reject(new Error('请先等待当前本机操作完成。'))
+    this.#assertMaintenanceResolved()
+    const operationId = randomUUID()
+    let mutationStarted = false
+    const progress = (phase: string, detail: string) => {
+      if (['removing', 'restoring'].includes(phase)) mutationStarted = true
+      this.maintenance = { operation, phase, detail }
+      this.#save('maintenance.json', {
+        schemaVersion: 1,
+        operationId,
+        operation,
+        phase,
+        recordedAt: new Date().toISOString()
+      })
+      this.onChanged()
+    }
+    progress('waiting', '正在等待在途本机操作结束。')
+    const pending = this.#lifecycle.then(async () => {
+      try {
+        return await action(progress)
+      } catch (error) {
+        const uncertain = mutationStarted
+        progress(
+          uncertain ? 'unknown' : 'failed',
+          uncertain
+            ? '结果尚未核验，现有文件和备份会保留，不会自动重试。'
+            : '本机维护未完成，原环境会保留。'
+        )
+        if (uncertain) this.#state('unavailable', this.maintenance!.detail)
+        throw error
+      } finally {
+        this.maintenance = undefined
+        this.onChanged()
+      }
+    })
+    this.#lifecycle = pending.catch(() => {})
+    return pending
+  }
+  backup(
+    parent: string,
+    passphrase: string,
+    remove: boolean,
+    confirmRemove: (receipt: LocalBackupReceipt) => Promise<boolean>
+  ) {
+    return this.#maintain(
+      remove ? 'backup-remove' : 'backup',
+      async (progress) => {
+        const root = assertHostDirectory(this.directory).directory,
+          parentPath = assertHostDirectory(parent).directory,
+          rel = relative(root, parentPath)
+        if (!rel || (!rel.startsWith('..') && !isAbsolute(rel)))
+          throw new Error('请把备份保存在本机环境目录之外。')
+        const owned = this.#owned()
+        if (!owned) throw new LocalIdentityError('本机环境归属不可用。')
+        await this.#tools(owned.tools)
+        const pin = await this.#checkHost(owned)
+        progress('stopping', '正在停止本产品服务和客体；任务不会在备份时启动。')
+        // A stopped guest is copied without booting it or starting its queue.
+        await this.#stop()
+        if ((await this.isRunning()) !== false)
+          throw new Error('客体未确认停止，已取消备份。')
+        await this.#checkHost(owned)
+        const metadata = mkdtempSync(join(this.directory, 'backup-metadata-'))
+        try {
+          chmodSync(metadata, 0o700)
+          writeFileSync(join(metadata, 'owned.json'), JSON.stringify(owned), {
+            mode: 0o600,
+            flag: 'wx',
+            flush: true
+          })
+          writeFileSync(
+            join(metadata, 'backup-layout.json'),
+            JSON.stringify({
+              schemaVersion: 1,
+              directory: root,
+              host: pin.host,
+              instanceId: pin.instanceId
+            }),
+            { mode: 0o600, flag: 'wx', flush: true }
+          )
+          const files = [
+            ...localHostFiles(root, pin.host),
+            {
+              name: 'owned.json',
+              path: join(metadata, 'owned.json'),
+              mode: 0o600
+            },
+            {
+              name: 'backup-layout.json',
+              path: join(metadata, 'backup-layout.json'),
+              mode: 0o600
+            },
+            {
+              name: 'image-' + owned.imageSha256,
+              path: join(root, 'image-' + owned.imageSha256)
+            },
+            ...owned.tools.map((tool) => ({
+              name: basename(this.#toolsDirectory) + '/' + tool.path,
+              path: localChildPath(this.#toolsDirectory, tool.path)
+            })),
+            ...(process.platform === 'darwin'
+              ? [
+                  {
+                    name: 'tianpeng.yaml',
+                    path: join(root, 'tianpeng.yaml'),
+                    mode: 0o600
+                  }
+                ]
+              : [])
+          ]
+          const stamps = files.map((file) =>
+            lstatSync(file.path, { bigint: true })
+          )
+          const unchanged = () =>
+            files.forEach((file, index) => {
+              const now = lstatSync(file.path, { bigint: true }),
+                then = stamps[index]!
+              if (
+                now.dev !== then.dev ||
+                now.ino !== then.ino ||
+                now.size !== then.size ||
+                now.mtimeNs !== then.mtimeNs ||
+                now.ctimeNs !== then.ctimeNs ||
+                !now.isFile() ||
+                now.nlink !== 1n
+              )
+                throw new Error('备份后的源文件已变化，原环境不会移除。')
+            })
+          progress(
+            'backing-up',
+            '正在压缩并加密完整磁盘、运行组件和恢复密钥。大磁盘可能需要数分钟。'
+          )
+          const receipt = await writeLocalBackup(
+            parentPath,
+            passphrase,
+            {
+              installationId: owned.installationId,
+              buildId: owned.buildId,
+              architecture: z.enum(['x64', 'arm64']).parse(process.arch),
+              platform: z.enum(['win32', 'darwin']).parse(process.platform),
+              instanceId: pin.instanceId,
+              version: owned.version
+            },
+            files
+          )
+          unchanged()
+          await this.#checkHost(owned)
+          if ((await this.isRunning()) !== false)
+            throw new Error(
+              '备份期间客体已重新启动，请重新核验；原环境不会移除。'
+            )
+          this.lastBackup = {
+            directory: receipt.directory,
+            recordedAt: new Date().toISOString()
+          }
+          this.#save('last-backup.json', this.lastBackup)
+          progress('backed-up', '完整备份已回读验证；密码未保存在应用中。')
+          if (!remove || !(await confirmRemove(receipt)))
+            return { receipt, removed: false }
+          progress('verifying', '正在再次核验备份和专属客体归属。')
+          const checked = await verifyLocalBackup(receipt.directory, passphrase)
+          if (checked.manifestSha256 !== receipt.manifestSha256)
+            throw new Error('备份清单已变化，已取消移除。')
+          unchanged()
+          await this.#checkHost(owned)
+          if ((await this.isRunning()) !== false)
+            throw new Error('客体已启动，已取消移除。')
+          progress('removing', '正在移除本产品专属客体；备份和其他连接会保留。')
+          if (process.platform === 'win32') {
+            await command(
+              this.wsl,
+              ['--unregister', 'Tianpeng'],
+              process.env,
+              120_000
+            )
+            if (await this.#registered(new AbortController().signal))
+              throw new Error('移除结果尚未确认。')
+          } else {
+            const actual = assertHostDirectory(pin.host.directory)
+            if (actual.dev !== pin.host.dev || actual.ino !== pin.host.ino)
+              throw new LocalIdentityError('客体目录已变化。')
+            rmSync(pin.host.directory, { recursive: true })
+            if (existsSync(pin.host.directory))
+              throw new Error('移除结果尚未确认。')
+          }
+          const retired = join(root, 'retired', randomUUID())
+          mkdirSync(retired, { recursive: true, mode: 0o700 })
+          for (const name of [
+            'owned.json',
+            'host-owned.json',
+            'preparing.json',
+            'tianpeng.yaml',
+            'restored.json'
+          ])
+            if (existsSync(join(root, name)))
+              renameSync(join(root, name), join(retired, name))
+          // WSL may leave an empty install directory; retain it under this operation's metadata.
+          if (process.platform === 'win32' && existsSync(join(root, 'wsl')))
+            renameSync(join(root, 'wsl'), join(retired, 'wsl'))
+          this.closeRelay()
+          this.restorationId = undefined
+          progress('removed', '本产品客体已移除，加密备份已保留。')
+          this.#state(
+            'uninstalled',
+            '本机环境已移除；可以从加密备份恢复，或准备新环境。'
+          )
+          return { receipt, removed: true }
+        } finally {
+          rmSync(metadata, { recursive: true, force: true })
+        }
+      }
+    )
+  }
+  restore(backup: string, passphrase: string) {
+    return this.#maintain('restore', async (progress) => {
+      await this.#platform(new AbortController().signal)
+      if (
+        this.#owned() ||
+        existsSync(join(this.directory, 'preparing.json')) ||
+        (await this.#registered(new AbortController().signal))
+      )
+        throw new Error('已有本机环境或准备记录，请先备份并处理原环境。')
+      const stage = join(this.directory, 'restore-' + randomUUID())
+      let installed = false
+      try {
+        progress(
+          'verifying',
+          '正在验证密码、备份清单和完整磁盘。原环境不会被覆盖。'
+        )
+        const receipt = await restoreLocalBackup(backup, passphrase, stage)
+        const layout = backupLayout.parse(
+            this.#read(join(stage, 'backup-layout.json'))
+          ),
+          owned = ownedSchema.parse(this.#read(join(stage, 'owned.json'))),
+          root = assertHostDirectory(this.directory).directory
+        if (
+          receipt.binding.platform !== process.platform ||
+          receipt.binding.architecture !== process.arch ||
+          layout.directory !== root ||
+          layout.host.platform !== process.platform ||
+          layout.instanceId !== receipt.binding.instanceId ||
+          owned.installationId !== receipt.binding.installationId ||
+          owned.buildId !== receipt.binding.buildId ||
+          owned.version !== receipt.binding.version
+        )
+          throw new LocalIdentityError(
+            '备份的平台、架构或原安装目录不匹配；只支持恢复到原安装位置。'
+          )
+        const cacheName =
+          'tools-' +
+          createHash('sha256').update(JSON.stringify(owned.tools)).digest('hex')
+        const required = [
+          'owned.json',
+          'backup-layout.json',
+          'image-' + owned.imageSha256,
+          ...owned.tools.map((tool) => cacheName + '/' + tool.path),
+          ...(process.platform === 'darwin'
+            ? [
+                'tianpeng.yaml',
+                'lima/tianpeng/disk',
+                'lima/tianpeng/lima.yaml',
+                'lima/tianpeng/lima-version',
+                'lima/tianpeng/vz-identifier',
+                'lima/_config/user',
+                'lima/_config/user.pub'
+              ]
+            : ['wsl/' + layout.host.diskName])
+        ]
+        const allowed = new Set([
+          ...required,
+          ...(process.platform === 'darwin'
+            ? ['vz-efi', 'kernel', 'kernel.cmdline', 'initrd'].map(
+                (name) => 'lima/tianpeng/' + name
+              )
+            : [])
+        ])
+        if (
+          required.some(
+            (name) => !receipt.files.some((file) => file.name === name)
+          ) ||
+          receipt.files.some((file) => !allowed.has(file.name))
+        )
+          throw new Error('备份的运行文件清单不完整或包含未授权文件。')
+        for (const tool of owned.tools)
+          if (
+            (await localDigest(
+              localChildPath(join(stage, cacheName), tool.path)
+            )) !== tool.sha256
+          )
+            throw new Error('备份工具摘要不匹配。')
+        if (
+          (await localDigest(join(stage, 'image-' + owned.imageSha256))) !==
+          owned.imageSha256
+        )
+          throw new Error('备份基础镜像摘要不匹配。')
+        // Check every collision before installing any guest file. Shared immutable caches may already exist.
+        for (const file of receipt.files) {
+          if (['owned.json', 'backup-layout.json'].includes(file.name)) continue
+          const path = localChildPath(root, file.name)
+          if (existsSync(path)) {
+            assertHostDirectory(dirname(path))
+          }
+          if (
+            existsSync(path) &&
+            !file.name.startsWith(cacheName + '/') &&
+            file.name !== 'image-' + owned.imageSha256 &&
+            !file.name.startsWith('lima/_config/') &&
+            file.name !== 'tianpeng.yaml'
+          )
+            throw new Error('恢复目标已存在，原文件不会覆盖。')
+          if (existsSync(path) && (await localDigest(path)) !== file.sha256)
+            throw new Error('恢复位置已有不同文件，不会覆盖。')
+          if (
+            existsSync(path) &&
+            process.platform !== 'win32' &&
+            Number(lstatSync(path).mode & 0o777) !== file.mode
+          )
+            throw new Error('恢复位置已有文件的权限已变化，不会覆盖。')
+        }
+        if (await this.#registered(new AbortController().signal))
+          throw new Error('恢复目标已被注册，已停止操作。')
+        const available = statfsSync(root)
+        const requiredBytes = receipt.files
+          .filter(
+            (file) =>
+              !['owned.json', 'backup-layout.json'].includes(file.name) &&
+              !existsSync(localChildPath(root, file.name))
+          )
+          .reduce((total, file) => total + file.size, 0)
+        if (available.bavail * available.bsize < requiredBytes + 268_435_456)
+          throw new Error('恢复最终磁盘所需空间不足，原位置不会覆盖。')
+        progress(
+          'restoring',
+          '正在恢复完整客体和必要运行文件；不会启动任务或复用审批。'
+        )
+        installed = true
+        for (const file of receipt.files) {
+          if (['owned.json', 'backup-layout.json'].includes(file.name)) continue
+          const path = localChildPath(root, file.name)
+          if (!existsSync(path)) {
+            mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
+            assertHostDirectory(dirname(path))
+            // COPYFILE_EXCL never replaces a newly appeared destination.
+            await copyFile(
+              localChildPath(stage, file.name),
+              path,
+              constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE
+            )
+            const fd = openSync(
+              path,
+              (process.platform === 'win32'
+                ? constants.O_RDWR
+                : constants.O_RDONLY) | (constants.O_NOFOLLOW ?? 0)
+            )
+            try {
+              fsyncSync(fd)
+            } finally {
+              closeSync(fd)
+            }
+            chmodSync(path, file.mode)
+            if ((await localDigest(path)) !== file.sha256)
+              throw new Error('恢复文件回读摘要不匹配。')
+          }
+        }
+        if (process.platform === 'win32')
+          await command(
+            this.wsl,
+            [
+              '--import-in-place',
+              'Tianpeng',
+              join(root, 'wsl', layout.host.diskName)
+            ],
+            process.env,
+            120_000
+          )
+        const host = await this.#host(),
+          disk = lstatSync(join(host.directory, host.diskName), {
+            bigint: true
+          })
+        if (process.platform !== 'win32') {
+          const parents = new Set(
+            receipt.files
+              .filter(
+                (file) =>
+                  !['owned.json', 'backup-layout.json'].includes(file.name)
+              )
+              .map((file) => dirname(localChildPath(root, file.name)))
+          )
+          for (const parent of parents) {
+            const fd = openSync(
+              parent,
+              constants.O_RDONLY | constants.O_DIRECTORY | constants.O_NOFOLLOW
+            )
+            try {
+              fsyncSync(fd)
+            } finally {
+              closeSync(fd)
+            }
+          }
+        }
+        this.#save('host-owned.json', {
+          schemaVersion: 1,
+          installationId: owned.installationId,
+          buildId: owned.buildId,
+          instanceId: receipt.binding.instanceId,
+          host,
+          diskDev: String(disk.dev),
+          diskIno: String(disk.ino),
+          recordedAt: new Date().toISOString()
+        })
+        this.#save('owned.json', owned)
+        this.restorationId = randomUUID()
+        this.#save('restored.json', { id: this.restorationId })
+        this.#toolsDirectory = join(root, cacheName)
+        progress(
+          'restored',
+          '备份已恢复；请手动启动、重新配对并核验实际保护和材料身份。'
+        )
+        this.#state(
+          'available',
+          '已恢复原客体；请手动连接。未结案结果保持待核验，材料身份仍需检查。'
+        )
+        rmSync(stage, { recursive: true })
+        return { ...receipt, directory: root }
+      } catch (error) {
+        if (!installed && existsSync(stage)) rmSync(stage, { recursive: true })
+        // Once installation begins, retain all partial state for explicit inspection.
+        throw error
+      }
+    })
+  }
+
   async isRunning(): Promise<boolean | null> {
     if (!existsSync(join(this.directory, 'owned.json'))) return false
     try {
@@ -802,8 +1431,9 @@ export class LocalEnvironment {
         const owned = this.#owned()
         if (!owned) return false
         await this.#tools(owned.tools)
-        return (
-          (
+        const value = z
+          .object({ status: z.string() })
+          .parse(
             JSON.parse(
               await command(
                 this.lima,
@@ -811,9 +1441,13 @@ export class LocalEnvironment {
                 this.env,
                 5000
               )
-            ) as { status: string }
-          ).status === 'Running'
-        )
+            )
+          )
+        return value.status === 'Running'
+          ? true
+          : value.status === 'Stopped'
+            ? false
+            : null
       }
       return false
     } catch {

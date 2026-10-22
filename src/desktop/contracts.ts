@@ -35,6 +35,9 @@ export interface DesktopState {
   local: {
     state: 'uninstalled' | 'preparing' | 'available' | 'unavailable'
     detail: string
+    restorationId?: string
+    maintenance?: { operation: string; phase: string; detail: string }
+    lastBackup?: { directory: string; recordedAt: string }
   }
   autoConnect: boolean
   background: boolean

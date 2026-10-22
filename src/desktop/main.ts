@@ -18,7 +18,8 @@ import {
   mkdirSync,
   readFileSync,
   writeFileSync,
-  renameSync
+  renameSync,
+  unlinkSync
 } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -75,6 +76,7 @@ let window: BrowserWindow | undefined,
   local: LocalEnvironment,
   quitting = false,
   currentId: string | null = null
+let localMaintenancePending = false
 let firstRoute = '#environments'
 let hostFiles: HostFileManager
 const protectedHostPaths: string[] = []
@@ -126,7 +128,13 @@ function state(): DesktopState {
     defaultId: configuration.defaultId,
     currentId,
     platform: process.platform,
-    local: { state: local.state, detail: local.detail },
+    local: {
+      state: local.state,
+      detail: local.detail,
+      ...(local.maintenance ? { maintenance: local.maintenance } : {}),
+      ...(local.restorationId ? { restorationId: local.restorationId } : {}),
+      ...(local.lastBackup ? { lastBackup: local.lastBackup } : {})
+    },
     autoConnect: configuration.autoConnect,
     background: configuration.background
   }
@@ -138,21 +146,47 @@ async function credentialStorageAvailable() {
     !['basic_text', 'unknown'].includes(safeStorage.getSelectedStorageBackend())
   )
 }
-async function saveCredentials(id: string, client: ServiceClient) {
-  credentials.set(id, { token: client.token, instanceId: client.instanceId })
-  if (await credentialStorageAvailable()) {
-    const encrypted = await safeStorage.encryptStringAsync(
-      JSON.stringify([...credentials])
+let credentialWrites: Promise<unknown> = Promise.resolve()
+async function saveCredentials(
+  id: string,
+  client: ServiceClient,
+  generation: number,
+  allowClearInvalidation: boolean
+) {
+  const check = () => {
+    if (
+      generations.get(id) !== generation ||
+      !desired.has(id) ||
+      (id === local.id && (localMaintenancePending || local.isMaintaining))
     )
-    writeFileSync(privatePath('credentials.enc.new'), encrypted, {
-      mode: 0o600,
-      flush: true
-    })
-    renameSync(
-      privatePath('credentials.enc.new'),
-      privatePath('credentials.enc')
-    )
+      throw new Error('连接已取消。')
   }
+  const pending = credentialWrites.then(async () => {
+    check()
+    credentials.set(id, { token: client.token, instanceId: client.instanceId })
+    if (await credentialStorageAvailable()) {
+      const encrypted = await safeStorage.encryptStringAsync(
+        JSON.stringify([...credentials])
+      )
+      check()
+      writeFileSync(privatePath('credentials.enc.new'), encrypted, {
+        mode: 0o600,
+        flush: true
+      })
+      renameSync(
+        privatePath('credentials.enc.new'),
+        privatePath('credentials.enc')
+      )
+      if (
+        id === local.id &&
+        allowClearInvalidation &&
+        existsSync(privatePath('local-credentials-invalidated'))
+      )
+        unlinkSync(privatePath('local-credentials-invalidated'))
+    }
+  })
+  credentialWrites = pending.catch(() => {})
+  await pending
 }
 function disconnect(id: string, reconnect = false) {
   generations.set(id, (generations.get(id) ?? 0) + 1)
@@ -219,6 +253,8 @@ async function connectEnvironment(
   code?: string,
   { select = true, interactive = true } = {}
 ): Promise<DesktopState> {
+  if (id === local.id && (localMaintenancePending || local.isMaintaining))
+    throw new Error('请先等待本机维护完成。')
   if (select) desired.add(id)
   if (clients.has(id)) {
     if (select) currentId = id
@@ -229,7 +265,10 @@ async function connectEnvironment(
   if (!spec && id !== local.id) throw new Error('连接不存在。')
   if (views.get(id)?.state === 'connecting') throw new Error('连接正在建立。')
   const generation = (generations.get(id) ?? 0) + 1
-  const pinnedInstance = spec?.instanceId ?? credentials.get(id)?.instanceId
+  const pinnedInstance =
+    spec?.instanceId ??
+    credentials.get(id)?.instanceId ??
+    (id === local.id ? local.expectedInstanceId : undefined)
   generations.set(id, generation)
   const checkCurrent = () => {
     if (quitting || generations.get(id) !== generation || !desired.has(id))
@@ -273,7 +312,10 @@ async function connectEnvironment(
         spec?.remotePort ?? 4180
       )
     }
-    const expectedInstance = spec?.instanceId ?? credentials.get(id)?.instanceId
+    const expectedInstance =
+      spec?.instanceId ??
+      credentials.get(id)?.instanceId ??
+      (id === local.id ? local.expectedInstanceId : undefined)
     if (expectedInstance && expectedInstance !== client.instanceId) {
       if (spec || !interactive || !window)
         throw new ServiceIdentityError(
@@ -297,7 +339,9 @@ async function connectEnvironment(
     }
     await client.request({ operation: 'instance' })
     checkCurrent()
-    await saveCredentials(id, client)
+    if (id === local.id) await local.rememberInstance(client.instanceId)
+    checkCurrent()
+    await saveCredentials(id, client, generation, Boolean(code) && interactive)
     checkCurrent()
     if (spec) {
       spec.instanceId = client.instanceId
@@ -589,6 +633,8 @@ async function setupIpc() {
       operation: z.enum(['prepare', 'repair', 'cancel', 'start', 'stop'])
     }),
     async ({ operation }) => {
+      if (localMaintenancePending || local.isMaintaining)
+        throw new Error('请先等待本机维护完成。')
       if (operation === 'cancel') {
         local.cancel()
         return state()
@@ -632,6 +678,118 @@ async function setupIpc() {
       }
       changed()
       return state()
+    }
+  )
+  handle(
+    'local-maintenance',
+    z.strictObject({
+      operation: z.enum(['backup', 'backup-remove', 'restore']),
+      passphrase: z.string().min(12).max(1024)
+    }),
+    async ({ operation, passphrase }) => {
+      if (
+        quitting ||
+        quitPending ||
+        localMaintenancePending ||
+        local.isMaintaining ||
+        local.isPreparing
+      )
+        throw new Error('请先等待当前本机操作完成。')
+      localMaintenancePending = true
+      try {
+        const confirmation = await dialog.showMessageBox(window!, {
+          type: operation === 'backup-remove' ? 'warning' : 'question',
+          title: operation === 'restore' ? '恢复本机环境' : '备份本机环境',
+          message:
+            operation === 'restore'
+              ? '从加密备份恢复到原安装位置？'
+              : '停止本产品的本机任务并保存完整加密备份？',
+          detail:
+            operation === 'restore'
+              ? '已有环境不会覆盖。恢复不启动任务，之后需要手动配对并核验材料和执行保护。Windows 可能请求 WSL 系统授权。'
+              : '备份包含客体中的证据、工作区、模型凭据和解密密钥。密码不会保存；丢失密码将无法恢复。移除需要在备份校验通过后再次确认。SSH 连接保持独立。',
+          buttons: [
+            '取消',
+            operation === 'restore' ? '选择备份并恢复' : '选择保存位置'
+          ],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true
+        })
+        if (confirmation.response !== 1) return state()
+        const selected = await dialog.showOpenDialog(window!, {
+          title:
+            operation === 'restore' ? '选择完整备份目录' : '选择备份保存位置',
+          properties: ['openDirectory', 'createDirectory']
+        })
+        if (selected.canceled || !selected.filePaths[0]) return state()
+        if (operation !== 'restore') {
+          const client = clients.get(local.id)?.client
+          if (client) await client.request({ operation: 'instance' })
+        }
+        disconnect(local.id)
+        if (operation === 'restore') {
+          credentials.delete(local.id)
+          writeFileSync(
+            privatePath('local-credentials-invalidated'),
+            'restore requires explicit pairing\n',
+            { mode: 0o600, flush: true }
+          )
+          await local.restore(selected.filePaths[0], passphrase)
+          views.delete(local.id)
+        } else {
+          const result = await local.backup(
+            selected.filePaths[0],
+            passphrase,
+            operation === 'backup-remove',
+            async (receipt) => {
+              const answer = await dialog.showMessageBox(window!, {
+                type: 'warning',
+                title: '移除本机环境',
+                message: '完整备份已验证。移除本产品的本机客体？',
+                detail:
+                  '备份位置：' +
+                  receipt.directory +
+                  '\n备份清单：' +
+                  receipt.manifestSha256 +
+                  '\n仅移除本产品客体中的工作区、证据和密钥。加密备份、SSH 密钥和其他环境会保留。此操作不会自动重试。',
+                buttons: ['保留环境', '移除本机环境'],
+                defaultId: 0,
+                cancelId: 0,
+                noLink: true
+              })
+              if (answer.response === 1) {
+                credentials.delete(local.id)
+                writeFileSync(
+                  privatePath('local-credentials-invalidated'),
+                  'explicit local removal requested\n',
+                  { mode: 0o600, flush: true }
+                )
+              }
+              return answer.response === 1
+            }
+          )
+          if (result.removed) {
+            credentials.delete(local.id)
+            writeFileSync(
+              privatePath('local-credentials-invalidated'),
+              'local environment removed\n',
+              { mode: 0o600, flush: true }
+            )
+            views.delete(local.id)
+            if (configuration.defaultId === local.id) {
+              configuration.defaultId = null
+              configuration.autoConnect = false
+              save()
+            }
+          }
+        }
+        changed()
+        return state()
+      } finally {
+        localMaintenancePending = false
+        changed()
+      }
     }
   )
   handle(
@@ -778,7 +936,12 @@ async function main() {
       )
       .max(33)
       .parse(JSON.parse(plaintext))
-    for (const [id, secret] of entries) credentials.set(id, secret)
+    for (const [id, secret] of entries)
+      if (
+        id !== local.id ||
+        !existsSync(privatePath('local-credentials-invalidated'))
+      )
+        credentials.set(id, secret)
   }
   protocol.handle('tianpeng', (request) => {
     const url = new URL(request.url)
@@ -871,6 +1034,18 @@ async function requestQuit() {
   if (quitPending) return
   quitPending = true
   try {
+    if (localMaintenancePending || local?.isMaintaining) {
+      await dialog.showMessageBox({
+        type: 'info',
+        title: '本机维护进行中',
+        message: '请等待本机备份、恢复或移除完成后再退出。',
+        buttons: ['返回'],
+        noLink: true
+      })
+      if (!window) createWindow()
+      window?.show()
+      return
+    }
     if (local?.isPreparing) {
       const options: Electron.MessageBoxOptions = {
         type: 'question',
@@ -934,6 +1109,8 @@ async function requestQuit() {
         await local.stop()
       }
     }
+    if (localMaintenancePending || local?.isMaintaining)
+      throw new Error('本机维护尚未完成。')
     quitting = true
     app.quit()
   } finally {

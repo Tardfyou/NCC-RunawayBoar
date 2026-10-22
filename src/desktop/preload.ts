@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld(
     disconnect: (id: string) => invoke('disconnect', { id }),
     preferences: (input: unknown) => invoke('preferences', input),
     local: (operation: string) => invoke('local', { operation }),
+    localMaintenance: (input: unknown) => invoke('local-maintenance', input),
     api: (connectionId: string, input: unknown) =>
       invoke('api', { connectionId, input }),
     subscribe: (connectionId: string, after: number) =>
