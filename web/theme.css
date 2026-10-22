@@ -1,23 +1,23 @@
-/* Palette copied from AIHOT app.css (MIT); see THIRD_PARTY_NOTICES.md. */
+/* AIHOT semantic colors; neutral light surfaces adapted from shadcn-portfolio (MIT). See notices. */
 :root {
   color-scheme: light;
-  --bg: #faf9f6;
-  --bg-sunk: #f3f3ef;
-  --bg-muted: #e9ede9;
+  --bg: #fafafa;
+  --bg-sunk: #f4f4f5;
+  --bg-muted: #eceef1;
   /* Sunk fills: wells, pill tracks, search fields, quiet badges. */
   --well: var(--bg-sunk);
   --surface: #ffffff;
-  --surface-2: #fdfdfb;
+  --surface-2: #fcfcfd;
   --raised: #ffffff;
-  --sidebar: #fdfdfb;
-  --daybar: #f0f2ee;
+  --sidebar: #fcfcfd;
+  --daybar: #f4f4f5;
   --ink: #202a30;
   --ink-2: #303c42;
   --ink-3: #59656b;
   --ink-4: #657176;
-  --line: #dfe4e1;
-  --line-strong: #d1d9d5;
-  --line-soft: #e9ede9;
+  --line: #e4e4e7;
+  --line-strong: #d1d5db;
+  --line-soft: #eceef1;
   --accent: #176b75;
   --accent-ink: #145f68;
   --accent-soft: rgba(23, 107, 117, 0.08);
@@ -42,7 +42,7 @@
   --shadow-thumb: 0 1px 2px rgba(28, 39, 51, 0.1), 0 1px 1px rgba(28, 39, 51, 0.04);
   --shadow-pop: 0 12px 32px rgba(28, 39, 51, 0.12);
   --prose-ink: #26323a;
-  --code-bg: #f6f7f4;
+  --code-bg: #f5f6f8;
   --code-keyword: #006d77;
   --code-string: #2f6f44;
   --code-number: #9a6700;

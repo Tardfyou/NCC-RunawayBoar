@@ -11,7 +11,7 @@ import {
 import { Sheet } from '../vendor/aihot/Sheet.js'
 import { Sparkline } from '../vendor/aihot/Sparkline.js'
 import { taskPulse } from './task-pulse.js'
-import type { LinkedWorkspace } from './WorkspaceLinks.js'
+import { WorkspaceLinks, type LinkedWorkspace } from './WorkspaceLinks.js'
 import { AnalysisDeck } from './AnalysisDeck.js'
 import { TraceStage } from './TraceStage.js'
 import { Galaxy } from './Galaxy.js'
@@ -584,7 +584,7 @@ export function MissionControl({
           </div>
           <div className="mission-time-labels">
             <span>{steps[0] ? timeText(steps[0].time) : '—'}</span>
-            <span>来源 → 决策 → 工具结果</span>
+            <span>来源、决策与工具结果</span>
             <span>{steps.at(-1) ? timeText(steps.at(-1)!.time) : '—'}</span>
           </div>
         </div>
@@ -646,6 +646,12 @@ export function MissionControl({
         onWindow={onWindow}
         paused={paused || !active}
       />
+      {onWorkspace && (
+        <WorkspaceLinks
+          pages={['timeline', 'trace']}
+          onOpen={(page) => onWorkspace(page, task.id)}
+        />
+      )}
     </section>
   )
 }

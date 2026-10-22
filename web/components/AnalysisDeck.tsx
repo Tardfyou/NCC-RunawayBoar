@@ -187,7 +187,7 @@ export function AnalysisDeck({
         <div>
           <span className="analysis-signal" />
           <strong>任务分析</strong>
-          <small>CONTEXT → INTENT → ACTION → EFFECT</small>
+          <small>CONTEXT / INTENT / ACTION / EFFECT</small>
         </div>
         <PillTabs
           label="分析维度"

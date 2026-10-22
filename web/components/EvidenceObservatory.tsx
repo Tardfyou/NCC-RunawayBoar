@@ -7,6 +7,7 @@ import { galaxyGroups, eventLabels, timeText } from './observatory-data.js'
 import { summarizeTasks, sourceLabels } from '../report-tasks.js'
 import { missionTitle, eventSummary, missionSteps } from './mission-data.js'
 import { Reveal } from '../vendor/aisafety-overview/Reveal.js'
+import { scrollBehavior } from '../vendor/aihot/motion.js'
 import { TaskConstellation } from './TaskConstellation.js'
 export function EvidenceObservatory({
   report,
@@ -25,6 +26,7 @@ export function EvidenceObservatory({
     send = useRef<HTMLElement>(null),
     flow = useRef<HTMLOListElement>(null)
   const river = useRef<RiverHandle | null>(null)
+  const [sectionIndex, setSectionIndex] = useState('scan')
   const [delivered, setDelivered] = useState<ReportNode | null>(null)
   const groups = useMemo(() => galaxyGroups(report), [report])
   const tasks = useMemo(() => summarizeTasks(report).filter((t) => t.hasUser), [report])
@@ -248,7 +250,7 @@ export function EvidenceObservatory({
       </dl>
       <footer className="overview-flip-send">
         <span>{seen.has(item.event.id) ? '已展示' : '归档证据'}</span>
-        <i ref={state === 'under' ? undefined : send}>关联星图 →</i>
+        <i ref={state === 'under' ? undefined : send}>关联星图</i>
       </footer>
     </article>
   )
@@ -265,15 +267,34 @@ export function EvidenceObservatory({
     >
       <header className="overview-heading">
         <strong>任务观测台</strong>
-        <div>
-          <span>01 证据扫描</span>
-          <i>→</i>
-          <span>02 立体星图</span>
-          <i>→</i>
-          <span>03 事件时间流</span>
-          <i>→</i>
-          <span>04 任务观察</span>
-        </div>
+        <nav className="overview-index" aria-label="本页内容">
+          <ol>
+            {[
+              { key: 'scan', label: '证据扫描' },
+              { key: 'map', label: '立体星图' },
+              { key: 'river', label: '事件时间流' },
+              { key: 'tasks', label: '任务观察' }
+            ].map((item, i) => (
+              <li key={item.key}>
+                <button
+                  data-observation-section={item.key}
+                  aria-current={sectionIndex === item.key ? 'location' : undefined}
+                  onClick={() => {
+                    setSectionIndex(item.key)
+                    const target = section.current?.querySelector<HTMLElement>(
+                      '[data-observation-target=' + item.key + ']'
+                    )
+                    target?.scrollIntoView({ behavior: scrollBehavior(), block: 'start' })
+                    target?.focus({ preventScroll: true })
+                  }}
+                >
+                  <small>{String(i + 1).padStart(2, '0')}</small>
+                  <span>{item.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <span>
           <i className="dot" />
           {paused ? '回放已暂停' : '归档回放'}
@@ -281,7 +302,12 @@ export function EvidenceObservatory({
       </header>
       <canvas ref={fx} className="overview-fx" aria-hidden="true" />
       <div className="overview-deck">
-        <section className="overview-flip-scan">
+        <section
+          className="overview-flip-scan"
+          data-observation-target="scan"
+          aria-label="证据扫描"
+          tabIndex={-1}
+        >
           <header className="overview-flip-heading">
             <span>01 / 证据扫描</span>
             <span className="overview-flip-count">
@@ -333,7 +359,13 @@ export function EvidenceObservatory({
             </div>
           </div>
         </section>
-        <div className="overview-sphere">
+        <div
+          className="overview-sphere"
+          data-observation-target="map"
+          role="region"
+          aria-label="立体星图"
+          tabIndex={-1}
+        >
           <Galaxy
             groups={groups}
             activeEvent={logs[0]?.event.id ?? card.event.id}
@@ -397,13 +429,21 @@ export function EvidenceObservatory({
           </div>
         </div>
       </div>
-      <OverviewTimeRiver
-        nodes={riverNodes}
-        paused={!running}
-        received={delivered}
-        onInspect={onInspect}
-        handle={river}
-      />
+      <div
+        className="observation-section"
+        data-observation-target="river"
+        role="region"
+        aria-label="事件时间流"
+        tabIndex={-1}
+      >
+        <OverviewTimeRiver
+          nodes={riverNodes}
+          paused={!running}
+          received={delivered}
+          onInspect={onInspect}
+          handle={river}
+        />
+      </div>
       <div className="overview-complete">
         <button
           className="text-link"
@@ -419,12 +459,20 @@ export function EvidenceObservatory({
           查看全部 {report.nodes.length.toLocaleString()} 条事件 ↗
         </button>
       </div>
-      <TaskConstellation
-        tasks={tasks}
-        activeRoot={logs[0]?.event.root ?? card.task.id}
-        paused={!running}
-        onInspect={onInspect}
-      />
+      <div
+        className="observation-section"
+        data-observation-target="tasks"
+        role="region"
+        aria-label="任务观察"
+        tabIndex={-1}
+      >
+        <TaskConstellation
+          tasks={tasks}
+          activeRoot={logs[0]?.event.root ?? card.task.id}
+          paused={!running}
+          onInspect={onInspect}
+        />
+      </div>
     </section>
   )
 }

@@ -1090,6 +1090,7 @@ function App() {
               }}
               onWindow={(window) => inspectWindow(window)}
             />
+            <WorkspaceLinks pages={['overview']} onOpen={openWorkspace} />
           </section>
         )}
         <div hidden={activeNav !== 'overview'}>
@@ -1295,6 +1296,7 @@ function App() {
               未解析引用 {report.missingReferences}　/　未知效果 {totals.unknown}
             </span>
           </div>
+          <WorkspaceLinks pages={['trace']} onOpen={openWorkspace} />
         </section>
         <section id="trace" className="workbench-page" hidden={activeNav !== 'trace'}>
           <div className="section-head">
@@ -1312,7 +1314,7 @@ function App() {
             selected={visibleSelectedNode?.id ?? null}
             onSelect={selectEvent}
           />
-          <WorkspaceLinks pages={['n15', 'n12']} onOpen={openWorkspace} />
+          <WorkspaceLinks pages={['impacts-section', 'n15', 'n12']} onOpen={openWorkspace} />
         </section>
         <section
           id="impacts-section"
@@ -1409,6 +1411,7 @@ function App() {
               {report.impacts.unlocatedActions}
             </p>
           )}
+          <WorkspaceLinks pages={['policies']} onOpen={openWorkspace} />
         </section>
         <section id="n14" className="workbench-page" hidden={activeNav !== 'n14'}>
           <N14TokenWorkbench
@@ -1440,11 +1443,11 @@ function App() {
             }}
             archiveControls={archiveScope}
           />
-          <WorkspaceLinks pages={['policies', 'n15']} onOpen={openWorkspace} />
+          <WorkspaceLinks pages={['n15', 'policies']} onOpen={openWorkspace} />
         </section>
         <section id="n15" className="workbench-page" hidden={activeNav !== 'n15'}>
           <N15VerifiedEvidence paused={paused || activeNav !== 'n15'} />
-          <WorkspaceLinks pages={['trace', 'n12', 'n14']} onOpen={openWorkspace} />
+          <WorkspaceLinks pages={['n14', 'trace', 'n12']} onOpen={openWorkspace} />
         </section>
         <section id="policies" className="workbench-page" hidden={activeNav !== 'policies'}>
           <div className="section-head">
@@ -1514,6 +1517,7 @@ function App() {
               </article>
             ))}
           </div>
+          <WorkspaceLinks pages={['n12']} onOpen={openWorkspace} />
         </section>
         <footer className="footer">
           <span>

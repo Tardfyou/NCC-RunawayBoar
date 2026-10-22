@@ -84,9 +84,9 @@ export function attachLiquidGlass(element, allowed) {
   })
   ;[
     [0, '#fff', 0.98],
-    [0.32, '#edf5ff', 0.9],
-    [0.7, '#9eb6d2', 0.55],
-    [1, '#bdcfe2', 0.28]
+    [0.32, '#f4f8fc', 0.6],
+    [0.7, '#b7c9da', 0.22],
+    [1, '#d6e1eb', 0.06]
   ].forEach(([offset, color, opacity]) =>
     gradient.append(make('stop', { offset, 'stop-color': color, 'stop-opacity': opacity }))
   )
@@ -96,8 +96,8 @@ export function attachLiquidGlass(element, allowed) {
     r: 100
   })
   ;[
-    [0, 0.32],
-    [0.5, 0.15],
+    [0, 0.14],
+    [0.5, 0.06],
     [1, 0]
   ].forEach(([offset, opacity]) =>
     causticLight.append(make('stop', { offset, 'stop-color': '#607fa5', 'stop-opacity': opacity }))
@@ -112,7 +112,7 @@ export function attachLiquidGlass(element, allowed) {
   })
   const shade = make('path', {
     fill: 'none',
-    stroke: 'rgba(85,119,160,.22)',
+    stroke: 'rgba(72,99,126,.14)',
     'stroke-width': 1.4,
     transform: 'translate(0 .45)',
     'vector-effect': 'non-scaling-stroke'
@@ -121,7 +121,7 @@ export function attachLiquidGlass(element, allowed) {
     class: 'liquid-meniscus',
     fill: `url(#${state.id}-light)`,
     'fill-rule': 'evenodd',
-    opacity: 0.24
+    opacity: 0.08
   })
   const caustic = make('path', {
     class: 'liquid-caustic',

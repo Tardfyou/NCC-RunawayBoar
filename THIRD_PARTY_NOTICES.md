@@ -49,3 +49,9 @@ Jaeger UI 的 Trace Details 示例用于研究以单次 trace 为中心的信息
 本轮按用户指定迁移 `https://aisafetyhot.com/zh` 的扫描、翻页、星图、汇入特效、频谱、时间流和任务轨道实现。发布资源及 SHA-256 见 [来源记录](reports/verification-overview-source.json)，代码与适配范围见 [NOTICE](web/vendor/aisafety-overview/NOTICE.md)。这些站点专属资源未发现独立许可证声明，与上方 AIHOT 框架 MIT 组件分别归属，不将其重新标为 MIT。无新闻正文、商标、追踪脚本或外部请求随报告分发。
 
 验证工作区继续复用上述 AIHOT Canvas 生命周期、PillTabs、图标、Magic UI BorderBeam 和 academic 液态控件。WorkbenchHero 的关系几何由本项目实现；academic 跟随胶囊增加 ARIA tab 选中态监听，以接入归档样本切换，保留原来源说明。
+
+## shadcn-portfolio 的浅色与控件细节
+
+来源：[techwithanirudh/shadcn-portfolio](https://github.com/techwithanirudh/shadcn-portfolio)，固定提交 `4211d7d27aa63981bb3d7f32227ea4b53ee2b883`，Copyright (c) 2024 Anirudh Sriram，MIT。完整许可证与适配范围见 `web/vendor/shadcn-portfolio/`，原文件摘要见 `reports/verification-portfolio-source.json`。
+
+复用其灰白底色/边框、中性链接和透明选择触发器的间距做法；保留本项目原生 select、主题强调色及已有 academic 悬停几何。选择箭头由 CSS 边框绘制，不增加图片源或运行时依赖。academic 的弹簧参数与几何保留，本轮降低白色填充、模糊和内弧不透明度以提高清透度。

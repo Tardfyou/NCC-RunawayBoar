@@ -414,7 +414,7 @@ export function N15VerifiedEvidence({ paused }: { paused: boolean }) {
       <div className="n15-summary-grid">
         <article className="panel">
           <span className="micro-label">AGENT CHAIN</span>
-          <strong>主 → 子 → 双孙</strong>
+          <strong>主 / 子 / 孙</strong>
           <p>3 个后代 Agent · 两个孙 Agent 并行执行</p>
         </article>
         <article className="panel">

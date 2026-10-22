@@ -575,7 +575,7 @@ export function SubagentDelegationPanel({
           <div className="n12-agents">
             <div className="source-title spread">
               <span>Agent 层级</span>
-              <span className="muted">点击查看该 Agent 的证据</span>
+              <span className="muted">选择 Agent 查看权限与事件</span>
             </div>
             {data.agents.map((agent) => (
               <button

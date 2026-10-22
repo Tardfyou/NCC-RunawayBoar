@@ -20,13 +20,6 @@
 .overview-heading strong {
   font-size: 15px;
 }
-.overview-heading > div {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  color: var(--ink-3);
-  flex-wrap: wrap;
-}
 .overview-heading i {
   font-style: normal;
   color: var(--ink-4);
@@ -580,12 +573,6 @@
     padding: 16px;
     gap: 12px;
   }
-  .overview-heading > div {
-    font-size: 9px;
-    gap: 6px;
-    order: 3;
-    width: 100%;
-  }
   .overview-deck {
     grid-template-columns: 1fr;
   }
@@ -1001,4 +988,65 @@
 }
 [data-theme='light'] .trace-layers b {
   color: var(--ink-3);
+}
+
+/* Compact numbered contents adapted from the portfolio's restrained link navigation. */
+.overview-index {
+  flex: 1;
+  min-width: 0;
+}
+.overview-index ol {
+  display: flex;
+  align-items: center;
+  gap: 6px 18px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex-wrap: wrap;
+}
+.overview-index li {
+  min-width: 0;
+}
+.overview-index button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+  padding: 7px 0;
+  color: var(--ink-3);
+  font-size: 11px;
+  text-align: left;
+}
+.overview-index small {
+  color: var(--ink-4);
+  font:
+    9px ui-monospace,
+    monospace;
+}
+.overview-index button:hover,
+.overview-index button[aria-current] {
+  color: var(--ink);
+}
+.overview-index button[aria-current] > span {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 6px;
+}
+[data-observation-target] {
+  scroll-margin-top: 24px;
+}
+@media (max-width: 760px) {
+  .overview-index {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .overview-index ol {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px 16px;
+  }
+}
+
+[data-observation-target]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }

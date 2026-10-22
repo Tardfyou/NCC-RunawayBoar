@@ -148,13 +148,6 @@ export function Home({
                 查看案例<span>↓</span>
               </button>
             </div>
-            <div className="home-mode">
-              <span>
-                <i />
-                报告可离线查看
-              </span>
-              <span>来源 → 研判 → 决策 → 溯源</span>
-            </div>
           </div>
           <div className="home-visual">
             <div className="home-visual-head">

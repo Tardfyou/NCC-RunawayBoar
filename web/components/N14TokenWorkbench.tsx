@@ -384,7 +384,7 @@ export function N14TokenWorkbench({
         <span className="pill">
           {local ? '已载入本地产物' : mapping ? '当前为参考映射' : '等待运行证据'}
         </span>
-        <span>来源片段 → 模型输入 → 词元归属</span>
+        <span>来源片段、模型输入与词元归属</span>
       </WorkbenchHero>
       <section className="n14-actions validation-runner panel" aria-label="本地词元验证">
         <div className="validation-runner-heading">

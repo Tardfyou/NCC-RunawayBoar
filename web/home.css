@@ -223,26 +223,6 @@
   font-size: 15px;
   color: var(--accent);
 }
-.home-mode {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-  margin-top: 27px;
-  color: var(--ink-4);
-  font-size: 9px;
-}
-.home-mode > span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.home-mode i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--ok);
-}
 .home-visual {
   position: relative;
   min-width: 0;
@@ -1113,11 +1093,6 @@
     padding: 13px 12px;
     font-size: 10px;
     gap: 10px;
-  }
-  .home-mode {
-    margin-top: 20px;
-    font-size: 8px;
-    gap: 12px;
   }
   .home-visual {
     width: 100%;

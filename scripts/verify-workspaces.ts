@@ -29,6 +29,62 @@ export async function verifyWorkspaces({
     await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
   }
   await app.viewport(1440, 1000)
+  await app.reducedMotion(true)
+  await app.evaluate('location.hash="home"')
+  await until('!!document.querySelector(".launch-home")')
+  assert.equal(await app.evaluate('document.querySelector(".home-mode") === null'), true)
+  await app.evaluate('location.hash="observatory"')
+  await until('!!document.querySelector(".overview-index")')
+  assert.equal(await app.evaluate('document.querySelectorAll(".overview-index button").length'), 4)
+  assert.equal(
+    await app.evaluate('document.querySelector(".overview-index").textContent.includes("→")'),
+    false
+  )
+  for (const section of ['scan', 'map', 'river', 'tasks']) {
+    await app.evaluate(
+      'document.querySelector("[data-observation-section=' + section + ']").click()'
+    )
+    assert.equal(await app.evaluate('document.activeElement.dataset.observationTarget'), section)
+    assert.equal(await app.evaluate('location.hash'), '#observatory')
+  }
+  checks.push('observatory-contents-jump-to-real-sections-without-arrow-chain-or-route-loss')
+  for (const [id, next] of [
+    ['observatory', 'overview'],
+    ['overview', 'timeline'],
+    ['timeline', 'trace'],
+    ['trace', 'impacts-section'],
+    ['impacts-section', 'policies'],
+    ['policies', 'n12'],
+    ['n12', 'n15'],
+    ['n15', 'n14'],
+    ['n14', 'overview']
+  ]) {
+    await app.evaluate('location.hash=' + JSON.stringify(id))
+    await until(
+      'document.querySelector("nav [aria-current=location]")?.dataset.page===' + JSON.stringify(id)
+    )
+    const container = id === 'overview' ? '.mission-control' : '#' + id
+    const selector = container + ' .next-workspace'
+    assert.equal(
+      await app.evaluate(
+        'document.querySelector(' + JSON.stringify(selector) + ').dataset.workspace'
+      ),
+      next
+    )
+    if (id === 'trace') {
+      await app.evaluate(
+        'document.querySelector("#trace > .workspace-links").scrollIntoView({block:"end",behavior:"instant"})'
+      )
+      await shot('reading-path')
+    }
+    await app.evaluate('document.querySelector(' + JSON.stringify(selector) + ').click()')
+    await until(
+      'document.querySelector("nav [aria-current=location]")?.dataset.page===' +
+        JSON.stringify(next)
+    )
+  }
+  checks.push('page-continuations-form-a-complete-observation-to-verification-reading-path')
+  await app.viewport(1440, 1000)
   assert.deepEqual(
     await app.evaluate(
       '[...document.querySelectorAll(".sidebar nav [data-page]")].map(e=>e.dataset.page)'
@@ -171,6 +227,19 @@ export async function verifyWorkspaces({
           return errors;
         })()`)
         assert.deepEqual(issues, [], id + ' ' + theme + ' ' + width)
+        assert.ok(
+          await app.evaluate(
+            `(()=>{const p=document.getElementById('${id}');return [...p.querySelectorAll('.glass-control > select')].filter(e=>e.getBoundingClientRect().width).every(e=>parseFloat(getComputedStyle(e).paddingInlineEnd)>=36 && parseFloat(getComputedStyle(e.parentElement,'::after').right)>=12)})()`
+          ),
+          'native caret padding ' + id + ' ' + width
+        )
+        if (id === 'n12')
+          assert.ok(
+            await app.evaluate(
+              `(()=>{const h=document.querySelector('#n12 .n12-agents > .source-title'),b=document.querySelector('#n12 .n12-agent');return !h||!b||b.getBoundingClientRect().top-h.getBoundingClientRect().bottom>=12})()`
+            ),
+            'agent heading/card gap ' + width
+          )
         layoutCases++
         if (width === 1440 || width === 390) {
           await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
@@ -180,6 +249,7 @@ export async function verifyWorkspaces({
     }
   }
   checks.push('three-verification-pages-fit-five-widths-in-both-themes')
+  checks.push('native-select-chevrons-and-agent-heading-spacing-remain-clear-at-all-widths')
   await page('n15')
   await app.evaluate(
     'document.querySelector(".n15-concurrency").closest("section").scrollIntoView({block:"center",behavior:"instant"})'

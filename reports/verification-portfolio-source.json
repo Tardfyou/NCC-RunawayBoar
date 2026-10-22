@@ -1,0 +1,19 @@
+{
+  "repository": "https://github.com/techwithanirudh/shadcn-portfolio",
+  "commit": "4211d7d27aa63981bb3d7f32227ea4b53ee2b883",
+  "license": "MIT",
+  "files": {
+    "apps/web/src/styles/globals.css": "ec5d405e9494392baf232c6e97ad729db9e06a45b833fec7f24c15c3ffb01d07",
+    "packages/ui/src/globals.css": "fa9c222bfba8424f159cbc5b10af56ac82613efee9131a6c5b3b05973542770b",
+    "packages/ui/src/select.tsx": "f1fcd052f5bf8bdb84173ba46df91da3b1680eb5734a14477023b8477eede1b9",
+    "packages/ui/src/button.tsx": "b2c209423a3434d205c5838da1072b14e3c278d1d722dbc8b751cd89b30685b8",
+    "apps/web/src/components/sections/header/compact/header.tsx": "fe417c726a844184a65c9045d14177524c594e4f420d448cc23a73a541f5fd67",
+    "LICENSE": "61f026fa16724ad485b1e1c812b604a7db8aa6bd6d27f94b2755fd968532afd0"
+  },
+  "adapted": [
+    "neutral light surfaces and borders",
+    "transparent select trigger, 12px edge inset and reserved text space",
+    "restrained underline links and compact content navigation"
+  ],
+  "runtime": "Existing native selects and academic glass; no Radix/Tailwind runtime added"
+}

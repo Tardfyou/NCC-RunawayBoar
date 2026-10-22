@@ -12,6 +12,8 @@ const result = await build({
   legalComments: 'inline'
 })
 const notices = [
+  'web/vendor/shadcn-portfolio/NOTICE.md',
+  'web/vendor/shadcn-portfolio/LICENSE',
   'web/vendor/academic/NOTICE.md',
   'web/vendor/aisafety-overview/NOTICE.md',
   'web/vendor/aihot/LICENSE',
