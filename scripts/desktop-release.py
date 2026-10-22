@@ -216,10 +216,17 @@ def identity(info):
 
 def opened_identity(info, path):
     values = list(identity(info))
-    if sys.platform == "win32" and path.suffix.lower() in {".exe", ".bat", ".cmd", ".com"}:
-        # CPython's Windows path stat infers these bits from the extension;
-        # handle stat cannot. Preserve both full snapshots after this comparison.
-        values[2] &= ~0o111
+    if sys.platform == "win32":
+        birthtime = getattr(info, "st_birthtime_ns", None)
+        if type(birthtime) is not int or birthtime < 0:
+            raise Refused("Windows file creation time is unavailable; refusing cross-query identity comparison.")
+        # CPython 3.12 path stat reports creation time as ctime, while handle
+        # stat reports change time. Compare creation time only across queries;
+        # retain both original ctime values in their separate full snapshots.
+        values[-1] = birthtime
+        if path.suffix.lower() in {".exe", ".bat", ".cmd", ".com"}:
+            # Path stat also infers execute bits from this extension.
+            values[2] &= ~0o111
     return tuple(values)
 
 
@@ -314,7 +321,7 @@ def append_output(path, commit, release_id):
     regular(before)
     descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
     try:
-        if identity(os.fstat(descriptor)) != identity(before):
+        if opened_identity(os.fstat(descriptor), path) != opened_identity(before, path):
             raise Refused("GitHub output file changed while opening it.")
         content = f"commit={commit}\nrelease_id={release_id}\n".encode("utf-8")
         while content:
