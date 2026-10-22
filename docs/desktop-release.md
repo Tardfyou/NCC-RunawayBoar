@@ -1,5 +1,7 @@
 # 桌面完整安装包初版 v0.1.0-desktop.2
 
+安装、首次 SSH 连接、配对码与加密私钥操作见[桌面安装与首次连接](desktop-installation.md)。
+
 [下载预发布](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.2)。每个平台/CPU 架构只有一个完整包，均提供 SSH 接入、本机运行、离线示例及对应本机镜像/工具。应用内部版本为 0.1.0，不按 SSH/本机拆分产品版本。
 
 | 平台 | 完整安装包 |

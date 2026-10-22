@@ -12,6 +12,8 @@ B 的 N04/N05/N06/N07/N17 开发包已交付，接口和交接见 [B 开发包�
 
 ## 桌面 Agent 工作区（开发构建）
 
+安装后的操作从[桌面安装与首次连接](docs/desktop-installation.md)开始，包含 SSH 设置、一次性配对码、带密码私钥的解锁和连接排错。
+
 `pnpm desktop` 构建并打开桌面应用，`pnpm desktop:pack` 生成当前平台的未签名目录。应用包含 Agent 多轮对话、SSH/本机环境设置、一次审批、工作区文件导入/差异/显式导出、材料检测以及同任务的研判与离线报告。SSH 接入要求先部署 [Linux 常驻服务](deploy/service/README.md)，并核验主机指纹和一次性应用配对码；密钥不在聊天或普通连接配置中保存。
 
 构建/运行入口见 [桌面开发说明](deploy/desktop/README.md)，完整范围与剩余平台验收见 [桌面交付设计](docs/desktop-delivery-design.md) 和 [实现台账](docs/desktop-delivery-progress.md)。Windows 未签名 NSIS 已可生成；Windows WSL2、Mac VZ、系统凭据、签名/公证与干净安装仍需目标系统验证。本机镜像缺失时，SSH 与离线示例入口可独立使用。按当前用户要求，先完成开发，暂缓真实模型调用。

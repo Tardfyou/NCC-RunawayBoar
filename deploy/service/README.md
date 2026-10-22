@@ -1,5 +1,7 @@
 # Linux 常驻接入服务
 
+本文供 Linux 服务管理员部署和运维使用；桌面用户的安装、SSH 连接、配对码填写和 Windows 加密私钥解锁见[桌面安装与首次连接](../../docs/desktop-installation.md)。
+
 接入账号 `ncc-access` 负责身份、队列和脱敏查询索引；每个任务由固定 root helper 启动独立 `ncc-agent` systemd 单元，继续通过生产启动器检查 full Landlock、不可移动根、命名空间、私有 tmpfs 和实际 cgroup。接入进程不能直接运行用户工具。默认串行运行，不改变原 one-shot 模板的用途。
 
 在已配置 strict 的目标上，把本仓库与冻结依赖、构建产物部署到 root 所有的 `/opt/ncc/app`，Node 24+ 部署到 `/opt/ncc/runtime/bin/node`。管理员先按 `deploy/strict/README.md` 配置工作区和模型 profile，再执行：
