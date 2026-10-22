@@ -104,3 +104,7 @@ pnpm a:verify --without-model-inference
 候选 `v0.1.0-desktop.4` 固定 `1ff3188`，[原生 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39839111575) 的 Apple Silicon 已通过 37/37 入口测试、包内源码/材料、签名、DMG、实际页面 IPC/CSP 与系统沙箱检查，随后在上传步骤失败。原日志未保留 HTTP 状态，不能据此断言具体返回码。上传器现从同一已验证文件描述符显式设置 Content-Length；真实 gh 与回环 HTTP 服务已验证完整字节、准确长度和无分块编码，15 项发布守卫通过。错误只记录白名单 HTTP 状态，未知上传结果不自动重试。新提交使用新候选 tag，保留旧 tag 和工件归属。
 
 同轮 Windows 已通过 NSIS 生成与实际包启动/沙箱验证，37 项入口测试为 24 通过、0 失败、13 个既有平台跳过；上传前发现 CPython 按 `.exe` 路径推断执行位，而文件描述符没有该推断。首次跨路径/描述符比较现只在 Windows 对相应扩展名消除这部分表示差异，之后分别严格核对两份完整身份快照；文件替换、权限、硬链接、大小与时间变化仍拒绝。当前 16 项发布守卫通过；原生构建在下载大材料之前先运行真实 gh 回环上传回归，使用 `.exe` 夹具实际检查目标机身份与传输兼容性。
+
+`v0.1.0-desktop.6` 的 Windows 上传前置检查进一步暴露路径查询的 `ctime` 为创建时间、句柄查询的 `ctime` 为变更时间。两轮隔离 Windows CI 在 Python 3.12.10 上实际采样并复现；修复仅在首次跨查询时比较双方创建时间，缺字段即拒绝，之后仍严格比较两份原始快照。修复的 [Windows 原生探针](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842341202) 已通过 8 组实际文件检查及 3 项身份/真实 gh 回环传输测试，Linux 发布守卫 17/17 通过。探针 workflow 只在独立分支执行，不进入产品发布流程。
+
+提交 `0e8a373` 的完整冻结开发验证已通过：598/598 项源码测试、12 项归档检查、16 项当版发布守卫、83 项浏览器检查及 32 次策略运行；`sourceStableDuringChecks=true`，396 个源码摘要全部与检查后文件匹配。记录见 `reports/verification-a-runtime.json`，私有日志 `.runtime/a-verification-20261022T193156Z/`。这份记录对应创建时间修复之前的提交；后续发布仍使用新 tag 与同版原生 CI。宿主 strict 未就绪，真实模型和真人审批次数均为 0。
