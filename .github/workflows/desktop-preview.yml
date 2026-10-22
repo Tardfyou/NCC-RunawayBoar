@@ -72,6 +72,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/desktop-release.py preflight --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID"
+          python3 -B tests/test_desktop_release.py DesktopReleaseTests.test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking
           npm install --prefix .runtime/ci-pnpm pnpm@12.10.1
           pnpm_path="$PWD/.runtime/ci-pnpm/node_modules/.bin"
           if [[ "$RUNNER_OS" == Windows ]]; then pnpm_path="$(cygpath -w "$pnpm_path")"; fi

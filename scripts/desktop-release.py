@@ -214,6 +214,15 @@ def identity(info):
     )
 
 
+def opened_identity(info, path):
+    values = list(identity(info))
+    if sys.platform == "win32" and path.suffix.lower() in {".exe", ".bat", ".cmd", ".com"}:
+        # CPython's Windows path stat infers these bits from the extension;
+        # handle stat cannot. Preserve both full snapshots after this comparison.
+        values[2] &= ~0o111
+    return tuple(values)
+
+
 def regular(info):
     if not stat.S_ISREG(info.st_mode) or alias(info) or info.st_nlink != 1:
         raise Refused("Asset and output paths must be ordinary single-link files.")
@@ -223,6 +232,7 @@ def regular(info):
 class Asset:
     path: Path
     descriptor: int
+    path_snapshot: tuple
     snapshot: tuple
     size: int
     sha256: str
@@ -237,9 +247,9 @@ class Asset:
         try:
             actual = os.fstat(descriptor)
             regular(actual)
-            if identity(actual) != identity(before):
+            if opened_identity(actual, path) != opened_identity(before, path):
                 raise Refused("Asset changed while opening it.")
-            asset = cls(path, descriptor, identity(actual), actual.st_size, "")
+            asset = cls(path, descriptor, identity(before), identity(actual), actual.st_size, "")
             asset.sha256 = asset.hash()
             asset.check()
             return asset
@@ -253,7 +263,7 @@ class Asset:
     def check(self):
         current = self.path.lstat()
         regular(current)
-        if identity(current) != self.snapshot or identity(os.fstat(self.descriptor)) != self.snapshot:
+        if identity(current) != self.path_snapshot or identity(os.fstat(self.descriptor)) != self.snapshot:
             raise Refused("Asset changed after its snapshot was recorded.")
 
     def hash(self):

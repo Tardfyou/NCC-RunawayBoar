@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from types import SimpleNamespace
 import unittest
 from unittest import mock
 
@@ -362,6 +363,62 @@ class DesktopReleaseTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             thread.join(timeout=5)
+
+    def test_windows_executable_mode_inference_preserves_both_complete_snapshots(self):
+        implementation = runpy.run_path(str(SCRIPT), run_name="desktop_release_identity_fixture")
+        original_lstat = Path.lstat
+        original_fstat = os.fstat
+        changes = {}
+
+        def path_stat(path):
+            info = original_lstat(path)
+            if path != self.asset:
+                return info
+            values = {name: getattr(info, name) for name in (
+                "st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns",
+            )}
+            values["st_file_attributes"] = getattr(info, "st_file_attributes", 0)
+            values["st_mode"] |= 0o111
+            values.update(changes)
+            return SimpleNamespace(**values)
+
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(Path, "lstat", path_stat):
+            source = implementation["Asset"].open(self.asset)
+            try:
+                source.verify()
+                initial = path_stat(self.asset)
+                for field, value in (
+                    ("st_mode", initial.st_mode ^ 0o200),
+                    ("st_ino", initial.st_ino + 1),
+                    ("st_dev", initial.st_dev + 1),
+                    ("st_nlink", 2),
+                    ("st_size", initial.st_size + 1),
+                    ("st_mtime_ns", initial.st_mtime_ns + 1),
+                    ("st_ctime_ns", initial.st_ctime_ns + 1),
+                ):
+                    with self.subTest(field=field):
+                        changes[field] = value
+                        with self.assertRaises(implementation["Refused"]):
+                            source.verify()
+                        changes.clear()
+                handle_info = original_fstat(source.descriptor)
+                handle_fields = {name: getattr(handle_info, name) for name in (
+                    "st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns",
+                )}
+                handle_fields["st_mode"] ^= 0o200
+                with mock.patch.object(os, "fstat", return_value=SimpleNamespace(**handle_fields)):
+                    with self.assertRaises(implementation["Refused"]):
+                        source.verify()
+                changes["st_ino"] = initial.st_ino + 1
+                with self.assertRaises(implementation["Refused"]):
+                    implementation["Asset"].open(self.asset)
+                changes.clear()
+            finally:
+                source.close()
+        with mock.patch.object(sys, "platform", "linux"), mock.patch.object(Path, "lstat", path_stat):
+            if not original_lstat(self.asset).st_mode & 0o111:
+                with self.assertRaises(implementation["Refused"]):
+                    implementation["Asset"].open(self.asset)
 
     def test_invalid_tag_and_implicit_or_missing_upload_arguments_do_nothing(self):
         self.assertIn("desktop.N", self.run_cli("resolve", "--tag", "v0.1.0", expected=False).stderr)
