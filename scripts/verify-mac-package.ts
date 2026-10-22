@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { createServer } from 'node:net'
 import {
   createReadStream,
   readFileSync,
@@ -47,6 +48,18 @@ const architecture = run('/usr/bin/lipo', [
 ])
 if (architecture !== (process.arch === 'arm64' ? 'arm64' : 'x86_64'))
   throw new Error('Native architecture mismatch')
+const appEntitlements = run('/usr/bin/codesign', [
+  '-d',
+  '--entitlements',
+  ':-',
+  app
+])
+if (
+  !/com\.apple\.security\.cs\.disable-library-validation<\/key>\s*<true\s*\/>/u.test(
+    appEntitlements
+  )
+)
+  throw new Error('Ad-hoc application library entitlement is missing')
 const root = join(app, 'Contents/Resources/local')
 const manifest = localManifest.parse(
   JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'))
@@ -78,6 +91,91 @@ if (
   throw new Error('Lima virtualization entitlement is missing')
 const hasher = createHash('sha256')
 for await (const block of createReadStream(dmg)) hasher.update(block)
+const portServer = createServer()
+await new Promise<void>((resolve) => portServer.listen(0, '127.0.0.1', resolve))
+const port = (portServer.address() as { port: number }).port
+await new Promise<void>((resolve) => portServer.close(() => resolve()))
+const child = spawn(
+  join(app, 'Contents/MacOS', executable),
+  ['--remote-debugging-address=127.0.0.1', '--remote-debugging-port=' + port],
+  { stdio: ['ignore', 'ignore', 'pipe'] }
+)
+let diagnostics = ''
+child.stderr?.on('data', (block) => {
+  diagnostics = (diagnostics + block.toString()).slice(-8192)
+})
+let renderer: Record<string, unknown> | undefined
+try {
+  const deadline = Date.now() + 45_000
+  let target: { webSocketDebuggerUrl: string } | undefined
+  while (Date.now() < deadline) {
+    if (child.exitCode !== null)
+      throw new Error('Application exited before opening: ' + diagnostics)
+    try {
+      const tabs = (await (
+        await fetch('http://127.0.0.1:' + port + '/json/list')
+      ).json()) as { url: string; webSocketDebuggerUrl: string }[]
+      target = tabs.find((tab) => tab.url === 'tianpeng://app/index.html')
+      if (target) break
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, 200))
+  }
+  if (!target)
+    throw new Error(
+      'Application did not open its packaged page: ' + diagnostics
+    )
+  const socket = new WebSocket(target.webSocketDebuggerUrl)
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.addEventListener('open', () => resolve(), { once: true })
+      socket.addEventListener(
+        'error',
+        () => reject(new Error('Debug connection failed')),
+        { once: true }
+      )
+    })
+    renderer = await new Promise<Record<string, unknown>>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error('Renderer verification timed out')),
+        15_000
+      )
+      socket.addEventListener('message', (event) => {
+        const message = JSON.parse(String(event.data))
+        if (message.id !== 1) return
+        clearTimeout(timer)
+        if (message.result?.exceptionDetails)
+          reject(new Error('Renderer verification failed'))
+        else resolve(message.result.result.value)
+      })
+      socket.send(
+        JSON.stringify({
+          id: 1,
+          method: 'Runtime.evaluate',
+          params: {
+            expression: `(async()=>{let rejected=false;try{await window.tianpeng.local('invalid-operation')}catch{rejected=true}await window.tianpeng.state();return {url:location.href,nodeGlobalsAbsent:typeof require==='undefined'&&typeof process==='undefined'&&typeof module==='undefined',finiteIpcRejected:rejected}})()`,
+            awaitPromise: true,
+            returnByValue: true
+          }
+        })
+      )
+    })
+  } finally {
+    socket.close()
+  }
+  if (!renderer.nodeGlobalsAbsent || !renderer.finiteIpcRejected)
+    throw new Error('Renderer isolation verification failed')
+} finally {
+  child.kill('SIGTERM')
+  await Promise.race([
+    new Promise<void>((resolve) => child.once('exit', () => resolve())),
+    new Promise<void>((resolve) =>
+      setTimeout(() => {
+        child.kill('SIGKILL')
+        resolve()
+      }, 5000)
+    )
+  ])
+}
 writeFileSync(
   values.output,
   JSON.stringify(
@@ -92,6 +190,7 @@ writeFileSync(
       bytes: statSync(dmg).size,
       sha256: hasher.digest('hex'),
       adHocSignatureVerified: true,
+      adHocEntitlementsVerified: true,
       developerIdSigned: false,
       notarized: false,
       dmgVerified: true,
@@ -101,6 +200,9 @@ writeFileSync(
       limaVersion,
       limaVirtualizationEntitlementVerified: true,
       nativeFileSshLifecycleTestsPassed: true,
+      nativeApplicationOpened: true,
+      renderer,
+      remoteDebuggingUsedForTestOnly: true,
       nativeVzAcceptancePassed: false,
       realModelRequests: 0,
       humanApprovalRuns: 0

@@ -98,8 +98,8 @@ module.exports = async function sign(options) {
     ...(options.identity === '-'
       ? {
           identityValidation: false,
-          optionsForFile: async (path) => ({
-            ...(await options.optionsForFile?.(path)),
+          optionsForFile: (path) => ({
+            ...options.optionsForFile?.(path),
             timestamp: 'none'
           })
         }
