@@ -10,6 +10,7 @@ export interface OutlineEntry {
   /** In place of the running number ("" for none). */
   mark?: string
   /** On the right: how much the section holds ("5 件"). */
+  group?: string
   note?: string
 }
 
@@ -32,13 +33,16 @@ export function OutlineSheet({
   return (
     <Sheet open={open} onClose={onClose} title={title}>
       <ol className="outline-list">
-        {outline.map((o) => {
+        {outline.map((o, index) => {
           const top = o.level <= 2
           if (top && o.mark === undefined) n += 1
           const mark = o.mark ?? (top ? String(n).padStart(2, '0') : '')
           const on = o.id === current
           return (
             <li key={o.id}>
+              {o.group && (index === 0 || outline[index - 1]?.group !== o.group) && (
+                <div className="outline-group">{o.group}</div>
+              )}
               <a
                 href={`#${o.id}`}
                 onClick={(e) => {

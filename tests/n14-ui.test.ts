@@ -23,7 +23,13 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     }],
     tokenMapping: 'Reference-only mapping; online equivalence unverified'
   } as SecurityReport
-  const html = renderReport(withMapping)
+  const originalMapping = withMapping.tokenMappings[0]!
+  const firstField = originalMapping.fields[0]!
+  const firstToken = firstField.tokens[0]!
+  const html = renderReport({ ...withMapping, tokenMappings: [
+    { ...originalMapping, fields: [...originalMapping.fields, { ...firstField, requestMessageIndex: 1, tokens: [{ ...firstToken, tokenId: 43, sources: [{ ...firstToken.sources[0]!, sourceId: 'source-2' }] }] }] },
+    { ...originalMapping, nodeId: 'wire-second', fields: [{ ...firstField, tokens: [{ ...firstToken, tokenId: 77 }] }] }
+  ] })
   const reportPath = join(directory, 'report.html')
   const artifactPath = join(directory, 'n14.json')
   writeFileSync(reportPath, html, { mode: 0o600 })
@@ -44,6 +50,12 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     assert.equal(await app.evaluate('Array.from(document.querySelectorAll(".n14-actions button")).some((button) => button.textContent?.includes("运行本地 GGUF 验证"))'), true)
     assert.equal(await app.evaluate('document.querySelector(".n14-hero h2")?.textContent'), 'Token 来源验证工作台')
     assert.equal(await app.evaluate('document.querySelector(".n14-checks")?.textContent?.includes("参考映射")'), true)
+    assert.equal(await app.evaluate('document.querySelectorAll(".n14-token-table tbody tr").length'), 2)
+    await app.evaluate('document.querySelector(".n14-token-table tbody tr:nth-child(2)").click()')
+    assert.equal(await app.evaluate('document.querySelectorAll(".n14-token-table tr[aria-selected=true]").length'), 1)
+    assert.equal(await app.evaluate('document.querySelector(".n14-selected-token").textContent.includes("source-2")'), true)
+    await app.evaluate('(()=>{const el=document.querySelector("[aria-label=选择词元映射请求]");el.value="wire-second";el.dispatchEvent(new Event("change",{bubbles:true}))})()')
+    assert.equal(await app.evaluate('document.querySelector(".n14-token-table tbody tr").textContent.includes("77")'), true)
     await app.upload('.n14-actions input[type=file]', artifactPath)
     await app.evaluate('document.querySelector(".n14-actions input[type=file]")?.dispatchEvent(new Event("change", { bubbles: true }))')
     await app.evaluate('document.querySelector(".n14-actions input[type=file]")?.dispatchEvent(new Event("input", { bubbles: true }))')
@@ -60,6 +72,10 @@ test('N14 workbench exposes reference checks and imports local GGUF evidence', {
     assert.equal(await app.evaluate('document.querySelector(".n14-full-text-grid")?.textContent?.includes("Release 428 passed.")'), true)
     await app.evaluate('document.querySelector(".n14-token-table tbody tr").dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}))')
     assert.equal(await app.evaluate('document.querySelector(".n14-selected-token")?.textContent?.includes("#0")'), true)
+    await app.evaluate('document.querySelector(".n14-evidence-switch button:first-child").click()')
+    assert.equal(await app.evaluate('document.querySelector(".n14-token-table tbody tr").textContent.includes("77")'), true)
+    await app.evaluate('document.querySelector(".n14-evidence-switch button:last-of-type").click()')
+    assert.equal(await app.evaluate('document.querySelector(".n14-evidence").textContent.includes("Qwen-local.gguf")'), true)
     const liveResult = {
       scenario: 'mcp-sources', status: 'completed', admission: 'accepted',
       checks: [{ label: 'MCP 结果进入来源链', status: 'pass', detail: '来源已关联' }],

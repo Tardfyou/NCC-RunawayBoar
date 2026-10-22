@@ -11,6 +11,7 @@ import {
 import { Sheet } from '../vendor/aihot/Sheet.js'
 import { Sparkline } from '../vendor/aihot/Sparkline.js'
 import { taskPulse } from './task-pulse.js'
+import type { LinkedWorkspace } from './WorkspaceLinks.js'
 import { AnalysisDeck } from './AnalysisDeck.js'
 import { TraceStage } from './TraceStage.js'
 import { Galaxy } from './Galaxy.js'
@@ -34,6 +35,7 @@ export function MissionControl({
   paused,
   onTask,
   onInspect,
+  onWorkspace,
   onWindow
 }: {
   report: SecurityReport
@@ -42,6 +44,7 @@ export function MissionControl({
   paused: boolean
   onTask(root: string): void
   onInspect(root: string, node: ReportNode): void
+  onWorkspace?(page: LinkedWorkspace, root: string): void
   onWindow(root: string, window: TimeWindow): void
 }) {
   const tasks = useMemo(() => summarizeTasks(report).filter((task) => task.hasUser), [report])
@@ -638,6 +641,7 @@ export function MissionControl({
         root={task.id}
         event={event}
         onInspect={onInspect}
+        onWorkspace={onWorkspace}
         onFocus={focusEvent}
         onWindow={onWindow}
         paused={paused || !active}

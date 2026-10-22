@@ -1,3 +1,4 @@
+import { WorkspaceLinks, type LinkedWorkspace } from './WorkspaceLinks.js'
 import { TaskTelemetry } from './TaskTelemetry.js'
 import type { TimeWindow } from '../types.js'
 import { useMemo, useState } from 'react'
@@ -84,6 +85,7 @@ export function AnalysisDeck({
   root,
   event,
   onInspect,
+  onWorkspace,
   onFocus,
   onWindow,
   paused
@@ -92,6 +94,7 @@ export function AnalysisDeck({
   root: string
   event: ReportNode | null
   onInspect(root: string, node: ReportNode): void
+  onWorkspace?: ((page: LinkedWorkspace, root: string) => void) | undefined
   onFocus(node: ReportNode): void
   onWindow(root: string, window: TimeWindow): void
   paused: boolean
@@ -537,6 +540,21 @@ export function AnalysisDeck({
           </div>
         )}
       </div>
+      {onWorkspace && (
+        <WorkspaceLinks
+          label="相关验证"
+          pages={
+            tab === 'sources'
+              ? ['n14']
+              : tab === 'alignment'
+                ? ['n12']
+                : tab === 'calls'
+                  ? ['n12', 'n15']
+                  : ['n12', 'n15', 'n14']
+          }
+          onOpen={(page) => onWorkspace(page, root)}
+        />
+      )}
       <footer className="analysis-footer">
         <span>
           <i />

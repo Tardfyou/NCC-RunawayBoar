@@ -145,3 +145,13 @@ DOCX 五项能力逐条对应入口、字段和缺口，见 [前端功能映射]
 [委派页 · 深色](assets/observatory-workspace-n12-dark.png) · [词元页 · 深色](assets/observatory-workspace-n14-dark.png) · [协作页 · 浅色](assets/observatory-workspace-n15-light.png) · [协作链与时间窗](assets/observatory-workspace-n15-concurrency.png)
 
 [手机委派页](assets/observatory-workspace-n12-dark-mobile.png) · [手机词元页](assets/observatory-workspace-n14-dark-mobile.png) · [手机协作页](assets/observatory-workspace-n15-light-mobile.png)
+
+## 导航与视觉定稿
+
+导航顺序固定为三组：工作台（项目首页、任务观测、任务研判）、证据与策略（事件记录、调用链路、影响对象、工具策略）、专项验证（委派验证、多层协作、词元验证）。桌面侧栏与手机导航保持同序。首页底部补三个紧凑入口；研判来源→词元、语义/委派策略→权限、调用链→协作，相关跳转保留选中的任务，并提供返回入口。
+
+页顶的模型长横栏已删除。“报告信息”按需展示完整归档统计及模型详情；运行概况中不再重复整份报告的模型数据。请求量与最后配置预算不再写成比例。归档任务选择只筛选归档证据；本机运行结果与独立历史协作样本分别标注。
+
+词元页支持选择模型请求，显示消息/字段维度，区分同编号词元；导入或运行本地证据后，可切回归档映射再返回本地产物。父级关系缺失时显示未记录，不默认标作子 Agent。
+
+现有配色、字体、卡片和玻璃动效方案定稿；后续以功能和内容修正为主。首页主视觉、观测台和研判舞台保持既有构图。[报告信息](assets/observatory-report-info.png)及全部页面截图使用当前同版结果。

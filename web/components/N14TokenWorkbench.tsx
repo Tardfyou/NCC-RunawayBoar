@@ -1,9 +1,13 @@
+import { PillTabs } from '../vendor/aihot/Tabs.js'
 import { WorkbenchHero } from './WorkbenchHero.js'
 import { IconPlay, IconUpload, IconCode, IconDoc } from '../vendor/aihot/icons.js'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { ReportToken, ReportTokenMapping, SecurityReport } from '../../src/report/report.js'
 
 type LocalToken = ReportToken & {
+  viewKey?: string
+  requestMessageIndex?: number
+  fieldName?: string
   sourceCoverage?: 'complete' | 'partial' | 'unmapped'
   unmapped?: { startByte: number; endByte: number; reason: string }[]
 }
@@ -120,22 +124,62 @@ function Check({ label, status, detail }: { label: string; status: string; detai
 }
 
 function mappingTokens(mapping: ReportTokenMapping | undefined): LocalToken[] {
-  return mapping?.fields.flatMap((field) => field.tokens) ?? []
+  return (
+    mapping?.fields.flatMap((field, index) =>
+      field.tokens.map((token, offset) => ({
+        ...token,
+        viewKey: `${index}:${offset}`,
+        requestMessageIndex: field.requestMessageIndex,
+        fieldName: field.field
+      }))
+    ) ?? []
+  )
 }
 
-export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; paused: boolean }) {
+export function N14TokenWorkbench({
+  report,
+  paused,
+  root = '',
+  archiveControls
+}: {
+  report: SecurityReport
+  paused: boolean
+  root?: string
+  archiveControls?: ReactNode
+}) {
   const file = useRef<HTMLInputElement>(null)
-  const [artifact, setArtifact] = useState<LocalArtifact | null>(null)
+  const [localArtifact, setArtifact] = useState<LocalArtifact | null>(null)
+  const [evidenceView, setEvidenceView] = useState('report')
+  const artifact = evidenceView === 'local' ? localArtifact : null
+  const [mappingId, setMappingId] = useState('')
   const [error, setError] = useState('')
-  const [selectedToken, setSelectedToken] = useState<number | null>(null)
+  const [selectedToken, setSelectedToken] = useState<string | null>(null)
   const [sourceFilter, setSourceFilter] = useState('')
   const [scenario, setScenario] = useState<N14Scenario['id']>('mcp-sources')
   const [runState, setRunState] = useState<'idle' | 'running' | 'done' | 'error'>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [scenarioResult, setScenarioResult] = useState<ScenarioResult | null>(null)
-  const mapping = report.tokenMappings?.[0]
-  const referenceTokens = mappingTokens(mapping)
-  const tokens = artifact?.input?.tokens ?? referenceTokens
+  const nodesById = useMemo(() => new Map(report.nodes.map((n) => [n.id, n])), [report])
+  const mappings = useMemo(
+    () =>
+      (report.tokenMappings ?? []).filter((m) => !root || nodesById.get(m.nodeId)?.root === root),
+    [report, root, nodesById]
+  )
+  const mapping = mappings.find((m) => m.nodeId === mappingId) ?? mappings[0]
+  const referenceTokens = useMemo(() => mappingTokens(mapping), [mapping])
+  const tokens = useMemo(
+    () =>
+      (artifact?.input?.tokens ?? referenceTokens).map((token, index) => ({
+        ...token,
+        viewKey: artifact ? `local:${index}` : (token.viewKey ?? `reference:${index}`)
+      })),
+    [artifact, referenceTokens]
+  )
+  useEffect(() => {
+    setMappingId('')
+    setSourceFilter('')
+    setSelectedToken(null)
+  }, [report, root])
   const local = !!artifact
   const sourceCount =
     artifact?.input?.sourceSpans?.length ??
@@ -153,7 +197,7 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
   const unmappedCount = artifact
     ? tokens.filter((token) => token.sourceCoverage === 'unmapped' || !token.sources.length).length
     : 0
-  const selected = tokens.find((token) => token.tokenIndex === selectedToken) ?? null
+  const selected = tokens.find((token) => token.viewKey === selectedToken) ?? null
   const visibleTokens = useMemo(
     () =>
       tokens.filter(
@@ -259,6 +303,7 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
       if (parsed.input?.tokens && parsed.input.tokens.length > 100_000)
         throw new Error('token 数量超过展示上限')
       setArtifact(parsed)
+      setEvidenceView('local')
       setSelectedToken(null)
       setError('')
     } catch (cause) {
@@ -311,6 +356,7 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
       const next = result?.artifact
       if (next) {
         setArtifact(next)
+        setEvidenceView('local')
         setSelectedToken(null)
       }
       setRunState('done')
@@ -415,8 +461,8 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
           <span>本机 GGUF · JSON 产物</span>
         </div>
       </section>
-      {runMessage && (
-        <div className={`notice ${runState === 'error' ? 'error-message' : ''}`} role="status">
+      {runMessage && runState !== 'error' && (
+        <div className="notice" role="status">
           {runMessage}
         </div>
       )}
@@ -425,11 +471,63 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
           {error}
         </div>
       )}
+      {localArtifact && (
+        <PillTabs
+          className="n14-evidence-switch"
+          label="词元证据范围"
+          layoutId="token-evidence-scope"
+          active={evidenceView}
+          onSelect={(view) => {
+            setEvidenceView(view)
+            setSelectedToken(null)
+            setSourceFilter('')
+          }}
+          items={[
+            { key: 'report', label: '归档参考映射' },
+            { key: 'local', label: '本地运行证据' }
+          ]}
+        />
+      )}
+      {!local && (
+        <section className="panel n14-archive-context" aria-label="归档参考映射范围">
+          <h3>归档参考映射</h3>
+          {archiveControls}
+          {mappings.length ? (
+            <label>
+              模型请求
+              <span className="glass-control">
+                <select
+                  aria-label="选择词元映射请求"
+                  value={mapping?.nodeId ?? ''}
+                  onChange={(e) => {
+                    setMappingId(e.target.value)
+                    setSelectedToken(null)
+                    setSourceFilter('')
+                  }}
+                >
+                  {mappings.map((m, index) => (
+                    <option key={m.nodeId} value={m.nodeId}>
+                      {nodesById.get(m.nodeId)
+                        ? '#' + nodesById.get(m.nodeId)!.sequence
+                        : '请求 ' + (index + 1)}{' '}
+                      · {m.fields.length} 个字段
+                    </option>
+                  ))}
+                </select>
+              </span>
+            </label>
+          ) : (
+            <p>此归档范围没有词元映射。可运行上方本地场景，或导入已有运行证据。</p>
+          )}
+        </section>
+      )}
       <div className="n14-summary-grid">
         <article className="panel n14-route-card">
           <span className="micro-label">PATH</span>
-          <strong>{local ? '真实本地 GGUF 推理路径' : '当前报告路径'}</strong>
-          <p>{local ? safeText(artifact?.model?.file) : (report.model?.model ?? '未记录模型')}</p>
+          <strong>{local ? '真实本地 GGUF 推理路径' : '归档参考映射'}</strong>
+          <p>
+            {local ? safeText(artifact?.model?.file) : (mapping?.tokenizerId ?? '未记录词元映射')}
+          </p>
           <span className={`pill ${local ? 'allow' : 'ask'}`}>
             {local ? 'LOCAL / EVIDENCE' : mapping ? 'REFERENCE ONLY' : 'NO EVIDENCE'}
           </span>
@@ -509,7 +607,7 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
           )}
         </section>
       </div>
-      {scenarioResult && (
+      {scenarioResult && local && (
         <section className="panel n14-run-detail">
           <div className="source-title spread">
             <span>本次场景验收</span>
@@ -667,7 +765,7 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
             <thead>
               <tr>
                 <th>Token</th>
-                <th>请求字节</th>
+                <th>{local ? '输入字节' : '字段字节'}</th>
                 <th>来源</th>
                 <th>来源区间</th>
                 <th>覆盖</th>
@@ -676,31 +774,33 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
             <tbody>
               {visibleTokens.slice(0, 500).map((token) => (
                 <tr
-                  key={token.tokenIndex}
-                  className={selectedToken === token.tokenIndex ? 'selected' : ''}
-                  onClick={() => setSelectedToken(token.tokenIndex)}
+                  key={token.viewKey}
+                  className={selectedToken === token.viewKey ? 'selected' : ''}
+                  onClick={() => setSelectedToken(token.viewKey)}
                   tabIndex={0}
-                  aria-selected={selectedToken === token.tokenIndex}
+                  aria-selected={selectedToken === token.viewKey}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' || event.key === ' ') {
                       event.preventDefault()
-                      setSelectedToken(token.tokenIndex)
+                      setSelectedToken(token.viewKey)
                     }
                   }}
                 >
                   <td className="mono">
                     #{token.tokenIndex} · {token.tokenId}
+                    {token.requestMessageIndex !== undefined && (
+                      <small className="token-field-label">
+                        消息 {token.requestMessageIndex + 1} · {token.fieldName}
+                      </small>
+                    )}
                   </td>
                   <td className="mono">
                     {token.fieldStartByte}—{token.fieldEndByte}
                   </td>
                   <td>
                     {token.sources.length ? (
-                      token.sources.map((source) => (
-                        <span
-                          className="n14-source-chip"
-                          key={`${token.tokenIndex}-${source.sourceId}`}
-                        >
+                      token.sources.map((source, sourceIndex) => (
+                        <span className="n14-source-chip" key={`${token.viewKey}:${sourceIndex}`}>
                           {source.kind} · {source.sourceId?.slice(0, 8) ?? '模板'}
                         </span>
                       ))
@@ -736,7 +836,10 @@ export function N14TokenWorkbench({ report, paused }: { report: SecurityReport; 
               选中 token #{selected.tokenIndex} · {selected.tokenId}
             </strong>
             <span>
-              请求字节 {selected.fieldStartByte}—{selected.fieldEndByte}
+              {local
+                ? '输入字节'
+                : `消息 ${(selected.requestMessageIndex ?? 0) + 1} · ${selected.fieldName ?? 'content'} 字段字节`}{' '}
+              {selected.fieldStartByte}—{selected.fieldEndByte}
             </span>
             <span>
               {selected.sources.length

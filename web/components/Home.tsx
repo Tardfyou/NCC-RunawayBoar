@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import type { SecurityReport } from '../../src/report/report.js'
 import { summarizeTasks, sourceLabels } from '../report-tasks.js'
 import { missionTitle } from './mission-data.js'
+import { WorkspaceLinks } from './WorkspaceLinks.js'
 import { HomeScene } from './HomeScene.js'
 import Starfield from '../vendor/reactbits/Starfield.jsx'
 import { BorderBeam } from '../vendor/magicui/BorderBeam.js'
@@ -401,6 +402,9 @@ export function Home({
           ))}
         </div>
       </section>
+      <div className="home-workspace-links">
+        <WorkspaceLinks label="专项验证" pages={['n12', 'n15', 'n14']} onOpen={onOpen} />
+      </div>
       <div className="home-closing">
         <div>
           <span className="home-overline">WORKBENCH</span>

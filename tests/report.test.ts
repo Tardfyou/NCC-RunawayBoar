@@ -255,6 +255,7 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     assert.equal(await app.evaluate('typeof globalThis.pwned'), 'undefined')
     assert.equal(await app.evaluate('document.querySelectorAll("#preview img,#preview script").length'), 0)
     await app.evaluate('document.querySelector("nav [data-page=overview]")?.click()')
+    await app.evaluate('document.querySelector(".report-info-trigger").click()')
     for (let attempt = 0; attempt < 100; attempt++) {
       if (await app.evaluate('document.querySelector(".model-route-panel") !== null')) break
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -263,6 +264,7 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     assert.equal(await app.evaluate('document.querySelector(".model-route-panel")?.textContent?.includes("1024")'), true)
     assert.equal(await app.evaluate('document.querySelector(".model-route-panel")?.textContent?.includes("脚本模型")'), true)
     assert.equal(await app.evaluate('document.querySelector(".model-route-panel")?.textContent?.includes("本地参考分词，线上等价性未验证")'), true)
+    await app.evaluate('document.querySelector("[role=dialog] .sheet-close").click()')
     await app.evaluate('document.querySelector("nav [data-page=trace]").click()')
     assert.ok(await app.evaluate('document.querySelectorAll("#graph svg circle").length') > 0)
     await app.input('filter', 'model.request-denied')

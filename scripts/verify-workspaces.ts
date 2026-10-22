@@ -29,6 +29,100 @@ export async function verifyWorkspaces({
     await app.evaluate('window.scrollTo({top:0,behavior:"instant"})')
   }
   await app.viewport(1440, 1000)
+  assert.deepEqual(
+    await app.evaluate(
+      '[...document.querySelectorAll(".sidebar nav [data-page]")].map(e=>e.dataset.page)'
+    ),
+    [
+      'home',
+      'observatory',
+      'overview',
+      'timeline',
+      'trace',
+      'impacts-section',
+      'policies',
+      'n12',
+      'n15',
+      'n14'
+    ]
+  )
+  assert.equal(await app.evaluate('document.querySelector(".report-provenance") === null'), true)
+  await app.evaluate('location.hash="home"')
+  await until('!!document.querySelector(".home-workspace-links")')
+  assert.equal(
+    await app.evaluate(
+      'document.querySelectorAll(".home-workspace-links [data-workspace]").length'
+    ),
+    3
+  )
+  await app.evaluate('document.querySelector(".home-workspace-links [data-workspace=n12]").click()')
+  await until('!document.getElementById("n12").hidden')
+  assert.equal(await app.evaluate('document.querySelector(".stats").hidden'), true)
+  checks.push('navigation-groups-and-home-entries-match-specialist-workflows')
+  await app.evaluate('location.hash="overview"')
+  await until('document.querySelector("nav [aria-current=location]")?.dataset.page==="overview"')
+  const task = await app.evaluate('document.getElementById("mission-task").value')
+  await app.evaluate(
+    'document.querySelector(".analysis-header .pill-track button:nth-child(3)").click()'
+  )
+  await app.evaluate('document.querySelector(".analysis-deck [data-workspace=n14]").click()')
+  await until('!document.getElementById("n14").hidden')
+  assert.equal(
+    await app.evaluate('document.querySelector("#n14 .workspace-scope select").value'),
+    task
+  )
+  await app.evaluate('document.querySelector("#n14 .workspace-scope > button").click()')
+  await until('document.querySelector("nav [aria-current=location]")?.dataset.page==="overview"')
+  assert.equal(await app.evaluate('document.getElementById("mission-task").value'), task)
+  await app.evaluate(
+    'document.querySelector(".analysis-header .pill-track button:nth-child(2)").click()'
+  )
+  await app.evaluate('document.querySelector(".analysis-deck [data-workspace=n12]").click()')
+  await until('!document.getElementById("n12").hidden')
+  assert.equal(
+    await app.evaluate('document.querySelector("#n12 .workspace-scope select").value'),
+    task
+  )
+  await app.evaluate('document.querySelector("#n12 .n12-record").click()')
+  await until('!document.getElementById("timeline").hidden')
+  assert.equal(await app.evaluate('document.getElementById("root").value'), task)
+  await app.evaluate('location.hash="policies"')
+  await until('!document.getElementById("policies").hidden')
+  await app.evaluate('document.querySelector(".policy-validation-link").click()')
+  await until('!document.getElementById("n12").hidden')
+  checks.push('analysis-policy-and-validation-links-preserve-the-selected-task')
+  await app.evaluate('document.querySelector(".report-info-trigger").click()')
+  await until('!!document.querySelector("[role=dialog] .report-info")')
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector("[role=dialog] .model-route-panel").textContent.length>20'
+    )
+  )
+  await wait(350)
+  await shot('report-info')
+  for (const width of [320, 390]) {
+    await app.viewport(width, 900, true)
+    await wait(50)
+    assert.equal(
+      await app.evaluate(
+        '(()=>{const el=document.querySelector("[role=dialog]");return el.scrollWidth>el.clientWidth+1})()'
+      ),
+      false
+    )
+  }
+  await app.evaluate('document.querySelector("[role=dialog] [data-workspace=n14]").click()')
+  await until('!document.querySelector("[role=dialog]") && !document.getElementById("n14").hidden')
+  checks.push('report-metadata-is-on-demand-and-fits-mobile-dialogs')
+  await app.viewport(1440, 1000)
+  await page('n15')
+  assert.ok(
+    await app.evaluate(
+      'document.querySelector(".verification-archive-heading").textContent.includes("独立归档")'
+    )
+  )
+  assert.equal(await app.evaluate('document.querySelector(".stats").hidden'), true)
+  checks.push('independent-collaboration-samples-and-report-totals-have-distinct-scopes')
+  await app.viewport(1440, 1000)
   await app.reducedMotion(false)
   if (await app.evaluate('document.documentElement.dataset.motion==="paused"'))
     await app.evaluate('document.querySelector(".top-actions button[aria-pressed]").click()')
@@ -63,7 +157,7 @@ export async function verifyWorkspaces({
         const issues = await app.evaluate(`(()=>{
           const page=document.getElementById('${id}'),errors=[];
           if(document.documentElement.scrollWidth>innerWidth+1)errors.push('page overflow');
-          for(const selector of ['.workbench-hero > .workbench-hero-copy, .workbench-hero > .workbench-signal','.n12-summary > span','.n14-summary-grid > article','.n15-summary-grid > article','.validation-controls > *','.n12-scenario-controls > *','.n15-live-actions > *','.n15-run-tabs > button']) {
+          for(const selector of ['.workbench-hero > .workbench-hero-copy, .workbench-hero > .workbench-signal','.n12-summary > span','.n14-summary-grid > article','.n15-summary-grid > article','.validation-controls > *','.n12-scenario-controls > *','.n15-live-actions > *','.n15-run-tabs > button','.workspace-scope > *']) {
             const rects=[...page.querySelectorAll(selector)].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height);
             for(let i=0;i<rects.length;i++)for(let j=i+1;j<rects.length;j++){
               const a=rects[i],b=rects[j];if(a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5)errors.push(selector+' collision');

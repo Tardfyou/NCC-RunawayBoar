@@ -374,6 +374,10 @@ export function N15VerifiedEvidence({ paused }: { paused: boolean }) {
         )}
       </section>
 
+      <div className="verification-archive-heading">
+        <h3>历史协作样本</h3>
+        <p>以下为独立归档的协作运行；本次场景结果显示在上方。</p>
+      </div>
       <div className="n15-run-tabs pill-track" role="tablist" aria-label="已通过运行样本">
         {n15VerifiedRuns.map((item, index) => (
           <button

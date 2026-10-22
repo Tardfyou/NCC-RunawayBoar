@@ -1,5 +1,6 @@
 import { EvidenceObservatory } from './components/EvidenceObservatory.js'
 import {
+  Fragment,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -14,6 +15,7 @@ import type { ReportNode, ReportTokenMapping, SecurityReport } from '../src/repo
 import type { ImpactObject, ImpactOccurrence } from '../src/evidence/impacts.js'
 import { Presence } from './vendor/aihot/Presence.js'
 import {
+  IconInfo,
   IconList,
   IconFlame,
   IconBolt,
@@ -41,6 +43,9 @@ import { InsightDetail } from './components/InsightDetail.js'
 import { useLiquidGlass } from './use-liquid-glass.js'
 import { Home } from './components/Home.js'
 import { MissionControl } from './components/MissionControl.js'
+import { WorkspaceLinks, type LinkedWorkspace } from './components/WorkspaceLinks.js'
+import { WorkspaceScope } from './components/WorkspaceScope.js'
+import { ModelRouteCard } from './components/ModelRouteCard.js'
 import { WorkbenchHero } from './components/WorkbenchHero.js'
 import { SubagentDelegationPanel } from './components/SubagentDelegationPanel.js'
 import { N14TokenWorkbench } from './components/N14TokenWorkbench.js'
@@ -162,17 +167,18 @@ const policies = [
   }
 ]
 const nav = [
-  { id: 'home', label: '项目首页', icon: IconGrid },
-  { id: 'observatory', label: '任务观测', icon: IconChart },
-  { id: 'overview', label: '任务研判', icon: IconList },
-  { id: 'timeline', label: '事件记录', icon: IconBolt },
-  { id: 'trace', label: '调用链路', icon: IconPlug },
-  { id: 'impacts-section', label: '影响对象', icon: IconFlame },
-  { id: 'n12', label: '委派验证', icon: IconUser },
-  { id: 'n14', label: '词元验证', icon: IconBolt },
-  { id: 'n15', label: '多层协作', icon: IconGrid },
-  { id: 'policies', label: '工具策略', icon: IconCode }
+  { id: 'home', label: '项目首页', icon: IconGrid, group: '工作台' },
+  { id: 'observatory', label: '任务观测', icon: IconChart, group: '工作台' },
+  { id: 'overview', label: '任务研判', icon: IconList, group: '工作台' },
+  { id: 'timeline', label: '事件记录', icon: IconBolt, group: '证据与策略' },
+  { id: 'trace', label: '调用链路', icon: IconPlug, group: '证据与策略' },
+  { id: 'impacts-section', label: '影响对象', icon: IconFlame, group: '证据与策略' },
+  { id: 'policies', label: '工具策略', icon: IconCode, group: '证据与策略' },
+  { id: 'n12', label: '委派验证', icon: IconUser, group: '专项验证' },
+  { id: 'n15', label: '多层协作', icon: IconGrid, group: '专项验证' },
+  { id: 'n14', label: '词元验证', icon: IconBolt, group: '专项验证' }
 ]
+
 function Tag({ value, children }: { value: string | null; children?: ReactNode }) {
   return value ? (
     <span className={`pill ${value}`}>{children ?? decisionName[value] ?? value}</span>
@@ -316,6 +322,7 @@ function App() {
   useLiquidGlass()
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 640px)').matches)
   const [detailOpen, setDetailOpen] = useState(false)
+  const [reportInfoOpen, setReportInfoOpen] = useState(false)
   const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null)
   const [report, setReport] = useState(initial),
     [selected, setSelected] = useState<string | null>(
@@ -429,6 +436,7 @@ function App() {
   const go = useCallback((id: string) => {
     if (!nav.some((item) => item.id === id)) return
     setActiveNav(id)
+    setReportInfoOpen(false)
     history.replaceState(history.state, '', '#' + id)
     requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'instant' }))
   }, [])
@@ -617,6 +625,22 @@ function App() {
     setActiveImpact(null)
     setTimeWindow(null)
   }, [])
+  const openWorkspace = (page: LinkedWorkspace, taskRoot = root) => {
+    reset()
+    setRoot(taskRoot)
+    go(page)
+  }
+  const archiveScope = (
+    <WorkspaceScope
+      root={root}
+      tasks={rootOptions.filter((t) => t.hasUser || t.id === root)}
+      onChange={(id) => {
+        reset()
+        setRoot(id)
+      }}
+      onBack={() => go('overview')}
+    />
+  )
   const chooseImpact = (obj: ImpactObject, o: ImpactOccurrence) => {
     setSelectedImpact({ object: obj, occurrence: o })
     const ids = new Set(o.eventIds)
@@ -792,13 +816,15 @@ function App() {
           天蓬<i>巡迹</i>
         </a>
         <div className="sidebar-subtitle">NCC在逃野猪</div>
-        <div className="nav-group">观测与研判</div>
         <nav aria-label="主导航">
-          {nav
-            .filter((n) => n.id !== 'policies')
-            .map((n) => (
+          {nav.map((n, index) => (
+            <Fragment key={n.id}>
+              {(index === 0 || nav[index - 1]?.group !== n.group) && (
+                <div className="nav-group" aria-label={n.group}>
+                  {n.group}
+                </div>
+              )}
               <button
-                key={n.id}
                 title={n.label}
                 data-page={n.id}
                 aria-label={n.label}
@@ -810,24 +836,8 @@ function App() {
                 <span className="nav-label">{n.label}</span>
                 {n.id === 'timeline' && <span className="count">{report.nodes.length}</span>}
               </button>
-            ))}
-          <div className="nav-group">策略管理</div>
-          {nav
-            .filter((n) => n.id === 'policies')
-            .map((n) => (
-              <button
-                key={n.id}
-                title={n.label}
-                data-page={n.id}
-                aria-label={n.label}
-                className={`nav-link ${activeNav === n.id ? 'active' : ''}`}
-                aria-current={activeNav === n.id ? 'location' : undefined}
-                onClick={() => go(n.id)}
-              >
-                <n.icon size={16} />
-                <span className="nav-label">{n.label}</span>
-              </button>
-            ))}
+            </Fragment>
+          ))}
         </nav>
         <div className="sidebar-foot">
           <div className="row">
@@ -869,6 +879,7 @@ function App() {
             outline={nav.map((n) => ({
               id: n.id,
               text: n.label,
+              group: n.group,
               level: 2,
               note:
                 {
@@ -879,7 +890,10 @@ function App() {
                   trace:
                     report.edges.filter((e) => e.kind !== 'recorded-after').length + ' 条显式关联',
                   'impacts-section': report.impacts.objects.length + ' 个对象',
-                  policies: policies.length + ' 类策略'
+                  policies: policies.length + ' 类策略',
+                  n12: '权限继承与敏感传递',
+                  n15: '多层 Agent 与 MCP 协作',
+                  n14: '模型输入与词元来源'
                 }[n.id] ?? ''
             }))}
           />
@@ -937,6 +951,15 @@ function App() {
                 <kbd aria-hidden="true">/</kbd>
               )}
             </div>
+            <button
+              className="btn round report-info-trigger"
+              aria-label="查看报告信息"
+              aria-haspopup="dialog"
+              onClick={() => setReportInfoOpen(true)}
+            >
+              <IconInfo size={14} />
+              <span className="report-info-label">报告信息</span>
+            </button>
             <button className="btn round" onClick={() => file.current?.click()}>
               <IconUpload size={14} />
               导入
@@ -968,7 +991,10 @@ function App() {
             {importError}
           </p>
         )}
-        <div className="stats" hidden={activeNav === 'home' || activeNav === 'observatory'}>
+        <div
+          className="stats"
+          hidden={['home', 'observatory', 'n12', 'n14', 'n15'].includes(activeNav)}
+        >
           {[
             {
               label: '工具准入决策',
@@ -1023,39 +1049,6 @@ function App() {
             </button>
           ))}
         </div>
-        {activeNav !== 'home' && activeNav !== 'observatory' && report.model && (
-          <div className="report-provenance" role="status">
-            <span>
-              模型：{report.model.provider ?? '未知'} / {report.model.model ?? '未知'}
-            </span>
-            <span>
-              路径：
-              {report.model.adapter === 'pinned-chat'
-                ? '受保护 Chat 路径'
-                : report.model.adapter === 'trusted-host-adapter'
-                  ? '受保护宿主适配器'
-                  : '未知'}
-            </span>
-            <span>
-              模型类型：
-              {report.model.execution === 'live'
-                ? '真实模型路径'
-                : report.model.execution === 'scripted'
-                  ? '脚本模型'
-                  : '模型类型未知'}
-            </span>
-            <span>
-              请求 {report.model.requestCount} · 准入 {report.model.admittedRequests} · 阻断{' '}
-              {report.model.deniedRequests}
-            </span>
-            <span>
-              Token：
-              {report.model.tokenizer.status === 'reference-only'
-                ? '本地参考映射，线上等价性未验证'
-                : '未记录'}
-            </span>
-          </div>
-        )}
         {activeNav === 'home' && (
           <Home
             key={report.generatedAt}
@@ -1114,6 +1107,7 @@ function App() {
               setRoot(id)
               selectEvent(node)
             }}
+            onWorkspace={openWorkspace}
             onWindow={(id, window) => inspectWindow(window, id)}
           />
         </div>
@@ -1318,6 +1312,7 @@ function App() {
             selected={visibleSelectedNode?.id ?? null}
             onSelect={selectEvent}
           />
+          <WorkspaceLinks pages={['n15', 'n12']} onOpen={openWorkspace} />
         </section>
         <section
           id="impacts-section"
@@ -1416,7 +1411,13 @@ function App() {
           )}
         </section>
         <section id="n14" className="workbench-page" hidden={activeNav !== 'n14'}>
-          <N14TokenWorkbench report={report} paused={paused || activeNav !== 'n14'} />
+          <N14TokenWorkbench
+            report={report}
+            root={root}
+            archiveControls={archiveScope}
+            paused={paused || activeNav !== 'n14'}
+          />
+          <WorkspaceLinks pages={['overview', 'trace']} onOpen={openWorkspace} />
         </section>
         <section id="n12" className="workbench-page" hidden={activeNav !== 'n12'}>
           <WorkbenchHero
@@ -1432,11 +1433,18 @@ function App() {
           <SubagentDelegationPanel
             report={report}
             {...(root ? { root } : {})}
-            onInspect={selectEvent}
+            onInspect={(node) => {
+              reset()
+              setRoot(node.root)
+              selectEvent(node)
+            }}
+            archiveControls={archiveScope}
           />
+          <WorkspaceLinks pages={['policies', 'n15']} onOpen={openWorkspace} />
         </section>
         <section id="n15" className="workbench-page" hidden={activeNav !== 'n15'}>
           <N15VerifiedEvidence paused={paused || activeNav !== 'n15'} />
+          <WorkspaceLinks pages={['trace', 'n12', 'n14']} onOpen={openWorkspace} />
         </section>
         <section id="policies" className="workbench-page" hidden={activeNav !== 'policies'}>
           <div className="section-head">
@@ -1453,6 +1461,15 @@ function App() {
                 <p.icon size={19} />
                 <h3>{p.title}</h3>
                 <p>{p.desc}</p>
+                {p.id === 'child-delegation' && (
+                  <button
+                    className="text-link policy-validation-link"
+                    data-workspace="n12"
+                    onClick={() => openWorkspace('n12')}
+                  >
+                    验证委派权限 ↗
+                  </button>
+                )}
                 <div className="branches">
                   {['allow', 'ask', 'deny'].map((value) => {
                     const count = report.nodes.filter(
@@ -1514,6 +1531,26 @@ function App() {
           </span>
         </footer>
       </main>
+      <Sheet
+        open={reportInfoOpen}
+        onClose={() => setReportInfoOpen(false)}
+        title="报告信息"
+        centered
+      >
+        <div className="report-info">
+          <p>当前加载报告的归档摘要</p>
+          <div className="report-info-summary">
+            <span>
+              <strong>{rootOptions.filter((t) => t.hasUser).length}</strong> 条任务
+            </span>
+            <span>
+              <strong>{report.nodes.length.toLocaleString()}</strong> 条事件
+            </span>
+          </div>
+          <ModelRouteCard model={report.model} />
+          <WorkspaceLinks label="继续查看" pages={['n14']} onOpen={(page) => openWorkspace(page)} />
+        </div>
+      </Sheet>
       <Sheet open={compact && detailOpen} onClose={() => setDetailOpen(false)} title="事件详情">
         {compact ? inspector : null}
       </Sheet>

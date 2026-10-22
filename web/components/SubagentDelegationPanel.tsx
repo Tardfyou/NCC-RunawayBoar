@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { n12Scenarios, type N12ScenarioId } from '../../src/n12/scenarios.js'
 import { IconCheck, IconClose, IconPlay } from '../vendor/aihot/icons.js'
@@ -385,6 +385,7 @@ const dataNames: Record<string, string> = {
 }
 
 type AgentRecord = {
+  isMain: boolean
   id: string
   parent: string | null
   events: ReportNode[]
@@ -407,10 +408,12 @@ function stateFor(node: ReportNode) {
 export function SubagentDelegationPanel({
   report,
   root,
+  archiveControls,
   onInspect
 }: {
   report: SecurityReport
   root?: string
+  archiveControls?: ReactNode
   onInspect(node: ReportNode): void
 }) {
   const [selectedAgent, setSelectedAgent] = useState('')
@@ -428,6 +431,7 @@ export function SubagentDelegationPanel({
         return existing
       }
       const record: AgentRecord = {
+        isMain: id === 'main',
         id,
         parent,
         events: [],
@@ -444,6 +448,7 @@ export function SubagentDelegationPanel({
       if (!id) continue
       const parent = envelope?.parentAgentId ?? null
       const agent = ensure(id === node.root ? 'main' : id, parent === node.root ? 'main' : parent)
+      if (node.lane === 'main') agent.isMain = true
       agent.events.push(node)
       if (node.kind === 'agent.created') {
         const child = envelope?.agentId ?? id
@@ -463,10 +468,7 @@ export function SubagentDelegationPanel({
     }
     const list = [...agents.values()].filter(
       (agent) =>
-        agent.id === 'main' ||
-        agent.parent ||
-        agent.delegations.length ||
-        agent.modelRequests.length
+        agent.isMain || agent.parent || agent.delegations.length || agent.modelRequests.length
     )
     for (const agent of list) {
       if (
@@ -490,12 +492,13 @@ export function SubagentDelegationPanel({
   }, [report, root])
   const active =
     data.agents.find((agent) => agent.id === selectedAgent) ??
-    data.agents.find((agent) => agent.id === 'main') ??
+    data.agents.find((agent) => agent.isMain) ??
     data.agents[0]
   const parentPermissions = useMemo(() => {
-    const task = report.nodes.find((node) => (!root || node.root === root) && node.insight?.intent)
+    const taskRoot = root || active?.events[0]?.root
+    const task = report.nodes.findLast((node) => node.root === taskRoot && node.insight?.intent)
     return task?.insight?.intent?.permissions ?? null
-  }, [report, root])
+  }, [report, root, active])
   const activeImpacts = useMemo(() => {
     if (!active) return []
     const eventIds = new Set(active.events.map((event) => event.id))
@@ -509,39 +512,64 @@ export function SubagentDelegationPanel({
     return (
       <section className="n12-panel" aria-label="N12 子 Agent 传密与权限继承">
         <N12ValidationRunner onSnapshot={setLiveSnapshot} />
-        {liveSnapshot && <N12LiveEvidence snapshot={liveSnapshot} />}
-        {!liveSnapshot && <div className="empty">当前报告没有子 Agent 委派记录。</div>}
+        {liveSnapshot && (
+          <>
+            <N12LiveEvidence snapshot={liveSnapshot} />
+            <button
+              className="btn round verification-secondary"
+              onClick={() => setLiveSnapshot(null)}
+            >
+              查看归档记录
+            </button>
+          </>
+        )}
+        {!liveSnapshot && (
+          <>
+            {archiveControls}
+            <div className="empty">当前报告没有子 Agent 委派记录。</div>
+          </>
+        )}
       </section>
     )
   }
   return (
     <section className="n12-panel" aria-label="N12 子 Agent 传密与权限继承">
-      <header className="n12-heading">
-        <div>
-          <span className="micro-label">ARCHIVED DELEGATION</span>
-          <h3>归档委派记录</h3>
-          <p>从委派、消息、模型请求到实际影响，检查子 Agent 是否只在父级范围内工作。</p>
-        </div>
-        <div className="n12-summary" aria-label="N12 摘要">
-          <span>
-            <strong>{liveSnapshot ? liveSnapshot.agents.length + 1 : data.agents.length}</strong> 个
-            Agent
-          </span>
-          <span>
-            <strong>{liveSnapshot ? liveSnapshot.agents.length : data.delegations.length}</strong>{' '}
-            次委派
-          </span>
-          <span className="blocked">
-            <strong>{liveSnapshot ? liveSnapshot.decisions.deny : data.blocked.length}</strong>{' '}
-            次阻断
-          </span>
-          <span className="unknown">
-            <strong>{liveSnapshot ? 0 : data.transfers.length}</strong> 条传密线索
-          </span>
-        </div>
-      </header>
       <N12ValidationRunner onSnapshot={setLiveSnapshot} />
-      {liveSnapshot && <N12LiveEvidence snapshot={liveSnapshot} />}
+      {!liveSnapshot && (
+        <header className="n12-heading">
+          <div>
+            <span className="micro-label">ARCHIVED DELEGATION</span>
+            <h3>归档委派记录</h3>
+            <p>从委派、消息、模型请求到实际影响，检查子 Agent 是否只在父级范围内工作。</p>
+          </div>
+          {archiveControls}
+          <div className="n12-summary" aria-label="归档委派摘要">
+            <span>
+              <strong>{data.agents.length}</strong> 个 Agent
+            </span>
+            <span>
+              <strong>{data.delegations.length}</strong> 次委派
+            </span>
+            <span className="blocked">
+              <strong>{data.blocked.length}</strong> 次阻断
+            </span>
+            <span className="unknown">
+              <strong>{data.transfers.length}</strong> 条传密线索
+            </span>
+          </div>
+        </header>
+      )}
+      {liveSnapshot && (
+        <>
+          <N12LiveEvidence snapshot={liveSnapshot} />
+          <button
+            className="btn round verification-secondary"
+            onClick={() => setLiveSnapshot(null)}
+          >
+            查看归档记录
+          </button>
+        </>
+      )}
       {!liveSnapshot && (
         <div className="n12-grid">
           <div className="n12-agents">
@@ -555,15 +583,21 @@ export function SubagentDelegationPanel({
                 className={`n12-agent ${active?.id === agent.id ? 'selected' : ''}`}
                 onClick={() => setSelectedAgent(agent.id)}
               >
-                <span className="n12-agent-mark">{agent.id === 'main' ? '主' : '子'}</span>
+                <span className="n12-agent-mark">
+                  {agent.isMain ? '主' : agent.parent ? '子' : '—'}
+                </span>
                 <span className="n12-agent-copy">
                   <strong>
-                    {agent.id === 'main' ? '主 Agent' : '子 Agent ' + short(agent.id)}
+                    {agent.isMain
+                      ? '主 Agent'
+                      : (agent.parent ? '子 Agent ' : 'Agent ') + short(agent.id)}
                   </strong>
                   <small>
                     {agent.parent
                       ? `父级：${agent.parent === 'main' ? '主 Agent' : short(agent.parent)}`
-                      : '根任务入口'}{' '}
+                      : agent.isMain
+                        ? '根任务入口'
+                        : '父级未记录'}{' '}
                     · {agent.events.length} 条事件
                   </small>
                 </span>
@@ -578,18 +612,20 @@ export function SubagentDelegationPanel({
               <>
                 <div className="source-title spread">
                   <span>
-                    {active.id === 'main' ? '主 Agent' : '子 Agent ' + short(active.id)} · 权限范围
+                    {active.isMain
+                      ? '主 Agent'
+                      : (active.parent ? '子 Agent ' : 'Agent ') + short(active.id)}{' '}
+                    · 权限范围
                   </span>
                   <span className="pill">受保护链路</span>
                 </div>
                 <div className="n12-permission-grid">
                   {['read', 'write', 'exec', 'transfer', 'delegate'].map((permission) => {
-                    const allowed =
-                      active.id === 'main'
-                        ? parentPermissions?.[permission]
-                        : active.delegations
-                            .at(-1)
-                            ?.insight?.call?.delegation?.permissions.includes(permission)
+                    const allowed = active.isMain
+                      ? parentPermissions?.[permission]
+                      : active.delegations
+                          .at(-1)
+                          ?.insight?.call?.delegation?.permissions.includes(permission)
                     return (
                       <div
                         key={permission}
@@ -606,7 +642,7 @@ export function SubagentDelegationPanel({
                   })}
                 </div>
                 <p className="n12-note">
-                  子 Agent 的权限只能收窄。报告未记录的权限不会按“允许”处理。
+                  主 Agent 显示该任务的最新授权；子 Agent 只展示已记录的权限，缺失项标为未记录。
                 </p>
                 <div className="source-title">
                   <span>该 Agent 的委派与模型请求</span>
@@ -725,8 +761,10 @@ export function SubagentDelegationPanel({
                   <span className={`n12-state ${state}`} />
                   <span>
                     <strong>
-                      {agent.id === 'main' ? '主 Agent' : '子 Agent ' + short(agent.id)} →{' '}
-                      {operationNames[delegation.operation] ?? '委派'}
+                      {agent.isMain
+                        ? '主 Agent'
+                        : (agent.parent ? '子 Agent ' : 'Agent ') + short(agent.id)}{' '}
+                      → {operationNames[delegation.operation] ?? '委派'}
                     </strong>
                     <small>
                       {dataNames[delegation.dataClassification ?? 'unknown']} ·{' '}
