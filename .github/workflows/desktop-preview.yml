@@ -11,7 +11,8 @@ on:
         type: choice
         options: [all, win32-x64, darwin-arm64, darwin-x64]
         default: win32-x64
-permissions: {}
+permissions:
+  contents: read
 jobs:
   windows-identity-probe:
     runs-on: windows-2025
@@ -20,32 +21,55 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Inspect native path and handle identities without release access
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Reproduce the actual native fixture and inspect both source identities
         run: |
           python3 -B - <<'PYPROBE'
-          import json, os, sys, tempfile
+          import json, os, runpy, sys, tempfile, time
           from pathlib import Path
           print(json.dumps({"python": sys.version, "platform": sys.platform, "executable": sys.executable}))
+          implementation = runpy.run_path("scripts/desktop-release.py", run_name="identity_probe_implementation")
           fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns", "st_birthtime_ns", "st_file_attributes")
-          def record(stage, path, info):
+          original = implementation["opened_identity"]
+          context = {"label": "", "query": 0}
+          def inspect(info, path):
+              context["query"] += 1
               values = {field: getattr(info, field, None) for field in fields}
-              print(json.dumps({"file": path.name, "stage": stage, "fields": values, "modeOctal": oct(info.st_mode)}, sort_keys=True), flush=True)
-              return values
-          with tempfile.TemporaryDirectory(prefix="desktop-identity-probe-", dir=os.environ.get("RUNNER_TEMP")) as directory:
-              for extension in ("exe", "dmg", "txt"):
-                  path = Path(directory) / ("fixture." + extension)
-                  content = b"A complete fixture package, not an executable.\x00\xff"
-                  path.write_bytes(content)
-                  before = record("path-before-open", path, path.lstat())
-                  descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_BINARY", 0))
+              result = original(info, path)
+              print(json.dumps({"label": context["label"], "path": str(path), "query": context["query"], "fields": values, "openedIdentity": result}, sort_keys=True), flush=True)
+              return result
+          implementation["Asset"].open.__func__.__globals__["opened_identity"] = inspect
+          def check(label, path):
+              context.update(label=label, query=0)
+              try:
+                  source = implementation["Asset"].open(path)
+              except implementation["Refused"] as error:
+                  print(json.dumps({"label": label, "result": "refused", "reason": str(error)}), flush=True)
+              else:
                   try:
-                      handle = record("handle-before-read", path, os.fstat(descriptor))
-                      record("path-after-open", path, path.lstat())
-                      print(json.dumps({"file": path.name, "differentFields": [field for field in fields if before[field] != handle[field]]}), flush=True)
-                      assert os.read(descriptor, len(content) + 1) == content
-                      record("handle-after-read", path, os.fstat(descriptor))
-                      record("path-after-read", path, path.lstat())
+                      source.verify()
+                      print(json.dumps({"label": label, "result": "verified", "bytes": source.size}), flush=True)
                   finally:
-                      os.close(descriptor)
-                  record("path-after-close", path, path.lstat())
+                      source.close()
+          tests = runpy.run_path("tests/test_desktop_release.py", run_name="identity_probe_tests")
+          case = tests["DesktopReleaseTests"]("test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking")
+          case.setUp()
+          try:
+              check("actual-default-temp-fixture", case.asset)
+              time.sleep(0.03)
+              case.asset.write_bytes(case.asset.read_bytes())
+              check("actual-default-temp-rewritten", case.asset)
+          finally:
+              case.tearDown()
+          with tempfile.TemporaryDirectory(prefix="desktop-identity-probe-", dir=os.environ.get("RUNNER_TEMP")) as directory:
+              root = Path(directory).resolve()
+              for extension in ("exe", "dmg", "txt"):
+                  path = root / ("Tianpeng-fixture." + extension)
+                  path.write_bytes(b"A complete fixture package, not an executable.\x00\xff")
+                  check("runner-temp-" + extension, path)
+                  time.sleep(0.03)
+                  path.write_bytes(path.read_bytes())
+                  check("runner-temp-rewritten-" + extension, path)
           PYPROBE
