@@ -378,11 +378,20 @@ class DesktopReleaseTests(unittest.TestCase):
                 "st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns",
             )}
             values["st_file_attributes"] = getattr(info, "st_file_attributes", 0)
+            values["st_birthtime_ns"] = getattr(info, "st_birthtime_ns", info.st_ctime_ns)
             values["st_mode"] |= 0o111
             values.update(changes)
             return SimpleNamespace(**values)
 
-        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(Path, "lstat", path_stat):
+        def handle_stat(descriptor):
+            info = original_fstat(descriptor)
+            values = {name: getattr(info, name) for name in (
+                "st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns",
+            )}
+            values["st_birthtime_ns"] = getattr(info, "st_birthtime_ns", info.st_ctime_ns)
+            return SimpleNamespace(**values)
+
+        with mock.patch.object(sys, "platform", "win32"), mock.patch.object(Path, "lstat", path_stat), mock.patch.object(os, "fstat", handle_stat):
             source = implementation["Asset"].open(self.asset)
             try:
                 source.verify()
@@ -405,6 +414,7 @@ class DesktopReleaseTests(unittest.TestCase):
                 handle_fields = {name: getattr(handle_info, name) for name in (
                     "st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns",
                 )}
+                handle_fields["st_birthtime_ns"] = getattr(handle_info, "st_birthtime_ns", handle_info.st_ctime_ns)
                 handle_fields["st_mode"] ^= 0o200
                 with mock.patch.object(os, "fstat", return_value=SimpleNamespace(**handle_fields)):
                     with self.assertRaises(implementation["Refused"]):
@@ -419,6 +429,68 @@ class DesktopReleaseTests(unittest.TestCase):
             if not original_lstat(self.asset).st_mode & 0o111:
                 with self.assertRaises(implementation["Refused"]):
                     implementation["Asset"].open(self.asset)
+
+    def test_windows_creation_time_matches_across_queries_without_losing_change_time_guards(self):
+        implementation = runpy.run_path(str(SCRIPT), run_name="desktop_release_windows_time_fixture")
+        original_lstat, original_fstat = Path.lstat, os.fstat
+        path_changes, handle_changes = {}, {}
+        missing = set()
+
+        for extension in (".exe", ".dmg"):
+            with self.subTest(extension=extension):
+                target = self.root / ("time-fixture" + extension)
+                target.write_bytes(self.asset.read_bytes())
+                creation = original_lstat(target).st_ctime_ns
+
+                def fields(info):
+                    return {name: getattr(info, name) for name in (
+                        "st_dev", "st_ino", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns",
+                    )}
+
+                def path_stat(path):
+                    info = original_lstat(path)
+                    if path != target:
+                        return info
+                    values = fields(info)
+                    values["st_birthtime_ns"] = creation
+                    values["st_ctime_ns"] = creation
+                    if extension == ".exe":
+                        values["st_mode"] |= 0o111
+                    values.update(path_changes)
+                    if "path" in missing:
+                        values.pop("st_birthtime_ns")
+                    return SimpleNamespace(**values)
+
+                def handle_stat(descriptor):
+                    values = fields(original_fstat(descriptor))
+                    values["st_birthtime_ns"] = creation
+                    values["st_ctime_ns"] = creation + 100
+                    values.update(handle_changes)
+                    if "handle" in missing:
+                        values.pop("st_birthtime_ns")
+                    return SimpleNamespace(**values)
+
+                with mock.patch.object(sys, "platform", "win32"), mock.patch.object(Path, "lstat", path_stat), mock.patch.object(os, "fstat", handle_stat):
+                    source = implementation["Asset"].open(target)
+                    try:
+                        source.verify()
+                        self.assertNotEqual(source.path_snapshot[-1], source.snapshot[-1])
+                        for changes, changed_time in ((path_changes, creation + 1), (handle_changes, creation + 101)):
+                            changes["st_ctime_ns"] = changed_time
+                            with self.assertRaises(implementation["Refused"]):
+                                source.verify()
+                            changes.clear()
+                    finally:
+                        source.close()
+                    path_changes["st_birthtime_ns"] = creation + 1
+                    with self.assertRaises(implementation["Refused"]):
+                        implementation["Asset"].open(target)
+                    path_changes.clear()
+                    for query in ("path", "handle"):
+                        missing.add(query)
+                        with self.assertRaisesRegex(implementation["Refused"], "creation time is unavailable"):
+                            implementation["Asset"].open(target)
+                        missing.clear()
 
     def test_invalid_tag_and_implicit_or_missing_upload_arguments_do_nothing(self):
         self.assertIn("desktop.N", self.run_cli("resolve", "--tag", "v0.1.0", expected=False).stderr)
