@@ -21,8 +21,15 @@ import {
 const releaseTag = 'v0.1.0-desktop.17'
 const sha256 = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex')
+function temporaryRoot(prefix: string) {
+  const parent = process.env.RUNNER_TEMP ?? tmpdir()
+  mkdirSync(parent, { recursive: true, mode: 0o700 })
+  return realpathSync.native(
+    mkdtempSync(join(realpathSync.native(parent), prefix))
+  )
+}
 async function fixture() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ncc-package-gate-'))),
+  const root = temporaryRoot('ncc-package-gate-'),
     checkout = join(root, 'checkout'),
     application = join(root, 'application'),
     archive = join(root, 'app.asar')
@@ -240,7 +247,7 @@ test('archive gate rejects unpacked executable bytes and metadata drift even wit
 })
 
 test('PE verification requires x64 for the application while accepting a valid x86 NSIS installer stub', () => {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ncc-package-pe-'))),
+  const root = temporaryRoot('ncc-package-pe-'),
     path = join(root, 'fixture.exe')
   try {
     const bytes = Buffer.alloc(512)

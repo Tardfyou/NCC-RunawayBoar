@@ -19,10 +19,19 @@ import { materialName } from '../src/service/files-schema.js'
 
 const sha = (bytes: Buffer | string) =>
   createHash('sha256').update(bytes).digest('hex')
+function temporaryRoot() {
+  // AppData and hidden directories remain forbidden by the actual export policy.
+  const parent =
+    process.platform === 'win32'
+      ? (process.env.RUNNER_TEMP ?? process.cwd())
+      : tmpdir()
+  mkdirSync(parent, { recursive: true, mode: 0o700 })
+  return realpathSync.native(
+    mkdtempSync(join(realpathSync.native(parent), 'ncc-host-file-fixture-'))
+  )
+}
 test('native host export checks the imported base and only writes explicitly selected paths', () => {
-  const root = mkdtempSync(
-      join(realpathSync.native(tmpdir()), 'ncc-host-files-')
-    ),
+  const root = temporaryRoot(),
     workspace = join(root, 'project')
   mkdirSync(workspace)
   const path = join(workspace, 'report.txt'),
@@ -80,9 +89,7 @@ test('native host export checks the imported base and only writes explicitly sel
   }
 })
 test('host export rejects links, replaced directories, sensitive names and startup locations', () => {
-  const root = mkdtempSync(
-      join(realpathSync.native(tmpdir()), 'ncc-host-alias-')
-    ),
+  const root = temporaryRoot(),
     directory = join(root, 'selected')
   mkdirSync(directory)
   const path = join(directory, 'input.txt'),

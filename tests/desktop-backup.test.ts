@@ -36,7 +36,11 @@ const binding: LocalBackupBinding = {
   version: 'private-version-fixture'
 }
 function fixture() {
-  const root = realpathSync(mkdtempSync(join(tmpdir(), 'ncc-desktop-backup-')))
+  const parent = process.env.RUNNER_TEMP ?? tmpdir()
+  mkdirSync(parent, { recursive: true, mode: 0o700 })
+  const root = realpathSync.native(
+    mkdtempSync(join(realpathSync.native(parent), 'ncc-desktop-backup-'))
+  )
   const source = join(root, 'disk.vhdx')
   const bytes = Buffer.from(
     'fixture-model-secret-that-must-remain-encrypted\n'.repeat(65536)
@@ -99,8 +103,8 @@ test('local disk backups compress and authenticate encrypted contents, then rest
       readFileSync(join(destination, 'lima/_config/user')),
       readFileSync(metadata)
     )
-    assert.equal(lstatSync(destination).mode & 0o077, 0)
     if (process.platform !== 'win32') {
+      assert.equal(lstatSync(destination).mode & 0o077, 0)
       assert.equal(
         lstatSync(join(destination, 'disk.vhdx')).mode & 0o777,
         0o640
@@ -350,11 +354,13 @@ test(
       .href
     const script = `
     import assert from 'node:assert/strict'
-    import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+    import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
     import { tmpdir } from 'node:os'
     import { join } from 'node:path'
     import { writeLocalBackup, verifyLocalBackup, restoreLocalBackup } from ${JSON.stringify(moduleUrl)}
-    const root = realpathSync(mkdtempSync(join(tmpdir(), 'ncc-backup-fd-')))
+    const parent = process.env.RUNNER_TEMP ?? tmpdir()
+    mkdirSync(parent, { recursive: true, mode: 0o700 })
+    const root = realpathSync.native(mkdtempSync(join(realpathSync.native(parent), 'ncc-backup-fd-')))
     try {
       const files = Array.from({ length: 130 }, (_, index) => {
         const path = join(root, 'source-' + index)
