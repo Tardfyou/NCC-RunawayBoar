@@ -160,6 +160,8 @@ function command(
     })
   })
 }
+export class LocalIdentityError extends Error {}
+
 export class LocalEnvironment {
   readonly id = '671fd1a2-d0e7-4618-a30b-8bf036a4c65f'
   readonly name = 'tianpeng'
@@ -167,6 +169,7 @@ export class LocalEnvironment {
     'uninstalled'
   detail = '仅在选择准备后安装本产品的 Linux 环境。'
   #manifest: Manifest | undefined
+  #lifecycle: Promise<unknown> = Promise.resolve()
   #preparing: AbortController | undefined
   #preparationFinished: Promise<void> = Promise.resolve()
   #relay: Server | undefined
@@ -692,9 +695,18 @@ export class LocalEnvironment {
       identity.buildId !== owned.buildId ||
       identity.architecture !== process.arch
     )
-      throw new Error('本机环境归属或架构已变化，连接已停止。')
+      throw new LocalIdentityError('本机环境归属或架构已变化，连接已停止。')
   }
-  async start(): Promise<{ port: number; code: string }> {
+  start(pair = true) {
+    const pending = this.#lifecycle.then(() => this.#start(pair))
+    this.#lifecycle = pending.catch(() => {})
+    return pending
+  }
+  async #start(pair: boolean): Promise<{
+    port: number
+    code?: string
+    close(): void
+  }> {
     if (this.#preparing) throw new Error('请先等待或取消当前准备。')
     const owned = this.#owned()
     if (!owned) throw new Error('请先准备本机运行环境。')
@@ -705,31 +717,32 @@ export class LocalEnvironment {
       await command(this.lima, ['start', '--tty=false', this.name], this.env)
     await this.#verify(owned)
     await this.#guest('start')
-    const { code } = z
-      .object({ code: z.string().min(20).max(128) })
-      .parse(JSON.parse(await this.#guest('pair')))
-    const relay =
-      this.#relay ??
-      createServer((socket) => {
-        const { executable, args } = this.#guestSpec('relay')
-        const child = spawn(executable, args, {
-          stdio: 'pipe',
-          windowsHide: true,
-          env: this.env
-        })
-        this.#children.add(child)
-        socket.pipe(child.stdin)
-        child.stdout.pipe(socket)
-        child.stderr.resume()
-        child.stdin.on('error', () => socket.destroy())
-        socket.on('error', () => child.kill())
-        socket.on('close', () => child.kill())
-        child.on('error', () => socket.destroy())
-        child.on('close', () => {
-          this.#children.delete(child)
-          socket.destroy()
-        })
+    const code = pair
+      ? z
+          .object({ code: z.string().min(20).max(128) })
+          .parse(JSON.parse(await this.#guest('pair'))).code
+      : undefined
+    this.closeRelay()
+    const relay = createServer((socket) => {
+      const { executable, args } = this.#guestSpec('relay')
+      const child = spawn(executable, args, {
+        stdio: 'pipe',
+        windowsHide: true,
+        env: this.env
       })
+      this.#children.add(child)
+      socket.pipe(child.stdin)
+      child.stdout.pipe(socket)
+      child.stderr.resume()
+      child.stdin.on('error', () => socket.destroy())
+      socket.on('error', () => child.kill())
+      socket.on('close', () => child.kill())
+      child.on('error', () => socket.destroy())
+      child.on('close', () => {
+        this.#children.delete(child)
+        socket.destroy()
+      })
+    })
     if (!this.#relay) {
       this.#relay = relay
       relay.maxConnections = 32
@@ -740,9 +753,20 @@ export class LocalEnvironment {
       })
     }
     this.#state('available', '本机环境已连接；任务准入以实际保护检查为准。')
-    return { port: (relay.address() as { port: number }).port, code }
+    return {
+      port: (relay.address() as { port: number }).port,
+      ...(code === undefined ? {} : { code }),
+      close: () => {
+        if (this.#relay === relay) this.closeRelay()
+      }
+    }
   }
-  async stop() {
+  stop() {
+    const pending = this.#lifecycle.then(() => this.#stop())
+    this.#lifecycle = pending.catch(() => {})
+    return pending
+  }
+  async #stop() {
     if (this.#preparing) throw new Error('请先取消当前准备，再检查环境状态。')
     const owned = this.#owned()
     if (!owned) throw new Error('此环境不属于当前应用。')

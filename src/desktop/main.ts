@@ -38,8 +38,8 @@ import {
   SshIdentityError,
   type HostKey
 } from './ssh.js'
-import { ServiceClient } from './client.js'
-import { LocalEnvironment } from './local.js'
+import { ServiceClient, ServiceIdentityError } from './client.js'
+import { LocalEnvironment, LocalIdentityError } from './local.js'
 import { HostFileManager } from './host-files.js'
 import {
   materialName,
@@ -173,13 +173,28 @@ function disconnect(id: string, reconnect = false) {
   if (currentId === id && !reconnect) currentId = null
   changed()
 }
+function connectionLost(id: string, client: ServiceClient, error?: unknown) {
+  if (quitting || clients.get(id)?.client !== client) return
+  const terminal = error instanceof ServiceIdentityError
+  disconnect(id, !terminal)
+  const view = views.get(id)
+  if (view)
+    views.set(id, {
+      ...view,
+      state: 'error',
+      error: terminal
+        ? '服务身份或授权已变化，自动恢复已停止。请核验后重新连接。'
+        : '连接已中断，正在恢复原环境。任务状态保留在原服务。'
+    })
+  changed()
+  scheduleReconnect(id)
+}
 function scheduleReconnect(id: string) {
   if (
     quitting ||
     !desired.has(id) ||
     !credentials.has(id) ||
-    reconnects.has(id) ||
-    id === local.id
+    reconnects.has(id)
   )
     return
   const attempt = attempts.get(id) ?? 0
@@ -190,7 +205,10 @@ function scheduleReconnect(id: string) {
       () => {
         reconnects.delete(id)
         if (!quitting && desired.has(id))
-          void connectEnvironment(id, undefined, false).catch(() => {})
+          void connectEnvironment(id, undefined, {
+            select: false,
+            interactive: false
+          }).catch(() => {})
       },
       Math.min(60_000, 1000 * 2 ** Math.min(attempt, 6))
     )
@@ -199,7 +217,7 @@ function scheduleReconnect(id: string) {
 async function connectEnvironment(
   id: string,
   code?: string,
-  select = true
+  { select = true, interactive = true } = {}
 ): Promise<DesktopState> {
   if (select) desired.add(id)
   if (clients.has(id)) {
@@ -229,9 +247,13 @@ async function connectEnvironment(
   try {
     if (spec) transport = await openTunnel(spec, privatePath('hosts'))
     else {
-      const started = await local.start()
+      if (!interactive && !credentials.has(id))
+        throw new ServiceIdentityError(
+          '本机连接凭据不可用，请手动连接以重新配对。'
+        )
+      const started = await local.start(interactive)
       code = started.code
-      transport = { port: started.port, close: () => local.closeRelay() }
+      transport = { port: started.port, close: started.close }
     }
     checkCurrent()
     let client: ServiceClient
@@ -253,8 +275,8 @@ async function connectEnvironment(
     }
     const expectedInstance = spec?.instanceId ?? credentials.get(id)?.instanceId
     if (expectedInstance && expectedInstance !== client.instanceId) {
-      if (spec || !select || !window)
-        throw new Error(
+      if (spec || !interactive || !window)
+        throw new ServiceIdentityError(
           '此地址的服务实例已变化，连接已停止。请核验后添加新环境。'
         )
       // The guest ownership nonce was checked by local.start; resetting the access
@@ -270,7 +292,8 @@ async function connectEnvironment(
         noLink: true
       })
       checkCurrent()
-      if (answer.response !== 1) throw new Error('实例已变化，已取消连接。')
+      if (answer.response !== 1)
+        throw new ServiceIdentityError('实例已变化，已取消连接。')
     }
     await client.request({ operation: 'instance' })
     checkCurrent()
@@ -292,20 +315,7 @@ async function connectEnvironment(
     })
     if (spec && 'child' in transport) {
       const tunnel = transport as Awaited<ReturnType<typeof openTunnel>>
-      tunnel.child.once('close', () => {
-        if (!clients.has(id) || clients.get(id)?.client !== client) return
-        disconnect(id, true)
-        views.set(id, {
-          id,
-          name: spec.name,
-          kind: 'ssh',
-          state: 'error',
-          instanceId: client.instanceId,
-          error: 'SSH 已断开，任务状态保留在原服务。'
-        })
-        changed()
-        scheduleReconnect(id)
-      })
+      tunnel.child.once('close', () => connectionLost(id, client))
     }
     changed()
     return state()
@@ -313,7 +323,12 @@ async function connectEnvironment(
     transport?.close()
     const message = error instanceof Error ? error.message : '连接失败。'
     if (generations.get(id) !== generation) throw new Error(message)
-    if (error instanceof SshIdentityError) desired.delete(id)
+    if (
+      error instanceof SshIdentityError ||
+      error instanceof ServiceIdentityError ||
+      error instanceof LocalIdentityError
+    )
+      desired.delete(id)
     views.set(id, {
       id,
       name: spec?.name ?? '本机',
@@ -324,9 +339,8 @@ async function connectEnvironment(
     })
     changed()
     if (
-      spec &&
       desired.has(id) &&
-      !code &&
+      (id === local.id || !code) &&
       !message.includes('实例已变化') &&
       !message.includes('协议版本不兼容')
     )
@@ -641,34 +655,19 @@ async function setupIpc() {
       if (!connection) throw new Error('此环境尚未连接。')
       const controller = new AbortController()
       streams.set(connectionId, controller)
-      void (async () => {
-        let cursor = after
-        while (
-          !controller.signal.aborted &&
-          !quitting &&
-          clients.get(connectionId) === connection
-        ) {
-          try {
-            await connection.client.events(
-              cursor,
-              controller.signal,
-              (event) => {
-                cursor = event.cursor
-                if (window && !window.isDestroyed())
-                  window.webContents.send('tianpeng:event', {
-                    connectionId,
-                    instanceId: connection.client.instanceId,
-                    event
-                  })
-              }
-            )
-          } catch {
-            /* Resume only the persisted stream cursor; never resubmit tasks or approvals. */
-          }
+      void connection.client
+        .followEvents(after, controller.signal, (event) => {
+          if (window && !window.isDestroyed())
+            window.webContents.send('tianpeng:event', {
+              connectionId,
+              instanceId: connection.client.instanceId,
+              event
+            })
+        })
+        .catch((error: unknown) => {
           if (!controller.signal.aborted)
-            await new Promise((resolve) => setTimeout(resolve, 1000))
-        }
-      })()
+            connectionLost(connectionId, connection.client, error)
+        })
       return true
     }
   )
@@ -854,16 +853,18 @@ async function main() {
     if (!configuration.background) app.quit()
   })
   powerMonitor.on('resume', () => {
+    for (const [id, connection] of clients)
+      void connection.client
+        .request({ operation: 'instance' })
+        .catch((error: unknown) => {
+          connectionLost(id, connection.client, error)
+        })
     for (const id of desired) if (!clients.has(id)) scheduleReconnect(id)
-    if (
-      configuration.autoConnect &&
-      configuration.defaultId &&
-      !clients.has(configuration.defaultId)
-    )
-      void connectEnvironment(configuration.defaultId).catch(() => {})
   })
   if (configuration.autoConnect && configuration.defaultId)
-    void connectEnvironment(configuration.defaultId).catch(() => {})
+    void connectEnvironment(configuration.defaultId, undefined, {
+      interactive: false
+    }).catch(() => {})
 }
 let quitPending = false
 async function requestQuit() {
@@ -928,7 +929,10 @@ async function requestQuit() {
         window?.show()
         return
       }
-      if (result.response === 2) await local.stop()
+      if (result.response === 2) {
+        disconnect(local.id)
+        await local.stop()
+      }
     }
     quitting = true
     app.quit()

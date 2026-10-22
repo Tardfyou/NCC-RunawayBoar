@@ -64,3 +64,11 @@ pnpm a:verify --without-model-inference
 [v0.1.0-desktop.2 初版](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.2) 已提供上述三个完整包。两种 Mac 各通过 7 项本机文件/SSH 测试、实际签名/DMG/材料摘要检查，以及开启原有沙箱的应用启动检查：真实页面无 Node 全局接口，有限 IPC 拒绝未知操作。逐架构记录见 `reports/verification-desktop-mac-arm64.json` 与 `reports/verification-desktop-mac-x64.json`。这批结果不包括 WSL/VZ 执行验收、真实模型或真人审批。
 
 2026-10-23 补包后的冻结源码复核已通过：565/565 项测试、12 项归档检查、83 项浏览器检查和 32 次策略运行，`sourceStableDuringChecks=true`，380 个当前源文件摘要均匹配。检查仍按用户要求暂缓真实模型推理；Windows/Mac 完整本机执行与正式签名范围继续保留，未将开发结果计为正式攻防验收。
+
+## 发布后的连接恢复修复
+
+2026-10-23 继续开发：修正本机 VM/WSL 控制通道失效后仍保留旧 client、再次点击连接无法启动的问题。事件通道结束或失败后先查询原服务实例；实例不可达则清除旧连接，对已授权的原环境按 1–60 秒退避恢复。只重新订阅持久游标、查询任务，不重提创建任务、审批或工具。系统唤醒会核验现有连接，后台恢复不改变当前选中的环境。
+
+自动恢复与启动时的自动连接复用已有 token，不生成配对码；凭据撤销、服务实例或客体归属变化会停止自动恢复，等待用户核验后手动连接。本机启动与停止串行，停止前撤销恢复意图；旧连接只能关闭自己的 relay，避免失效连接的清理误关新通道。
+
+回归入口为 `tests/desktop-reconnect.test.ts` 和 `tests/desktop-lifecycle.test.ts`：前者使用实际回环 HTTP 服务检查游标补取、授权撤销和实例变化；后者以临时控制器夹具检查生命周期顺序及通道归属。夹具检查不计为真实 WSL/VZ 验收。这批源码修复尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中；原发布摘要与验证记录继续对应原工件。

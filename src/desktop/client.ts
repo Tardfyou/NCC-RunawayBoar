@@ -1,4 +1,5 @@
 import { request, type IncomingMessage } from 'node:http'
+import { setTimeout as delay } from 'node:timers/promises'
 import { z } from 'zod'
 import { apiCall, apiRoute, type ApiCall } from './contracts.js'
 import type { ServiceEvent } from '../service/protocol.js'
@@ -73,6 +74,8 @@ const serviceEvent = z.object({
   data: z.unknown()
 })
 
+export class ServiceIdentityError extends Error {}
+
 /** Main-process client. The canonical service Host is preserved across a differently numbered SSH forwarding port. */
 export class ServiceClient {
   constructor(
@@ -113,12 +116,14 @@ export class ServiceClient {
       'x-ncc-instance': this.instanceId
     }
   }
-  async request(input: ApiCall): Promise<unknown> {
+  async request(input: ApiCall, signal?: AbortSignal): Promise<unknown> {
     const route = apiRoute(apiCall.parse(input))
     const response = await wire(this.port, this.servicePort, route.path, {
       headers: this.headers(),
       ...(route.body === undefined ? {} : { body: route.body }),
-      signal: AbortSignal.timeout(30_000)
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+        : AbortSignal.timeout(30_000)
     })
     const text = await boundedText(response)
     if (
@@ -132,6 +137,12 @@ export class ServiceClient {
         if (typeof error.error === 'string' && error.error.length < 256)
           message = error.error
       } catch {}
+      if (
+        response.statusCode === 401 ||
+        response.statusCode === 403 ||
+        (input.operation === 'instance' && response.statusCode === 409)
+      )
+        throw new ServiceIdentityError(message)
       throw new Error(message)
     }
     const value = route.text ? text : JSON.parse(text)
@@ -144,8 +155,39 @@ export class ServiceClient {
         })
         .safeParse(value).success
     )
-      throw new Error('服务实例或协议版本不兼容。')
+      throw new ServiceIdentityError('服务实例或协议版本不兼容。')
     return value
+  }
+  /** Recover the read-only stream while the pinned service is still reachable. */
+  async followEvents(
+    after: number,
+    signal: AbortSignal,
+    emit: (event: ServiceEvent) => void
+  ): Promise<void> {
+    let cursor = after
+    while (!signal.aborted) {
+      try {
+        await this.events(cursor, signal, (event) => {
+          cursor = event.cursor
+          emit(event)
+        })
+      } catch {
+        // Only persisted events may be requested again; mutations never enter this loop.
+      }
+      if (signal.aborted) return
+      try {
+        await this.request({ operation: 'instance' }, signal)
+      } catch (error) {
+        if (signal.aborted) return
+        throw error
+      }
+      try {
+        await delay(1000, undefined, { signal })
+      } catch (error) {
+        if (signal.aborted) return
+        throw error
+      }
+    }
   }
   async events(
     after: number,
