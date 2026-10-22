@@ -432,15 +432,14 @@ try {
   )
   await app.reducedMotion(true)
   assert.equal(await app.evaluate('getComputedStyle(document.querySelector(".home-title em")).animationName'), 'none')
-  await app.mediaFeatures([{name: 'prefers-contrast', value: 'more'}])
-  assert.ok(await app.evaluate(`['.home-title > span','.home-title em'].every(s=>getComputedStyle(document.querySelector(s)).color!=='rgba(0, 0, 0, 0)')`))
-  await app.mediaFeatures([])
   assert.equal(
     await app.evaluate(
       'getComputedStyle(document.querySelector(".home-enter"),"::after").animationName'
     ),
     'none'
   )
+  await app.mediaFeatures([{name: 'prefers-contrast', value: 'more'}])
+  assert.ok(await app.evaluate(`['.home-title > span','.home-title em'].every(s=>getComputedStyle(document.querySelector(s)).color!=='rgba(0, 0, 0, 0)')`))
   await app.reducedMotion(false)
   await click('.top-actions button[aria-pressed]')
   await click('.home-actions .home-enter')
