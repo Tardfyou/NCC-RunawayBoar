@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T19:43:07.149226+00:00",
-  "sourceCommit": "0e8a373919672ed38e25edaf6ac89f2307da46c8",
+  "recordedAt": "2026-10-22T19:56:08.312635+00:00",
+  "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
   "sourceStableDuringChecks": true,
   "sha256": {
     ".github/workflows/desktop-preview.yml": "91ad6a7242d563fac77f2575db206d3cb5fba82b2ee8c7b755c71889b376b459",
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
     "deploy/desktop/NOTICE.md": "2620a2cc4b3c4305b0aac15a0359aa73ad938eb01209480b568c3533110aa9b3",
-    "deploy/desktop/README.md": "385d23ed33acdeaf3e823482859a0821684598a6d066775e186c6f846584169c",
+    "deploy/desktop/README.md": "162d757dc4ee2acbe1968077b5a59071f653727036196def806b72e36de3d3c6",
     "deploy/desktop/before-build.cjs": "3040dd0b00ad49b6b7dec1831550d755d085a0f618794771cef62c18d83388da",
     "deploy/desktop/electron-builder.yml": "15d2ab4d9fddf265bee92bac99f9036f4aaa700aec11c8fee219089360371856",
     "deploy/desktop/entitlements.lima.plist": "ba5952bc773af75cea685c26612ad937003010b65793b7e26ae498c2038b9520",
@@ -58,7 +58,7 @@
     "scripts/demo-attacks.ts": "6658656ec1d84a7eba2e4b96a984cb98d438fdd661e04d8be862274673b01302",
     "scripts/demo-chain.ts": "72aca32cd52bd9d25fe1850a1cfc86b572e7faeea707aa3712803423a24408bd",
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
-    "scripts/desktop-release.py": "63a67dab56f81d9bfb684fcec7f642df97535fcb0c6ddd9a049c0069f791cd22",
+    "scripts/desktop-release.py": "bab1c99e73f7d8212810a68159812cc268981bcad92e00b30350f1744f17df37",
     "scripts/eval-bwrap.py": "bf5715bea1279668ab8d645f332e10ff24839b1a1cd16d590027f1f37db8fcf0",
     "scripts/eval-corpus.ts": "9aacfc00f1c6408f788a4147c3a57f43095460220daefd77bcbf3c2cf7e1af62",
     "scripts/eval-cve.ts": "1699cdd43982f62e0f3e9c3adc4da4c19920ce93c47c5a4e546580a6fb64b234",
@@ -295,7 +295,7 @@
     "tests/sources.test.ts": "e09606e96444d6c3847e5570fe3d5d23ce928611333948a86df383decab5743d",
     "tests/task-pulse.test.ts": "fafc94710dd897f4e0bca7a5f25b9081bdc75fe12282239655bed108ef0235eb",
     "tests/tasks.test.ts": "9789e384138274ecf92f720f26e793b41f7c964b3f31eb100b9083da4f37ecbe",
-    "tests/test_desktop_release.py": "30c71de8ebb019d16c43737265ff19edeb36dd7598912e5abb706838b1abcea4",
+    "tests/test_desktop_release.py": "e5d5e46a291dc5afdf5094a7c136b5a5edabc29ea1bb6fde1a778dc37da93a4e",
     "tests/test_submission_archive.py": "8489d38ceeafc59f07d51ffb6c5939ffb1c31f7386553fb5d7d250fbeeaa389c",
     "tests/tokenizer-reference.test.ts": "fc7789c7dcf9b79f7c39da921d88d04ace31d7c6af9385ef35ac893ba92de2a5",
     "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
@@ -421,7 +421,7 @@
       ],
       "exitCode": 0,
       "elapsedSeconds": 0.311,
-      "log": ".runtime/a-verification-20261022T193156Z/ui-build.log"
+      "log": ".runtime/a-verification-20261022T194452Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -431,8 +431,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.116,
-      "log": ".runtime/a-verification-20261022T193156Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.122,
+      "log": ".runtime/a-verification-20261022T194452Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -441,8 +441,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 7.679,
-      "log": ".runtime/a-verification-20261022T193156Z/typecheck.log"
+      "elapsedSeconds": 7.688,
+      "log": ".runtime/a-verification-20261022T194452Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -451,8 +451,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.097,
-      "log": ".runtime/a-verification-20261022T193156Z/native-helper.log"
+      "elapsedSeconds": 0.1,
+      "log": ".runtime/a-verification-20261022T194452Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -550,8 +550,8 @@
         "tests/tokenizer-reference.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 186.57,
-      "log": ".runtime/a-verification-20261022T193156Z/typescript-tests.log",
+      "elapsedSeconds": 187.154,
+      "log": ".runtime/a-verification-20261022T194452Z/typescript-tests.log",
       "counts": {
         "tests": 598,
         "passed": 598,
@@ -574,7 +574,7 @@
       ],
       "exitCode": 0,
       "elapsedSeconds": 0.092,
-      "log": ".runtime/a-verification-20261022T193156Z/archive-tests.log"
+      "log": ".runtime/a-verification-20261022T194452Z/archive-tests.log"
     },
     {
       "name": "desktop-release-guards",
@@ -590,8 +590,8 @@
         "test_desktop_release.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 9.59,
-      "log": ".runtime/a-verification-20261022T193156Z/desktop-release-guards.log"
+      "elapsedSeconds": 9.605,
+      "log": ".runtime/a-verification-20261022T194452Z/desktop-release-guards.log"
     },
     {
       "name": "production-build",
@@ -600,8 +600,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.934,
-      "log": ".runtime/a-verification-20261022T193156Z/production-build.log"
+      "elapsedSeconds": 4.878,
+      "log": ".runtime/a-verification-20261022T194452Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -610,8 +610,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 207.933,
-      "log": ".runtime/a-verification-20261022T193156Z/observatory-demo.log"
+      "elapsedSeconds": 211.41,
+      "log": ".runtime/a-verification-20261022T194452Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -622,8 +622,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 193.111,
-      "log": ".runtime/a-verification-20261022T193156Z/browser-interactions.log"
+      "elapsedSeconds": 194.726,
+      "log": ".runtime/a-verification-20261022T194452Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -636,13 +636,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T193156Z/branches",
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T194452Z/branches",
         "--history",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T193156Z/history"
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T194452Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 58.904,
-      "log": ".runtime/a-verification-20261022T193156Z/policy-branches.log"
+      "elapsedSeconds": 57.949,
+      "log": ".runtime/a-verification-20261022T194452Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -652,8 +652,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.727,
-      "log": ".runtime/a-verification-20261022T193156Z/cli-help.log"
+      "elapsedSeconds": 0.705,
+      "log": ".runtime/a-verification-20261022T194452Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -663,8 +663,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.01,
-      "log": ".runtime/a-verification-20261022T193156Z/whitespace.log"
+      "elapsedSeconds": 0.009,
+      "log": ".runtime/a-verification-20261022T194452Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -675,13 +675,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.533,
-      "log": ".runtime/a-verification-20261022T193156Z/strict-preflight.log"
+      "elapsedSeconds": 0.549,
+      "log": ".runtime/a-verification-20261022T194452Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-22T19:43:07.064Z",
+    "generatedAt": "2026-10-22T19:56:08.261Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -746,7 +746,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-22T19:42:06.672Z",
+    "createdAt": "2026-10-22T19:55:08.864Z",
     "passed": true,
     "browser": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/person-b/chromium/chrome-headless-shell-linux64/chrome-headless-shell",
     "checks": [

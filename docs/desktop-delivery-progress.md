@@ -108,3 +108,9 @@ pnpm a:verify --without-model-inference
 `v0.1.0-desktop.6` 的 Windows 上传前置检查进一步暴露路径查询的 `ctime` 为创建时间、句柄查询的 `ctime` 为变更时间。两轮隔离 Windows CI 在 Python 3.12.10 上实际采样并复现；修复仅在首次跨查询时比较双方创建时间，缺字段即拒绝，之后仍严格比较两份原始快照。修复的 [Windows 原生探针](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842341202) 已通过 8 组实际文件检查及 3 项身份/真实 gh 回环传输测试，Linux 发布守卫 17/17 通过。探针 workflow 只在独立分支执行，不进入产品发布流程。
 
 提交 `0e8a373` 的完整冻结开发验证已通过：598/598 项源码测试、12 项归档检查、16 项当版发布守卫、83 项浏览器检查及 32 次策略运行；`sourceStableDuringChecks=true`，396 个源码摘要全部与检查后文件匹配。记录见 `reports/verification-a-runtime.json`，私有日志 `.runtime/a-verification-20261022T193156Z/`。这份记录对应创建时间修复之前的提交；后续发布仍使用新 tag 与同版原生 CI。宿主 strict 未就绪，真实模型和真人审批次数均为 0。
+
+最终候选 `v0.1.0-desktop.7` 固定 `8be2297`，同版完整开发验证已通过：598/598 项源码测试、12 项归档检查、17 项发布守卫、83 项浏览器检查和 32 次策略运行，396 个当前源码摘要均匹配，源码稳定。当前 `reports/verification-a-runtime.json` 对应该提交，私有日志 `.runtime/a-verification-20261022T194452Z/`；前一版记录另留在 `.runtime/desktop-release/materials/verification-a-desktop6.json`。
+
+该候选的 [三平台 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791) 中 Apple Silicon 已完成原生包与回执上传。Windows 的 37 项入口回归为 24 通过、13 个既有平台跳过，NSIS 已生成；首次运行在验证器清理私有 profile 时遇到 Windows 文件锁 `EPERM`，该异常可能覆盖此前验证结果，原生启动和沙箱暂不计通过。后续复验与清理修复须保留首次失败，不通过忽略清理错误或降低断言宣称完成。完整 WSL/VZ、系统凭据、安装器执行、签名/公证等平台验收继续开放。
+
+封存客体的后端、策略及依赖与当前桌面输入兼容，但客体内浏览器前端仍来自较早封存基线。后续浏览器恢复与界面改动需重新构建并封存镜像，使浏览器和桌面使用同版前端；当前包内完整镜像和摘要核验不代表该项已完成。
