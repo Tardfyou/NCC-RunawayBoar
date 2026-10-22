@@ -73,3 +73,7 @@ jobs:
                   path.write_bytes(path.read_bytes())
                   check("runner-temp-rewritten-" + extension, path)
           PYPROBE
+          python3 -B tests/test_desktop_release.py \
+            DesktopReleaseTests.test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking \
+            DesktopReleaseTests.test_windows_creation_time_matches_across_queries_without_losing_change_time_guards \
+            DesktopReleaseTests.test_windows_executable_mode_inference_preserves_both_complete_snapshots
