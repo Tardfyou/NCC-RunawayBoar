@@ -72,3 +72,7 @@ pnpm a:verify --without-model-inference
 自动恢复与启动时的自动连接复用已有 token，不生成配对码；凭据撤销、服务实例或客体归属变化会停止自动恢复，等待用户核验后手动连接。本机启动与停止串行，停止前撤销恢复意图；旧连接只能关闭自己的 relay，避免失效连接的清理误关新通道。
 
 回归入口为 `tests/desktop-reconnect.test.ts` 和 `tests/desktop-lifecycle.test.ts`：前者使用实际回环 HTTP 服务检查游标补取、授权撤销和实例变化；后者以临时控制器夹具检查生命周期顺序及通道归属。夹具检查不计为真实 WSL/VZ 验收。这批源码修复尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中；原发布摘要与验证记录继续对应原工件。
+
+上述修复在提交 `d579b46` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，570/570 项测试、12 项归档检查、83 项浏览器检查、32 次策略运行通过；`sourceStableDuringChecks=true`，382 个当前源码 SHA-256 均匹配。记录见 `reports/verification-a-runtime.json`，私有日志位于 `.runtime/a-verification-20261022T173659Z/`。当前宿主 strict 预检仍为未就绪，真实模型、真人审批和平台验收未计为完成。
+
+下一项本机维护缺口是完整备份与移除：现有 `EvidenceStore.backupTo` 只复制加密证据库，不包含密钥、索引和工作区。材料还绑定客体目录的设备号和 inode，不能以普通目录归档宣称可恢复；需要在核验客体归属并彻底停机后，验证完整客体备份及恢复，再开放仅影响本产品环境的删除。
