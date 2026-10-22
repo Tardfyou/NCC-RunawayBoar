@@ -24,11 +24,12 @@ function analyzeNested(command: string, context: ShellContext, remainingNesting:
   const actions: ShellAction[] = [{ kind: 'exec', via: 'shell' }], commands: ShellCommand[] = [], reasons = new Set<string>()
   let dangerous = false, nodes = 0
   const variables = new Map(Object.entries(context.variables ?? {}))
-  const deadline = performance.now() + 100
   const unknown = (reason: string): undefined => { reasons.add(reason); return undefined }
   if (!isAbsolute(context.cwd) || Buffer.byteLength(command) > 65_536 || command.includes('\0')) return { analyzable: false, dangerous: false, actions, commands, reasons: ['cwd 非绝对路径、命令超限或含 NUL'] }
   const parser = new Parser()
   parser.setLanguage(Bash as unknown as Parser.Language)
+  // Fixed parser initialization does not inspect caller input; keep the full analysis budget for the command.
+  const deadline = performance.now() + 100
   const action = (kind: ShellAction['kind'], via: string, target?: string) => actions.push({ kind, via, ...(target === undefined ? {} : { target }) })
   const path = (value: string) => resolve(context.cwd, value)
   function literal(node: Parser.SyntaxNode | null): string | undefined {

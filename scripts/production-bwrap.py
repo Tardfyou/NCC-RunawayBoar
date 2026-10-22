@@ -194,8 +194,8 @@ def limits(timeout_ms):
 
 
 def make_probe_args():
-    source = "const fs=require('node:fs');console.log(JSON.stringify({...Object.fromEntries(['net','pid','mnt'].map(k=>[k,fs.readlinkSync('/proc/self/ns/'+k)])),hostHomeVisible:fs.existsSync('/home'),noCapabilities:/^CapEff:\\s*0+$/m.test(fs.readFileSync('/proc/self/status','utf8')),defaultRoutes:fs.readFileSync('/proc/net/route','utf8').trim().split('\\n').slice(1).length,limits:fs.readFileSync('/proc/self/limits','utf8')}))"
-    return [*base_args(), '--', *limits(5000), '/usr/bin/node', '-e', source]
+    source = "import os,json,re;print(json.dumps({**{k:os.readlink('/proc/self/ns/'+k) for k in ['net','pid','mnt']},'hostHomeVisible':os.path.exists('/home'),'noCapabilities':bool(re.search(r'^CapEff:\\s*0+$',open('/proc/self/status').read(),re.M)),'defaultRoutes':len(open('/proc/net/route').read().strip().splitlines()[1:]),'limits':open('/proc/self/limits').read()}))"
+    return [*base_args(), '--', *limits(5000), '/usr/bin/python3', '-I', '-S', '-c', source]
 
 
 def check_path(value, roots):
@@ -261,12 +261,15 @@ def validate_shell(request, received, config, reopened):
         targets = item['targets']
         if not isinstance(targets, list) or not 1 <= len(targets) <= 2:
             raise ValueError('invalid target set')
-        for raw_target in targets:
+        for target_index, raw_target in enumerate(targets):
             target = check_target(raw_target, target_roots)
             if target in seen_targets:
                 raise ValueError('duplicate target')
             seen_targets.add(target)
-            args.extend(['--bind-fd' if item['writable'] else '--ro-bind-fd', str(duplicate), target])
+            mount_fd = duplicate if target_index == 0 else os.dup(duplicate)
+            if mount_fd != duplicate:
+                reopened.append(mount_fd)
+            args.extend(['--bind-fd' if item['writable'] else '--ro-bind-fd', str(mount_fd), target])
     args.extend(['--dir', cwd, '--chdir', cwd, '--', *limits(timeout_ms), '/bin/bash', '--noprofile', '--norc', '-c', request['command']])
     return args, None, timeout_ms, output_limit
 

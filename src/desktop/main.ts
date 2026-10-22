@@ -1,0 +1,964 @@
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  powerMonitor,
+  protocol,
+  safeStorage,
+  session,
+  Tray,
+  type IpcMainInvokeEvent
+} from 'electron'
+import { randomUUID } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+  renameSync
+} from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { z } from 'zod'
+import { spawnSync } from 'node:child_process'
+import {
+  apiCall,
+  sshConnection,
+  type ConnectionView,
+  type DesktopState,
+  type SshConnection
+} from './contracts.js'
+import {
+  scanHost,
+  trustHost,
+  openTunnel,
+  SshIdentityError,
+  type HostKey
+} from './ssh.js'
+import { ServiceClient } from './client.js'
+import { LocalEnvironment } from './local.js'
+import { HostFileManager } from './host-files.js'
+import {
+  materialName,
+  materialSnapshot,
+  type MaterialBatch
+} from '../service/files-schema.js'
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'tianpeng',
+    privileges: { standard: true, secure: true, supportFetchAPI: true }
+  }
+])
+const bundle = dirname(fileURLToPath(import.meta.url)),
+  appUrl = 'tianpeng://app/index.html'
+const configSchema = z.strictObject({
+  schemaVersion: z.literal(1),
+  connections: z.array(sshConnection).max(32),
+  defaultId: z.uuid().nullable(),
+  autoConnect: z.boolean(),
+  background: z.boolean()
+})
+type Configuration = z.infer<typeof configSchema>
+let configuration: Configuration = {
+  schemaVersion: 1,
+  connections: [],
+  defaultId: null,
+  autoConnect: false,
+  background: false
+}
+let window: BrowserWindow | undefined,
+  tray: Tray | undefined,
+  local: LocalEnvironment,
+  quitting = false,
+  currentId: string | null = null
+let firstRoute = '#environments'
+let hostFiles: HostFileManager
+const protectedHostPaths: string[] = []
+const approvedKeys = new Set<string>(),
+  scanned = new Map<string, HostKey[]>(),
+  views = new Map<string, ConnectionView>()
+const clients = new Map<string, { client: ServiceClient; close(): void }>(),
+  credentials = new Map<string, { token: string; instanceId: string }>()
+const streams = new Map<string, AbortController>(),
+  reconnects = new Map<string, ReturnType<typeof setTimeout>>()
+const desired = new Set<string>(),
+  attempts = new Map<string, number>(),
+  generations = new Map<string, number>()
+const privatePath = (file: string) => join(app.getPath('userData'), file)
+function save() {
+  const path = privatePath('connections.json')
+  writeFileSync(path + '.new', JSON.stringify(configuration), { mode: 0o600 })
+  renameSync(path + '.new', path)
+}
+function changed() {
+  if (window && !window.isDestroyed()) window.webContents.send('tianpeng:state')
+}
+function state(): DesktopState {
+  return {
+    connections: [
+      ...configuration.connections.map(
+        (spec) =>
+          views.get(spec.id) ?? {
+            id: spec.id,
+            kind: 'ssh' as const,
+            name: spec.name,
+            state: 'disconnected' as const,
+            ...(spec.instanceId ? { instanceId: spec.instanceId } : {})
+          }
+      ),
+      views.get(local.id) ?? {
+        id: local.id,
+        name:
+          '本机 · ' +
+          (process.platform === 'win32'
+            ? 'WSL2'
+            : process.platform === 'darwin'
+              ? 'Linux VM'
+              : 'Linux'),
+        kind: 'local',
+        state: clients.has(local.id) ? 'connected' : 'disconnected'
+      }
+    ],
+    defaultId: configuration.defaultId,
+    currentId,
+    platform: process.platform,
+    local: { state: local.state, detail: local.detail },
+    autoConnect: configuration.autoConnect,
+    background: configuration.background
+  }
+}
+async function credentialStorageAvailable() {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return false
+  return (
+    process.platform !== 'linux' ||
+    !['basic_text', 'unknown'].includes(safeStorage.getSelectedStorageBackend())
+  )
+}
+async function saveCredentials(id: string, client: ServiceClient) {
+  credentials.set(id, { token: client.token, instanceId: client.instanceId })
+  if (await credentialStorageAvailable()) {
+    const encrypted = await safeStorage.encryptStringAsync(
+      JSON.stringify([...credentials])
+    )
+    writeFileSync(privatePath('credentials.enc.new'), encrypted, {
+      mode: 0o600,
+      flush: true
+    })
+    renameSync(
+      privatePath('credentials.enc.new'),
+      privatePath('credentials.enc')
+    )
+  }
+}
+function disconnect(id: string, reconnect = false) {
+  generations.set(id, (generations.get(id) ?? 0) + 1)
+  if (!reconnect) {
+    desired.delete(id)
+    attempts.delete(id)
+  }
+  const retry = reconnects.get(id)
+  if (retry) clearTimeout(retry)
+  reconnects.delete(id)
+  streams.get(id)?.abort()
+  streams.delete(id)
+  const connection = clients.get(id)
+  clients.delete(id)
+  connection?.close()
+  const view = views.get(id)
+  if (view) views.set(id, { ...view, state: 'disconnected' })
+  if (currentId === id && !reconnect) currentId = null
+  changed()
+}
+function scheduleReconnect(id: string) {
+  if (
+    quitting ||
+    !desired.has(id) ||
+    !credentials.has(id) ||
+    reconnects.has(id) ||
+    id === local.id
+  )
+    return
+  const attempt = attempts.get(id) ?? 0
+  attempts.set(id, attempt + 1)
+  reconnects.set(
+    id,
+    setTimeout(
+      () => {
+        reconnects.delete(id)
+        if (!quitting && desired.has(id))
+          void connectEnvironment(id, undefined, false).catch(() => {})
+      },
+      Math.min(60_000, 1000 * 2 ** Math.min(attempt, 6))
+    )
+  )
+}
+async function connectEnvironment(
+  id: string,
+  code?: string,
+  select = true
+): Promise<DesktopState> {
+  if (select) desired.add(id)
+  if (clients.has(id)) {
+    if (select) currentId = id
+    changed()
+    return state()
+  }
+  const spec = configuration.connections.find((item) => item.id === id)
+  if (!spec && id !== local.id) throw new Error('连接不存在。')
+  if (views.get(id)?.state === 'connecting') throw new Error('连接正在建立。')
+  const generation = (generations.get(id) ?? 0) + 1
+  const pinnedInstance = spec?.instanceId ?? credentials.get(id)?.instanceId
+  generations.set(id, generation)
+  const checkCurrent = () => {
+    if (quitting || generations.get(id) !== generation || !desired.has(id))
+      throw new Error('连接已取消。')
+  }
+  views.set(id, {
+    id,
+    name: spec?.name ?? '本机',
+    kind: spec ? 'ssh' : 'local',
+    state: 'connecting',
+    ...(pinnedInstance ? { instanceId: pinnedInstance } : {})
+  })
+  changed()
+  let transport: { port: number; close(): void } | undefined
+  try {
+    if (spec) transport = await openTunnel(spec, privatePath('hosts'))
+    else {
+      const started = await local.start()
+      code = started.code
+      transport = { port: started.port, close: () => local.closeRelay() }
+    }
+    checkCurrent()
+    let client: ServiceClient
+    if (code)
+      client = await ServiceClient.pair(
+        transport.port,
+        code,
+        spec?.remotePort ?? 4180
+      )
+    else {
+      const secret = credentials.get(id)
+      if (!secret) throw new Error('请填写管理员提供的一次性配对码。')
+      client = new ServiceClient(
+        transport.port,
+        secret.token,
+        secret.instanceId,
+        spec?.remotePort ?? 4180
+      )
+    }
+    const expectedInstance = spec?.instanceId ?? credentials.get(id)?.instanceId
+    if (expectedInstance && expectedInstance !== client.instanceId) {
+      if (spec || !select || !window)
+        throw new Error(
+          '此地址的服务实例已变化，连接已停止。请核验后添加新环境。'
+        )
+      // The guest ownership nonce was checked by local.start; resetting the access
+      // database is still a different evidence instance and requires an explicit choice.
+      const answer = await dialog.showMessageBox(window, {
+        type: 'warning',
+        title: '确认本机服务实例',
+        message: '本机环境中的服务实例已更换。',
+        detail: `原实例：${expectedInstance}\n新实例：${client.instanceId}\n确认后连接新实例，原实例的任务和审批不会迁移。请先核对重建或恢复操作。`,
+        buttons: ['取消', '连接新实例'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      })
+      checkCurrent()
+      if (answer.response !== 1) throw new Error('实例已变化，已取消连接。')
+    }
+    await client.request({ operation: 'instance' })
+    checkCurrent()
+    await saveCredentials(id, client)
+    checkCurrent()
+    if (spec) {
+      spec.instanceId = client.instanceId
+      save()
+    }
+    clients.set(id, { client, close: () => transport?.close() })
+    if (select) currentId = id
+    attempts.delete(id)
+    views.set(id, {
+      id,
+      name: spec?.name ?? '本机',
+      kind: spec ? 'ssh' : 'local',
+      state: 'connected',
+      instanceId: client.instanceId
+    })
+    if (spec && 'child' in transport) {
+      const tunnel = transport as Awaited<ReturnType<typeof openTunnel>>
+      tunnel.child.once('close', () => {
+        if (!clients.has(id) || clients.get(id)?.client !== client) return
+        disconnect(id, true)
+        views.set(id, {
+          id,
+          name: spec.name,
+          kind: 'ssh',
+          state: 'error',
+          instanceId: client.instanceId,
+          error: 'SSH 已断开，任务状态保留在原服务。'
+        })
+        changed()
+        scheduleReconnect(id)
+      })
+    }
+    changed()
+    return state()
+  } catch (error) {
+    transport?.close()
+    const message = error instanceof Error ? error.message : '连接失败。'
+    if (generations.get(id) !== generation) throw new Error(message)
+    if (error instanceof SshIdentityError) desired.delete(id)
+    views.set(id, {
+      id,
+      name: spec?.name ?? '本机',
+      kind: spec ? 'ssh' : 'local',
+      state: 'error',
+      ...(pinnedInstance ? { instanceId: pinnedInstance } : {}),
+      error: message
+    })
+    changed()
+    if (
+      spec &&
+      desired.has(id) &&
+      !code &&
+      !message.includes('实例已变化') &&
+      !message.includes('协议版本不兼容')
+    )
+      scheduleReconnect(id)
+    throw new Error(message)
+  }
+}
+function trusted(event: IpcMainInvokeEvent) {
+  if (
+    !window ||
+    event.sender !== window.webContents ||
+    event.senderFrame !== window.webContents.mainFrame ||
+    event.senderFrame.url.split('#')[0] !== appUrl
+  )
+    throw new Error('调用方无权访问桌面控制接口。')
+}
+function handle<T>(
+  operation: string,
+  schema: z.ZodType<T>,
+  action: (value: T) => unknown | Promise<unknown>
+) {
+  ipcMain.handle('tianpeng:' + operation, async (event, input) => {
+    trusted(event)
+    return action(schema.parse(input))
+  })
+}
+async function setupIpc() {
+  const nothing = z.undefined(),
+    id = z.strictObject({ id: z.uuid() })
+  handle('state', nothing, state)
+  handle(
+    'import-files',
+    z.strictObject({
+      connectionId: z.uuid(),
+      workspaceId: z.string().max(48),
+      modelId: z.string().max(48),
+      requestId: z.uuid()
+    }),
+    async ({ connectionId, workspaceId, modelId, requestId }) => {
+      const connection = clients.get(connectionId)
+      if (!connection) throw new Error('此环境尚未连接。')
+      const choice = await dialog.showOpenDialog(window!, {
+        title: '导入选定文件到当前 Linux 工作区',
+        properties: ['openFile', 'multiSelections']
+      })
+      if (choice.canceled) return null
+      const staged = hostFiles.stage(choice.filePaths)
+      const answer = await dialog.showMessageBox(window!, {
+        type: 'question',
+        title: '确认材料目的地',
+        message: `将 ${staged.files.length} 个文件传入 ${views.get(connectionId)?.name ?? '当前 Linux 环境'}？`,
+        detail:
+          '材料将保留在所选 Linux 工作区。每个文件最多 1 MiB，每批最多 4 MiB。',
+        buttons: ['取消', '导入文件'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      })
+      if (answer.response !== 1) return null
+      if (clients.get(connectionId) !== connection)
+        throw new Error('环境连接已变化，请重新选择。')
+      const batch = (await connection.client.request({
+        operation: 'upload-materials',
+        input: { requestId, workspaceId, modelId, files: staged.files }
+      })) as MaterialBatch
+      if (batch.id !== requestId) throw new Error('材料导入回执不符。')
+      staged.bind(
+        hostFiles.key(connectionId, connection.client.instanceId, batch.id)
+      )
+      return batch
+    }
+  )
+  handle(
+    'export-file',
+    z.strictObject({
+      connectionId: z.uuid(),
+      taskId: z.uuid(),
+      batchId: z.uuid(),
+      name: materialName,
+      sha256: z.string().regex(/^[a-f0-9]{64}$/u),
+      saveAs: z.boolean()
+    }),
+    async ({ connectionId, taskId, batchId, name, sha256, saveAs }) => {
+      const connection = clients.get(connectionId)
+      if (!connection) throw new Error('此环境尚未连接。')
+      const fresh = (await connection.client.request({
+        operation: 'material-diff',
+        taskId,
+        batchId
+      })) as { snapshot: unknown }
+      const file = materialSnapshot
+        .parse(fresh.snapshot)
+        .files.find((file) => file.name === name && file.sha256 === sha256)
+      if (!file) throw new Error('工作区文件已变化，请重新查看差异。')
+      let base = saveAs
+        ? null
+        : (hostFiles.original(
+            hostFiles.key(connectionId, connection.client.instanceId, batchId),
+            name
+          ) ?? null)
+      let path = base?.path
+      if (!path) {
+        const target = await dialog.showSaveDialog(window!, {
+          title: '另存选定工作区文件',
+          defaultPath: name,
+          properties: ['showOverwriteConfirmation', 'dontAddToRecent']
+        })
+        if (target.canceled || !target.filePath) return { status: 'cancelled' }
+        path = target.filePath
+        hostFiles.validate(path)
+        try {
+          base = hostFiles.capture(path).pin
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+        }
+      }
+      const answer = await dialog.showMessageBox(window!, {
+        type: 'warning',
+        title: '确认导出文件',
+        message: path,
+        detail: `将写入 ${file.bytes} 字节。\nSHA-256: ${sha256}\n${base ? '现有内容将被替换；写入前再次核对基础版本。' : '创建一个新文件。'}`,
+        buttons: ['取消', '导出此文件'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      })
+      if (answer.response !== 1) return { status: 'cancelled' }
+      return hostFiles.write(
+        path,
+        Buffer.from(file.base64, 'base64'),
+        sha256,
+        base
+      )
+    }
+  )
+  handle('save-connection', sshConnection, (spec) => {
+    const existing = configuration.connections.find(
+      (item) => item.id === spec.id
+    )
+    if (clients.has(spec.id)) throw new Error('请先断开此连接再修改。')
+    if (
+      spec.keyPath &&
+      !approvedKeys.has(spec.keyPath) &&
+      existing?.keyPath !== spec.keyPath
+    )
+      throw new Error('请通过系统选择器选择 SSH 密钥。')
+    if (
+      existing &&
+      (existing.host !== spec.host ||
+        existing.port !== spec.port ||
+        existing.user !== spec.user)
+    )
+      throw new Error('地址或账号变更请添加新连接，保留原环境的任务归属。')
+    if (existing)
+      Object.assign(existing, { ...spec, instanceId: existing.instanceId })
+    else {
+      if (configuration.connections.length >= 32)
+        throw new Error('连接数量已达上限。')
+      configuration.connections.push({
+        ...spec,
+        instanceId: undefined
+      } as SshConnection)
+    }
+    save()
+    changed()
+    return state()
+  })
+  handle('choose-key', nothing, async () => {
+    const result = await dialog.showOpenDialog(window!, {
+      title: '选择已有 SSH 私钥（私钥不会上传）',
+      properties: ['openFile']
+    })
+    const path = result.filePaths[0]
+    if (result.canceled || !path) return null
+    approvedKeys.add(path)
+    protectedHostPaths.push(path)
+    return path
+  })
+  handle('scan-host', id, async ({ id }) => {
+    const spec = configuration.connections.find((item) => item.id === id)
+    if (!spec) throw new Error('连接不存在。')
+    const keys = await scanHost(spec)
+    scanned.set(id, keys)
+    return keys.map(({ algorithm, fingerprint }) => ({
+      algorithm,
+      fingerprint
+    }))
+  })
+  handle(
+    'trust-host',
+    z.strictObject({ id: z.uuid(), fingerprint: z.string().max(128) }),
+    async ({ id, fingerprint }) => {
+      const spec = configuration.connections.find((item) => item.id === id),
+        key = scanned.get(id)?.find((item) => item.fingerprint === fingerprint)
+      if (!spec || !key) throw new Error('请重新检测主机密钥。')
+      const result = await dialog.showMessageBox(window!, {
+        type: 'question',
+        title: '核验 SSH 主机身份',
+        message: `${spec.user}@${spec.host}:${spec.port}`,
+        detail: `请与管理员通过独立渠道核对指纹：\n${key.algorithm}\n${key.fingerprint}`,
+        buttons: ['取消', '已核对，信任此主机'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      })
+      if (result.response !== 1) return false
+      trustHost(spec, key, privatePath('hosts'))
+      return true
+    }
+  )
+  handle(
+    'connect',
+    z.strictObject({
+      id: z.uuid(),
+      code: z.string().min(20).max(128).optional()
+    }),
+    ({ id, code }) => connectEnvironment(id, code)
+  )
+  handle('disconnect', id, ({ id }) => {
+    disconnect(id)
+    return state()
+  })
+  handle(
+    'preferences',
+    z.strictObject({
+      defaultId: z.uuid().nullable(),
+      autoConnect: z.boolean(),
+      background: z.boolean()
+    }),
+    (input) => {
+      if (
+        input.defaultId !== null &&
+        input.defaultId !== local.id &&
+        !configuration.connections.some((item) => item.id === input.defaultId)
+      )
+        throw new Error('默认连接不存在。')
+      Object.assign(configuration, input)
+      save()
+      changed()
+      return state()
+    }
+  )
+  handle(
+    'local',
+    z.strictObject({
+      operation: z.enum(['prepare', 'repair', 'cancel', 'start', 'stop'])
+    }),
+    async ({ operation }) => {
+      if (operation === 'cancel') {
+        local.cancel()
+        return state()
+      }
+      if (operation === 'prepare' || operation === 'repair') {
+        const answer = await dialog.showMessageBox(window!, {
+          type: 'question',
+          title: operation === 'repair' ? '修复本机接入' : '准备本机环境',
+          message:
+            operation === 'repair'
+              ? '继续未完成的准备或重新连接已有专用环境？'
+              : '为天蓬巡迹准备独立的 Linux 运行环境？',
+          detail:
+            local.description() +
+            '\n准备过程可能下载镜像，并请求系统虚拟化权限。已有任务和证据会保留。',
+          buttons: ['取消', operation === 'repair' ? '修复并连接' : '准备'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true
+        })
+        if (answer.response !== 1) return state()
+        if (operation === 'repair') disconnect(local.id)
+        await local.prepare(operation === 'repair')
+        if (operation === 'repair') return connectEnvironment(local.id)
+      } else if (operation === 'start') return connectEnvironment(local.id)
+      else {
+        const answer = await dialog.showMessageBox(window!, {
+          type: 'warning',
+          title: '停止本机环境',
+          message: '停止本产品的 Linux 环境？',
+          detail: '其中运行的任务将被中断。请先检查任务状态。',
+          buttons: ['取消', '停止本机环境'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true
+        })
+        if (answer.response === 1) {
+          disconnect(local.id)
+          await local.stop()
+        }
+      }
+      changed()
+      return state()
+    }
+  )
+  handle(
+    'api',
+    z.strictObject({ connectionId: z.uuid(), input: apiCall }),
+    async ({ connectionId, input }) => {
+      const connection = clients.get(connectionId)
+      if (!connection) throw new Error('此环境尚未连接。')
+      return connection.client.request(input)
+    }
+  )
+  handle(
+    'subscribe',
+    z.strictObject({
+      connectionId: z.uuid(),
+      after: z.number().int().nonnegative()
+    }),
+    ({ connectionId, after }) => {
+      streams.get(connectionId)?.abort()
+      const connection = clients.get(connectionId)
+      if (!connection) throw new Error('此环境尚未连接。')
+      const controller = new AbortController()
+      streams.set(connectionId, controller)
+      void (async () => {
+        let cursor = after
+        while (
+          !controller.signal.aborted &&
+          !quitting &&
+          clients.get(connectionId) === connection
+        ) {
+          try {
+            await connection.client.events(
+              cursor,
+              controller.signal,
+              (event) => {
+                cursor = event.cursor
+                if (window && !window.isDestroyed())
+                  window.webContents.send('tianpeng:event', {
+                    connectionId,
+                    instanceId: connection.client.instanceId,
+                    event
+                  })
+              }
+            )
+          } catch {
+            /* Resume only the persisted stream cursor; never resubmit tasks or approvals. */
+          }
+          if (!controller.signal.aborted)
+            await new Promise((resolve) => setTimeout(resolve, 1000))
+        }
+      })()
+      return true
+    }
+  )
+}
+function createWindow() {
+  window = new BrowserWindow({
+    width: 1440,
+    height: 960,
+    minWidth: 800,
+    minHeight: 600,
+    title: '天蓬巡迹',
+    backgroundColor: '#090c10',
+    webPreferences: {
+      preload: join(bundle, 'preload.cjs'),
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
+      devTools: !app.isPackaged
+    }
+  })
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  window.webContents.on('will-navigate', (event, url) => {
+    if (url.split('#')[0] !== appUrl) event.preventDefault()
+  })
+  window.webContents.on('will-attach-webview', (event) =>
+    event.preventDefault()
+  )
+  window.on('close', (event) => {
+    if (!quitting && configuration.background) {
+      event.preventDefault()
+      window?.hide()
+    }
+  })
+  window.on('closed', () => {
+    window = undefined
+  })
+  void window.loadURL(appUrl + firstRoute)
+}
+async function main() {
+  if (!app.requestSingleInstanceLock()) {
+    app.quit()
+    return
+  }
+  await app.whenReady()
+  mkdirSync(app.getPath('userData'), { recursive: true, mode: 0o700 })
+  let savedConfiguration = false
+  try {
+    configuration = configSchema.parse(
+      JSON.parse(readFileSync(privatePath('connections.json'), 'utf8'))
+    )
+    savedConfiguration = true
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+      throw new Error('连接配置损坏，已停止自动连接以保留原实例归属。')
+  }
+  local = new LocalEnvironment(
+    privatePath('local-environment'),
+    app.isPackaged
+      ? join(process.resourcesPath, 'local')
+      : join(bundle, '..', 'desktop-local'),
+    changed
+  )
+  protectedHostPaths.push(
+    app.getPath('userData'),
+    app.getAppPath(),
+    process.resourcesPath,
+    process.execPath,
+    ...configuration.connections.flatMap((spec) =>
+      spec.keyPath ? [spec.keyPath] : []
+    )
+  )
+  hostFiles = new HostFileManager(
+    privatePath('file-export-audit.jsonl'),
+    protectedHostPaths
+  )
+  if (savedConfiguration && configuration.defaultId) firstRoute = '#agent'
+  if (!savedConfiguration && process.platform === 'win32') {
+    const result = spawnSync(
+      join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'reg.exe'),
+      ['query', 'HKCU\\Software\\NCC\\Tianpeng', '/v', 'InstallMode'],
+      { encoding: 'utf8', windowsHide: true, timeout: 2000 }
+    )
+    const mode = /REG_SZ\s+(ssh|local|later)\b/u.exec(result.stdout ?? '')?.[1]
+    if (mode === 'local') configuration.defaultId = local.id
+    if (mode === 'later') firstRoute = '#home'
+    save()
+  }
+  if (
+    existsSync(privatePath('credentials.enc')) &&
+    (await credentialStorageAvailable())
+  ) {
+    const plaintext = (
+      await safeStorage.decryptStringAsync(
+        readFileSync(privatePath('credentials.enc'))
+      )
+    ).result
+    const entries = z
+      .array(
+        z.tuple([
+          z.uuid(),
+          z.strictObject({
+            token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
+            instanceId: z.uuid()
+          })
+        ])
+      )
+      .max(33)
+      .parse(JSON.parse(plaintext))
+    for (const [id, secret] of entries) credentials.set(id, secret)
+  }
+  protocol.handle('tianpeng', (request) => {
+    const url = new URL(request.url)
+    if (
+      url.host !== 'app' ||
+      !['/index.html', '/example.html'].includes(url.pathname) ||
+      request.method !== 'GET'
+    )
+      return new Response('', { status: 404 })
+    return new Response(readFileSync(join(bundle, url.pathname.slice(1))), {
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'x-content-type-options': 'nosniff',
+        'cache-control': 'no-store'
+      }
+    })
+  })
+  session.defaultSession.setPermissionRequestHandler(
+    (_contents, _permission, callback) => callback(false)
+  )
+  session.defaultSession.setPermissionCheckHandler(() => false)
+  await setupIpc()
+  createWindow()
+  const image = nativeImage.createFromPath(join(bundle, 'icon.png'))
+  if (!image.isEmpty()) {
+    tray = new Tray(image.resize({ width: 18, height: 18 }))
+    tray.setToolTip('天蓬巡迹')
+    tray.setContextMenu(
+      Menu.buildFromTemplate([
+        {
+          label: '打开天蓬巡迹',
+          click: () => {
+            if (!window) createWindow()
+            window?.show()
+          }
+        },
+        { label: '退出', click: () => app.quit() }
+      ])
+    )
+    tray.on('click', () => window?.show())
+  }
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      {
+        label: '天蓬巡迹',
+        submenu: [
+          {
+            label: '运行环境',
+            click: () => {
+              window?.show()
+              void window?.loadURL(appUrl + '#environments')
+            }
+          },
+          { type: 'separator' },
+          { role: 'quit', label: '退出' }
+        ]
+      },
+      { role: 'editMenu', label: '编辑' },
+      { role: 'viewMenu', label: '视图' }
+    ])
+  )
+  app.on('second-instance', () => {
+    if (!window) createWindow()
+    window?.show()
+    window?.focus()
+  })
+  app.on('activate', () => {
+    if (!window) createWindow()
+    window?.show()
+  })
+  app.on('window-all-closed', () => {
+    if (!configuration.background) app.quit()
+  })
+  powerMonitor.on('resume', () => {
+    for (const id of desired) if (!clients.has(id)) scheduleReconnect(id)
+    if (
+      configuration.autoConnect &&
+      configuration.defaultId &&
+      !clients.has(configuration.defaultId)
+    )
+      void connectEnvironment(configuration.defaultId).catch(() => {})
+  })
+  if (configuration.autoConnect && configuration.defaultId)
+    void connectEnvironment(configuration.defaultId).catch(() => {})
+}
+let quitPending = false
+async function requestQuit() {
+  if (quitPending) return
+  quitPending = true
+  try {
+    if (local?.isPreparing) {
+      const options: Electron.MessageBoxOptions = {
+        type: 'question',
+        title: '准备尚未完成',
+        message: '取消客户端准备并退出？',
+        detail:
+          '已创建的环境和系统授权操作可能保留，下次可通过修复检查后继续。',
+        buttons: ['返回准备', '取消准备并退出'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      }
+      const result = window
+        ? await dialog.showMessageBox(window, options)
+        : await dialog.showMessageBox(options)
+      if (result.response !== 1) {
+        if (!window) createWindow()
+        window?.show()
+        return
+      }
+      await local.cancelAndWait()
+    }
+    if (local && (await local.isRunning()) !== false) {
+      let active: number | null = null
+      const connection = clients.get(local.id)
+      if (connection)
+        try {
+          const result = (await connection.client.request({
+            operation: 'tasks'
+          })) as { tasks: import('../service/protocol.js').TaskView[] }
+          active = result.tasks.filter((task) =>
+            ['queued', 'running', 'stopping'].includes(task.state)
+          ).length
+        } catch {}
+      const options: Electron.MessageBoxOptions = {
+        type: 'question',
+        title: '退出天蓬巡迹',
+        message:
+          active === null
+            ? '本机 Linux 环境的任务状态尚未核验。'
+            : active
+              ? `本机环境仍有 ${active} 项活跃任务。`
+              : '本机 Linux 环境仍在运行。',
+        detail:
+          '保留运行时，任务与有界审批按 Linux 服务策略继续；停止时先请求结束本产品服务。未结案的副作用会保留为待核验。远端 Linux 服务不受退出影响。',
+        buttons: ['取消', '退出并保留本机运行', '停止本机环境并退出'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      }
+      const result = window
+        ? await dialog.showMessageBox(window, options)
+        : await dialog.showMessageBox(options)
+      if (result.response === 0) {
+        if (!window) createWindow()
+        window?.show()
+        return
+      }
+      if (result.response === 2) await local.stop()
+    }
+    quitting = true
+    app.quit()
+  } finally {
+    quitPending = false
+  }
+}
+app.on('before-quit', (event) => {
+  if (!quitting) {
+    event.preventDefault()
+    void requestQuit().catch(() => {
+      dialog.showErrorBox(
+        '退出操作未完成',
+        '本机环境未确认停止。请检查状态后选择保留运行或再次停止。'
+      )
+      if (!window) createWindow()
+      window?.show()
+    })
+    return
+  }
+  for (const id of clients.keys()) disconnect(id)
+  for (const retry of reconnects.values()) clearTimeout(retry)
+  for (const stream of streams.values()) stream.abort()
+  local?.closeRelay()
+  tray?.destroy()
+})
+void main().catch(() => {
+  dialog.showErrorBox(
+    '天蓬巡迹无法启动',
+    '请检查应用配置和系统凭据存储。原环境的任务和证据仍保留。'
+  )
+  app.quit()
+})

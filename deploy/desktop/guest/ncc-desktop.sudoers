@@ -1,0 +1,1 @@
+ncc-desktop ALL=(root) NOPASSWD: /usr/local/libexec/ncc-local-control pair, /usr/local/libexec/ncc-local-control start, /usr/local/libexec/ncc-local-control stop, /usr/local/libexec/ncc-local-control own *

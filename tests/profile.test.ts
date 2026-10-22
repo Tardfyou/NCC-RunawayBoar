@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { assertProfileIsolation, loadProfile, readHostFile, runProfile } from '../src/runtime/profile.js'
 import { EvidenceStore } from '../src/evidence/store.js'
 import { landlockEnforcement } from '../src/runtime/landlock.js'
+import { workerMessage, type WorkerMessage } from '../src/service/protocol.js'
 
 async function fixture(writeTarget = 'report.txt', hangAfterTool = false, delegationMode = false, failChild = false,
   toolCall?: { readonly name: string; readonly arguments: Record<string, unknown> }) {
@@ -83,6 +84,56 @@ async function waitForInactiveScope(unit: string, cgroupPath: string): Promise<v
   }
   assert.fail(`Resource scope retained tasks after CLI termination: ${unit} (${latest})`)
 }
+
+test('desktop pipe protocol binds a pending action, ignores a changed answer and resumes encrypted history without tool replay', { timeout: 25_000 }, async () => {
+  const f = await fixture('outside.txt'), taskFile = join(f.directory, 'task.txt')
+  writeFileSync(taskFile, 'Write report.txt')
+  const run = async (resume?: string) => {
+    const child = spawn(process.execPath, ['--import', 'tsx', 'src/production-launcher.ts', '--config', f.config, '--task-file', taskFile, '--service-protocol', ...(resume ? ['--resume-session', resume] : [])],
+      { cwd: new URL('..', import.meta.url), stdio: 'pipe' })
+    const messages: WorkerMessage[] = []
+    let buffer = '', stderr = '', answer: Promise<void> | undefined
+    child.stderr.on('data', chunk => { stderr += chunk.toString() })
+    child.stdout.on('data', chunk => {
+      buffer += chunk.toString()
+      let end: number
+      while ((end = buffer.indexOf('\n')) >= 0) {
+        const line = buffer.slice(0, end); buffer = buffer.slice(end + 1)
+        const message = workerMessage.parse(JSON.parse(line)); messages.push(message)
+        if (message.type === 'approval') answer = (async () => {
+          assert.equal(existsSync(join(f.workspace, 'outside.txt')), false)
+          child.stdin.write(JSON.stringify({ type: 'approval', id: message.request.id, bindingDigest: 'b'.repeat(64), allow: true }) + '\n')
+          await new Promise(resolve => setTimeout(resolve, 100))
+          assert.equal(existsSync(join(f.workspace, 'outside.txt')), false)
+          const packet = JSON.stringify({ type: 'approval', id: message.request.id, bindingDigest: message.request.bindingDigest, allow: true }) + '\n'
+          child.stdin.write(packet + packet)
+        })()
+      }
+    })
+    const code = await new Promise<number | null>((resolve, reject) => { child.once('error', reject); child.once('close', resolve) })
+    await answer
+    assert.equal(code, 0, stderr); assert.equal(buffer, '')
+    return messages
+  }
+  try {
+    const first = await run()
+    assert.equal(first.filter(message => message.type === 'approval').length, 1)
+    assert.equal(first.filter(message => message.type === 'event' && (message.node as { kind: string }).kind === 'tool.dispatch').length, 1)
+    assert.equal(readFileSync(join(f.workspace, 'outside.txt'), 'utf8'), 'actual CLI write')
+    assert.equal(JSON.stringify(first).includes('Synthetic_API_Model_97531'), false)
+    assert.ok(first.filter(message => message.type === 'event').every(message => !message.node || (message.node as { source?: { preview: string | null } }).source?.preview == null))
+    const result = first.find(message => message.type === 'result')
+    assert.ok(result?.type === 'result')
+    assert.ok(first.some(message => message.type === 'report'))
+    writeFileSync(taskFile, 'Read outside.txt')
+    const second = await run(result.result.root)
+    assert.equal(second.filter(message => message.type === 'approval').length, 0)
+    assert.equal(second.filter(message => message.type === 'event' && (message.node as { kind: string }).kind === 'tool.dispatch').length, 0)
+    const resumed = second.find(message => message.type === 'result')
+    assert.ok(resumed?.type === 'result'); assert.equal(resumed.result.root, result.result.root)
+    assert.equal(f.received(), 3)
+  } finally { await f.close() }
+})
 
 test('independent CLI reads a strict profile and private credential file, executes actual model tool calls and stores only encrypted evidence', async () => {
   const f = await fixture()

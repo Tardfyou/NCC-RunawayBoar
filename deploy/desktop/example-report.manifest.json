@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "kind": "frozen-scripted-example",
+  "recordedAt": "2026-10-22T12:29:11.525Z",
+  "gzipSha256": "87355eae9015dacc3a3ee75d0fb481ec79175c8aa57dfa1af8141e9068c43778",
+  "jsonSha256": "5c01896d43ea359beba2943ca91c25add1167cc41588e7232b752dd0c858523a",
+  "jsonBytes": 20402998,
+  "nodes": 9638,
+  "edges": 18868,
+  "sourceSha256": {
+    "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
+    "src/runtime/session.ts": "743e4cdf6e41a273f56cb1b9662c3226084b05121289e126bc4c33dd1f66f110",
+    "src/report/report.ts": "6f8d23193026cce244a539ed1e6ef0128f157f31ea999c7ca91fc28e4841084d",
+    "policies/default.yaml": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
+    "pnpm-lock.yaml": "0a038febdb50a9481446bb6b8bbd28983d351b9c1db15f7aeca9963e06e49416"
+  },
+  "humanApprovalRuns": 0,
+  "liveModelRequests": 0,
+  "acceptance": false
+}

@@ -1,0 +1,9 @@
+[Unit]
+Description=Initialize this Tianpeng guest before access service
+Before=ncc-access.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/ncc-local-control init
+RemainAfterExit=yes
+[Install]
+WantedBy=multi-user.target

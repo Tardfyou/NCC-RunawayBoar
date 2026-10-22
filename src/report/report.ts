@@ -379,6 +379,7 @@ export function reportFromEvidence(store: EvidenceReader, actor: string, reason:
 }
 
 export interface ReportPresentation {
+  readonly online?: boolean
   readonly title?: string
   readonly modelLabel?: string
 }

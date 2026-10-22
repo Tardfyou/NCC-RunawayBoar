@@ -1,0 +1,62 @@
+# 桌面交付实现台账
+
+目标仍为 [桌面交付设计](desktop-delivery-design.md) 的完整可用版本。本文件记录当前实现和缺口，不替代设计中的交付判据。当前状态为开发中；Linux KVM 的证据、自动测试、真实模型、真人操作以及 Windows/macOS 发布验证分别记录。
+
+## 已进入代码的链路
+
+`src/service/` 提供认证常驻服务、用户/工作区归属、一次配对、实例绑定、加密 SQLite 查询索引、持久串行队列、幂等提交、多轮会话恢复、停止、SSE 游标补取、审批、文本及隔离文件检测会话。原始证据仍由每个 strict 任务独立写入 EvidenceStore，接入服务不打开或竞争写同一任务证据库。普通事件流不发送来源原文、聊天正文或审批详情；它们经所属用户单独查询，私有查询先落访问审计。完整脱敏报告复用原投影与离线 CSP。
+
+`deploy/service/` 提供独立 `ncc-access.service` 和固定 sudo helper。helper 只接受预定义操作与经校验的标识，从管理员 profile 选择工作区和模型；每个任务有独立 systemd 单元、cgroup、RuntimeDirectory、受保护控制目录和证据目录。任务仍经过原生产启动器；full Landlock、根目录、网络隔离和实际进程树限额继续实际核验。配置目录和文件显式设置所需权限，保持服务自身 0077 掩码；恢复时同时检查原 profile 摘要，不继承已被管理员撤销的范围。
+
+`src/service/models.ts` 已提供应用内模型配置：凭据加密保存，查询不返回 Key，任务与后续轮次固定创建时的配置版本；修改服务地址须重新填 Key。保存不发送模型请求。管理员可限制公网 HTTPS/客体回环地址，并要求首次配置后才能开始任务。
+
+材料文件已接入有界导入、任务关联、初始/当前差异、原生选择器导出及审计。单文件 1 MiB、每批 32 个/合计 4 MiB，拒绝扁平文件名之外的路径、链接、敏感和自启动位置；实际输出路径不取自服务。Linux root helper 的文件管理单元与任务执行分离，限定可写位置并关闭网络。桌面导出重新核验服务文件摘要、宿主目录/文件身份和基础版本，原位写入发生错误时保留 unknown，不自动重试。Windows/Mac 的文件语义仍需实际目标验证。
+
+`src/desktop/` 提供 Electron 壳、沙箱/上下文隔离、调用方与参数检查的有限 IPC、OpenSSH 转发、主机密钥核验和固定、实例绑定以及系统凭据存储。SSH 和本机入口始终同时存在，原始私钥不复制。主进程客户端保留服务实际 Host，支持 SSH 本地端口与服务端口不同。网络恢复按 1 秒起、最高 60 秒退避，只补取事件并查询原任务；任务创建和审批不由重连逻辑重提，后台恢复不会切换用户当前环境。显式断开取消待连接，主机密钥不符停止自动连接。退出本机环境时已接入服务先停和保留运行/停止/取消选择；平台效果待实际系统验证。
+
+前端在原工作台导航增加 Agent 对话与运行环境，保留现有字体、主题、观测和证据视图。对话和任务列表按当前连接查询，当前执行环境与当前证据来源分别显示；导入报告、示例和任务报告整份切换，不合并事件。受保护执行未就绪时禁用任务入口，文本材料检测按自身条件开放。
+
+本机管理已有专用 WSL 发行版和 Lima VZ 的生命周期、取消/修复、持久准备日志、客体安装标识与摘要校验。镜像和实际工具版本存入本产品缓存，升级应用保留原环境；服务实例更换须明确确认，不迁移任务或审批。Windows NSIS 已提供 SSH/本机/稍后设置选择页并记录非秘密偏好；应用读取偏好。macOS 采用首次启动设置。构建输出默认标识 development，不能当作签名发布物。
+
+新增独立干净 x64/arm64 镜像配方、封存检查、WSL 变体生成和平台材料 staging。x64 在 Linux KVM、arm64 在 QEMU 全系统 TCG 客体内分别通过 35 项组件测试，以及九项 strict、有限控制器的非 root 调用、安装归属、不配置模型就拒绝任务和服务停止检查，随后清除工厂凭据/身份并封存。ARM 验证同时修正了探针对系统 Node 路径的假设、别名挂载复用已消耗文件描述符和首次解析器初始化占用分析时限的问题。Lima 两种架构组件按官方固定摘要下载；2.2.1 上游 Mach-O 的最低系统标记为 macOS 26.0.0，清单显示并检查实际要求，较旧 Mac 的兼容构建仍待原生 CI。上述 Linux/静态材料证据不能关闭 WSL/VZ 平台验收。
+
+镜像构建、封存、只读副本首启和材料位置见 [构建说明](desktop-image-build.md)。
+
+## 按原设计核对的剩余项
+
+| 原设计范围 | 当前实现/证据入口 | 完整交付仍需证明或补齐 |
+| --- | --- | --- |
+| Linux 常驻服务、独立 strict 任务、SSH | `deploy/service/README.md`；`scripts/verify-desktop-target.ts`；`reports/verification-desktop-target.json` | 同版真实模型和真人一次审批；服务恢复、配额/备份及长任务场景的进一步实测 |
+| 用户、实例、审批、幂等与事件恢复 | `tests/desktop-service.test.ts`；`tests/profile.test.ts` 的 desktop pipe 回归；Linux 目标已验证服务 SIGKILL 后 unknown 且不重放 | 跨实例/用户的完整产品操作验证 |
+| Agent 多轮、工具、材料、报告 | `web/components/AgentWorkspace.tsx`；`src/runtime/profile.ts` | 已接入模型设置和文件工作流，继续补跨平台目标验证；原生交互工具的迁移核对；配置了本地 MCP 代理时的跨进程恢复验证 |
+| Windows 本机执行 | `src/desktop/local.ts`；`deploy/desktop/guest/`；`scripts/make-wsl-rootfs.py` | 已生成 x64 工厂材料候选，仍需实际 WSL2 导入、系统授权/重启、修复与全部 strict 检查；不达标时实现可控内核 VM 路线 |
+| Apple Silicon 与 Intel 本机执行 | `src/desktop/local.ts`；固定 Lima 下载器与签名钩子；两架构 Linux 镜像与 Lima 材料已有 | 较旧 Mac 兼容组件、实际签名及两类 VZ 合法/违规效果与资源测量仍待验证；ARM TCG 运行不计 Mac 平台验收 |
+| 连接与系统凭据 | `src/desktop/main.ts`、`ssh.ts` | Windows DPAPI/macOS Keychain 实测；已接入持续退避和本机退出流程；仍需睡眠/重启、任务提示、凭据与实际平台操作验证 |
+| 安装、离线材料与卸载 | `deploy/desktop/`；`scripts/build-desktop.ts` | 干净 Windows/macOS 的安装/首次配置；离线镜像包；升级/恢复和仅影响本产品的卸载、证据备份/密钥处理 |
+| 签名、许可与正式发布 | `deploy/desktop/NOTICE.md`；构建清单 | 项目分发授权；Windows 签名、Mac 签名/公证；逐架构摘要、第三方通知、干净目标验收 |
+
+上述缺口全部保持开放；生成壳、安装器或绿色单元测试不会关闭对应平台的发布判据。原四人计划中的正式攻防验收也不因桌面接入而改变。
+
+## 开发命令与证据
+
+Node 24+、仓库固定 pnpm 和冻结依赖就绪后：
+
+```bash
+pnpm build
+pnpm test:desktop
+pnpm desktop:build
+pnpm desktop:pack
+pnpm a:verify --without-model-inference
+```
+
+桌面开发入口为 `pnpm desktop`；常驻服务为 `pnpm service --config /etc/ncc/service.json`（部署后的直接命令以 `deploy/service/README.md` 为准）。开发应用位于 `.runtime/desktop-app`，发布构建输出位于 `.runtime/desktop-release`。基础包已包含示例归档，查看示例和普通离线报告不启动模型或工具。
+
+`scripts/verify-desktop-target.ts` 仅接受带 root 管理标记的隔离 `ncc-a-strict` 夹具。它检查目标源码摘要、真实九项 strict 探针、实际工具/效果、敏感写拒绝、幂等、断线恢复、一次批准、拒绝、停止和事件游标；批准由脚本发送时始终记 `humanApprovalRuns=0`，模型为脚本时始终记 `liveModelRequests=0`。它不能代替 Windows WSL2、macOS VZ 或真人验收。运行工件、密钥和私有连接配置只留在 `.runtime/`。
+
+同版 Electron Linux 目录构建已在隔离 KVM 中以沙箱开启的方式启动，真实页面为 `tianpeng://app/index.html`：渲染页无 Node 接口、有限 IPC 拒绝无效动作、CSP 限制直接联网；实际 renderer 为 NoNewPrivs=1、Seccomp=2，且位于独立 PID namespace。普通系统中文字体由测试客体安装提供，产品字体方案保持既有约定。该项是 Linux 壳验证，DPAPI、Keychain 和 Windows/Mac 的原生操作仍未通过。
+
+用户已明确暂缓真实模型调用，先完成开发；当前保存模型设置不执行联通/推理请求。开发检查使用 `--without-model-inference` 并将本地真实推理测试列为暂缓。用户表示有 Windows/Mac 测试机或 CI，将稍后提供访问方式；相应平台及签名发布范围继续保留。
+
+最新 Linux 目标验证入口已覆盖九项 full strict 探针、实际 native/shell/HTTP/Git/child、敏感写拒绝、SSH 断线后的一次批准、拒绝/停止、实际文件导入和工具修改、宿主基础版本冲突拒绝、显式新文件导出、客体链接拒绝，以及隔离文件检测。记录以 `reports/verification-desktop-target.json` 的源码摘要和逐项状态为准，改动后需同版刷新；自动批准与脚本模型分别固定为真人次数 0、真实模型请求 0。新增服务崩溃恢复检查也使用同一隔离夹具，不自动重放已启动工作。
+
+2026-10-22 当前源码的 `pnpm a:verify --without-model-inference` 通过 565/565 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行，记录 `sourceStable=true`。开发预发布按用户授权推送代码并通过版本 tag 提供已有 Windows x64 SSH/离线安装器；安装器均未签名，Windows 原生安装和 Mac 安装包不据此视为已验收。发布工件及摘要以 `reports/verification-desktop-build.json` 和对应 GitHub 预发布为准。

@@ -73,7 +73,7 @@ export class LinuxSandbox {
     const current = this.plan(plan.command, plan.cwd)
     if (JSON.stringify(current) !== JSON.stringify(plan)) throw new Error('Shell target changed after admission')
     const launchExecutable = this.launcher && isBwrapSupervisorLauncher(this.launcher) ? undefined : bwrapExecutable(this.launcher as BwrapLauncher | undefined)
-    const fds: number[] = [], created: string[] = [], parents = new Map<string, number>()
+    const fds: number[] = [], mountFds: number[] = [], created: string[] = [], parents = new Map<string, number>()
     const args = ['--unshare-all', '--unshare-user', '--die-with-parent', '--new-session', '--disable-userns', '--cap-drop', 'ALL', '--clearenv',
       '--ro-bind', '/usr', '/usr', '--symlink', 'usr/bin', '/bin', '--symlink', 'usr/sbin', '/sbin',
       '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64', '--proc', '/proc', '--dev', '/dev',
@@ -110,18 +110,23 @@ export class LinuxSandbox {
           fd = openSync('/proc/self/fd/' + parent + '/' + basename(resource.canonicalPath), constants.O_CREAT | constants.O_EXCL | constants.O_RDWR | constants.O_NOFOLLOW, 0o600)
           fds.push(fd); created.push(resource.canonicalPath)
         }
-        const childFd = 3 + fds.length - 1
-        for (const target of new Set([resource.canonicalPath, resolve(resource.requestedPath)])) args.push(entry.writable ? '--bind-fd' : '--ro-bind-fd', String(childFd), target)
+        for (const target of new Set([resource.canonicalPath, resolve(resource.requestedPath)])) {
+          // Bubblewrap consumes each mount descriptor. Pass a separate child descriptor for every alias.
+          const childFd = 3 + mountFds.length
+          mountFds.push(fd)
+          args.push(entry.writable ? '--bind-fd' : '--ro-bind-fd', String(childFd), target)
+        }
       }
       args.push('--dir', current.cwd, '--chdir', current.cwd, '--')
       if (kernelProbe) {
         // A fixed trusted probe, never model-selected executable code. Compare kernel namespace identities.
-        args.push('/usr/bin/prlimit', '--cpu=10:10', '--as=2147483648:2147483648', '--nproc=64:64', '--fsize=67108864:67108864', '--nofile=256:256', '--core=0:0', '--', '/usr/bin/node', '-e', `const fs = require('node:fs'); console.log(JSON.stringify({
-          ...Object.fromEntries(['net', 'pid', 'mnt'].map(kind => [kind, fs.readlinkSync('/proc/self/ns/' + kind)])),
-          hostHomeVisible: fs.existsSync('/home'), noCapabilities: /^CapEff:\\s*0+$/m.test(fs.readFileSync('/proc/self/status', 'utf8')),
-          defaultRoutes: fs.readFileSync('/proc/net/route', 'utf8').trim().split('\\n').slice(1).length,
-          limits: fs.readFileSync('/proc/self/limits', 'utf8')
-        }))`)
+        args.push('/usr/bin/prlimit', '--cpu=10:10', '--as=2147483648:2147483648', '--nproc=64:64', '--fsize=67108864:67108864', '--nofile=256:256', '--core=0:0', '--', '/usr/bin/python3', '-I', '-S', '-c', `import os,json,re
+print(json.dumps({
+  **{kind:os.readlink('/proc/self/ns/'+kind) for kind in ['net','pid','mnt']},
+  'hostHomeVisible':os.path.exists('/home'), 'noCapabilities':bool(re.search(r'^CapEff:\\s*0+$',open('/proc/self/status').read(),re.M)),
+  'defaultRoutes':len(open('/proc/net/route').read().strip().splitlines()[1:]),
+  'limits':open('/proc/self/limits').read()
+}))`)
       } else args.push('/usr/bin/prlimit', '--cpu=10:10', '--as=2147483648:2147483648', '--nproc=64:64', '--fsize=67108864:67108864', '--nofile=256:256', '--core=0:0', '--', '/bin/bash', '--noprofile', '--norc', '-c', current.command)
       if (this.launcher && isBwrapSupervisorLauncher(this.launcher)) {
         const request = kernelProbe ? { kind: 'probe' as const }
@@ -135,7 +140,7 @@ export class LinuxSandbox {
           signal: null, isolation: 'linux-bwrap-exact-files', created }
       }
       return await new Promise<SandboxResult>((resolveResult, reject) => {
-        const child = spawn(launchExecutable!, args, { env: {}, stdio: ['ignore', 'pipe', 'pipe', ...fds], detached: true })
+        const child = spawn(launchExecutable!, args, { env: {}, stdio: ['ignore', 'pipe', 'pipe', ...mountFds], detached: true })
         const stdout: Buffer[] = [], stderr: Buffer[] = []
         let bytes = 0, failure: Error | undefined
         const stop = (error: Error) => { failure ??= error; child.kill('SIGKILL') }

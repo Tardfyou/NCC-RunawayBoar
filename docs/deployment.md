@@ -4,6 +4,8 @@
 
 原生交互入口为 `pnpm run dsh`：自动构建、启动官方 dsh Web profile、加载防护并注册固定工作区。配置与工具范围见 [原生 dsh 启动说明](native-dsh.md)。该交互开发入口与下文 strict 生产 CLI 分开使用。
 
+面向 Windows/macOS 双击启动的目标形态见[桌面交付设计](desktop-delivery-design.md)：桌面应用包含 Agent 对话和防护总台，安装/初次配置及应用内均提供 SSH 连接 Linux 常驻服务、本机 WSL2/受管 Linux VM 两种运行方式；本机环境按需准备和授权。实现与缺口见[桌面台账](desktop-delivery-progress.md)，新常驻服务部署见 [deploy/service](../deploy/service/README.md)，桌面构建见 [deploy/desktop](../deploy/desktop/README.md)。下文保留 strict 单次任务与原开发入口的部署方法。
+
 ## 环境与构建
 
 Linux、Node 24+、pnpm 12.10.1、C 编译器、Python 3、Git、Bubblewrap 和 util-linux。原生文件 provider 要求 `/proc/self/fd`。不具备命名空间权限、native helper、证据写入或执行器保护时拒绝启动，不降级为宿主 shell。

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /opt/ncc/runtime/bin/node /opt/ncc/app/dist/src/service/task-control.js "$@"

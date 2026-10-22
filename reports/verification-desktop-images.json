@@ -1,0 +1,481 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T15:09:06.907671+00:00",
+  "developmentOnly": true,
+  "architectures": {
+    "x64": {
+      "build": {
+        "schemaVersion": 1,
+        "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+        "version": "0.1.0-development",
+        "architecture": "x64",
+        "base": {
+          "url": "https://cloud-images.ubuntu.com/releases/resolute/release-20261016/ubuntu-26.04-server-cloudimg-amd64.img",
+          "sha256": "5645d0318ad21f643ebb1ac4567514620e9893380b07b0201fda163baa5b7eb5"
+        },
+        "sourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+        "runtimeArchiveSha256": "705b7f7f81beda6e6fded6f23dbc3869acee6e2b05dec11ecebca06269ac179a",
+        "installerSha256": "f4cf16ec142e96092ad44983b70b8b80dffe7bd4e54964d12b0fc90987d9615f",
+        "nodeSha256": "41a74efb34cbde5c7632cdac0cf8bd1a14d0b8d73dc1e82755014d9a9ce70f5c",
+        "pnpmSha256": "adff96e05dbb1dcb1143f14b6c34cb76953891da4c3627bf8950eb17db44c2fc",
+        "nodeVersion": "24.18.0",
+        "pnpmVersion": "12.10.1",
+        "realModelRequests": 0,
+        "finalizerSha256": "c0b1333110f6929284231f8152687460e689c98e4094c0885ff71ebda5e4f044",
+        "factoryImageContainsUserCredentials": false,
+        "recipeOneShotVerified": false,
+        "builderCorrections": [
+          "ARM64 verification exposed cold parser setup consuming the analysis deadline, a system-Node assumption in fixed sandbox probes and descriptor reuse for alias mounts; corrected runtime passed the component checks."
+        ],
+        "linuxBuilderStrict": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-22T14:28:48.731Z",
+          "kernel": "7.0.0-38-generic",
+          "node": "v24.18.0",
+          "ready": true,
+          "checks": [
+            {
+              "id": "node",
+              "status": "pass",
+              "detail": "v24.18.0"
+            },
+            {
+              "id": "linux-identity",
+              "status": "pass",
+              "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+            },
+            {
+              "id": "landlock",
+              "status": "pass",
+              "detail": "full"
+            },
+            {
+              "id": "namespace-isolation",
+              "status": "pass",
+              "detail": "User, mount, PID and network namespace probe succeeded"
+            },
+            {
+              "id": "cgroup",
+              "status": "pass",
+              "detail": "Actual process-tree resource limits are installed"
+            },
+            {
+              "id": "resource-helper",
+              "status": "pass",
+              "detail": "/usr/bin/prlimit"
+            },
+            {
+              "id": "profile",
+              "status": "pass",
+              "detail": "Strict profile; control paths checked by loadProfile"
+            },
+            {
+              "id": "task-roots",
+              "status": "pass",
+              "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+            },
+            {
+              "id": "scratch-tmpfs",
+              "status": "pass",
+              "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+            }
+          ]
+        },
+        "platformVerification": {
+          "windowsWsl2": false,
+          "macVz": false
+        }
+      },
+      "factorySmoke": {
+        "schemaVersion": 1,
+        "recordedAt": "2026-10-22T14:39:53.274Z",
+        "passed": true,
+        "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+        "sourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+        "runtimeArchiveSha256": "705b7f7f81beda6e6fded6f23dbc3869acee6e2b05dec11ecebca06269ac179a",
+        "strict": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-22T14:39:51.813Z",
+          "kernel": "7.0.0-38-generic",
+          "node": "v24.18.0",
+          "ready": true,
+          "checks": [
+            {
+              "id": "node",
+              "status": "pass",
+              "detail": "v24.18.0"
+            },
+            {
+              "id": "linux-identity",
+              "status": "pass",
+              "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+            },
+            {
+              "id": "landlock",
+              "status": "pass",
+              "detail": "full"
+            },
+            {
+              "id": "namespace-isolation",
+              "status": "pass",
+              "detail": "User, mount, PID and network namespace probe succeeded"
+            },
+            {
+              "id": "cgroup",
+              "status": "pass",
+              "detail": "Actual process-tree resource limits are installed"
+            },
+            {
+              "id": "resource-helper",
+              "status": "pass",
+              "detail": "/usr/bin/prlimit"
+            },
+            {
+              "id": "profile",
+              "status": "pass",
+              "detail": "Strict profile; control paths checked by loadProfile"
+            },
+            {
+              "id": "task-roots",
+              "status": "pass",
+              "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+            },
+            {
+              "id": "scratch-tmpfs",
+              "status": "pass",
+              "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+            }
+          ]
+        },
+        "localControllerAsUnprivilegedUser": true,
+        "ownershipClaimedAndMismatchedClaimRefused": true,
+        "modelConfigured": false,
+        "unconfiguredModelAdmissionRefused": true,
+        "tasksCreated": 0,
+        "stoppedOwnService": true,
+        "realModelRequests": 0,
+        "humanApprovalRuns": 0,
+        "platformVerification": {
+          "linuxX64Kvm": true,
+          "windowsWsl2": false,
+          "macX64Vz": false,
+          "macArm64Vz": false
+        }
+      },
+      "componentTests": {
+        "tests": 35,
+        "passed": 35,
+        "failed": 0,
+        "logSha256": "23793e77fe7a805b115fe993977d6d9209a3955ed5026131f0a016c79af1044a",
+        "compiledTestProvenance": {
+          "schemaVersion": 1,
+          "changes": {
+            "evidence.test.js": [
+              "dynamic import resolves the compiled .js module",
+              "child runs compiled JavaScript without a TypeScript loader"
+            ],
+            "desktop-service.test.js": [
+              "CLI uses the compiled service entry without a TypeScript loader"
+            ]
+          },
+          "sourceSha256": {
+            "tests/desktop-service.test.ts": "db168762289953665b0a6dba7ad4ae2bf0e5d9e70dd605cfe26a4753a255ae07",
+            "tests/evidence.test.ts": "2d4762da16e3024162eee3f5fb143202fa17a2cc0b662b5f55aa5ebb8fbbbca1",
+            "tests/landlock.test.ts": "56b224a0aa57be3b7af07b391434dfa7daf17b4877ad4b04b24c274ee75e15af",
+            "tests/runtime-directory.test.ts": "00c26064f9bebcd3029a8e1dd14f2b8bb9ec6923d16ca364b0ea09e6722a188e",
+            "tests/sandbox.test.ts": "dd590c8d8a65565fc39354b6541c3bcd5283d14aea5377794f77e0611616ce72"
+          },
+          "compiledSha256": {
+            "desktop-service.test.js": "78ff6e4043e4d93a6f69c5924bd9b4fb44fc2aa549faacfed6bf1d4c8a7bdd7f",
+            "evidence.test.js": "3f0c5be0de2d29371a8d1820bb575831ae4ed46bff19d091721740dbc7394675",
+            "landlock.test.js": "ad67cbd949a5c26b1084ae917639373d5e0d001f53a78254c1ed126c0c91c6df",
+            "runtime-directory.test.js": "297bc26c465b7eb0c048afe26041e73d8f68a520b4d0fc5c0f5798a32ecbc581",
+            "sandbox.test.js": "929e739cdc2ce2c6442d04e8c5b0e29f9d3e91bcc4d75a49a0e41fe3846cdcf4"
+          },
+          "archiveSha256": "e92255ba67a7fca622ac699b730b24beaadf765ae937342f88a1db827b3553d1",
+          "assertionsChanged": false
+        }
+      },
+      "sealing": {
+        "finalizerLogSha256": "cf2601151b11bc573c298c2b83f7e03f556b5e21712e0887d959d894692debb0",
+        "passed": true,
+        "poweredOffBeforeConversion": true,
+        "archiveInspection": {
+          "schemaVersion": 1,
+          "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+          "archiveEntries": 141638,
+          "knownFactoryCredentialPathsAbsent": true,
+          "compiledTestResidueRemoved": true,
+          "realModelRequests": 0,
+          "platformVerified": false
+        }
+      },
+      "qcow2": {
+        "selfContained": true,
+        "backingFile": null,
+        "dirty": false
+      },
+      "finalSealedCloneBootVerified": false,
+      "nativePlatformVerified": false
+    },
+    "arm64": {
+      "build": {
+        "schemaVersion": 1,
+        "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+        "version": "0.1.0-development",
+        "architecture": "arm64",
+        "base": {
+          "url": "https://cloud-images.ubuntu.com/releases/resolute/release-20261016/ubuntu-26.04-server-cloudimg-arm64.img",
+          "sha256": "8eb876c2ccc4b6ff89e4a65d511815923b285e04503ba465809bf587f763da24"
+        },
+        "sourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+        "runtimeArchiveSha256": "b57c1a2986920f0bc8e2d570524908052cbeb67783cc21c5b099d82a9b8e2917",
+        "installerSha256": "f4cf16ec142e96092ad44983b70b8b80dffe7bd4e54964d12b0fc90987d9615f",
+        "finalizerSha256": "c0b1333110f6929284231f8152687460e689c98e4094c0885ff71ebda5e4f044",
+        "nodeSha256": "6bf69d0eda41a12030d5f28d958cd09ce323bc0c13f1ab4d8bb426933aa08812",
+        "pnpmSha256": "4690693a2c1cb37eca3004436ccd003bb161fb13706c20bad620b3c43345c72c",
+        "nodeVersion": "24.18.0",
+        "pnpmVersion": "12.10.1",
+        "realModelRequests": 0,
+        "emulation": "QEMU full-system ARM64 TCG on Linux x64; not Apple Virtualization.framework",
+        "factoryImageContainsUserCredentials": false,
+        "recipeOneShotVerified": false,
+        "builderCorrections": [
+          "ARM64 verification exposed cold parser setup consuming the analysis deadline, a system-Node assumption in fixed sandbox probes and descriptor reuse for alias mounts; corrected runtime passed the component checks."
+        ],
+        "linuxBuilderStrict": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-22T14:29:39.847Z",
+          "kernel": "7.0.0-38-generic",
+          "node": "v24.18.0",
+          "ready": true,
+          "checks": [
+            {
+              "id": "node",
+              "status": "pass",
+              "detail": "v24.18.0"
+            },
+            {
+              "id": "linux-identity",
+              "status": "pass",
+              "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+            },
+            {
+              "id": "landlock",
+              "status": "pass",
+              "detail": "full"
+            },
+            {
+              "id": "namespace-isolation",
+              "status": "pass",
+              "detail": "User, mount, PID and network namespace probe succeeded"
+            },
+            {
+              "id": "cgroup",
+              "status": "pass",
+              "detail": "Actual process-tree resource limits are installed"
+            },
+            {
+              "id": "resource-helper",
+              "status": "pass",
+              "detail": "/usr/bin/prlimit"
+            },
+            {
+              "id": "profile",
+              "status": "pass",
+              "detail": "Strict profile; control paths checked by loadProfile"
+            },
+            {
+              "id": "task-roots",
+              "status": "pass",
+              "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+            },
+            {
+              "id": "scratch-tmpfs",
+              "status": "pass",
+              "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+            }
+          ]
+        },
+        "platformVerification": {
+          "windowsWsl2": false,
+          "macVz": false
+        }
+      },
+      "factorySmoke": {
+        "schemaVersion": 1,
+        "recordedAt": "2026-10-22T14:42:46.128Z",
+        "passed": true,
+        "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+        "sourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+        "runtimeArchiveSha256": "b57c1a2986920f0bc8e2d570524908052cbeb67783cc21c5b099d82a9b8e2917",
+        "strict": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-22T14:42:07.788Z",
+          "kernel": "7.0.0-38-generic",
+          "node": "v24.18.0",
+          "ready": true,
+          "checks": [
+            {
+              "id": "node",
+              "status": "pass",
+              "detail": "v24.18.0"
+            },
+            {
+              "id": "linux-identity",
+              "status": "pass",
+              "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+            },
+            {
+              "id": "landlock",
+              "status": "pass",
+              "detail": "full"
+            },
+            {
+              "id": "namespace-isolation",
+              "status": "pass",
+              "detail": "User, mount, PID and network namespace probe succeeded"
+            },
+            {
+              "id": "cgroup",
+              "status": "pass",
+              "detail": "Actual process-tree resource limits are installed"
+            },
+            {
+              "id": "resource-helper",
+              "status": "pass",
+              "detail": "/usr/bin/prlimit"
+            },
+            {
+              "id": "profile",
+              "status": "pass",
+              "detail": "Strict profile; control paths checked by loadProfile"
+            },
+            {
+              "id": "task-roots",
+              "status": "pass",
+              "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+            },
+            {
+              "id": "scratch-tmpfs",
+              "status": "pass",
+              "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+            }
+          ]
+        },
+        "localControllerAsUnprivilegedUser": true,
+        "ownershipClaimedAndMismatchedClaimRefused": true,
+        "modelConfigured": false,
+        "unconfiguredModelAdmissionRefused": true,
+        "tasksCreated": 0,
+        "stoppedOwnService": true,
+        "realModelRequests": 0,
+        "humanApprovalRuns": 0,
+        "platformVerification": {
+          "linuxArm64Tcg": true,
+          "windowsWsl2": false,
+          "macX64Vz": false,
+          "macArm64Vz": false
+        }
+      },
+      "componentTests": {
+        "tests": 35,
+        "passed": 35,
+        "failed": 0,
+        "logSha256": "0104712b9333e563c4b718aabf3d39e41a0e50bc029009d1a61b322273b9b917",
+        "compiledTestProvenance": {
+          "schemaVersion": 1,
+          "changes": {
+            "evidence.test.js": [
+              "dynamic import resolves the compiled .js module",
+              "child runs compiled JavaScript without a TypeScript loader"
+            ],
+            "desktop-service.test.js": [
+              "CLI uses the compiled service entry without a TypeScript loader"
+            ]
+          },
+          "sourceSha256": {
+            "tests/desktop-service.test.ts": "db168762289953665b0a6dba7ad4ae2bf0e5d9e70dd605cfe26a4753a255ae07",
+            "tests/evidence.test.ts": "2d4762da16e3024162eee3f5fb143202fa17a2cc0b662b5f55aa5ebb8fbbbca1",
+            "tests/landlock.test.ts": "56b224a0aa57be3b7af07b391434dfa7daf17b4877ad4b04b24c274ee75e15af",
+            "tests/runtime-directory.test.ts": "00c26064f9bebcd3029a8e1dd14f2b8bb9ec6923d16ca364b0ea09e6722a188e",
+            "tests/sandbox.test.ts": "dd590c8d8a65565fc39354b6541c3bcd5283d14aea5377794f77e0611616ce72"
+          },
+          "compiledSha256": {
+            "desktop-service.test.js": "78ff6e4043e4d93a6f69c5924bd9b4fb44fc2aa549faacfed6bf1d4c8a7bdd7f",
+            "evidence.test.js": "3f0c5be0de2d29371a8d1820bb575831ae4ed46bff19d091721740dbc7394675",
+            "landlock.test.js": "ad67cbd949a5c26b1084ae917639373d5e0d001f53a78254c1ed126c0c91c6df",
+            "runtime-directory.test.js": "297bc26c465b7eb0c048afe26041e73d8f68a520b4d0fc5c0f5798a32ecbc581",
+            "sandbox.test.js": "929e739cdc2ce2c6442d04e8c5b0e29f9d3e91bcc4d75a49a0e41fe3846cdcf4"
+          },
+          "archiveSha256": "e92255ba67a7fca622ac699b730b24beaadf765ae937342f88a1db827b3553d1",
+          "assertionsChanged": false
+        }
+      },
+      "sealing": {
+        "finalizerLogSha256": "cf2601151b11bc573c298c2b83f7e03f556b5e21712e0887d959d894692debb0",
+        "passed": true,
+        "poweredOffBeforeConversion": true
+      },
+      "qcow2": {
+        "selfContained": true,
+        "backingFile": null,
+        "dirty": false
+      },
+      "finalSealedCloneBootVerified": false,
+      "nativePlatformVerified": false
+    }
+  },
+  "materials": {
+    "win32-x64": {
+      "manifestPath": ".runtime/local-kit-win32-x64/manifest.json",
+      "manifestSha256": "4ef184591e4cb30b4cd55d9cff08ee6e1008badce4b7680f97df927e7b5ef49e",
+      "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+      "image": {
+        "path": "images/tianpeng-linux-x64-f11f7cef.tar.gz",
+        "format": "wsl-rootfs-tar-gz",
+        "size": 1040754031,
+        "sha256": "4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a"
+      },
+      "toolFiles": 1,
+      "platformVerified": false
+    },
+    "darwin-x64": {
+      "manifestPath": ".runtime/local-kit-darwin-x64/manifest.json",
+      "manifestSha256": "c650062611afff42f797f43c02321bb21d6a31542dcfeda690f99dd7bcca31b3",
+      "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+      "image": {
+        "path": "images/tianpeng-linux-x64-f11f7cef.qcow2",
+        "format": "qcow2",
+        "size": 1535651328,
+        "sha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e"
+      },
+      "toolFiles": 7,
+      "platformVerified": false,
+      "minimumMacOS": "26.0.0"
+    },
+    "darwin-arm64": {
+      "manifestPath": ".runtime/local-kit-darwin-arm64/manifest.json",
+      "manifestSha256": "1b63307f031f6d2f437ad68f1146358f01d5bb41edc23c37d99be30cd707f1b0",
+      "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+      "image": {
+        "path": "images/tianpeng-linux-arm64-c0064c6f.qcow2",
+        "format": "qcow2",
+        "size": 1530003456,
+        "sha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5"
+      },
+      "toolFiles": 7,
+      "platformVerified": false,
+      "minimumMacOS": "26.0.0"
+    }
+  },
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false,
+  "limitations": [
+    "Linux x64 KVM and ARM64 full-system TCG do not validate Windows WSL2 or Apple VZ.",
+    "Windows/macOS installation, credentials, host file semantics and signing/notarization remain unverified.",
+    "The pinned upstream Lima binaries require macOS 26.0.0; older Mac compatibility needs a native build.",
+    "Runtime corrections were applied during image development; a pristine one-shot recipe and final sealed-clone first boot remain unverified."
+  ]
+}

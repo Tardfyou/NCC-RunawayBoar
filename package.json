@@ -30,6 +30,14 @@
     "./report": "./dist/src/report/report.js"
   },
   "scripts": {
+    "service": "node dist/src/service/main.js",
+    "test:desktop": "tsx --test tests/desktop-*.test.ts",
+    "test:desktop:native": "tsx --test tests/desktop-files.test.ts tests/desktop-local.test.ts tests/desktop-ssh.test.ts",
+    "desktop:build": "pnpm ui:build && tsx scripts/build-desktop.ts",
+    "desktop:freeze-example": "pnpm ui:demo && tsx scripts/freeze-desktop-example.ts",
+    "desktop:stage-local": "tsx scripts/stage-local-kit.ts",
+    "desktop": "pnpm desktop:build && electron .runtime/desktop-app",
+    "desktop:pack": "pnpm desktop:build && electron-builder --config deploy/desktop/electron-builder.yml --dir",
     "dsh": "pnpm run build && node dist/src/native-dsh/launcher.js",
     "test:native": "tsx --test tests/native-dsh.test.ts tests/native-web.test.ts",
     "eval:replay": "tsx scripts/eval-replay.ts",
@@ -84,9 +92,12 @@
     "zod": "^4.1.12"
   },
   "devDependencies": {
+    "@electron/osx-sign": "1.3.3",
     "@types/node": "^24.0.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "electron": "45.0.0",
+    "electron-builder": "26.15.3",
     "esbuild": "0.28.2",
     "tsx": "^4.20.0",
     "typescript": "^6.0.3"

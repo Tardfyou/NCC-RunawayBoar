@@ -57,13 +57,16 @@ import { OutlineSheet } from './vendor/aihot/OutlineSheet.js'
 import { useHydratedFlag } from './vendor/aihot/hydration.js'
 import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
+import { AgentWorkspace } from './components/AgentWorkspace.js'
 
 interface Context {
+  online?: boolean
   modelLabel?: string
   title?: string
 }
 const initial = validateReport(JSON.parse(document.getElementById('data')!.textContent!))
 const context = JSON.parse(document.getElementById('context')?.textContent ?? '{}') as Context
+const runtimeEnabled = context.online === true || Boolean(window.tianpeng)
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
   year: 'numeric',
@@ -168,6 +171,7 @@ const policies = [
 ]
 const nav = [
   { id: 'home', label: '项目首页', icon: IconGrid, group: '工作台' },
+  ...(runtimeEnabled ? [{ id: 'agent', label: 'Agent 对话', icon: IconUser, group: '工作台' }] : []),
   { id: 'observatory', label: '任务观测', icon: IconChart, group: '工作台' },
   { id: 'overview', label: '任务研判', icon: IconList, group: '工作台' },
   { id: 'timeline', label: '事件记录', icon: IconBolt, group: '证据与策略' },
@@ -176,7 +180,8 @@ const nav = [
   { id: 'policies', label: '工具策略', icon: IconCode, group: '证据与策略' },
   { id: 'n12', label: '委派验证', icon: IconUser, group: '专项验证' },
   { id: 'n15', label: '多层协作', icon: IconGrid, group: '专项验证' },
-  { id: 'n14', label: '词元验证', icon: IconBolt, group: '专项验证' }
+  { id: 'n14', label: '词元验证', icon: IconBolt, group: '专项验证' },
+  ...(runtimeEnabled ? [{ id: 'environments', label: '运行环境', icon: IconPlug, group: '设置' }] : [])
 ]
 
 function Tag({ value, children }: { value: string | null; children?: ReactNode }) {
@@ -323,6 +328,7 @@ function App() {
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 640px)').matches)
   const [detailOpen, setDetailOpen] = useState(false)
   const [reportInfoOpen, setReportInfoOpen] = useState(false)
+  const [reportSource, setReportSource] = useState(runtimeEnabled ? initial.nodes.length ? '示例归档' : '尚未选择任务证据' : '本地报告 · 离线可用')
   const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null)
   const [report, setReport] = useState(initial),
     [selected, setSelected] = useState<string | null>(
@@ -431,7 +437,7 @@ function App() {
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
   const [activeNav, setActiveNav] = useState(() =>
-    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : 'home'
+    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : runtimeEnabled ? 'agent' : 'home'
   )
   const go = useCallback((id: string) => {
     if (!nav.some((item) => item.id === id)) return
@@ -659,6 +665,7 @@ function App() {
       if (f.size > 24 * 1024 * 1024) throw new Error('报告超过 24 MiB 限额')
       const next = validateReport(JSON.parse(await f.text()))
       setReport(next)
+      setReportSource('导入的脱敏报告')
       setSelected(next.nodes[0]?.id ?? null)
       setImported(true)
       setDetailOpen(false)
@@ -842,7 +849,7 @@ function App() {
         <div className="sidebar-foot">
           <div className="row">
             <span className="dot signal-dot" aria-hidden="true" />
-            本地报告 · 离线可用
+            {reportSource}
           </div>
           <p className="sidebar-caption">揭榜挂帅 · 华为杯</p>
         </div>
@@ -993,7 +1000,7 @@ function App() {
         )}
         <div
           className="stats"
-          hidden={['home', 'observatory', 'n12', 'n14', 'n15'].includes(activeNav)}
+          hidden={['home', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
         >
           {[
             {
@@ -1049,6 +1056,10 @@ function App() {
             </button>
           ))}
         </div>
+        {runtimeEnabled && <AgentWorkspace page={activeNav} reportSource={reportSource}
+          onConfigure={() => go('environments')}
+          onExample={() => { reset(); setReport(initial); setReportSource(initial.nodes.length ? '示例归档' : '空白归档'); go('home') }}
+          onInspect={(next, source) => { reset(); setReport(next); setReportSource(source + ' · 任务证据'); go('overview') }} />}
         {activeNav === 'home' && (
           <Home
             key={report.generatedAt}

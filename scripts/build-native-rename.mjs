@@ -3,8 +3,8 @@ import { chmodSync, mkdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-if (process.platform !== 'linux' || process.arch !== 'x64') {
-  throw new Error('Atomic evidence publication currently requires Linux x64')
+if (process.platform !== 'linux' || !['x64', 'arm64'].includes(process.arch)) {
+  throw new Error('Atomic evidence publication requires Linux x64 or arm64')
 }
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')

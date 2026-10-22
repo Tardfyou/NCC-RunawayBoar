@@ -1,0 +1,23 @@
+# 桌面本机镜像构建与开发材料
+
+完整目标仍以 [交付设计](desktop-delivery-design.md) 为准。当前 x64/arm64 材料是未签名开发候选；Linux KVM 或 ARM TCG 的 strict 证据不能替代 Windows WSL2 或 Mac VZ 验证。用户已要求暂不调用真实模型，工厂镜像保持未配置模型，任务准入必须拒绝。
+
+构建入口为 `deploy/desktop/guest/install-image.sh` 和 `finalize-image.sh`，清单复制入口为 `scripts/stage-local-kit.ts`。应用准备时再次核对摘要、客体 buildId 和独立安装标识。
+
+1. 为目标架构创建全新独立 Linux 构建客体，核验发行版镜像摘要。当前 x64 输入来自 [Ubuntu 官方 release-20261016](https://cloud-images.ubuntu.com/releases/resolute/release-20261016/)，SHA-256 为 `5645d0318ad21f643ebb1ac4567514620e9893380b07b0201fda163baa5b7eb5`。使用本次专用测试公钥，私钥留在宿主 `.runtime/`。客体须名为 `ncc-desktop-image-builder`，由操作者创建 `/run/ncc-desktop-image-build`；安装器还拒绝已有应用或证据目录。
+2. Linux 上冻结依赖并 `pnpm build`。源码档案只含源码、dist、脚本、界面、部署、配置、策略、vendor、测试/评估及包和 TypeScript 元数据，排除 `.runtime/`、Git 状态、密钥和运行证据。运行时档案包含固定 Node 24.18.0、pnpm 12.10.1 及完整 LICENSE。metadata 记录随机 buildId、版本/架构、发行版来源和摘要，以及源码、运行时、安装/封存脚本摘要。
+3. 安装客体系统依赖后，以 root 执行 `bash install-image.sh <source.tar.gz> <runtime.tar.gz> <build-metadata.json>`。它核对输入和架构，在客体构建原生 helper，安装服务和有限 sudo 控制器，实际检查九项 strict。保留源码、系统包清单和许可，不保存用户模型 Key。
+4. 使用普通 `ncc-desktop` 用户检查 identify、安装归属、一次配对和服务启停。认证查询必须得到 strict ready、model configured=false、canExecute=false；提交任务必须拒绝且任务数仍为零。自动脚本不能计入真人审批。
+5. 在预先认证并保持的 SSH 连接中执行 `finalize-image.sh`。它拒绝含用户状态的镜像，清除工厂索引、密钥、安装标识、SSH host key 和机器/构建 SSH 身份。导出 root tar 时排除 proc/sys/dev/run/tmp、日志和缓存内容并补入空运行目录；检查退出码和成员，不能忽略“file changed”。关闭工厂后转换自包含 qcow2 并检查无 backing file，从封存 tar 使用 `scripts/make-wsl-rootfs.py` 派生 WSL 变体。
+6. 从只读工厂创建一次性写入层，以新 cloud-init instance-id/公钥启动。独立核对串口与 SSH 指纹，检查安装标识为空、占位密钥自动生成且权限正确，再验证 strict、未配置模型拒绝和启停。该写入层不回写工厂。
+7. 逐平台生成 `localManifest`，记录 buildId、镜像路径/格式/大小/SHA-256、工具/许可/来源材料摘要及资源。Mac `minimumMacOS` 必须与实际二进制相符。用 `pnpm desktop:stage-local --manifest <清单> --source <材料目录> --platform <平台>` 核验，再构建对应安装器；x64 客体不能用于声称 arm64 已完成。
+
+当前材料位置及证据见 [镜像验证记录](../reports/verification-desktop-images.json)：
+
+| 材料 | 本地位置 | 验证范围 |
+| --- | --- | --- |
+| Windows x64 rootfs 候选 | `.runtime/local-kit-win32-x64/` | 摘要、配置派生、来源；尚未在 WSL2 导入 |
+| Intel Mac qcow2 与 Lima 候选 | `.runtime/local-kit-darwin-x64/` | x64 Linux KVM 的 35 项组件测试、九项 strict、工厂封存、来源和摘要；尚未在 VZ 启动 |
+| Apple Silicon qcow2 与 Lima 候选 | `.runtime/local-kit-darwin-arm64/` | 原生 ARM64 Linux 在全系统 TCG 下的 35 项组件测试、九项 strict、工厂封存、官方摘要与许可；尚未在 Apple VZ 启动 |
+
+Lima 2.2.1 官方两架构 Mach-O 均标记最低 macOS 26.0.0，清单和准备入口检查这个实际限制；较旧 Mac 的兼容构建仍待原生 CI。本次构建曾修正源文件读取权限和 ARM 暴露的运行时问题，保留 `recipeOneShotVerified=false`；最终两架构源码档案摘要一致，客体重新编译各自原生 helper 后通过组件测试和 strict，再封存。旧 x64 版本的封存副本首启结果只作历史记录，不计为最终镜像的首启验证。Windows/Mac 安装、授权/重启、凭据存储、实际工具、宿主导出、升级/修复/卸载、签名/公证，以及正式分发许可继续保持待验。

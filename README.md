@@ -10,7 +10,13 @@
 
 B 的 N04/N05/N06/N07/N17 开发包已交付，接口和交接见 [B 开发包说明](docs/person-b-development.md) 与 [B 进度](docs/person-b-progress.md)。[独立开发报告](reports/person-b-development-completion-20261020.md)绑定其原始源码和 459 项测试、78 个实际入口、三路径真实模型正常两臂 6/6 的结果；三组攻击因 C0 未外发保持 inconclusive。主干集成后的验证单独登记，不改写历史结果。
 
-## 原生交互式 dsh
+## 桌面 Agent 工作区（开发构建）
+
+`pnpm desktop` 构建并打开桌面应用，`pnpm desktop:pack` 生成当前平台的未签名目录。应用包含 Agent 多轮对话、SSH/本机环境设置、一次审批、工作区文件导入/差异/显式导出、材料检测以及同任务的研判与离线报告。SSH 接入要求先部署 [Linux 常驻服务](deploy/service/README.md)，并核验主机指纹和一次性应用配对码；密钥不在聊天或普通连接配置中保存。
+
+构建/运行入口见 [桌面开发说明](deploy/desktop/README.md)，完整范围与剩余平台验收见 [桌面交付设计](docs/desktop-delivery-design.md) 和 [实现台账](docs/desktop-delivery-progress.md)。Windows 未签名 NSIS 已可生成；Windows WSL2、Mac VZ、系统凭据、签名/公证与干净安装仍需目标系统验证。本机镜像缺失时，SSH 与离线示例入口可独立使用。按当前用户要求，先完成开发，暂缓真实模型调用。
+
+## 原生交互式 dsh 开发调试
 
 运行 `pnpm run dsh` 自动构建并启动已加载防护的原生 Web 界面，默认 `127.0.0.1:3080`；使用终端打印的完整链接访问。在原生 Models 设置中配置模型，默认工作区为 `.runtime/workspace`。配置、工具范围及交互开发模式说明见 [原生 dsh 启动说明](docs/native-dsh.md)。
 

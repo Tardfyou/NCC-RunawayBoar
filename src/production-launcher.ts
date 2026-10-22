@@ -16,6 +16,7 @@ import { hasProcessTreeLimits, processTreeLimits } from './runtime/preflight.js'
 import { privateRuntimeDirectory } from './runtime/runtime-directory.js'
 
 const options = {
+  'service-protocol': { type: 'boolean' }, 'resume-session': { type: 'string' },
   config: { type: 'string' }, 'task-file': { type: 'string' }, help: { type: 'boolean' }, report: { type: 'boolean' },
   inspect: { type: 'boolean' }, 'raw-event': { type: 'string' }, reason: { type: 'string' }, 'trace-id': { type: 'string' },
   'object-id': { type: 'string' }, 'call-id': { type: 'string' }, 'agent-id': { type: 'string' }, 'source-id': { type: 'string' },
@@ -23,6 +24,7 @@ const options = {
 } as const
 
 type Values = {
+  'service-protocol'?: boolean; 'resume-session'?: string
   config?: string; 'task-file'?: string; help?: boolean; report?: boolean; inspect?: boolean; 'raw-event'?: string
   reason?: string; 'trace-id'?: string; 'object-id'?: string; 'call-id'?: string; 'agent-id'?: string; 'source-id'?: string
   'state-directory'?: string; output?: string; backup?: boolean; restore?: string; 'key-file'?: string
@@ -127,6 +129,8 @@ function parse(argv: string[]): Values {
 function validate(values: Values): 'task' | 'report' | 'inspect' | 'raw' | 'backup' | 'restore' | 'help' {
   if (values.help) return 'help'
   const modes = [values.report === true, values.inspect === true, values['raw-event'] !== undefined, values.backup === true, values.restore !== undefined].filter(Boolean).length
+  if ((values['service-protocol'] || values['resume-session']) && modes) throw new Error('Service protocol requires task mode')
+  if (values['resume-session'] && (!values['service-protocol'] || values['resume-session'].length > 256)) throw new Error('Invalid service resume')
   const filters = values['object-id'] || values['call-id'] || values['agent-id'] || values['source-id']
   if (modes > 1 || (filters && !values.inspect) || (values.reason && values['raw-event'] === undefined)
     || (values['key-file'] !== undefined && values.restore === undefined)) throw new Error('Invalid CLI options')
@@ -153,7 +157,9 @@ function validate(values: Values): 'task' | 'report' | 'inspect' | 'raw' | 'back
 function childArguments(kind: ReturnType<typeof validate>, values: Values, profilePath?: string, taskPath?: string): string[] {
   const result: string[] = []
   if (kind === 'help') return ['--help']
-  if (kind === 'task') return ['--config', profilePath!, '--task-file', taskPath!]
+  if (kind === 'task') return ['--config', profilePath!, '--task-file', taskPath!,
+    ...(values['service-protocol'] ? ['--service-protocol'] : []),
+    ...(values['resume-session'] ? ['--resume-session', values['resume-session']] : [])]
   if (kind === 'backup') return ['--backup', '--state-directory', profilePath!, '--output', taskPath!]
   if (kind === 'restore') return ['--restore', values.restore!, '--key-file', values['key-file']!, '--state-directory', profilePath!]
   if (kind === 'report') result.push('--report')

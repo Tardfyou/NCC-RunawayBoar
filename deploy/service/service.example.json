@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "dataDirectory": "/var/lib/ncc-access",
+  "port": 4180,
+  "browserOrigins": [],
+  "workspaces": [
+    {
+      "id": "default",
+      "label": "受保护工作区",
+      "userId": "owner",
+      "models": [
+        {
+          "id": "default",
+          "label": "已配置模型",
+          "profileFile": "/srv/ncc-control/profile.json",
+          "configuration": { "publicHttps": true, "loopback": false }
+        }
+      ]
+    }
+  ]
+}

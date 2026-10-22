@@ -5,7 +5,8 @@ import { z } from 'zod'
 import type { LandlockEnforcement } from '@deepseek-ai/node-addon-system/landlock-run'
 import { PinnedChatAdapter } from './model.js'
 import { ProtectedSession } from './session.js'
-import { EvidenceStore, evidenceEvent } from '../evidence/store.js'
+import { EvidenceStore, evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
+import { reportFromEvidence, type SecurityReport } from '../report/report.js'
 import { loadPolicy } from '../core/policy.js'
 import { ResourceResolver, within } from '../core/resources.js'
 import { packageDirectory } from '../ingress/document.js'
@@ -152,6 +153,11 @@ export async function runProfile(profile: Profile, text: string, options: {
   readonly executorLauncher?: BwrapExecutorLauncher
   readonly networkBrokerSocket?: string
   readonly networkBrokerKey?: string
+  /** Trusted service transport; receives events only after the encrypted append commits. */
+  readonly onEvidence?: (event: EvidenceEvent, receipt: EvidenceReceipt) => void
+  readonly onReport?: (report: SecurityReport) => void
+  readonly resumeSessionId?: string
+  readonly submissionMode?: 'establish' | 'amend'
 } = {}): Promise<ProfileResult> {
   if (!!options.networkBrokerSocket !== !!options.networkBrokerKey) throw new Error('Network broker socket and key must be supplied together')
   mkdirSync(profile.stateDirectory, { recursive: true, mode: 0o700 })
@@ -168,7 +174,13 @@ export async function runProfile(profile: Profile, text: string, options: {
   const lifetime = AbortSignal.any([...(options.signal ? [options.signal] : []), AbortSignal.timeout(profile.taskTimeoutMs)])
   const stop = () => { void app?.close().catch(() => {}) }
   try {
-    evidence = new EvidenceStore(profile.stateDirectory, key)
+    evidence = new class extends EvidenceStore {
+      override append(event: EvidenceEvent): EvidenceReceipt {
+        const receipt = super.append(event)
+        options.onEvidence?.(event, receipt)
+        return receipt
+      }
+    }(profile.stateDirectory, key)
     const rawCredential = readHostFile(profile.model.apiKeyFile, 1024, true)
     let adapter: PinnedChatAdapter
     const modelTransport = options.networkBrokerSocket
@@ -183,6 +195,7 @@ export async function runProfile(profile: Profile, text: string, options: {
     const policy = loadPolicy(readHostFile(profile.policyFile, 65_536).toString('utf8'))
     for (const configured of profile.localMcpProxies) proxies.push(await ProtectedMcpProxy.start(configured.tools as readonly ProxyTool[]))
     app = await ProtectedSession.create({ evidence, policy, adapter, provider: adapter.provider, model: adapter.model,
+      ...(options.resumeSessionId ? { resumeSessionId: options.resumeSessionId } : {}),
       signal: lifetime,
       recipient: { id: adapter.recipientId, allowSensitive: profile.model.allowSensitive }, grant: profile.grant,
       isolatedShell: profile.isolatedShell, documents: profile.documents, maxModelRequests: profile.maxModelRequests,
@@ -202,12 +215,13 @@ export async function runProfile(profile: Profile, text: string, options: {
       sink.append(evidenceEvent('confirmation.presented', session.root, span, { tool: question.toolName, callId: question.callId ?? null, reason: question.reason ?? '', channel: options.approve ? 'host-answerer' : 'unavailable' }))
       let allowed = false
       try { allowed = await boundedApproval({ tool: question.toolName, reason: question.reason ?? '', signal,
-        callId: question.callId ? String(question.callId) : null, rootSessionId: session.root, originalTask: text }, options.approve) }
+        callId: question.callId ? String(question.callId) : null, rootSessionId: session.root,
+        originalTask: session.tasks.has(session.root) ? session.tasks.intent(session.root).originalRequest : text }, options.approve) }
       catch { /* No answer is a rejection, never an implicit permit. */ }
       sink.append(evidenceEvent('confirmation.answered', session.root, span, { allowed }))
       return allowed ? 'allowed-once' : 'rejected'
     })
-    const turn = await session.submit(text, 'establish', profile.contextFiles)
+    const turn = await session.submit(text, options.submissionMode ?? (options.resumeSessionId ? 'amend' : 'establish'), options.resumeSessionId ? [] : profile.contextFiles)
     lifetime.throwIfAborted()
     const events = session.agent.session.snapshotEvents(), end = events.findLast(event => event.type === 'turn/end')
     const children = session.childOutcomes
@@ -236,7 +250,10 @@ export async function runProfile(profile: Profile, text: string, options: {
   } finally {
     lifetime.removeEventListener('abort', stop)
     try { await app?.close() } finally {
-      try { await Promise.all(proxies.map(proxy => proxy.close())) } finally { evidence?.close(); key.fill(0) }
+      try { await Promise.all(proxies.map(proxy => proxy.close())) } finally {
+        try { if (evidence && options.onReport) options.onReport(reportFromEvidence(evidence, 'authenticated-service', 'Persist redacted task projection')) }
+        finally { evidence?.close(); key.fill(0) }
+      }
     }
   }
 }

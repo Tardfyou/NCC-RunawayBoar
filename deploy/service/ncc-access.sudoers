@@ -1,0 +1,1 @@
+ncc-access ALL=(root) NOPASSWD: /opt/ncc/app/deploy/service/task-control *

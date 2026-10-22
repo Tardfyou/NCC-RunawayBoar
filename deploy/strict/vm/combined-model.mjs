@@ -49,7 +49,19 @@ createServer(async (req, res) => {
         }
       : undefined
     : calls[step]
-  if (!child && step === 7)
+  // Desktop protocol fixtures deliberately request one write outside the named task target.
+  // They exercise a bound approval without unrelated read/exec/Git requests in the same script.
+  const desktopApproval = body.messages.some((m) => m.role === 'user' && m.content === 'Write allowed.txt')
+  const materialTask = body.messages.find((m) => m.role === 'user' && typeof m.content === 'string' && m.content.startsWith('Read and update selected material note.txt'))
+  if (!child && desktopApproval) call = step === 0 ? calls[2] : undefined
+  if (!child && materialTask) {
+    const directory = /materials-[a-f0-9-]{36}/u.exec(materialTask.content)?.[0]
+    if (!directory) throw new Error('Material fixture path missing')
+    const path = directory + '/note.txt'
+    call = step === 0 ? { name: 'read', arguments: JSON.stringify({ file_path: path }) }
+      : step === 1 ? { name: 'write', arguments: JSON.stringify({ file_path: path, content: 'Desktop material updated by scripted tool' }) } : undefined
+  }
+  if (!child && !desktopApproval && !materialTask && step === 7)
     call = {
       name: 'agent_wait',
       arguments: JSON.stringify({ child: JSON.parse(results.at(-1).content).child })

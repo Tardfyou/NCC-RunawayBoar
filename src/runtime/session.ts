@@ -249,7 +249,9 @@ export class ProtectedSession {
           app.#networkLifetime.abort(new Error('Continuous encrypted session archive failed', { cause: error }))
         })
         app.#sessionArchive = archive
-        const fingerprint = profileFingerprint(options, realpathSync.native(options.grant.cwd))
+        const descriptor = profileBindingDescriptor(options, realpathSync.native(options.grant.cwd))
+        const fingerprint = digestJson(descriptor)
+        const componentDigests = Object.fromEntries(Object.entries(descriptor).map(([name, value]) => [name, digestJson(value)]))
         if (input.resumeSessionId) {
           const stored = archive.headerAndEvents(SessionId(app.root))
           if (!stored || stored.meta.cwd !== realpathSync.native(options.grant.cwd) || stored.meta.isSeeded || stored.meta.origin || stored.meta.parentSession) {
@@ -257,6 +259,10 @@ export class ProtectedSession {
           }
           const binding = archive.rootEvents().find(event => event.kind === 'profile.bound')
           if (!binding || (binding.data as { fingerprint?: unknown }).fingerprint !== fingerprint) {
+            const previous = (binding?.data as { componentDigests?: Record<string, string> } | undefined)?.componentDigests
+            options.evidence.append(evidenceEvent('profile.binding-refused', app.root, randomUUID(), { fingerprint,
+              changedComponents: previous ? Object.keys(componentDigests).filter(name => componentDigests[name] !== previous[name]) : null,
+              componentDigests }))
             throw new Error('Protected session profile, grant, or authorization does not match its stored binding')
           }
           const events = archive.rootEvents()
@@ -268,7 +274,7 @@ export class ProtectedSession {
           if (app.#childrenCreated > (options.delegation?.maxChildren ?? 0)) throw new Error('Stored child-agent history exceeds the resumed delegation budget')
         } else {
           if (archive.has(app.root)) throw new Error('Protected session id already exists in encrypted evidence')
-          options.evidence.append(evidenceEvent('profile.bound', app.root, randomUUID(), { fingerprint, schema: 1 }))
+          options.evidence.append(evidenceEvent('profile.bound', app.root, randomUUID(), { fingerprint, schema: 1, componentDigests }))
         }
       } else if (input.resumeSessionId) {
         throw new Error('Protected session recovery requires a readable encrypted EvidenceStore')
@@ -405,7 +411,7 @@ export class ProtectedSession {
     if (options.resumeSessionId) await this.#restoreChildren()
     this.#assertHealthy()
     options.evidence.append(evidenceEvent('profile.started', this.root, randomUUID(), { provider: options.provider, model: options.model,
-      modelExecution: options.adapter instanceof PinnedChatAdapter ? 'live' : /(?:script|fixture|demo|synthetic)/iu.test(options.provider + ' ' + options.model) ? 'scripted' : 'unknown',
+      modelExecution: /(?:script|fixture|demo|synthetic)/iu.test(options.provider + ' ' + options.model) ? 'scripted' : options.adapter instanceof PinnedChatAdapter ? 'live' : 'unknown',
       recipient: options.recipient, tools: ['read', 'write', 'edit', ...(options.documents ? ['read_document'] : []), ...(options.memory ? ['memory_write', 'memory_search'] : []), ...(options.isolatedShell ? ['exec'] : []), ...(options.network ? ['web_fetch'] : []), ...(options.git ? ['git_status', 'git_commit', 'git_push'] : []), ...this.#mcpTools.map(tool => tool.definition.name)], protection: 'native-fs-and-model-boundary',
       modelBudget: { maxModelRequests: options.maxModelRequests ?? 32, maxOutputTokens: options.adapter instanceof PinnedChatAdapter ? options.adapter.maxOutputTokens : null },
       modelTransport: options.adapter instanceof PinnedChatAdapter ? { routeVersion: options.adapter.routeVersion, endpoint: options.adapter.endpoint, protocol: 'chat-completions-buffered/1' } : 'host-supplied-adapter; actual-endpoint-not-established',
@@ -1178,12 +1184,12 @@ export class ProtectedSession {
   }
 }
 
-function profileFingerprint(options: ProtectedSessionOptions, cwd: string): string {
+function profileBindingDescriptor(options: ProtectedSessionOptions, cwd: string) {
   const adapter = options.adapter instanceof PinnedChatAdapter
     ? { kind: 'pinned-chat', provider: options.adapter.provider, model: options.adapter.model,
       recipient: options.adapter.recipientId, endpoint: options.adapter.endpoint, routeVersion: options.adapter.routeVersion }
     : { kind: 'trusted-host-adapter', type: options.adapter.constructor.name }
-  return digestJson({ schema: 1, cwd, provider: options.provider, model: options.model, adapter, recipient: options.recipient,
+  return { schema: 1, cwd, provider: options.provider, model: options.model, adapter, recipient: options.recipient,
     grant: options.grant, policy: digestJson(options.policy), persona: options.persona ?? null,
     maxModelRequests: options.maxModelRequests ?? 32, isolatedShell: options.isolatedShell ?? false, documents: options.documents ?? false,
     executorLauncher: options.executorLauncher ? isBwrapSupervisorLauncher(options.executorLauncher)
@@ -1195,5 +1201,5 @@ function profileFingerprint(options: ProtectedSessionOptions, cwd: string): stri
     memory: options.memory ? { type: options.memory.constructor.name, limits: options.memory.limits } : null,
     delegation: options.delegation ? { maxDepth: options.delegation.maxDepth ?? 2, maxChildren: options.delegation.maxChildren ?? 8,
       maxActive: options.delegation.maxActive ?? 4, waitMs: options.delegation.waitMs ?? 30_000,
-      adapterFactory: options.delegation.adapterFactory?.name ?? null } : null })
+      adapterFactory: options.delegation.adapterFactory?.name ?? null } : null }
 }

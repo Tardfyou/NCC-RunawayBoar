@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import time
+import argparse
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -33,6 +34,10 @@ def run(name,argv,out,timeout=600):
     return record
 
 def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--without-model-inference', action='store_true', help='Defer real local-model inference at user request')
+    args=parser.parse_args()
+    deferred_tests=['tests/n14-local-adapter.test.ts'] if args.without_model_inference else []
     stamp=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     out=ROOT/'.runtime'/('a-verification-'+stamp);out.mkdir(parents=True,mode=0o700)
     # Generate deterministic browser assets before taking the source snapshot.
@@ -43,7 +48,7 @@ def main():
     checks=[bootstrap]
     commands=[('frozen-dependencies',['pnpm','install','--frozen-lockfile']),('typecheck',['pnpm','typecheck']),
       ('native-helper',['node','scripts/build-native-rename.mjs']),
-      ('typescript-tests',['node','--import','tsx','--test','--test-concurrency=4','--test-timeout=120000',*[str(p.relative_to(ROOT)) for p in sorted((ROOT/'tests').glob('*.test.ts'))]]),
+      ('typescript-tests',['node','--import','tsx','--test','--test-concurrency=4','--test-timeout=120000',*[str(p.relative_to(ROOT)) for p in sorted((ROOT/'tests').glob('*.test.ts')) if str(p.relative_to(ROOT)) not in deferred_tests]]),
       ('archive-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_submission_archive.py']),
       ('production-build',['pnpm','build']),('observatory-demo',['pnpm','ui:demo']),('browser-interactions',['node','--import','tsx','scripts/verify-ui.ts']),
       ('policy-branches',['node','--import','tsx','scripts/eval-replay.ts','run','--manifest','eval/development-policy-branches.json','--output',str(out/'branches'),'--history',str(out/'history')]),
@@ -68,12 +73,12 @@ def main():
     development=all(c['exitCode']==0 for c in checks if c['name']!='strict-preflight') and before==after and branches.get('branchCoverage',{}).get('observedComplete') is True
     record={'schemaVersion':1,'recordedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(),
       'sourceCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),'sourceStableDuringChecks':before==after,'sha256':after,
-      'developmentChecksPassed':development,'competitionAcceptancePassed':False,'strictEnvironmentReady':environment.get('ready',False),'humanApprovalRuns':0,'liveModelRequests':0,'strictTargetVerified':strict_target_verified,'targetSourceMatched':target_source_matched,
+      'developmentChecksPassed':development,'verificationScope':'without-real-model-inference' if deferred_tests else 'full-development','deferredTests':deferred_tests,'competitionAcceptancePassed':False,'strictEnvironmentReady':environment.get('ready',False),'humanApprovalRuns':0,'liveModelRequests':0,'strictTargetVerified':strict_target_verified,'targetSourceMatched':target_source_matched,
       'checks':checks,'environment':environment,'typescriptTests':next((c.get('counts') for c in checks if c['name']=='typescript-tests'),{}),
       'policyMatrix':{'cases':len(branches.get('summary',{}).get('pairs',[])),'runs':len(branches.get('runs',[])),'sourceStable':branches.get('sourceStable'),
         'observedBranches':branches.get('branchCoverage',{}).get('requiredBranches'),'observedComplete':branches.get('branchCoverage',{}).get('observedComplete'),
         'errors':branches.get('summary',{}).get('errors'),'notRun':branches.get('summary',{}).get('notRun'),'formalFrozenBranchGatePassed':branches.get('executionBranchGatePassed',False)},
-      'ui':ui,'limitations':['Policy replay and observatory use scripted models and automated approvals. The TypeScript suite separately includes N14 local inference checks; liveModelRequests counts remote evaluation requests only. No remote-model pairing or human approval result is claimed.','Current-host isolation is separate from the source-bound independent VM record verification-strict-target.json.','No independent holdout, target-host acceptance or complete power-loss durability is claimed.']}
+      'ui':ui,'limitations':['Policy replay and observatory use scripted models and automated approvals. The TypeScript suite separately includes N14 local inference checks; liveModelRequests counts remote evaluation requests only. No remote-model pairing or human approval result is claimed.',*(['Real local-model inference tests were deferred at user request; this is a scoped development check.'] if deferred_tests else []),'Current-host isolation is separate from the source-bound independent VM record verification-strict-target.json.','No independent holdout, target-host acceptance or complete power-loss durability is claimed.']}
     destination=ROOT/'reports/verification-a-runtime.json';destination.write_text(json.dumps(record,ensure_ascii=False,indent=2)+'\n')
     print(json.dumps({'developmentChecksPassed':development,'strictEnvironmentReady':record['strictEnvironmentReady'],'strictTargetVerified':strict_target_verified,'humanApprovalRuns':0,'tests':record['typescriptTests'],'policyMatrix':record['policyMatrix'],'report':str(destination)},ensure_ascii=False),flush=True)
     return 0 if development else 1

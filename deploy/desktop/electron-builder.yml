@@ -1,0 +1,51 @@
+appId: org.ncc.tianpeng
+productName: 天蓬巡迹
+electronVersion: 45.0.0
+executableName: Tianpeng
+directories:
+  app: .runtime/desktop-app
+  output: .runtime/desktop-release
+  buildResources: deploy/desktop
+files:
+  - main.mjs
+  - preload.cjs
+  - index.html
+  - example.html
+  - icon.png
+  - NOTICE.md
+  - build-manifest.json
+asar: true
+extraResources:
+  - from: .runtime/desktop-local
+    to: local
+    filter: ["**/*", "!**/.ncc-local-kit"]
+beforeBuild: deploy/desktop/before-build.cjs
+nodeGypRebuild: false
+artifactName: Tianpeng-development-${version}-${os}-${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: .runtime/desktop-app/icon.ico
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  include: installer.nsh
+  shortcutName: 天蓬巡迹
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.developer-tools
+  icon: .runtime/desktop-app/icon.icns
+  hardenedRuntime: true
+  entitlements: entitlements.mac.plist
+  entitlementsInherit: entitlements.mac.plist
+  sign: deploy/desktop/sign-mac.cjs
+  notarize: true
+linux:
+  target: [dir]
+  icon: .runtime/desktop-app/icon.png

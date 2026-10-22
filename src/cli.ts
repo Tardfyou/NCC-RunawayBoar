@@ -11,6 +11,7 @@ import { releaseRestoreStagingOwner, restoreStagingGuardianFromEnvironment } fro
 import { renderReport, reportFromEvidence } from './report/report.js'
 import { inspectEvidence, readAuthorizedEvent, selectImpacts } from './evidence/impacts.js'
 import { attestProductionTaskFromEnvironment } from './runtime/supervisor.js'
+import { WorkerChannel } from './service/worker-channel.js'
 
 function assertRestoreDestinationAbsent(path: string): void {
   try { lstatSync(path); throw new Error('Restore state directory already exists') }
@@ -47,11 +48,14 @@ function requireNetworkBroker(env: NodeJS.ProcessEnv): { readonly socketPath: st
 
 async function main(): Promise<number> {
   const args = parseArgs({ options: { config: { type: 'string' }, 'task-file': { type: 'string' }, help: { type: 'boolean' }, report: { type: 'boolean' },
+    'service-protocol': { type: 'boolean' }, 'resume-session': { type: 'string' },
     inspect: { type: 'boolean' }, 'raw-event': { type: 'string' }, reason: { type: 'string' }, 'trace-id': { type: 'string' }, 'object-id': { type: 'string' }, 'call-id': { type: 'string' }, 'agent-id': { type: 'string' }, 'source-id': { type: 'string' },
     'state-directory': { type: 'string' }, output: { type: 'string' }, backup: { type: 'boolean' }, restore: { type: 'string' }, 'key-file': { type: 'string' } }, strict: true })
   if (args.values.help) { process.stdout.write('Usage: ncc-runawayboar --config <profile.json> --task-file <task.txt>\n       ncc-runawayboar --report --state-directory <private-state> --output <new-report.html> [--trace-id <root>]\n       ncc-runawayboar --inspect --state-directory <private-state> --trace-id <root> --output <new-redacted.json> [--object-id <id>|--call-id <id>|--agent-id <id>|--source-id <uuid>]\n       ncc-runawayboar --raw-event <uuid> --reason <reason> --state-directory <private-state> --output <private-directory/new-raw.json>\n       ncc-runawayboar --backup --state-directory <private-state> --output <new-private-backup-directory>\n       ncc-runawayboar --restore <private-backup-directory> --key-file <original-private-evidence.key> --state-directory <new-private-state>\n'); return 0 }
   const modeCount = [args.values.report === true, args.values.inspect === true, args.values['raw-event'] !== undefined,
     args.values.backup === true, args.values.restore !== undefined].filter(Boolean).length
+  if ((args.values['service-protocol'] || args.values['resume-session']) && modeCount) throw new Error('Service protocol requires a task')
+  if (args.values['resume-session'] && (!args.values['service-protocol'] || args.values['resume-session'].length > 256)) throw new Error('Invalid service resume')
   const filters = args.values['object-id'] || args.values['call-id'] || args.values['agent-id'] || args.values['source-id']
   if (modeCount > 1 || filters && !args.values.inspect || args.values.reason && args.values['raw-event'] === undefined) throw new Error('Conflicting evidence options')
   if (args.values['key-file'] !== undefined && args.values.restore === undefined) throw new Error('Key file requires evidence restore mode')
@@ -154,18 +158,22 @@ async function main(): Promise<number> {
   const controller = new AbortController(), abort = () => controller.abort()
   process.once('SIGINT', abort); process.once('SIGTERM', abort)
   const terminal = process.stdin.isTTY && process.stderr.isTTY ? createInterface({ input: process.stdin, output: process.stderr }) : undefined
+  const channel = args.values['service-protocol'] ? new WorkerChannel(controller) : undefined
   try {
     const result = await runProfile(profile, text, { signal: controller.signal, ...(executorLauncher ? { executorLauncher } : {}),
       networkBrokerSocket: networkBroker.socketPath, networkBrokerKey: networkBroker.key,
-      ...(terminal ? { approve: async ({ tool, reason, signal }) => {
+      ...(channel ? { approve: channel.approve, onEvidence: channel.evidence, onReport: channel.report } : {}),
+      ...(args.values['resume-session'] ? { resumeSessionId: args.values['resume-session'] } : {}),
+      ...(!channel && terminal ? { approve: async ({ tool, reason, signal }) => {
         // Data in the reason cannot issue terminal escapes or forge a second prompt.
         const display = JSON.stringify({ tool, reason: reason.slice(0, 4096) }).replace(/[\u202a-\u202e\u2066-\u2069]/gu, '')
         const answer = await terminal.question(display + '\nType APPROVE ONCE to execute this operation: ', { signal })
         return answer === 'APPROVE ONCE'
       } } : {}) })
-    process.stdout.write(JSON.stringify(result) + '\n')
+    if (channel) channel.result(result)
+    else process.stdout.write(JSON.stringify(result) + '\n')
     return result.status === 'completed' ? 0 : 2
-  } finally { terminal?.close(); process.removeListener('SIGINT', abort); process.removeListener('SIGTERM', abort) }
+  } finally { await channel?.close(); terminal?.close(); process.removeListener('SIGINT', abort); process.removeListener('SIGTERM', abort) }
 }
 
 main().then(code => { process.exitCode = code }, () => {
