@@ -1,6 +1,6 @@
 # 桌面开发构建
 
-当前为未签名开发构建，完整目标与剩余验收见 `docs/desktop-delivery-design.md` 和实现台账。基础包内含 Agent 对话、运行环境设置、示例、SSH 接入和同版研判界面。Windows/macOS 的本机镜像与平台组件另行准备；材料缺失时应用保留 SSH 入口并明确显示本机不可用。
+当前为开发构建，完整目标与剩余验收见 `docs/desktop-delivery-design.md` 和实现台账。发布时每个平台/架构只提供一个完整包，内含 Agent 对话、运行环境设置、示例、SSH 接入、同版研判界面及对应本机镜像/工具。选择本机运行后才初始化客体或请求系统授权。Mac 初版用 ad-hoc 开发签名，正式签名/公证仍待受保护凭据设施。
 
 ```bash
 pnpm desktop:build

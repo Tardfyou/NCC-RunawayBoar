@@ -42,8 +42,8 @@ mac:
   category: public.app-category.developer-tools
   icon: .runtime/desktop-app/icon.icns
   hardenedRuntime: true
-  entitlements: entitlements.mac.plist
-  entitlementsInherit: entitlements.mac.plist
+  entitlements: deploy/desktop/entitlements.mac.plist
+  entitlementsInherit: deploy/desktop/entitlements.mac.plist
   sign: deploy/desktop/sign-mac.cjs
   notarize: true
 linux:

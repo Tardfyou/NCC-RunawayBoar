@@ -13,7 +13,7 @@
 | 浏览器用户 | 本机认证回环入口，或管理员另外配置的 HTTPS 入口 | 查看对应 Linux 服务的数据总台，任务执行入口按权限开放 |
 | Linux 服务管理员 | 常驻接入服务与受限任务启动器的部署包 | 一次性部署并验证后，通过 SSH 为桌面用户提供访问；可另配脱敏事件汇总 |
 
-这里的“一个可执行文件”对应用户下载和启动一个应用。基础包提供对话、总台、SSH 接入与运行方式设置；只有用户选择本机运行时才准备对应平台工具、Linux 镜像、Node 和原生依赖。普通用户无需手工配置开发工具链。安装和部署材料保留版本、摘要、依赖来源及第三方通知。另行提供包含本机镜像的离线安装材料，避免把首次在线下载镜像描述成离线可用。
+这里的“一个可执行文件”对应用户按平台/CPU 架构下载一个完整安装包。2026-10-22 用户进一步确认：不按 SSH/本机运行拆分产品版本，同一包提供对话、总台、SSH 接入、运行方式设置、离线示例，以及对应架构的本机工具、Linux 镜像、Node 和原生依赖。只有选择本机运行时才初始化客体或请求系统授权；选择 SSH 不准备 WSL/VM。普通用户无需手工配置开发工具链。安装和部署材料保留版本、摘要、依赖来源及第三方通知。
 
 客户端建议使用 Electron，直接复用当前 React/TypeScript 界面、字体、Canvas 和主题；代价是安装体积和常驻内存包含 Chromium，需要持续维护其安全更新。为提供 Windows 安装阶段的选择页，打包采用支持自定义向导的 electron-builder/NSIS，并用同一工具链产出 macOS DMG；不采用 Squirrel 默认无提示流程承载该选择。依据见 [NSIS 安装器说明](https://www.electron.build/nsis/)与[自定义页面模板](https://github.com/electron-userland/electron-builder/blob/master/packages/app-builder-lib/templates/nsis/assistedInstaller.nsh)。正式交付纳入 [Windows 签名和 macOS 签名/公证](https://www.electronjs.org/docs/latest/tutorial/code-signing)。
 

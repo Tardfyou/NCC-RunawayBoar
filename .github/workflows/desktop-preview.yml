@@ -77,10 +77,10 @@ jobs:
           pnpm test:desktop:native
           pnpm desktop:build
           filename="Tianpeng-${RELEASE_TAG#v}-mac-$BUILD_ARCH-development.dmg"
-          pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dmg "--$BUILD_ARCH" --publish never --config.mac.identity=- --config.mac.notarize=false --config.mac.entitlements=entitlements.mac-development.plist --config.mac.entitlementsInherit=entitlements.mac-development.plist --config.directories.output=.runtime/desktop-release --config.artifactName="$filename"
+          pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dmg "--$BUILD_ARCH" --publish never --config.mac.identity=- --config.mac.notarize=false --config.mac.entitlements=deploy/desktop/entitlements.mac-development.plist --config.mac.entitlementsInherit=deploy/desktop/entitlements.mac-development.plist --config.directories.output=.runtime/desktop-release --config.artifactName="$filename"
           appdir=.runtime/desktop-release/mac
           if [[ "$BUILD_ARCH" == arm64 ]]; then appdir=.runtime/desktop-release/mac-arm64; fi
-          pnpm exec tsx scripts/verify-mac-package.ts --app "$appdir/天蓬巡迹.app" --dmg ".runtime/desktop-release/$filename" --output ".runtime/desktop-release/verification-mac-$BUILD_ARCH.json"
+          pnpm exec tsx scripts/verify-mac-package.ts --app "$appdir/Tianpeng.app" --dmg ".runtime/desktop-release/$filename" --output ".runtime/desktop-release/verification-mac-$BUILD_ARCH.json"
       - name: Upload the native package and verification receipt
         env:
           GH_TOKEN: ${{ github.token }}

@@ -59,4 +59,4 @@ pnpm a:verify --without-model-inference
 
 最新 Linux 目标验证入口已覆盖九项 full strict 探针、实际 native/shell/HTTP/Git/child、敏感写拒绝、SSH 断线后的一次批准、拒绝/停止、实际文件导入和工具修改、宿主基础版本冲突拒绝、显式新文件导出、客体链接拒绝，以及隔离文件检测。记录以 `reports/verification-desktop-target.json` 的源码摘要和逐项状态为准，改动后需同版刷新；自动批准与脚本模型分别固定为真人次数 0、真实模型请求 0。新增服务崩溃恢复检查也使用同一隔离夹具，不自动重放已启动工作。
 
-2026-10-22 当前源码的 `pnpm a:verify --without-model-inference` 通过 565/565 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行，记录 `sourceStable=true`。开发预发布按用户授权推送代码并通过版本 tag 提供已有 Windows x64 SSH/离线安装器；安装器均未签名，Windows 原生安装和 Mac 安装包不据此视为已验收。发布工件及摘要以 `reports/verification-desktop-build.json` 和对应 GitHub 预发布为准。
+2026-10-22 开发检查通过 565/565 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行，记录 `sourceStable=true`。按用户最新要求，发布改为 Windows x64、Apple Silicon Mac、Intel Mac 每个平台/架构一个完整包，不按 SSH/本机拆版。原生 Mac CI 负责 DMG、ad-hoc 开发签名、材料摘要与有限平台检查；该记录仍不能关闭 VZ 全量验收。Windows 初版未签名，正式签名/公证保持开放。发布工件及摘要以 `reports/verification-desktop-build.json` 和对应 GitHub 预发布为准。

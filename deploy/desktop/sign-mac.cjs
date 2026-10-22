@@ -96,7 +96,13 @@ module.exports = async function sign(options) {
   await signAsync({
     ...options,
     ...(options.identity === '-'
-      ? { identityValidation: false, timestamp: 'none' }
+      ? {
+          identityValidation: false,
+          optionsForFile: async (path) => ({
+            ...(await options.optionsForFile?.(path)),
+            timestamp: 'none'
+          })
+        }
       : {}),
     ignore: [...ignored, (path) => path === root || path.startsWith(root + '/')]
   })
