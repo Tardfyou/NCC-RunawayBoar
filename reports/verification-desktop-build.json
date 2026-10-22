@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T15:13:17.050052+00:00",
+  "developmentOnly": true,
+  "artifacts": [
+    {
+      "variant": "ssh",
+      "path": ".runtime/desktop-release/ssh/Tianpeng-development-0.1.0-win-x64.exe",
+      "releaseAsset": "Tianpeng-0.1.0-desktop.1-win-x64-ssh-unsigned.exe",
+      "bytes": 117525087,
+      "sha256": "d7949e7ad01fe92117ad53eb8fb758ad804ee92b8c98b92ef1b1f7d5376e10d2",
+      "peCertificateBytes": 0,
+      "signed": false,
+      "installedOrRunOnWindows": false,
+      "localKit": null,
+      "compression": "store",
+      "applicationArchiveSha256": "9e79d3aee6923dd8c43f9c4e2891c84ba70a47b8cf483720313cb1fa77f48336",
+      "embeddedBuildManifestVerified": true,
+      "embeddedApplicationFilesVerified": 7
+    },
+    {
+      "variant": "offline",
+      "path": ".runtime/desktop-release/offline-final/Tianpeng-development-0.1.0-win-x64.exe",
+      "releaseAsset": "Tianpeng-0.1.0-desktop.1-win-x64-offline-unsigned.exe",
+      "bytes": 1149548520,
+      "sha256": "ce0891b8518d00ccf0a433512d5e5c6ad515cb9107e980983d583e676637051c",
+      "peCertificateBytes": 0,
+      "signed": false,
+      "installedOrRunOnWindows": false,
+      "localKit": {
+        "manifestSha256": "c24fa80406d69939241a20c4f2db5836a8fbecf89ba121cc67ae39097050aa94",
+        "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+        "imageSha256": "4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a",
+        "packagedImageDigestVerified": true,
+        "packagedToolDigestsVerified": true
+      },
+      "compression": "store",
+      "applicationArchiveSha256": "9e79d3aee6923dd8c43f9c4e2891c84ba70a47b8cf483720313cb1fa77f48336",
+      "embeddedBuildManifestVerified": true,
+      "embeddedApplicationFilesVerified": 7
+    }
+  ],
+  "applicationBuildManifestSha256": "3a9af0a4d4b3c48fbc6fbe7e9385d15b0056c7c0e895640d05d38760ba4a1fb1",
+  "checks": {
+    "development": {
+      "report": "reports/verification-a-runtime.json",
+      "sha256": "2188c99d55a1a2408b249f602c7c79cec8e87e5008ac80c1b9a44fc5308d5a27",
+      "tests": {
+        "tests": 565,
+        "passed": 565,
+        "failed": 0,
+        "skipped": 0
+      },
+      "uiChecks": 83,
+      "scope": "without-real-model-inference",
+      "deferredTests": [
+        "tests/n14-local-adapter.test.ts"
+      ]
+    },
+    "linuxStrictTarget": {
+      "report": "reports/verification-desktop-target.json",
+      "sha256": "1967225953f7fdefc8042699f10114c9c1ada789e2219d73840f4a843b86a6a3",
+      "checks": 9
+    },
+    "linuxElectron": {
+      "report": "reports/verification-desktop-electron-linux.json",
+      "sha256": "36ad6ede3b9b9b77bd839093145cf3dc0db67fd26a8483f7ab686a2aa408cf6f"
+    },
+    "factoryImages": {
+      "report": "reports/verification-desktop-images.json",
+      "sha256": "9fdf9f84112da52b9258092d9a86d2f97b787dc8e54097123d0bded3b2065b74",
+      "componentTestsPerArchitecture": 35,
+      "architectures": [
+        "x64",
+        "arm64"
+      ]
+    }
+  },
+  "platformAcceptance": {
+    "windowsX64": false,
+    "macArm64": false,
+    "macX64": false
+  },
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "signed": false,
+  "notarized": false,
+  "competitionAcceptancePassed": false,
+  "release": {
+    "tag": "v0.1.0-desktop.1",
+    "prerelease": true,
+    "sourceCommit": "55471aa4dbf7a5407c5d9ecb22671457705a4f08",
+    "applicationVersion": "0.1.0"
+  }
+}

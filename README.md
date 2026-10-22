@@ -16,6 +16,8 @@ B 的 N04/N05/N06/N07/N17 开发包已交付，接口和交接见 [B 开发包�
 
 构建/运行入口见 [桌面开发说明](deploy/desktop/README.md)，完整范围与剩余平台验收见 [桌面交付设计](docs/desktop-delivery-design.md) 和 [实现台账](docs/desktop-delivery-progress.md)。Windows 未签名 NSIS 已可生成；Windows WSL2、Mac VZ、系统凭据、签名/公证与干净安装仍需目标系统验证。本机镜像缺失时，SSH 与离线示例入口可独立使用。按当前用户要求，先完成开发，暂缓真实模型调用。
 
+已有安装包通过 [v0.1.0-desktop.1 开发预发布](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.1) 提供，包含 Windows x64 SSH 包和附带 WSL2 rootfs 的离线包，均未签名。选择和使用方法见 [发布说明](docs/desktop-release.md)，逐包摘要见 [构建记录](reports/verification-desktop-build.json)。
+
 ## 原生交互式 dsh 开发调试
 
 运行 `pnpm run dsh` 自动构建并启动已加载防护的原生 Web 界面，默认 `127.0.0.1:3080`；使用终端打印的完整链接访问。在原生 Models 设置中配置模型，默认工作区为 `.runtime/workspace`。配置、工具范围及交互开发模式说明见 [原生 dsh 启动说明](docs/native-dsh.md)。
