@@ -17,6 +17,8 @@ pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dm
 
 后续预览使用 `.github/workflows/desktop-preview.yml`：先为已推送的精确提交创建新 desktop tag 与同名 draft，再以 `release_tag` 和 `platform=all` 调度。三平台均从同一提交原生编译，Windows 不再取旧 EXE 改名。流程只接受既有 draft；上传前后核验 tag、提交、release ID、资产大小和摘要，拒绝同名资产，不能覆盖已发布版本。上传从已验证的文件描述符发送，并显式声明相同大小的 Content-Length。仅需重跑一个平台时显式选择该平台，先检查上次是否留下资产或未知上传结果。
 
+Windows 上传工具使用 Python 3.12+ 提供的创建时间进行首次路径/句柄身份比较；两种查询对 `ctime` 和可执行扩展名权限位的表示不同。打开后分别保留双方完整身份快照，之后的权限、替换、大小或时间变化仍拒绝。原生 CI 先用实际 `.exe` 文件和真实 gh 回环传输检查这个边界，再下载和打包大镜像；未提供创建时间时明确拒绝。
+
 发布构建设置 `TIANPENG_RELEASE_TAG`，内部应用版本也取该 tag。`build-manifest.json` 记录真实 Git 提交、完整构建输入摘要及客体材料来源；`verify-desktop-package.ts --app <应用目录> --installer <EXE或DMG> --output <回执>` 从实际 `app.asar` 回读每个文件和源码绑定，检查完整离线材料，并原生启动应用检查有限 IPC 与系统沙箱。检查使用独立用户目录和仅测试开启的回环调试端口，不初始化 WSL/VM 或调用模型；它不计为安装器执行或完整平台验收。`@electron/asar` 仅用于构建验证，不进入产品运行依赖。
 
 `desktop:stage-local` 要求镜像实际存在并匹配清单，声明下载 URL 不能代替完整包。版本化材料按固定 release/asset ID 下载并核验分块和整体摘要；封存客体的 130 个后端、策略与部署输入、运行时包元数据和依赖锁图由 `guest-source.json` 绑定。只允许根构建验证依赖引用变化；已解析的包或快照变化仍拒绝复用旧客体。Mac 签名前的输入清单与签名后包内清单分别记录。
