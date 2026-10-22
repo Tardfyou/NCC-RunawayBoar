@@ -73,7 +73,7 @@ pnpm a:verify --without-model-inference
 
 回归入口为 `tests/desktop-reconnect.test.ts` 和 `tests/desktop-lifecycle.test.ts`：前者使用实际回环 HTTP 服务检查游标补取、授权撤销和实例变化；后者以临时控制器夹具检查生命周期顺序及通道归属。夹具检查不计为真实 WSL/VZ 验收。这批源码修复尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中；原发布摘要与验证记录继续对应原工件。
 
-上述修复在提交 `d579b46` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，570/570 项测试、12 项归档检查、83 项浏览器检查、32 次策略运行通过；`sourceStableDuringChecks=true`，382 个当前源码 SHA-256 均匹配。记录见 `reports/verification-a-runtime.json`，私有日志位于 `.runtime/a-verification-20261022T173659Z/`。当前宿主 strict 预检仍为未就绪，真实模型、真人审批和平台验收未计为完成。
+上述修复曾在提交 `d579b46` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，570/570 项测试、12 项归档检查、83 项浏览器检查、32 次策略运行通过；`sourceStableDuringChecks=true`，当时 382 个源码 SHA-256 均匹配。历史日志位于 `.runtime/a-verification-20261022T173659Z/`；当前同名验证报告对应下一节的较新提交。宿主 strict 预检仍为未就绪，真实模型、真人审批和平台验收未计为完成。
 
 上述审计确认 `EvidenceStore.backupTo` 仅复制加密证据库，材料还绑定设备号/inode；后续完整磁盘维护实现及其仍未完成的平台恢复验证见下一节。
 
@@ -86,3 +86,5 @@ pnpm a:verify --without-model-inference
 `src/desktop/local-host.ts` 固定 WSL 注册 GUID/BasePath/VhdFileName/版本和 Mac 持久文件白名单；Mac 拒绝额外共享、转发、容器 socket、附加磁盘、全局配置覆盖、旧 qcow2 backing/路径别名。`LocalEnvironment` 先核验安装/服务/宿主归属，停止后再备份；已停止的客体不会为备份被启动。移除需完整备份回读、原生确认及源身份复核，恢复保留原实例并要求手动配对；持久恢复标识使客户端清除该本机实例的旧游标并从快照重新补取，避免旧快照被恢复前的较大游标遮蔽。启动、停止和维护串行，凭据写盘复核连接代次，维护与退出互斥；未确认的破坏结果保留 unknown 并阻止重试。
 
 新增回归为 `desktop-backup`、`desktop-local-host`、`desktop-maintenance` 和 `desktop-maintenance-ui`：覆盖密码/篡改/路径拒绝、持久材料、停止→备份→拒绝或确认移除→同位置恢复、确认间改盘、同摘要权限变化、未知日志不重放，以及实际 renderer 的密码清理和有限 IPC。客体控制器和 UI IPC 均为夹具，未使用真实模型、真人审批或真实 WSL/VZ。两种 Mac/Windows 的恢复、材料设备号、系统凭据、进程中断与系统卸载仍未验收。这批源码功能尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中。
+
+本次在提交 `93c44bc` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，591/591 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行通过，15 个所需策略分支均观察到，错误和未运行项为 0。`sourceStableDuringChecks=true`，389 个当前源码 SHA-256 全部匹配；桌面构建和单独的 31 项桌面原生入口夹具回归也通过。记录见 `reports/verification-a-runtime.json`，私有日志位于 `.runtime/a-verification-20261022T182832Z/`。宿主 strict 预检仍退出 2；真实模型请求和真人审批次数均为 0，完整平台与正式发布判据保持开放。

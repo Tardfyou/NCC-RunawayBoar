@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T17:47:58.047108+00:00",
-  "sourceCommit": "d579b46b2b589d92fa0c87c04983832f65217111",
+  "recordedAt": "2026-10-22T18:39:32.728368+00:00",
+  "sourceCommit": "93c44bcf2c7da3fd904226f8f14f02a63638e969",
   "sourceStableDuringChecks": true,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
@@ -44,7 +44,7 @@
     "deploy/strict/vm/inspect-approval.ts": "cf6409a3f9f235aad172a82fbfa66b0c56b015374e1f97c993e49676713c1cee",
     "deploy/strict/vm/observe-target.ts": "d4dde485860d7cb2cccccb89593aad4cd00ae28e2488bcebd6fa0f524d18f97a",
     "deploy/strict/vm/profile.json": "a2f2aabdac04aabf48652f4ea645ebeb5bb930a2348c9f520b2b9490de871fa5",
-    "package.json": "5d6e059cd795d7e7280518edd0abe6573cf5827004f80d9c6aef4ee6743bf6ee",
+    "package.json": "2642d474ae840f3a5bb2b600bbd2a49835400ef8d123f55973f49714a244507c",
     "pnpm-lock.yaml": "0a038febdb50a9481446bb6b8bbd28983d351b9c1db15f7aeca9963e06e49416",
     "pnpm-workspace.yaml": "a513049f0d77d2d573655023f832f5602759ff5e0b61bf5e1c2dffd00b544546",
     "policies/default.yaml": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
@@ -107,11 +107,13 @@
     "src/core/tasks.ts": "d4dd6f16c6be777d80172014c50b689fe650b2b6515cd1b8a04888ee1b0c7b93",
     "src/core/types.ts": "ef6bb838836ae3491d176fcea4599b9276c0e6010157e8fc3be17c432bfb3dfd",
     "src/desktop/client.ts": "7ea86e1b53153f7fee128e3f8d147ea3487a5759a5d05cf44193321b84f4d7b7",
-    "src/desktop/contracts.ts": "3ce9719d78ba1e69eabc244dd1bf6831de7def468437ec254434a9ee0117d879",
+    "src/desktop/contracts.ts": "502ae257d21f3d7b4537ef09bcd5ccdfb380794f45b57ae2f8d767a596d54ff8",
     "src/desktop/host-files.ts": "5eb92cbf096566dbb82cd506243379ecc6239e2464ab71e1d03d961116da8f36",
-    "src/desktop/local.ts": "00af97cb21444ee0f7fb325bf8ed2bad0de814564485e83d4c1fbdafa43fc241",
-    "src/desktop/main.ts": "9e9ceda8822d04f6e08b32e1efc003d5f1673260c2d3d3b0294c39bc11f1b3a9",
-    "src/desktop/preload.ts": "d8d05dc1ab24685b21d7dce09b7bc397e9837dc7d20fbd4231eb9ee992ae8629",
+    "src/desktop/local-backup.ts": "e3dc80009c02fc2a70d0b2d520a97f5d453e5cad56cfafabadfd67e80fb1f4e2",
+    "src/desktop/local-host.ts": "f71475a18cf9b1249424e8bf82d8ee62989a39b991e05a65d05e1444eb456fba",
+    "src/desktop/local.ts": "0a00005b1f7ef857dc3e1558ba1309b700bbe7c0ea85c7a7d0ebacd3b5812173",
+    "src/desktop/main.ts": "b8f60d36975238d14d365acbf88c0270d3bfb957e6f47f9d96c7ba142e659580",
+    "src/desktop/preload.ts": "47011e9ab4cb9ecf811b841fbd502ddab98e5dc43a79f792f4a3a903d3c38731",
     "src/desktop/ssh.ts": "ee30510cf2e09394c7a76c697ea9c59c1895a7a047e9481d964f02542f0eb904",
     "src/dsh-plugin.ts": "50e5a4b65b782128071f77a2d5531c349f530b0910acbb458eb9f0fdf5650130",
     "src/eval/corpus-freeze.ts": "f270c9bc4fa467aeaed3292ea9b9f388cd3bff3fcc5df8133962fa8ff5f9858b",
@@ -154,7 +156,7 @@
     "src/production-launcher.ts": "e60276266de8a85fb16d95de8b8a9e8cfc279defed9202404a492b172fa136a5",
     "src/report/insight.ts": "984419f37448a21bec7779ab83bfa1eadd7b14f4a44ca1ffcdad512c2ba6cf14",
     "src/report/report.ts": "6f8d23193026cce244a539ed1e6ef0128f157f31ea999c7ca91fc28e4841084d",
-    "src/report/ui-assets.ts": "ad8f6a9f714a249e753adec8942a94592621ac4cebe9ba59eaab8a5bcf89997e",
+    "src/report/ui-assets.ts": "a5468cae66131ac0d00a3eed2589cbc9aeb00d38c56ca6aacf610bd010ac82ef",
     "src/runtime/anchored-fs.ts": "e221b17b12500be384f6456d4c140b113b813ad83cbce8fb433c2b221cda0188",
     "src/runtime/git.ts": "54c15bf35ffcf123a627cbb6161a38d9750d3d46c445676b664e426cd714cc6d",
     "src/runtime/host.ts": "856d3b0a7fc302f07fb87950f6831b38420fcbd184613ffdddf70e24cda612ac",
@@ -210,9 +212,13 @@
     "tests/dataflow.test.ts": "2c3bd195f093a470ee349dd09ef044a644aa29a68fe2e0daeebc30c31f8a4a79",
     "tests/delegation-alignment.test.ts": "78317a618d98fcbdc51a263f44a0d2cce47259df4bfdad75b491c3d02b14b64f",
     "tests/delegation.test.ts": "ed376cd35ff52c9ba8f1d9f092b2b40373ae13d657e0a67c8f9f427aaf91823b",
+    "tests/desktop-backup.test.ts": "c355f21ce6ac851acd015380537b4cd8bbb62c8d1217c834ead07a440b11326c",
     "tests/desktop-files.test.ts": "088055d1cc8261372e17b48ce5f78365582d1cfd417787d4ab72282f82766741",
     "tests/desktop-lifecycle.test.ts": "cc25d3253f7d15d1ad913689cd9e50c41cc445215b8022cc3bb01c3999599de0",
+    "tests/desktop-local-host.test.ts": "fe5e3fa9618b76499cc1fc3f460e5f7f2972c3ca3762bdd7c7dba1c77eb242d9",
     "tests/desktop-local.test.ts": "b928eada75e1303ec853f6545ea746a34a392901a6734ad7d013f4677019d2c9",
+    "tests/desktop-maintenance-ui.test.ts": "9076fceb70c014b8670a3786da19dd4957c7af4abc36058af82ffb792551d000",
+    "tests/desktop-maintenance.test.ts": "bd363de1c9c6d66417a92e5d0a3f56827be7823a1cccdb45b09912d4e24072b5",
     "tests/desktop-reconnect.test.ts": "9111ba2fa0da8a17d002c15e7e5181e5d0ec2130679309b078b894f8ad7a962d",
     "tests/desktop-service.test.ts": "db168762289953665b0a6dba7ad4ae2bf0e5d9e70dd605cfe26a4753a255ae07",
     "tests/desktop-ssh.test.ts": "fce4173a9cb001358fc162a68f17a775ffef43914719ba7c63cbdf3fcf008793",
@@ -287,7 +293,7 @@
     "tests/tokenizer-reference.test.ts": "fc7789c7dcf9b79f7c39da921d88d04ace31d7c6af9385ef35ac893ba92de2a5",
     "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
     "tsconfig.json": "ab62897fbadaa7f5c59c8f8da9c2a1d5f19e20f6ffd94094242ff59b85e28d6c",
-    "web/components/AgentWorkspace.tsx": "bbdc9a4f69761006cb9e7495ec7a0ebee2d323ef0dd268c2202825b6629fe5d8",
+    "web/components/AgentWorkspace.tsx": "94addb39c5eb53b2d707d12ee4581023f8982faca89fcc728942a43ffb61a9c9",
     "web/components/AnalysisDeck.tsx": "1858e3c35bde961ddce4722295d68bc1046bf4a2794d10a4ceabb4e7cd4ee943",
     "web/components/Dag.tsx": "a9a5e5cc42fdf026b14008d5c10770dc6051522d11cb6dc642dcad7f68db32d8",
     "web/components/EvidenceObservatory.tsx": "37034190f19099219f8a42e8916dd1e17488776ea0d2a0e404688c406ecfefe5",
@@ -295,6 +301,7 @@
     "web/components/Home.tsx": "f24531c05594c004da0d80a42e245a48dcfa10202ab6b861f88785640d681a28",
     "web/components/HomeScene.tsx": "036864ed58edb124999c6a723e9d5b7a485875bcc1894209763ff8ab04ba015b",
     "web/components/InsightDetail.tsx": "aa9bd94922fda5fb7fa04f192d04d25b1691876a3dc6787429ab585b06851c81",
+    "web/components/LocalMaintenance.tsx": "539b02a428bc94bce1f22782e0931432199bcf2e1433f65d7ff704059944584a",
     "web/components/MemoryRecalls.tsx": "0837de7134f3de44889b8e430cd9a1a6ad9c8fa529191419752ea87b21e8162e",
     "web/components/MissionControl.tsx": "ee5f6e4e87b73e5e15f83ec10e0aed45f723dc663ee1cc07cfd506eb108849cb",
     "web/components/ModelRouteCard.tsx": "07af28bb2673413f05a6d95494c07fb952c6a27f2d5b5392299834fd7c495244",
@@ -328,7 +335,7 @@
     "web/main.tsx": "72d2cc5b173fb29fc593898088d7346093e5e9f17a186b3d4ce258f408997c7d",
     "web/overview.css": "72e0e5ca966bd2a1effe82009f0399fa862240a3b360916faa38449861e52fa9",
     "web/report-tasks.ts": "cfe29810f842f5d0a2494f76164be5a299482243cab386176c4f10a2dae739f1",
-    "web/runtime-client.ts": "326e26412bb51b5c424da62591ae7b3d5a54d7b9a319e42842a08711a6e9e4cc",
+    "web/runtime-client.ts": "924a6722d4a2c48db2353afe5e8ca096fc96bcab17aa55b3587c033c849a781b",
     "web/runtime.css": "8d2ad2dd3b3df7125acfc8208e6956eda28784d21272c81ae94db8900741850f",
     "web/style.css": "e62a4535b82762e2c91a647b5022ddcb02d519a98d0e49c0006aa51032455060",
     "web/theme.css": "f3a9add46a79bdb763ec533e9788673f794c79c68c26d840f857958829d3bc88",
@@ -406,8 +413,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.307,
-      "log": ".runtime/a-verification-20261022T173659Z/ui-build.log"
+      "elapsedSeconds": 0.316,
+      "log": ".runtime/a-verification-20261022T182832Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -417,8 +424,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.11,
-      "log": ".runtime/a-verification-20261022T173659Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.112,
+      "log": ".runtime/a-verification-20261022T182832Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -427,8 +434,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 7.48,
-      "log": ".runtime/a-verification-20261022T173659Z/typecheck.log"
+      "elapsedSeconds": 7.758,
+      "log": ".runtime/a-verification-20261022T182832Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -437,8 +444,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.094,
-      "log": ".runtime/a-verification-20261022T173659Z/native-helper.log"
+      "elapsedSeconds": 0.091,
+      "log": ".runtime/a-verification-20261022T182832Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -463,9 +470,13 @@
         "tests/dataflow.test.ts",
         "tests/delegation-alignment.test.ts",
         "tests/delegation.test.ts",
+        "tests/desktop-backup.test.ts",
         "tests/desktop-files.test.ts",
         "tests/desktop-lifecycle.test.ts",
+        "tests/desktop-local-host.test.ts",
         "tests/desktop-local.test.ts",
+        "tests/desktop-maintenance-ui.test.ts",
+        "tests/desktop-maintenance.test.ts",
         "tests/desktop-reconnect.test.ts",
         "tests/desktop-service.test.ts",
         "tests/desktop-ssh.test.ts",
@@ -529,11 +540,11 @@
         "tests/tokenizer-reference.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 181.516,
-      "log": ".runtime/a-verification-20261022T173659Z/typescript-tests.log",
+      "elapsedSeconds": 185.336,
+      "log": ".runtime/a-verification-20261022T182832Z/typescript-tests.log",
       "counts": {
-        "tests": 570,
-        "passed": 570,
+        "tests": 591,
+        "passed": 591,
         "failed": 0,
         "skipped": 0
       }
@@ -552,8 +563,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.093,
-      "log": ".runtime/a-verification-20261022T173659Z/archive-tests.log"
+      "elapsedSeconds": 0.098,
+      "log": ".runtime/a-verification-20261022T182832Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -562,8 +573,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.796,
-      "log": ".runtime/a-verification-20261022T173659Z/production-build.log"
+      "elapsedSeconds": 5.08,
+      "log": ".runtime/a-verification-20261022T182832Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -572,8 +583,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 210.074,
-      "log": ".runtime/a-verification-20261022T173659Z/observatory-demo.log"
+      "elapsedSeconds": 208.227,
+      "log": ".runtime/a-verification-20261022T182832Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -584,8 +595,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 193.428,
-      "log": ".runtime/a-verification-20261022T173659Z/browser-interactions.log"
+      "elapsedSeconds": 194.442,
+      "log": ".runtime/a-verification-20261022T182832Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -598,13 +609,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T173659Z/branches",
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T182832Z/branches",
         "--history",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T173659Z/history"
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T182832Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 58.788,
-      "log": ".runtime/a-verification-20261022T173659Z/policy-branches.log"
+      "elapsedSeconds": 57.585,
+      "log": ".runtime/a-verification-20261022T182832Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -614,8 +625,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.707,
-      "log": ".runtime/a-verification-20261022T173659Z/cli-help.log"
+      "elapsedSeconds": 0.705,
+      "log": ".runtime/a-verification-20261022T182832Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -626,7 +637,7 @@
       ],
       "exitCode": 0,
       "elapsedSeconds": 0.01,
-      "log": ".runtime/a-verification-20261022T173659Z/whitespace.log"
+      "log": ".runtime/a-verification-20261022T182832Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -637,13 +648,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.55,
-      "log": ".runtime/a-verification-20261022T173659Z/strict-preflight.log"
+      "elapsedSeconds": 0.556,
+      "log": ".runtime/a-verification-20261022T182832Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-22T17:47:57.958Z",
+    "generatedAt": "2026-10-22T18:39:32.645Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -691,8 +702,8 @@
     ]
   },
   "typescriptTests": {
-    "tests": 570,
-    "passed": 570,
+    "tests": 591,
+    "passed": 591,
     "failed": 0,
     "skipped": 0
   },
@@ -708,7 +719,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-22T17:46:57.715Z",
+    "createdAt": "2026-10-22T18:38:33.576Z",
     "passed": true,
     "browser": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/person-b/chromium/chrome-headless-shell-linux64/chrome-headless-shell",
     "checks": [
