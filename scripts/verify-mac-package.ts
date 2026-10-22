@@ -139,14 +139,19 @@ try {
     renderer = await new Promise<Record<string, unknown>>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error('Renderer verification timed out')),
-        15_000
+        40_000
       )
       socket.addEventListener('message', (event) => {
         const message = JSON.parse(String(event.data))
         if (message.id !== 1) return
         clearTimeout(timer)
-        if (message.result?.exceptionDetails)
-          reject(new Error('Renderer verification failed'))
+        if (message.error || message.result?.exceptionDetails)
+          reject(
+            new Error(
+              'Renderer verification failed: ' +
+                JSON.stringify(message.error ?? message.result.exceptionDetails)
+            )
+          )
         else resolve(message.result.result.value)
       })
       socket.send(
@@ -154,7 +159,7 @@ try {
           id: 1,
           method: 'Runtime.evaluate',
           params: {
-            expression: `(async()=>{let rejected=false;try{await window.tianpeng.local('invalid-operation')}catch{rejected=true}await window.tianpeng.state();return {url:location.href,nodeGlobalsAbsent:typeof require==='undefined'&&typeof process==='undefined'&&typeof module==='undefined',finiteIpcRejected:rejected}})()`,
+            expression: `(async()=>{const deadline=Date.now()+25000;while(document.readyState==='loading'||typeof window.tianpeng?.state!=='function'){if(Date.now()>deadline)throw new Error('Native bridge did not become ready');await new Promise(resolve=>setTimeout(resolve,100))}let rejected=false;try{await window.tianpeng.local('invalid-operation')}catch{rejected=true}await window.tianpeng.state();return {url:location.href,nodeGlobalsAbsent:typeof require==='undefined'&&typeof process==='undefined'&&typeof module==='undefined',finiteIpcRejected:rejected}})()`,
             awaitPromise: true,
             returnByValue: true
           }

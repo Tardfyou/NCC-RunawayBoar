@@ -7,13 +7,19 @@ on:
         required: true
         default: v0.1.0-desktop.2
         type: string
+      mac_arch:
+        description: Mac architecture to build
+        type: choice
+        options: [all, arm64, x64]
+        default: all
 permissions:
   contents: write
 concurrency:
-  group: desktop-preview-${{ inputs.release_tag }}
+  group: desktop-preview-${{ inputs.release_tag }}-${{ inputs.mac_arch }}
   cancel-in-progress: false
 jobs:
   windows-package:
+    if: ${{ inputs.mac_arch == 'all' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -34,12 +40,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - arch: arm64
-            runner: macos-26
-          - arch: x64
-            runner: macos-26-intel
-    runs-on: ${{ matrix.runner }}
+        arch: ${{ fromJSON(inputs.mac_arch == 'arm64' && '["arm64"]' || inputs.mac_arch == 'x64' && '["x64"]' || '["arm64","x64"]') }}
+    runs-on: ${{ matrix.arch == 'arm64' && 'macos-26' || 'macos-26-intel' }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
