@@ -105,6 +105,7 @@ child.stderr?.on('data', (block) => {
   diagnostics = (diagnostics + block.toString()).slice(-8192)
 })
 let renderer: Record<string, unknown> | undefined
+let rendererContextRetries = 0
 try {
   const deadline = Date.now() + 45_000
   let target: { webSocketDebuggerUrl: string } | undefined
@@ -136,40 +137,67 @@ try {
         { once: true }
       )
     })
-    renderer = await new Promise<Record<string, unknown>>((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error('Renderer verification timed out')),
-        40_000
-      )
-      socket.addEventListener('message', (event) => {
-        const message = JSON.parse(String(event.data))
-        if (message.id !== 1) return
-        clearTimeout(timer)
-        if (message.error || message.result?.exceptionDetails)
-          reject(
-            new Error(
-              'Renderer verification failed: ' +
-                JSON.stringify(message.error ?? message.result.exceptionDetails)
+    const deadline = Date.now() + 60_000
+    let nextId = 0
+    for (;;) {
+      const id = ++nextId
+      try {
+        renderer = await new Promise<Record<string, unknown>>(
+          (resolve, reject) => {
+            const listener = (event: MessageEvent) => {
+              const message = JSON.parse(String(event.data))
+              if (message.id !== id) return
+              clearTimeout(timer)
+              socket.removeEventListener('message', listener)
+              if (message.error || message.result?.exceptionDetails)
+                reject(
+                  new Error(
+                    'Renderer verification failed: ' +
+                      JSON.stringify(
+                        message.error ?? message.result.exceptionDetails
+                      )
+                  )
+                )
+              else resolve(message.result.result.value)
+            }
+            const timer = setTimeout(
+              () => {
+                socket.removeEventListener('message', listener)
+                reject(new Error('Renderer verification timed out'))
+              },
+              Math.min(40_000, Math.max(1, deadline - Date.now()))
             )
-          )
-        else resolve(message.result.result.value)
-      })
-      socket.send(
-        JSON.stringify({
-          id: 1,
-          method: 'Runtime.evaluate',
-          params: {
-            expression: `(async()=>{const deadline=Date.now()+25000;while(document.readyState==='loading'||typeof window.tianpeng?.state!=='function'){if(Date.now()>deadline)throw new Error('Native bridge did not become ready');await new Promise(resolve=>setTimeout(resolve,100))}let rejected=false;try{await window.tianpeng.local('invalid-operation')}catch{rejected=true}await window.tianpeng.state();return {url:location.href,nodeGlobalsAbsent:typeof require==='undefined'&&typeof process==='undefined'&&typeof module==='undefined',finiteIpcRejected:rejected}})()`,
-            awaitPromise: true,
-            returnByValue: true
+            socket.addEventListener('message', listener)
+            socket.send(
+              JSON.stringify({
+                id,
+                method: 'Runtime.evaluate',
+                params: {
+                  expression: `(async()=>{const deadline=Date.now()+25000;while(document.readyState==='loading'||typeof window.tianpeng?.state!=='function'){if(Date.now()>deadline)throw new Error('Native bridge did not become ready');await new Promise(resolve=>setTimeout(resolve,100))}let rejected=false;try{await window.tianpeng.local('invalid-operation')}catch{rejected=true}await window.tianpeng.state();return {url:location.href,nodeGlobalsAbsent:typeof require==='undefined'&&typeof process==='undefined'&&typeof module==='undefined',finiteIpcRejected:rejected}})()`,
+                  awaitPromise: true,
+                  returnByValue: true
+                }
+              })
+            )
           }
-        })
-      )
-    })
+        )
+        break
+      } catch (error) {
+        if (
+          Date.now() >= deadline ||
+          !/Execution context was destroyed|Cannot find context/u.test(
+            String(error)
+          )
+        )
+          throw error
+        rendererContextRetries++
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+    }
   } finally {
     socket.close()
   }
-  if (!renderer.nodeGlobalsAbsent || !renderer.finiteIpcRejected)
+  if (!renderer || !renderer.nodeGlobalsAbsent || !renderer.finiteIpcRejected)
     throw new Error('Renderer isolation verification failed')
 } finally {
   child.kill('SIGTERM')
@@ -209,6 +237,7 @@ writeFileSync(
       nativeFileSshLifecycleTestsPassed: true,
       nativeApplicationOpened: true,
       renderer,
+      rendererContextRetries,
       remoteDebuggingUsedForTestOnly: true,
       nativeVzAcceptancePassed: false,
       realModelRequests: 0,
