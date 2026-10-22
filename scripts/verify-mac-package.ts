@@ -115,7 +115,9 @@ try {
       const tabs = (await (
         await fetch('http://127.0.0.1:' + port + '/json/list')
       ).json()) as { url: string; webSocketDebuggerUrl: string }[]
-      target = tabs.find((tab) => tab.url === 'tianpeng://app/index.html')
+      target = tabs.find(
+        (tab) => tab.url.split('#')[0] === 'tianpeng://app/index.html'
+      )
       if (target) break
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 200))
