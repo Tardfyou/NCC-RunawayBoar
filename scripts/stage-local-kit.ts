@@ -68,8 +68,8 @@ mkdirSync(temporary, { recursive: true, mode: 0o700 })
 try {
   for (const entry of [item.image, ...item.tools]) {
     const input = localChildPath(source, entry.path)
-    if (!existsSync(input) && entry === item.image && item.image.url) continue
     if (
+      !existsSync(input) ||
       (await localDigest(input)) !== entry.sha256 ||
       (entry === item.image && lstatSync(input).size !== item.image.size)
     )

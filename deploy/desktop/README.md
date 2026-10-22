@@ -13,6 +13,12 @@ pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dm
 
 原生 Windows/Mac 构建机只编译桌面端：先用 `pnpm install --frozen-lockfile --ignore-scripts` 安装冻结依赖，再运行 `node node_modules/electron/install.js` 和 `pnpm desktop:build`。这样不会在宿主构建 Linux 工具插件；服务端原生依赖在对应 Linux 客体中安装/构建。`pnpm test:desktop:native` 检查宿主文件、材料清单和 SSH 协议；Windows 的链接用例须有 Developer Mode 或链接创建权限，不能把跳过它们视作通过。完整服务测试仍在 Linux 上运行。
 
+后续预览使用 `.github/workflows/desktop-preview.yml`：先为已推送的精确提交创建新 desktop tag 与同名 draft，再以 `release_tag` 和 `platform=all` 调度。三平台均从同一提交原生编译，Windows 不再取旧 EXE 改名。流程只接受既有 draft；上传前后核验 tag、提交、release ID、资产大小和摘要，拒绝同名资产，不能覆盖已发布版本。仅需重跑一个平台时显式选择该平台，先检查上次是否留下资产或未知上传结果。
+
+发布构建设置 `TIANPENG_RELEASE_TAG`，内部应用版本也取该 tag。`build-manifest.json` 记录真实 Git 提交、完整构建输入摘要及客体材料来源；`verify-desktop-package.ts --app <应用目录> --installer <EXE或DMG> --output <回执>` 从实际 `app.asar` 回读每个文件和源码绑定，检查完整离线材料，并原生启动应用检查有限 IPC 与系统沙箱。检查使用独立用户目录和仅测试开启的回环调试端口，不初始化 WSL/VM 或调用模型；它不计为安装器执行或完整平台验收。`@electron/asar` 仅用于构建验证，不进入产品运行依赖。
+
+`desktop:stage-local` 要求镜像实际存在并匹配清单，声明下载 URL 不能代替完整包。版本化材料按固定 release/asset ID 下载并核验分块和整体摘要；封存客体的 130 个后端、策略与部署输入、运行时包元数据和依赖锁图由 `guest-source.json` 绑定。只允许根构建验证依赖引用变化；已解析的包或快照变化仍拒绝复用旧客体。Mac 签名前的输入清单与签名后包内清单分别记录。
+
 基础包读取 `example-report.json.gz` 的冻结脱敏脚本示例，构建前核对压缩包及解压 JSON 的摘要。更新示例须在 Linux 显式运行 `pnpm desktop:freeze-example`，同时记录生成源码和零真人/真实模型的来源；普通桌面构建不运行示例工具。当前示例不承担目标平台验收。
 
 `pnpm desktop` 启动开发应用，`pnpm desktop:pack` 生成当前平台目录。应用源为 `src/desktop`，`.runtime/desktop-app` 是可重建打包目录，`.runtime/desktop-release` 为输出。打包主进程已把所需 JavaScript 依赖捆绑，服务和 Linux 原生工具不进入 Electron 的 node_modules。Electron 沙箱、上下文隔离、CSP、导航/权限拒绝、有限 IPC 均保留；不能用关闭沙箱作为产品运行验证。

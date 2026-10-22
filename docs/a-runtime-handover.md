@@ -123,3 +123,5 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 桌面发布后的连接恢复修复见[实现台账](desktop-delivery-progress.md#发布后的连接恢复修复)：本机通道失效会清除旧连接，按原实例恢复；自动恢复复用既有凭据，身份变化时停止。启动/停止串行且旧 relay 清理不会影响新连接。新增回归是开发证据，尚未进入已发布 v0.1.0-desktop.2 安装包，也不替代平台验收。
 
 本机维护已增加加密整磁盘备份、原生确认后移除与同位置恢复，详见[设计约束](desktop-delivery-design.md#本机备份恢复与移除)及[实现台账](desktop-delivery-progress.md#本机维护开发实现)。跨模块依赖仅为既有常驻服务的停止/排空、宿主实例绑定和有限 renderer 接线，不改变材料设备号/inode 校验、审批或 unknown 语义。新功能仍需 Windows/Mac 恢复及卸载实机验收，未进入原 v0.1.0-desktop.2 工件。
+
+后续开发增加其他环境任务/待审批入口，并修复预览构建与 tag/source 不绑定的流程。具体依赖为已有 tasks/approvals/instance 只读查询及宿主构建验证，见[实现台账](desktop-delivery-progress.md#跨环境任务与发布来源绑定)。切换仍不迁移任务或执行批准；新原生包检查只证明包、材料及壳启动，不关闭 WSL/VZ strict 或真人验收。

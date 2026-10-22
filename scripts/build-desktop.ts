@@ -1,9 +1,224 @@
 import { build } from 'esbuild'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  copyFileSync,
+  existsSync,
+  statSync
+} from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync, gunzipSync } from 'node:zlib'
+import { parseAllDocuments } from 'yaml'
 import { renderReport, type SecurityReport } from '../src/report/report.js'
+import {
+  localManifest,
+  localChildPath,
+  localDigest
+} from '../src/desktop/local.js'
+
+const releaseTag = process.env.TIANPENG_RELEASE_TAG ?? null
+if (releaseTag && !/^v\d+\.\d+\.\d+-desktop\.\d+$/.test(releaseTag))
+  throw new Error('Invalid desktop release tag')
+const sourceInputs = [
+  'package.json',
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'tsconfig.json',
+  'tsconfig.build.json',
+  'src',
+  'scripts',
+  'tests',
+  'policies',
+  'configs',
+  'web',
+  'deploy',
+  '.github/workflows/desktop-preview.yml'
+]
+const git = (args: string[]) =>
+  execFileSync('git', args, { encoding: 'utf8' }).trim()
+const sourceCommit = git(['rev-parse', 'HEAD'])
+const dirty = Boolean(
+  git(['status', '--porcelain', '--untracked-files=all', '--', ...sourceInputs])
+)
+if (
+  releaseTag &&
+  (dirty || git(['rev-parse', `${releaseTag}^{commit}`]) !== sourceCommit)
+)
+  throw new Error('A release build requires a clean checkout of its exact tag')
+const sourceFiles = execFileSync(
+  'git',
+  [
+    'ls-files',
+    '-z',
+    '--cached',
+    '--others',
+    '--exclude-standard',
+    '--',
+    ...sourceInputs
+  ],
+  { encoding: 'utf8' }
+)
+  .split('\0')
+  .filter((path) => path && existsSync(path))
+const source = {
+  commit: sourceCommit,
+  releaseTag,
+  dirty,
+  sha256: Object.fromEntries(
+    sourceFiles.map((path) => [
+      path,
+      createHash('sha256').update(readFileSync(path)).digest('hex')
+    ])
+  )
+}
+let localMaterials:
+  | {
+      platform: string
+      buildId: string
+      inputManifestSha256: string
+      imageSha256: string
+      guestSourceArchiveSha256: string
+    }
+  | undefined
+const localManifestPath = '.runtime/desktop-local/manifest.json'
+if (releaseTag) {
+  const bytes = readFileSync(localManifestPath)
+  const material = localManifest.parse(JSON.parse(bytes.toString('utf8')))
+  const platform = process.platform + '-' + process.arch
+  const entries = Object.entries(material.platforms)
+  const item =
+    entries.length === 1 && entries[0]![0] === platform
+      ? entries[0]![1]
+      : undefined
+  if (!item)
+    throw new Error(
+      'A complete native local kit is required for release builds'
+    )
+  for (const file of [item.image, ...item.tools]) {
+    const path = localChildPath('.runtime/desktop-local', file.path)
+    if (
+      !existsSync(path) ||
+      (await localDigest(path)) !== file.sha256 ||
+      (file === item.image && statSync(path).size !== item.image.size)
+    )
+      throw new Error(
+        'Offline release material is missing or changed: ' + file.path
+      )
+  }
+  const guestSource = JSON.parse(
+    readFileSync('deploy/desktop/guest-source.json', 'utf8')
+  ) as {
+    sourceArchiveSha256: string
+    files: Record<string, string>
+    runtimePackage: Record<string, unknown>
+    runtimeLockSha256: string
+  }
+  const guestInputs = execFileSync(
+    'git',
+    [
+      'ls-files',
+      '-z',
+      '--',
+      'src',
+      'deploy/service',
+      'deploy/desktop/guest',
+      'deploy/strict',
+      'policies',
+      'configs',
+      'vendor',
+      'scripts/build-native-rename.mjs',
+      'scripts/parse-document.py',
+      'tsconfig.build.json',
+      'tsconfig.json',
+      'pnpm-workspace.yaml'
+    ],
+    { encoding: 'utf8' }
+  )
+    .split('\0')
+    .filter(
+      (path) =>
+        path &&
+        !path.startsWith('src/desktop/') &&
+        path !== 'src/report/ui-assets.ts' &&
+        !path.endsWith('.md')
+    )
+  if (
+    guestInputs.sort().join('\0') !==
+      Object.keys(guestSource.files).sort().join('\0') ||
+    guestInputs.some(
+      (path) =>
+        createHash('sha256').update(readFileSync(path)).digest('hex') !==
+        guestSource.files[path]
+    )
+  )
+    throw new Error(
+      'The sealed guest source differs; rebuild and reverify the guest materials'
+    )
+  const currentPackage = JSON.parse(
+    readFileSync('package.json', 'utf8')
+  ) as Record<string, unknown>
+  if (
+    Object.entries(guestSource.runtimePackage).some(
+      ([key, value]) =>
+        JSON.stringify(currentPackage[key]) !== JSON.stringify(value)
+    )
+  )
+    throw new Error(
+      'The sealed guest runtime dependencies or toolchain metadata changed'
+    )
+  const lockDocuments = parseAllDocuments(
+    readFileSync('pnpm-lock.yaml', 'utf8')
+  )
+  if (lockDocuments.some((document) => document.errors.length))
+    throw new Error('Invalid lockfile YAML')
+  const locks = lockDocuments.map((document) => document.toJS())
+  // Only root dev references may differ; every resolved package/snapshot stays bound.
+  for (const lock of locks) delete lock.importers?.['.']?.devDependencies
+  const ordered = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(ordered)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value)
+              .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+              .map(([key, child]) => [key, ordered(child)])
+          )
+        : value
+  if (
+    createHash('sha256')
+      .update(JSON.stringify(ordered(locks)))
+      .digest('hex') !== guestSource.runtimeLockSha256
+  )
+    throw new Error(
+      'The sealed guest resolved dependency graph changed; rebuild and reverify its materials'
+    )
+  if (!item.tools.some((tool) => tool.path === 'image-provenance.json'))
+    throw new Error(
+      'Guest source provenance must be included in the sealed local kit'
+    )
+  const provenance = JSON.parse(
+    readFileSync(
+      localChildPath('.runtime/desktop-local', 'image-provenance.json'),
+      'utf8'
+    )
+  ) as {
+    build: { sourceArchiveSha256: string }
+  }
+  if (provenance.build.sourceArchiveSha256 !== guestSource.sourceArchiveSha256)
+    throw new Error(
+      'The sealed guest source archive does not match the verified input record'
+    )
+  localMaterials = {
+    platform,
+    buildId: item.buildId,
+    inputManifestSha256: createHash('sha256').update(bytes).digest('hex'),
+    imageSha256: item.image.sha256,
+    guestSourceArchiveSha256: guestSource.sourceArchiveSha256
+  }
+}
 
 const directory = '.runtime/desktop-app'
 mkdirSync(directory, { recursive: true, mode: 0o700 })
@@ -62,19 +277,24 @@ writeFileSync(
 const metadata = JSON.parse(readFileSync('package.json', 'utf8')) as {
   version: string
 }
+const version = releaseTag ? releaseTag.slice(1) : metadata.version
 writeFileSync(
   join(directory, 'package.json'),
-  JSON.stringify({
-    name: 'tianpeng-desktop',
-    productName: '天蓬巡迹',
-    version: metadata.version,
-    description: '智能体安全防护与行为溯源平台',
-    main: 'main.mjs',
-    author: 'NCC在逃野猪',
-    license: 'UNLICENSED',
-    private: true,
-    dependencies: {}
-  })
+  JSON.stringify(
+    {
+      name: 'tianpeng-desktop',
+      productName: '天蓬巡迹',
+      version,
+      description: '智能体安全防护与行为溯源平台',
+      main: 'main.mjs',
+      author: 'NCC在逃野猪',
+      license: 'UNLICENSED',
+      private: true,
+      dependencies: {}
+    },
+    null,
+    2
+  )
 )
 copyFileSync('deploy/desktop/NOTICE.md', join(directory, 'NOTICE.md'))
 // A code-drawn application mark; no downloaded image or new design system.
@@ -156,7 +376,9 @@ writeFileSync(
   JSON.stringify(
     {
       schemaVersion: 1,
-      version: metadata.version,
+      version,
+      source,
+      ...(localMaterials ? { localMaterials } : {}),
       generatedAt: new Date().toISOString(),
       signed: false,
       notarized: false,

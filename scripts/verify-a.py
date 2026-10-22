@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 
 def snapshot():
     files=[ROOT/p for p in ['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.json','tsconfig.build.json']]
-    for folder in ['src','scripts','tests','policies','configs','web','deploy']:
+    for folder in ['src','scripts','tests','policies','configs','web','deploy','.github']:
         files.extend(p for p in (ROOT/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts)
     return {str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(files)}
 
@@ -50,6 +50,7 @@ def main():
       ('native-helper',['node','scripts/build-native-rename.mjs']),
       ('typescript-tests',['node','--import','tsx','--test','--test-concurrency=4','--test-timeout=120000',*[str(p.relative_to(ROOT)) for p in sorted((ROOT/'tests').glob('*.test.ts')) if str(p.relative_to(ROOT)) not in deferred_tests]]),
       ('archive-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_submission_archive.py']),
+      ('desktop-release-guards',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_release.py']),
       ('production-build',['pnpm','build']),('observatory-demo',['pnpm','ui:demo']),('browser-interactions',['node','--import','tsx','scripts/verify-ui.ts']),
       ('policy-branches',['node','--import','tsx','scripts/eval-replay.ts','run','--manifest','eval/development-policy-branches.json','--output',str(out/'branches'),'--history',str(out/'history')]),
       ('cli-help',['node','dist/src/production-launcher.js','--help']),('whitespace',['git','diff','--check'])]

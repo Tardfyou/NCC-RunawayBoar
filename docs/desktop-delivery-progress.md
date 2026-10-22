@@ -88,3 +88,11 @@ pnpm a:verify --without-model-inference
 新增回归为 `desktop-backup`、`desktop-local-host`、`desktop-maintenance` 和 `desktop-maintenance-ui`：覆盖密码/篡改/路径拒绝、持久材料、停止→备份→拒绝或确认移除→同位置恢复、确认间改盘、同摘要权限变化、未知日志不重放，以及实际 renderer 的密码清理和有限 IPC。客体控制器和 UI IPC 均为夹具，未使用真实模型、真人审批或真实 WSL/VZ。两种 Mac/Windows 的恢复、材料设备号、系统凭据、进程中断与系统卸载仍未验收。这批源码功能尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中。
 
 本次在提交 `93c44bc` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，591/591 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行通过，15 个所需策略分支均观察到，错误和未运行项为 0。`sourceStableDuringChecks=true`，389 个当前源码 SHA-256 全部匹配；桌面构建和单独的 31 项桌面原生入口夹具回归也通过。记录见 `reports/verification-a-runtime.json`，私有日志位于 `.runtime/a-verification-20261022T182832Z/`。宿主 strict 预检仍退出 2；真实模型请求和真人审批次数均为 0，完整平台与正式发布判据保持开放。
+
+## 跨环境任务与发布来源绑定
+
+运行环境切换后的其他活跃任务不再只有计数：Agent 工作区按连接、服务实例和本机恢复标记保存有界查询快照，展示任务状态及待审批数。只有用户点击“返回原环境查看”后才连接原环境、重新鉴权并核验任务所属实例。断线保留最后状态，连接移除或实例变化清除旧快照；过期异步响应不会混入新实例。`desktop-environments-ui` 用实际 Chromium 和只读 IPC 检查这些交互，未创建、批准或停止实际任务。
+
+下一版预览流程改为 Windows x64、Apple Silicon、Intel 原生构建同一个 tag 的源码，修复旧 Windows EXE 只改名的问题。全局解析 draft/tag 提交，各平台固定 checkout 后重新核验，上传使用固定 release ID、禁止覆盖并回读服务器摘要。`desktop-release` 的临时 Git/fake-gh 回归覆盖标签、发布状态、资产与源文件变化；真实平台结果另记，不能用这些夹具代替。
+
+构建与包内验证现在绑定实际 `app.asar` 文件、Git 输入和内部版本；完整离线镜像缺失即拒绝 staging。封存镜像仍来自 `a2d43fc7…` 档案，当前 130 个后端/策略/部署输入及解析后的依赖锁图均匹配（根构建验证 dev 引用除外）；这不是宣称镜像由新 tag 重建。Mac 签名变更的 helper 和材料清单在包内重新核验，分别记录签名前输入和实际包内摘要。原生启动检查不会准备 WSL/VZ、执行模型或计为系统安装验收，完整平台、最低系统兼容、正式签名/公证仍开放。
