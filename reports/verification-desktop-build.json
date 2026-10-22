@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T16:41:49.325903+00:00",
+  "recordedAt": "2026-10-22T17:06:15.834001+00:00",
   "developmentOnly": true,
   "artifacts": [
     {
@@ -42,13 +42,31 @@
         "packagedImageDigestVerified": true,
         "packagedToolDigestsVerified": true
       }
+    },
+    {
+      "platform": "darwin-x64",
+      "variant": "complete",
+      "releaseAsset": "Tianpeng-0.1.0-desktop.2-mac-x64-development.dmg",
+      "bytes": 1677233918,
+      "sha256": "8128e0dab6d901b188487a1a257ad92dd258ce1572f6a44e89b33016a4f7459b",
+      "signature": "ad-hoc",
+      "developerIdSigned": false,
+      "notarized": false,
+      "nativeApplicationOpened": true,
+      "nativeFullPlatformAcceptancePassed": false,
+      "localKit": {
+        "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+        "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+        "packagedImageDigestVerified": true,
+        "packagedToolDigestsVerified": true
+      }
     }
   ],
   "applicationBuildManifestSha256": "3a9af0a4d4b3c48fbc6fbe7e9385d15b0056c7c0e895640d05d38760ba4a1fb1",
   "checks": {
     "development": {
       "report": "reports/verification-a-runtime.json",
-      "sha256": "987cbbc854a6b9115f240a1fb7f78266ac7829b75336e6e73eddfae4524c5e85",
+      "sha256": "58ee69f2289e78c61cb7c7f3f74b7316be841d7efd729864876d701bd1769b4a",
       "tests": {
         "tests": 565,
         "passed": 565,
@@ -62,7 +80,7 @@
       ],
       "developmentChecksPassed": false,
       "sourceStableDuringChecks": false,
-      "note": "All check commands passed, but packaging verification changed during the run. Native package checks cover the final signing and startup; a fresh full source-stable run is in progress."
+      "note": "Packaging verification changed during this run. The final packages are verified by the recorded native CI; a fresh full development run is pending."
     },
     "linuxStrictTarget": {
       "report": "reports/verification-desktop-target.json",
@@ -87,11 +105,21 @@
         "report": "reports/verification-desktop-mac-arm64.json",
         "releaseAsset": "verification-mac-arm64.json",
         "sha256": "d1d19d4504085aec01067bc76b821cfebab6f9e38fd3b4408e26927d85042991",
-        "workflowRun": "39814210681",
-        "sourceCommit": "d1e56bff76c6cd301a8246d0dc058696cb390914",
         "nativeApplicationOpened": true,
         "nativeTests": 7,
-        "fullVzAcceptancePassed": false
+        "fullVzAcceptancePassed": false,
+        "workflowRun": "39814210681",
+        "sourceCommit": "d1e56bff76c6cd301a8246d0dc058696cb390914"
+      },
+      "x64": {
+        "report": "reports/verification-desktop-mac-x64.json",
+        "releaseAsset": "verification-mac-x64.json",
+        "sha256": "b9ac8e53574b328f5663049e9958d2b60c848e99f9dbf90719e3d57a5ea90c5d",
+        "nativeApplicationOpened": true,
+        "nativeTests": 7,
+        "fullVzAcceptancePassed": false,
+        "workflowRun": "39818202476",
+        "sourceCommit": "07f096aa5cbd6a945ff87a17f40329c25900c388"
       }
     }
   },
@@ -107,11 +135,10 @@
   "release": {
     "tag": "v0.1.0-desktop.2",
     "prerelease": true,
-    "sourceCommit": "1af9d918d7ae228fd0da8e4b28b6a29e9c464c0f",
-    "applicationVersion": "0.1.0",
-    "remainingPackages": [
-      "darwin-x64"
-    ]
+    "sourceCommit": "07f096aa5cbd6a945ff87a17f40329c25900c388",
+    "workflowRun": 39818202476,
+    "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39818202476",
+    "applicationVersion": "0.1.0"
   },
   "developerReleaseSigned": false,
   "signing": {
