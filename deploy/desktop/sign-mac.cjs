@@ -14,6 +14,7 @@ const { join, resolve, relative, isAbsolute } = require('node:path')
 module.exports = async function sign(options) {
   const root = resolve(options.app, 'Contents', 'Resources', 'local')
   const manifestPath = join(root, 'manifest.json')
+  const localToolDigests = []
   if (existsSync(manifestPath)) {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
     const executable = execFileSync(
@@ -87,6 +88,7 @@ module.exports = async function sign(options) {
         .digest('hex')
     }
     writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+    localToolDigests.push(...item.tools)
   }
   const ignored = options.ignore
     ? Array.isArray(options.ignore)
@@ -104,12 +106,23 @@ module.exports = async function sign(options) {
           })
         }
       : {}),
-    ignore: [
-      ...ignored,
-      (path) => {
-        const absolute = resolve(path)
-        return absolute === root || absolute.startsWith(root + '/')
-      }
-    ]
+    // 1.3.3 normalizes a single predicate; an already-array value is discarded.
+    ignore: (path) => {
+      const absolute = resolve(path)
+      return (
+        absolute === root ||
+        absolute.startsWith(root + '/') ||
+        ignored.some((rule) =>
+          typeof rule === 'function' ? rule(path) : path.match(rule)
+        )
+      )
+    }
   })
+  for (const tool of localToolDigests) {
+    const actual = createHash('sha256')
+      .update(readFileSync(resolve(root, tool.path)))
+      .digest('hex')
+    if (actual !== tool.sha256)
+      throw new Error('Signing changed a protected local tool: ' + tool.path)
+  }
 }
