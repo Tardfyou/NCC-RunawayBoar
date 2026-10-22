@@ -59,6 +59,8 @@ pnpm a:verify --without-model-inference
 
 最新 Linux 目标验证入口已覆盖九项 full strict 探针、实际 native/shell/HTTP/Git/child、敏感写拒绝、SSH 断线后的一次批准、拒绝/停止、实际文件导入和工具修改、宿主基础版本冲突拒绝、显式新文件导出、客体链接拒绝，以及隔离文件检测。记录以 `reports/verification-desktop-target.json` 的源码摘要和逐项状态为准，改动后需同版刷新；自动批准与脚本模型分别固定为真人次数 0、真实模型请求 0。新增服务崩溃恢复检查也使用同一隔离夹具，不自动重放已启动工作。
 
-2026-10-22 开发检查通过 565/565 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行，记录 `sourceStable=true`。按用户最新要求，发布改为 Windows x64、Apple Silicon Mac、Intel Mac 每个平台/架构一个完整包，不按 SSH/本机拆版。原生 Mac CI 负责 DMG、ad-hoc 开发签名、材料摘要与有限平台检查；该记录仍不能关闭 VZ 全量验收。Windows 初版未签名，正式签名/公证保持开放。发布工件及摘要以 `reports/verification-desktop-build.json` 和对应 GitHub 预发布为准。
+按用户最新要求，发布为 Windows x64、Apple Silicon Mac、Intel Mac 每个平台/架构一个完整包，不按 SSH/本机拆版。原生 Mac CI 负责 DMG、ad-hoc 开发签名、材料摘要与有限平台检查；该记录仍不能关闭 VZ 全量验收。Windows 初版未签名，正式签名/公证保持开放。发布工件及摘要以 `reports/verification-desktop-build.json` 和对应 GitHub 预发布为准。
 
-[v0.1.0-desktop.2 初版](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.2) 已提供上述三个完整包。两种 Mac 各通过 7 项本机文件/SSH 测试、实际签名/DMG/材料摘要检查，以及开启原有沙箱的应用启动检查：真实页面无 Node 全局接口，有限 IPC 拒绝未知操作。逐架构记录见 `reports/verification-desktop-mac-arm64.json` 与 `reports/verification-desktop-mac-x64.json`。这批结果不包括 WSL/VZ 执行验收、真实模型或真人审批。打包检查脚本在全量复核期间的改动仍保留源稳定性标记，后续冻结复核结果单独刷新，不改写既有记录。
+[v0.1.0-desktop.2 初版](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.2) 已提供上述三个完整包。两种 Mac 各通过 7 项本机文件/SSH 测试、实际签名/DMG/材料摘要检查，以及开启原有沙箱的应用启动检查：真实页面无 Node 全局接口，有限 IPC 拒绝未知操作。逐架构记录见 `reports/verification-desktop-mac-arm64.json` 与 `reports/verification-desktop-mac-x64.json`。这批结果不包括 WSL/VZ 执行验收、真实模型或真人审批。
+
+2026-10-23 补包后的冻结源码复核已通过：565/565 项测试、12 项归档检查、83 项浏览器检查和 32 次策略运行，`sourceStableDuringChecks=true`，380 个当前源文件摘要均匹配。检查仍按用户要求暂缓真实模型推理；Windows/Mac 完整本机执行与正式签名范围继续保留，未将开发结果计为正式攻防验收。

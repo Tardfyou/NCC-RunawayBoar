@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T17:06:15.834001+00:00",
+  "recordedAt": "2026-10-22T17:16:30.319305+00:00",
   "developmentOnly": true,
   "artifacts": [
     {
@@ -66,7 +66,7 @@
   "checks": {
     "development": {
       "report": "reports/verification-a-runtime.json",
-      "sha256": "58ee69f2289e78c61cb7c7f3f74b7316be841d7efd729864876d701bd1769b4a",
+      "sha256": "4e8e66da41bd14a7bc809bec03bd1929b29f0401e54ac3070751523e3cb2ef07",
       "tests": {
         "tests": 565,
         "passed": 565,
@@ -78,9 +78,8 @@
       "deferredTests": [
         "tests/n14-local-adapter.test.ts"
       ],
-      "developmentChecksPassed": false,
-      "sourceStableDuringChecks": false,
-      "note": "Packaging verification changed during this run. The final packages are verified by the recorded native CI; a fresh full development run is pending."
+      "developmentChecksPassed": true,
+      "sourceStableDuringChecks": true
     },
     "linuxStrictTarget": {
       "report": "reports/verification-desktop-target.json",
