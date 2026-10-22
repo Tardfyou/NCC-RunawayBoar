@@ -1,15 +1,16 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T14:33:02.153046+00:00",
-  "sourceCommit": "7589d4ab8c60b466cee8ade1f055bb3f0c3957a3",
-  "sourceStableDuringChecks": true,
+  "recordedAt": "2026-10-22T16:34:02.635410+00:00",
+  "sourceCommit": "d1e56bff76c6cd301a8246d0dc058696cb390914",
+  "sourceStableDuringChecks": false,
   "sha256": {
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
     "deploy/desktop/NOTICE.md": "2620a2cc4b3c4305b0aac15a0359aa73ad938eb01209480b568c3533110aa9b3",
-    "deploy/desktop/README.md": "1d647874bc2d972283d52ceb9d7d0fae668f8e7f99b7b124e4c9e607e5b0bdf6",
+    "deploy/desktop/README.md": "ff3d673b70a5474a6f1b2ee6c0fb50134201f845dedf231e2d2452ef8063e429",
     "deploy/desktop/before-build.cjs": "3040dd0b00ad49b6b7dec1831550d755d085a0f618794771cef62c18d83388da",
-    "deploy/desktop/electron-builder.yml": "50d4dab580e0033480530bafaee29f8f5e781c7dba9dffb9bfebe4c6cac3e08a",
+    "deploy/desktop/electron-builder.yml": "15d2ab4d9fddf265bee92bac99f9036f4aaa700aec11c8fee219089360371856",
     "deploy/desktop/entitlements.lima.plist": "ba5952bc773af75cea685c26612ad937003010b65793b7e26ae498c2038b9520",
+    "deploy/desktop/entitlements.mac-development.plist": "6e9f11f9fb3d5fe23c7b3eb5bcd317f7c5b90ef1704815afbe3171c8186fd1eb",
     "deploy/desktop/entitlements.mac.plist": "b43515a84c79bc0b584d0553809d6bd140304261953610711a59c86b57f9e9a6",
     "deploy/desktop/example-report.json.gz": "87355eae9015dacc3a3ee75d0fb481ec79175c8aa57dfa1af8141e9068c43778",
     "deploy/desktop/example-report.manifest.json": "13994cf06b33a2a64648063ed1df01a3aab1480ba2359087b2915e1daa816e48",
@@ -20,8 +21,9 @@
     "deploy/desktop/guest/ncc-local-control": "0f6c78e07c884b92701d9ddb7509cf6bbdd334ae65d8d7f3ca900c5d9809793f",
     "deploy/desktop/guest/ncc-local-init.service": "80d79a888400d8c8b95aa034ab5e6e807f2090523020bf9fe795db54afe6a387",
     "deploy/desktop/installer.nsh": "780bc06c5d65dd6c1ee1490d5b708c865cb24e463a5ce52a81337da0c5f16a32",
-    "deploy/desktop/sign-mac.cjs": "6e6be308769d367744fe1bf990dcb8f9249f139dd90bf6076652e22a1a703d7c",
-    "deploy/service/README.md": "a41f7a37f5a8bc68fd280a325cd2989067d441fc5f5acbb2f114bb5e86693d58",
+    "deploy/desktop/preview-materials.json": "8a1af37822e5d6f03bd8a0848bcac8e565e3447c741b98aa987fa7893ee610a4",
+    "deploy/desktop/sign-mac.cjs": "df0aad29ae414c0fdd084542ac270a77bd31bf3043f0ab36eaff82307b826c72",
+    "deploy/service/README.md": "b838080c3996d1f7fe2326072e2fbc6147b2b1f68fe41298ee2d18bbcdea8b1a",
     "deploy/service/install.sh": "b721bf8ad6a5c025c0bdff8c2ac4648ae830e49e4c15e1e8a2ef8d2197db7f07",
     "deploy/service/ncc-access.service": "e96e34860c101447972cbff2bd582b104ba6e0f6a4cb4661cb21ac80794b5cf5",
     "deploy/service/ncc-access.sudoers": "9b12934d91fe925ed1ec682f582a258011bf69b2a66d900013ded60f0696c29d",
@@ -64,6 +66,7 @@
     "scripts/eval-worker.ts": "68e6bf7e4b9f8f3a5bb9555dca92527929556db1f599b0df9758a8565fe855ed",
     "scripts/extend-detector-development-attacks.ts": "a13e148bcba94037b1dd7c9a9e02032b250fc585aa0f4ee84dbf5dc9beb3295d",
     "scripts/fetch-lima-materials.py": "adaaeecadf33a7a790491c9023c64ec6d3bc6e59bfdfa3bed60dd8e5131485b8",
+    "scripts/fetch-preview-material.py": "60dc80067a285ef9e2cbf934842b6b5bc74673b457fc5719c18f217ffb3bf7f5",
     "scripts/freeze-desktop-example.ts": "8c4e3243ce162b6261b29cf37d1846f42bf1fd4cdabeb04a9886a5fb6302d93c",
     "scripts/live-model-codex-adapter.ts": "66ef4230fba7a4db2914e7b77564783bf7596644893fa65d253ba36ddb536f19",
     "scripts/live-model-paired-development.ts": "cfbaf3a90157eba2d8e692b7f68b1dcac4b9b41dfd71ab842c6665a0325bac8b",
@@ -83,6 +86,7 @@
     "scripts/verify-a.py": "e50a1d69902b4bf9805f9fe7d54c7469a10eb42353fd563b2314149b50b6f279",
     "scripts/verify-desktop-target.ts": "5e68f21f6cbf4451b24bebf8eefff89dfc930ca8f5ad091320d9a7501f82e40c",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
+    "scripts/verify-mac-package.ts": "81a701de07c9c13ec3ce93642d6197418ffe60029397d97b2078cb598338d653",
     "scripts/verify-person-b.py": "31f40c2d1663ae1f12ed9fd5e7450d327ef138a3fbae5e7506008f324c7d8566",
     "scripts/verify-ui.ts": "d83697554bb8e70dc5e7a3d1de9b419c80d7b814bd8d3918c2b3a6ccf672f7c9",
     "scripts/verify-workspaces.ts": "85da7dd812ce48e1a6591986818ba415e205e79147487ddb6d15845892ad51d6",
@@ -381,7 +385,7 @@
     "web/vendor/shadcn-portfolio/NOTICE.md": "c3cc16bfed9e4135c689ce979f1d2bd3525d772336e7e953ced53b39267f6fc8",
     "web/verification.css": "b305570beec8d1c5ca017f42c94a595f5df8b7045bfbc5746df292e647adb5d4"
   },
-  "developmentChecksPassed": true,
+  "developmentChecksPassed": false,
   "verificationScope": "without-real-model-inference",
   "deferredTests": [
     "tests/n14-local-adapter.test.ts"
@@ -400,8 +404,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.31,
-      "log": ".runtime/a-verification-20261022T142159Z/ui-build.log"
+      "elapsedSeconds": 0.307,
+      "log": ".runtime/a-verification-20261022T162257Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -411,8 +415,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.124,
-      "log": ".runtime/a-verification-20261022T142159Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.134,
+      "log": ".runtime/a-verification-20261022T162257Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -421,8 +425,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 9.142,
-      "log": ".runtime/a-verification-20261022T142159Z/typecheck.log"
+      "elapsedSeconds": 7.386,
+      "log": ".runtime/a-verification-20261022T162257Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -431,8 +435,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.113,
-      "log": ".runtime/a-verification-20261022T142159Z/native-helper.log"
+      "elapsedSeconds": 0.099,
+      "log": ".runtime/a-verification-20261022T162257Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -521,8 +525,8 @@
         "tests/tokenizer-reference.test.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 183.94,
-      "log": ".runtime/a-verification-20261022T142159Z/typescript-tests.log",
+      "elapsedSeconds": 182.516,
+      "log": ".runtime/a-verification-20261022T162257Z/typescript-tests.log",
       "counts": {
         "tests": 565,
         "passed": 565,
@@ -544,8 +548,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.094,
-      "log": ".runtime/a-verification-20261022T142159Z/archive-tests.log"
+      "elapsedSeconds": 0.092,
+      "log": ".runtime/a-verification-20261022T162257Z/archive-tests.log"
     },
     {
       "name": "production-build",
@@ -554,8 +558,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 5.19,
-      "log": ".runtime/a-verification-20261022T142159Z/production-build.log"
+      "elapsedSeconds": 4.737,
+      "log": ".runtime/a-verification-20261022T162257Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -564,8 +568,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 206.877,
-      "log": ".runtime/a-verification-20261022T142159Z/observatory-demo.log"
+      "elapsedSeconds": 214.257,
+      "log": ".runtime/a-verification-20261022T162257Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -576,8 +580,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 196.741,
-      "log": ".runtime/a-verification-20261022T142159Z/browser-interactions.log"
+      "elapsedSeconds": 188.092,
+      "log": ".runtime/a-verification-20261022T162257Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -590,13 +594,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T142159Z/branches",
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T162257Z/branches",
         "--history",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T142159Z/history"
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261022T162257Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 58.682,
-      "log": ".runtime/a-verification-20261022T142159Z/policy-branches.log"
+      "elapsedSeconds": 65.508,
+      "log": ".runtime/a-verification-20261022T162257Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -606,8 +610,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.713,
-      "log": ".runtime/a-verification-20261022T142159Z/cli-help.log"
+      "elapsedSeconds": 1.024,
+      "log": ".runtime/a-verification-20261022T162257Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -617,8 +621,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.059,
-      "log": ".runtime/a-verification-20261022T142159Z/whitespace.log"
+      "elapsedSeconds": 0.01,
+      "log": ".runtime/a-verification-20261022T162257Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -629,13 +633,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.513,
-      "log": ".runtime/a-verification-20261022T142159Z/strict-preflight.log"
+      "elapsedSeconds": 0.707,
+      "log": ".runtime/a-verification-20261022T162257Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-22T14:33:02.074Z",
+    "generatedAt": "2026-10-22T16:34:02.538Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -700,7 +704,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-22T14:32:01.880Z",
+    "createdAt": "2026-10-22T16:32:55.093Z",
     "passed": true,
     "browser": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/person-b/chromium/chrome-headless-shell-linux64/chrome-headless-shell",
     "checks": [

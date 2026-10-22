@@ -1,27 +1,12 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T15:13:17.050052+00:00",
+  "recordedAt": "2026-10-22T16:41:49.325903+00:00",
   "developmentOnly": true,
   "artifacts": [
     {
-      "variant": "ssh",
-      "path": ".runtime/desktop-release/ssh/Tianpeng-development-0.1.0-win-x64.exe",
-      "releaseAsset": "Tianpeng-0.1.0-desktop.1-win-x64-ssh-unsigned.exe",
-      "bytes": 117525087,
-      "sha256": "d7949e7ad01fe92117ad53eb8fb758ad804ee92b8c98b92ef1b1f7d5376e10d2",
-      "peCertificateBytes": 0,
-      "signed": false,
-      "installedOrRunOnWindows": false,
-      "localKit": null,
-      "compression": "store",
-      "applicationArchiveSha256": "9e79d3aee6923dd8c43f9c4e2891c84ba70a47b8cf483720313cb1fa77f48336",
-      "embeddedBuildManifestVerified": true,
-      "embeddedApplicationFilesVerified": 7
-    },
-    {
-      "variant": "offline",
+      "variant": "complete",
       "path": ".runtime/desktop-release/offline-final/Tianpeng-development-0.1.0-win-x64.exe",
-      "releaseAsset": "Tianpeng-0.1.0-desktop.1-win-x64-offline-unsigned.exe",
+      "releaseAsset": "Tianpeng-0.1.0-desktop.2-win-x64-development.exe",
       "bytes": 1149548520,
       "sha256": "ce0891b8518d00ccf0a433512d5e5c6ad515cb9107e980983d583e676637051c",
       "peCertificateBytes": 0,
@@ -37,14 +22,33 @@
       "compression": "store",
       "applicationArchiveSha256": "9e79d3aee6923dd8c43f9c4e2891c84ba70a47b8cf483720313cb1fa77f48336",
       "embeddedBuildManifestVerified": true,
-      "embeddedApplicationFilesVerified": 7
+      "embeddedApplicationFilesVerified": 7,
+      "platform": "win32-x64"
+    },
+    {
+      "platform": "darwin-arm64",
+      "variant": "complete",
+      "releaseAsset": "Tianpeng-0.1.0-desktop.2-mac-arm64-development.dmg",
+      "bytes": 1661903610,
+      "sha256": "af2c5bb568456c24dd8d58cc2f2d566e184770206318b539c59dcaa3ebd7c01e",
+      "signature": "ad-hoc",
+      "developerIdSigned": false,
+      "notarized": false,
+      "nativeApplicationOpened": true,
+      "nativeFullPlatformAcceptancePassed": false,
+      "localKit": {
+        "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+        "imageSha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+        "packagedImageDigestVerified": true,
+        "packagedToolDigestsVerified": true
+      }
     }
   ],
   "applicationBuildManifestSha256": "3a9af0a4d4b3c48fbc6fbe7e9385d15b0056c7c0e895640d05d38760ba4a1fb1",
   "checks": {
     "development": {
       "report": "reports/verification-a-runtime.json",
-      "sha256": "2188c99d55a1a2408b249f602c7c79cec8e87e5008ac80c1b9a44fc5308d5a27",
+      "sha256": "987cbbc854a6b9115f240a1fb7f78266ac7829b75336e6e73eddfae4524c5e85",
       "tests": {
         "tests": 565,
         "passed": 565,
@@ -55,7 +59,10 @@
       "scope": "without-real-model-inference",
       "deferredTests": [
         "tests/n14-local-adapter.test.ts"
-      ]
+      ],
+      "developmentChecksPassed": false,
+      "sourceStableDuringChecks": false,
+      "note": "All check commands passed, but packaging verification changed during the run. Native package checks cover the final signing and startup; a fresh full source-stable run is in progress."
     },
     "linuxStrictTarget": {
       "report": "reports/verification-desktop-target.json",
@@ -74,6 +81,18 @@
         "x64",
         "arm64"
       ]
+    },
+    "nativeMac": {
+      "arm64": {
+        "report": "reports/verification-desktop-mac-arm64.json",
+        "releaseAsset": "verification-mac-arm64.json",
+        "sha256": "d1d19d4504085aec01067bc76b821cfebab6f9e38fd3b4408e26927d85042991",
+        "workflowRun": "39814210681",
+        "sourceCommit": "d1e56bff76c6cd301a8246d0dc058696cb390914",
+        "nativeApplicationOpened": true,
+        "nativeTests": 7,
+        "fullVzAcceptancePassed": false
+      }
     }
   },
   "platformAcceptance": {
@@ -83,13 +102,20 @@
   },
   "realModelRequests": 0,
   "humanApprovalRuns": 0,
-  "signed": false,
   "notarized": false,
   "competitionAcceptancePassed": false,
   "release": {
-    "tag": "v0.1.0-desktop.1",
+    "tag": "v0.1.0-desktop.2",
     "prerelease": true,
-    "sourceCommit": "55471aa4dbf7a5407c5d9ecb22671457705a4f08",
-    "applicationVersion": "0.1.0"
+    "sourceCommit": "1af9d918d7ae228fd0da8e4b28b6a29e9c464c0f",
+    "applicationVersion": "0.1.0",
+    "remainingPackages": [
+      "darwin-x64"
+    ]
+  },
+  "developerReleaseSigned": false,
+  "signing": {
+    "windows": "unsigned",
+    "mac": "ad-hoc; no Developer ID or notarization"
   }
 }

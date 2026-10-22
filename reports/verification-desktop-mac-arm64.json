@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T16:30:25.357Z",
+  "sourceCommit": "d1e56bff76c6cd301a8246d0dc058696cb390914",
+  "workflowRun": "39814210681",
+  "platform": "darwin-arm64",
+  "macOS": "26.6.2",
+  "asset": "Tianpeng-0.1.0-desktop.2-mac-arm64-development.dmg",
+  "bytes": 1661903610,
+  "sha256": "af2c5bb568456c24dd8d58cc2f2d566e184770206318b539c59dcaa3ebd7c01e",
+  "adHocSignatureVerified": true,
+  "adHocEntitlementsVerified": true,
+  "developerIdSigned": false,
+  "notarized": false,
+  "dmgVerified": true,
+  "bundledMaterialDigestsVerified": true,
+  "image": {
+    "path": "images/tianpeng-linux-arm64-c0064c6f.qcow2",
+    "sha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+    "size": 1530003456,
+    "format": "qcow2"
+  },
+  "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+  "limaVersion": "limactl version 2.2.1",
+  "limaVirtualizationEntitlementVerified": true,
+  "nativeFileSshLifecycleTestsPassed": true,
+  "nativeApplicationOpened": true,
+  "renderer": {
+    "url": "tianpeng://app/index.html#environments",
+    "nodeGlobalsAbsent": true,
+    "finiteIpcRejected": true
+  },
+  "remoteDebuggingUsedForTestOnly": true,
+  "nativeVzAcceptancePassed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0
+}
