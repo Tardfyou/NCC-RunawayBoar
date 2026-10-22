@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { runtimeClient, type EventPacket } from '../runtime-client.js'
 import type {
+  ConnectionView,
   DesktopState,
   SshConnection
 } from '../../src/desktop/contracts.js'
@@ -26,6 +27,22 @@ interface Instance {
   }[]
 }
 type SelectedTask = TaskView & { connectionId: string }
+interface OtherEnvironment {
+  connectionId: string
+  instanceId: string
+  binding: string
+  name: string
+  updatedAt: string
+  stale: boolean
+  tasks: { task: TaskView; pendingApprovals: number | null }[]
+}
+function environmentBinding(state: DesktopState, connection: ConnectionView) {
+  return JSON.stringify([
+    connection.id,
+    connection.instanceId,
+    connection.kind === 'local' ? state.local.restorationId : null
+  ])
+}
 const stateLabels: Record<string, string> = {
   queued: '排队中',
   running: '运行中',
@@ -56,9 +73,10 @@ export function AgentWorkspace({
     [messages, setMessages] = useState<ServiceEvent[]>([])
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]),
     [recent, setRecent] = useState<ServiceEvent[]>([]),
-    [otherTasks, setOtherTasks] = useState<{ name: string; count: number }[]>(
+    [otherEnvironments, setOtherEnvironments] = useState<OtherEnvironment[]>(
       []
-    )
+    ),
+    [taskToOpen, setTaskToOpen] = useState<SelectedTask | null>(null)
   const [workspaceId, setWorkspaceId] = useState(''),
     [modelId, setModelId] = useState(''),
     [capabilities, setCapabilities] = useState<{
@@ -74,13 +92,7 @@ export function AgentWorkspace({
     [busy, setBusy] = useState(false),
     [lastUpdate, setLastUpdate] = useState('')
   const [localBusy, setLocalBusy] = useState(false)
-  const localMaintaining = Boolean(
-    (
-      environment?.local as
-        | (DesktopState['local'] & { maintenance?: unknown })
-        | undefined
-    )?.maintenance
-  )
+  const localMaintaining = Boolean(environment?.local.maintenance)
   const localUnavailable = localBusy || localMaintaining
   const [code, setCode] = useState(''),
     [connectId, setConnectId] = useState(''),
@@ -104,6 +116,13 @@ export function AgentWorkspace({
     cursors = useRef(new Map<string, number>()),
     request = useRef<{ id: string; key: string } | null>(null)
   const taskEpoch = useRef(0)
+  const latestEnvironment = useRef<DesktopState | null>(null)
+  const otherRefreshes = useRef(
+    new Map<
+      string,
+      { binding: string; again: boolean; promise: Promise<void> }
+    >()
+  )
   const lastRestoration = useRef<string | undefined>(undefined)
   const [materialIds, setMaterialIds] = useState<string[]>([])
   const refreshState = useCallback(async () => {
@@ -120,6 +139,24 @@ export function AgentWorkspace({
           if (key.startsWith(localId + ':')) cursors.current.delete(key)
     }
     lastRestoration.current = next.local.restorationId
+    for (const [connectionId, pending] of otherRefreshes.current) {
+      const source = next.connections.find((item) => item.id === connectionId)
+      if (
+        source?.state !== 'connected' ||
+        environmentBinding(next, source) !== pending.binding
+      )
+        otherRefreshes.current.delete(connectionId)
+    }
+    latestEnvironment.current = next
+    setOtherEnvironments((previous) =>
+      previous.filter((snapshot) =>
+        next.connections.some(
+          (connection) =>
+            connection.id === snapshot.connectionId &&
+            environmentBinding(next, connection) === snapshot.binding
+        )
+      )
+    )
     current.current = next.currentId
     currentInstance.current =
       next.connections.find((item) => item.id === next.currentId)?.instanceId ??
@@ -136,10 +173,15 @@ export function AgentWorkspace({
     })
   }, [refreshState])
   const refreshTasks = useCallback(async (connectionId: string) => {
+    const expectedInstance = currentInstance.current
     const result = (await runtimeClient.api(connectionId, {
       operation: 'tasks'
     })) as { tasks: TaskView[] }
-    if (current.current === connectionId) {
+    if (
+      current.current === connectionId &&
+      currentInstance.current === expectedInstance &&
+      result.tasks.every((task) => task.instanceId === expectedInstance)
+    ) {
       setTasks(result.tasks)
       setLastUpdate(new Date().toLocaleTimeString('zh-CN'))
     }
@@ -147,6 +189,7 @@ export function AgentWorkspace({
   const refreshTask = useCallback(
     async (connectionId: string, taskId: string) => {
       const epoch = taskEpoch.current
+      const expectedInstance = currentInstance.current
       const [value, pending] = await Promise.all([
         runtimeClient.api(connectionId, {
           operation: 'task',
@@ -160,7 +203,10 @@ export function AgentWorkspace({
       if (
         current.current === connectionId &&
         selectedId.current === taskId &&
-        epoch === taskEpoch.current
+        epoch === taskEpoch.current &&
+        value.task.id === taskId &&
+        value.task.instanceId === expectedInstance &&
+        currentInstance.current === expectedInstance
       ) {
         setSelected({ ...value.task, connectionId })
         setMessages(value.messages)
@@ -169,6 +215,101 @@ export function AgentWorkspace({
     },
     []
   )
+  const refreshOtherEnvironment = useCallback((connectionId: string) => {
+    const state = latestEnvironment.current,
+      connection = state?.connections.find((item) => item.id === connectionId)
+    if (!state || connection?.state !== 'connected' || !connection.instanceId)
+      return Promise.resolve()
+    const binding = environmentBinding(state, connection),
+      existing = otherRefreshes.current.get(connectionId)
+    if (existing?.binding === binding) {
+      existing.again = true
+      return existing.promise
+    }
+    const entry = { binding, again: false, promise: Promise.resolve() }
+    const valid = () => {
+      const latest = latestEnvironment.current,
+        source = latest?.connections.find((item) => item.id === connectionId)
+      return Boolean(
+        latest &&
+          source?.state === 'connected' &&
+          environmentBinding(latest, source) === binding &&
+          otherRefreshes.current.get(connectionId) === entry
+      )
+    }
+    otherRefreshes.current.set(connectionId, entry)
+    entry.promise = (async () => {
+      do {
+        entry.again = false
+        try {
+          const result = (await runtimeClient.api(connectionId, {
+            operation: 'tasks'
+          })) as { tasks: TaskView[] }
+          if (!valid()) return
+          if (
+            result.tasks.some(
+              (task) => task.instanceId !== connection.instanceId
+            )
+          )
+            throw new Error('任务所属实例与连接不一致。')
+          const active = result.tasks.filter((task) =>
+            ['queued', 'running', 'stopping'].includes(task.state)
+          )
+          const counts = await Promise.allSettled(
+            active.map(async (task) => {
+              if (task.state === 'queued') return 0
+              const pending = (await runtimeClient.api(connectionId, {
+                operation: 'approvals',
+                taskId: task.id
+              })) as { approvals: ApprovalRequest[] }
+              return pending.approvals.filter(
+                (approval) => Date.parse(approval.expiresAt) > Date.now()
+              ).length
+            })
+          )
+          if (!valid()) return
+          setOtherEnvironments((previous) => {
+            const prior = previous.find(
+              (snapshot) => snapshot.binding === binding
+            )
+            const snapshot: OtherEnvironment = {
+              connectionId,
+              instanceId: connection.instanceId!,
+              binding,
+              name: connection.name,
+              updatedAt: new Date().toISOString(),
+              stale: counts.some((count) => count.status === 'rejected'),
+              tasks: active.map((task, index) => ({
+                task,
+                pendingApprovals:
+                  counts[index]?.status === 'fulfilled'
+                    ? counts[index].value
+                    : (prior?.tasks.find((item) => item.task.id === task.id)
+                        ?.pendingApprovals ?? null)
+              }))
+            }
+            return [
+              ...previous.filter((item) => item.connectionId !== connectionId),
+              snapshot
+            ]
+          })
+        } catch {
+          if (valid())
+            setOtherEnvironments((previous) =>
+              previous.map((snapshot) =>
+                snapshot.binding === binding
+                  ? { ...snapshot, stale: true }
+                  : snapshot
+              )
+            )
+        }
+      } while (entry.again && valid())
+    })().finally(() => {
+      if (otherRefreshes.current.get(connectionId) === entry)
+        otherRefreshes.current.delete(connectionId)
+    })
+    return entry.promise
+  }, [])
   useEffect(() => {
     const connectionId = environment?.currentId
     taskEpoch.current++
@@ -193,8 +334,10 @@ export function AgentWorkspace({
         const instance = result as Instance
         setInstance(instance)
         const workspace = instance.workspaces[0]
-        setWorkspaceId(workspace?.id ?? '')
-        setModelId(workspace?.models[0]?.id ?? '')
+        if (!selectedId.current) {
+          setWorkspaceId(workspace?.id ?? '')
+          setModelId(workspace?.models[0]?.id ?? '')
+        }
         return refreshTasks(connectionId)
       })
       .catch((error) => {
@@ -236,6 +379,7 @@ export function AgentWorkspace({
         (connection) => connection.state === 'connected'
       ) ?? []
     let refreshTimer: ReturnType<typeof setTimeout> | undefined
+    const otherTimers = new Map<string, ReturnType<typeof setTimeout>>()
     const stop = runtimeClient.onEvent((packet: EventPacket) => {
       const source = connected.find(
         (connection) => connection.id === packet.connectionId
@@ -246,6 +390,12 @@ export function AgentWorkspace({
       )
         return
       if (
+        !latestEnvironment.current?.connections.some(
+          (connection) =>
+            connection.id === packet.connectionId &&
+            connection.state === 'connected' &&
+            connection.instanceId === packet.instanceId
+        ) ||
         !connected.some(
           (connection) =>
             connection.id === packet.connectionId &&
@@ -258,7 +408,20 @@ export function AgentWorkspace({
         packet.connectionId + ':' + packet.instanceId,
         packet.event.cursor
       )
-      if (current.current !== packet.connectionId) return
+      if (current.current !== packet.connectionId) {
+        if (
+          packet.event.kind !== 'evidence' &&
+          !otherTimers.has(packet.connectionId)
+        )
+          otherTimers.set(
+            packet.connectionId,
+            setTimeout(() => {
+              otherTimers.delete(packet.connectionId)
+              void refreshOtherEnvironment(packet.connectionId)
+            }, 150)
+          )
+        return
+      }
       setLastUpdate(new Date().toLocaleTimeString('zh-CN'))
       setRecent((previous) =>
         previous.some((event) => event.id === packet.event.id)
@@ -285,6 +448,7 @@ export function AgentWorkspace({
     return () => {
       stop()
       if (refreshTimer) clearTimeout(refreshTimer)
+      for (const timer of otherTimers.values()) clearTimeout(timer)
     }
   }, [
     environment?.connections
@@ -294,46 +458,36 @@ export function AgentWorkspace({
       )
       .join(','),
     environment?.local.restorationId,
+    refreshOtherEnvironment,
     refreshTask,
     refreshTasks
   ])
   useEffect(() => {
-    if (!environment?.currentId) return
-    const connectionId = environment.currentId
     const refresh = () => {
-      void refreshTasks(connectionId).catch(() => {})
-      if (selectedId.current)
-        void refreshTask(connectionId, selectedId.current).catch(() => {})
-      void Promise.all(
-        environment.connections
-          .filter(
-            (connection) =>
-              connection.state === 'connected' && connection.id !== connectionId
-          )
-          .map(async (connection) => {
-            const value = (await runtimeClient.api(connection.id, {
-              operation: 'tasks'
-            })) as { tasks: TaskView[] }
-            return {
-              name: connection.name,
-              count: value.tasks.filter((task) =>
-                ['running', 'queued', 'stopping'].includes(task.state)
-              ).length
-            }
-          })
-      )
-        .then((values) => {
-          if (current.current === connectionId)
-            setOtherTasks(values.filter((value) => value.count))
-        })
-        .catch(() => {})
+      const state = latestEnvironment.current
+      if (!state) return
+      const connectionId = state.currentId
+      if (connectionId) {
+        void refreshTasks(connectionId).catch(() => {})
+        if (selectedId.current)
+          void refreshTask(connectionId, selectedId.current).catch(() => {})
+      }
+      for (const connection of state.connections)
+        if (connection.state === 'connected' && connection.id !== connectionId)
+          void refreshOtherEnvironment(connection.id)
     }
     const timer = setInterval(refresh, 5000)
     refresh()
     return () => clearInterval(timer)
   }, [
     environment?.currentId,
-    environment?.connections.length,
+    environment?.connections
+      .map((connection) =>
+        [connection.id, connection.state, connection.instanceId].join(':')
+      )
+      .join(','),
+    environment?.local.restorationId,
+    refreshOtherEnvironment,
     refreshTask,
     refreshTasks
   ])
@@ -380,6 +534,74 @@ export function AgentWorkspace({
     if (environment?.currentId)
       void act(() => refreshTask(environment.currentId!, task.id))
   }
+  const returnToTask = (snapshot: OtherEnvironment, task: TaskView) =>
+    act(async () => {
+      const before = latestEnvironment.current,
+        original = before?.connections.find(
+          (connection) => connection.id === snapshot.connectionId
+        )
+      if (
+        !before ||
+        !original ||
+        environmentBinding(before, original) !== snapshot.binding
+      )
+        throw new Error('原环境或实例已变化，请重新核验连接。')
+      const next = await runtimeClient.connect(snapshot.connectionId),
+        connected = next.connections.find(
+          (connection) => connection.id === snapshot.connectionId
+        )
+      if (
+        next.currentId !== snapshot.connectionId ||
+        connected?.state !== 'connected' ||
+        environmentBinding(next, connected) !== snapshot.binding
+      ) {
+        await refreshState()
+        throw new Error('连接后的服务实例已变化，未打开原任务。')
+      }
+      const authenticated = (await runtimeClient.api(snapshot.connectionId, {
+        operation: 'instance'
+      })) as Instance
+      if (authenticated.instanceId !== snapshot.instanceId)
+        throw new Error('服务实例已变化，未打开原任务。')
+      const value = (await runtimeClient.api(snapshot.connectionId, {
+        operation: 'task',
+        taskId: task.id
+      })) as { task: TaskView }
+      await refreshState()
+      const latest = latestEnvironment.current,
+        source = latest?.connections.find(
+          (connection) => connection.id === snapshot.connectionId
+        )
+      if (
+        !latest ||
+        latest.currentId !== snapshot.connectionId ||
+        source?.state !== 'connected' ||
+        environmentBinding(latest, source) !== snapshot.binding ||
+        value.task.id !== task.id ||
+        value.task.instanceId !== snapshot.instanceId
+      )
+        throw new Error('任务或环境归属已变化，未打开原任务。')
+      setTaskToOpen({ ...value.task, connectionId: snapshot.connectionId })
+    })
+  useEffect(() => {
+    if (!taskToOpen) return
+    setTaskToOpen(null)
+    if (
+      current.current !== taskToOpen.connectionId ||
+      currentInstance.current !== taskToOpen.instanceId
+    )
+      return
+    selectedId.current = taskToOpen.id
+    taskEpoch.current++
+    setSelected(taskToOpen)
+    setMessages([])
+    setApprovals([])
+    setWorkspaceId(taskToOpen.workspaceId)
+    setModelId(taskToOpen.modelId)
+    void refreshTask(taskToOpen.connectionId, taskToOpen.id).catch((cause) =>
+      setError(cause instanceof Error ? cause.message : '原任务暂不可用。')
+    )
+  }, [taskToOpen, refreshTask])
   const submit = () =>
     act(async () => {
       const connectionId = environment?.currentId
@@ -497,6 +719,66 @@ export function AgentWorkspace({
             {error}
           </p>
         )}
+        {otherEnvironments.some(
+          (snapshot) =>
+            snapshot.connectionId !== environment?.currentId &&
+            snapshot.tasks.length
+        ) && (
+          <details
+            className="runtime-probes"
+            data-runtime="other-environments"
+            open
+          >
+            <summary>其他环境的任务</summary>
+            {otherEnvironments
+              .filter(
+                (snapshot) =>
+                  snapshot.connectionId !== environment?.currentId &&
+                  snapshot.tasks.length
+              )
+              .map((snapshot) => {
+                const source = environment?.connections.find(
+                  (connection) => connection.id === snapshot.connectionId
+                )
+                return (
+                  <div key={snapshot.binding}>
+                    <p>
+                      {source?.name ?? snapshot.name} ·{' '}
+                      {source?.state === 'connected'
+                        ? snapshot.stale
+                          ? '状态待同步'
+                          : '已连接'
+                        : '未连接，保留最后状态'}
+                      {' · '}最后同步{' '}
+                      {new Date(snapshot.updatedAt).toLocaleTimeString('zh-CN')}
+                    </p>
+                    <ul>
+                      {snapshot.tasks.map(({ task, pendingApprovals }) => (
+                        <li key={snapshot.instanceId + ':' + task.id}>
+                          <span>
+                            {task.id.slice(0, 8)} · {stateLabels[task.state]}
+                            {' · '}
+                            {pendingApprovals === null
+                              ? '待审批数量尚未同步'
+                              : `${pendingApprovals} 项待审批`}
+                          </span>{' '}
+                          <button
+                            className="text-link"
+                            disabled={busy}
+                            data-environment={snapshot.connectionId}
+                            data-task={task.id}
+                            onClick={() => void returnToTask(snapshot, task)}
+                          >
+                            返回原环境查看
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              })}
+          </details>
+        )}
         {!connected ? (
           <div className="policy-card runtime-empty">
             <h3>选择任务运行的位置</h3>
@@ -523,11 +805,6 @@ export function AgentWorkspace({
                   : '任务操作者'}
               </span>
               <span>最近同步 {lastUpdate || '等待事件'}</span>
-              {otherTasks.map((item) => (
-                <span key={item.name}>
-                  {item.name}：{item.count} 项任务仍在运行
-                </span>
-              ))}
             </div>
             {capabilities && !capabilities.strict.ready && (
               <details className="runtime-probes">
