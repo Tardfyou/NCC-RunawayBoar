@@ -185,7 +185,7 @@ export function AnalysisDeck({
     <section className="analysis-deck" aria-label="任务分析">
       <header className="analysis-header">
         <div>
-          <span className="analysis-signal" />
+          <span className="analysis-signal signal-dot" aria-hidden="true" />
           <strong>任务分析</strong>
           <small>CONTEXT / INTENT / ACTION / EFFECT</small>
         </div>

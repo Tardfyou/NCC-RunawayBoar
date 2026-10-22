@@ -311,6 +311,7 @@
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 9px var(--accent);
+  --signal-delay: -0.7s;
 }
 .home-sphere {
   position: relative;
@@ -650,6 +651,8 @@
   height: 4px;
   border-radius: 50%;
   background: var(--ok);
+  --signal-color: var(--ok);
+  --signal-delay: -1.1s;
 }
 .home-case-content {
   display: grid;

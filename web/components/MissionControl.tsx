@@ -250,7 +250,7 @@ export function MissionControl({
           </h1>
         </div>
         <div className="mission-report-status">
-          <i className="dot" />
+          <i className="dot signal-dot" aria-hidden="true" />
           事件记录<span>{report.nodes.length.toLocaleString()} EVENTS</span>
         </div>
       </div>

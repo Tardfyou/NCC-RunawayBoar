@@ -1471,6 +1471,7 @@
   box-shadow:
     0 0 0 4px var(--accent-soft),
     0 0 12px var(--accent);
+  --signal-delay: -0.45s;
 }
 .workbench-hero h2 {
   margin: 18px 0 12px;

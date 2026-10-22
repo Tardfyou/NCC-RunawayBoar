@@ -113,7 +113,7 @@ export function Home({
         <div className="home-hero-grid">
           <div className="home-intro">
             <div className="home-edition">
-              <i />
+              <i className="signal-dot" aria-hidden="true" />
               揭榜挂帅 · 华为杯<span>AGENT SECURITY</span>
             </div>
             <p className="home-product">
@@ -248,7 +248,7 @@ export function Home({
             </div>
             <div className="home-visual-foot">
               <span>
-                <i />
+                <i className="signal-dot" aria-hidden="true" />
                 来源与调用记录
               </span>
               <span>天蓬巡迹 / 01</span>
@@ -292,7 +292,7 @@ export function Home({
                 }))}
               />
               <span className="home-case-status">
-                <i />
+                <i className="signal-dot" aria-hidden="true" />
                 归档记录
               </span>
             </div>

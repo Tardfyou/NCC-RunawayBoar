@@ -296,7 +296,7 @@ export function EvidenceObservatory({
           </ol>
         </nav>
         <span>
-          <i className="dot" />
+          <i className="dot signal-dot" aria-hidden="true" />
           {paused ? '回放已暂停' : '归档回放'}
         </span>
       </header>

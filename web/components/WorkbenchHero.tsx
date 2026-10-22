@@ -229,7 +229,7 @@ export function WorkbenchHero({
       <BorderBeam size={90} duration={12} />
       <div className="workbench-hero-copy">
         <span className="micro-label">
-          <i />
+          <i className="signal-dot" aria-hidden="true" />
           {eyebrow}
         </span>
         <h2>{title}</h2>

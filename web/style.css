@@ -184,6 +184,43 @@ pre {
 .dot.live {
   animation: breathe 3s ease-in-out infinite;
 }
+/* Reuse the existing ripple motion on selected decorative status dots. */
+.signal-dot {
+  position: relative;
+  flex-shrink: 0;
+  --ripple-start: 0.75;
+  --ripple-end: 2;
+  --signal-delay: 0s;
+}
+.signal-dot::before,
+.signal-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border: 1px solid var(--signal-color, var(--accent));
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  animation: ripple 3.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  animation-delay: var(--signal-delay);
+}
+.signal-dot::before {
+  background: color-mix(in srgb, var(--signal-color, var(--accent)) 7%, transparent);
+}
+.signal-dot::after {
+  animation-delay: calc(var(--signal-delay) - 1.6s);
+}
+.dot.signal-dot {
+  --signal-color: var(--ok);
+  --signal-delay: -0.8s;
+}
+@media (prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .signal-dot::before,
+  .signal-dot::after {
+    display: none;
+    animation: none;
+  }
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -3745,6 +3782,7 @@ mark {
     0 0 0 4px var(--accent-soft),
     0 0 16px var(--accent);
   animation: signal-breathe 3s ease-in-out infinite;
+  --signal-delay: -1.2s;
 }
 .analysis-header .pill-track button {
   font-size: 10px;

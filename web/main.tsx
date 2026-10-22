@@ -841,7 +841,7 @@ function App() {
         </nav>
         <div className="sidebar-foot">
           <div className="row">
-            <span className="dot" />
+            <span className="dot signal-dot" aria-hidden="true" />
             本地报告 · 离线可用
           </div>
           <p className="sidebar-caption">揭榜挂帅 · 华为杯</p>
