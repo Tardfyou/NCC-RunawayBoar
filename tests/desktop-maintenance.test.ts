@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, randomUUID } from 'node:crypto'
+import { spawn } from 'node:child_process'
+import { syncBuiltinESMExports } from 'node:module'
+import fsPromises from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { setTimeout as delay } from 'node:timers/promises'
 import {
   chmodSync,
   existsSync,
@@ -10,12 +15,14 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { LocalEnvironment } from '../src/desktop/local.js'
+import { verifyLocalBackup } from '../src/desktop/local-backup.js'
 
 const unsupportedFixture =
   process.platform === 'win32'
@@ -216,6 +223,226 @@ function noExecution(
   )
 }
 
+async function maintenanceCrashChild() {
+  const phase = process.env.NCC_TEST_MAINTENANCE_CRASH_PHASE,
+    status = process.env.NCC_TEST_MAINTENANCE_CRASH_STATUS
+  assert.ok(phase === 'removing' || phase === 'restoring')
+  assert.ok(status)
+  const item = fixture()
+  await item.stopped()
+  let active: LocalEnvironment | undefined,
+    armed = false
+  const pause = (partialFile?: string): never => {
+    const journal = JSON.parse(
+        readFileSync(join(item.directory, 'maintenance.json'), 'utf8')
+      ),
+      backup = JSON.parse(
+        readFileSync(join(item.directory, 'last-backup.json'), 'utf8')
+      )
+    assert.equal(journal.phase, phase)
+    writeFileSync(
+      status + '.tmp',
+      JSON.stringify({
+        pid: process.pid,
+        phase,
+        root: item.root,
+        directory: item.directory,
+        materials: item.materials,
+        guest: item.guest,
+        disk: item.disk,
+        originalDiskSha256: digest(item.initial.get('lima/tianpeng/disk')!),
+        backupDirectory: backup.directory,
+        ...(partialFile ? { partialFile } : {})
+      }),
+      { mode: 0o600, flag: 'wx', flush: true }
+    )
+    renameSync(status + '.tmp', status)
+    // The parent must really SIGKILL this process; no catch/finally may turn the
+    // unfinished production journal into a synthetic successful/failed result.
+    for (;;) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0)
+  }
+  if (phase === 'restoring') {
+    await item.local.backup(item.backups, password, true, async () => true)
+    const copy = fsPromises.copyFile
+    // Wrap the actual builtin only in this disposable child. The production
+    // module remains unchanged and its real disk copy must finish before pause.
+    fsPromises.copyFile = async (...args: Parameters<typeof copy>) => {
+      await copy(...args)
+      if (armed && args[1] === item.disk) pause(item.disk)
+    }
+    syncBuiltinESMExports()
+  }
+  active = new LocalEnvironment(item.directory, item.materials, () => {
+    if (active?.maintenance?.phase !== phase) return
+    if (phase === 'removing') pause()
+    armed = true
+  })
+  if (phase === 'removing')
+    await active.backup(item.backups, password, true, async () => true)
+  else {
+    const backup = JSON.parse(
+      readFileSync(join(item.directory, 'last-backup.json'), 'utf8')
+    )
+    await active.restore(backup.directory, password)
+  }
+  throw new Error('Crash fixture completed without reaching its interruption')
+}
+
+if (process.env.NCC_TEST_MAINTENANCE_CRASH_PHASE) {
+  await maintenanceCrashChild()
+  throw new Error('Crash child unexpectedly resumed')
+}
+
+test(
+  'actual SIGKILL during remove/restore writes retains backup and partial state without replay after reload',
+  { timeout: 45_000, skip: unsupportedFixture },
+  async (context) => {
+    for (const phase of ['removing', 'restoring']) {
+      const control = realpathSync.native(
+          mkdtempSync(join(tmpdir(), 'ncc-maintenance-kill-'))
+        ),
+        statusPath = join(control, 'checkpoint.json'),
+        child = spawn(
+          process.execPath,
+          ['--import', import.meta.resolve('tsx'), fileURLToPath(import.meta.url)],
+          {
+            env: {
+              ...process.env,
+              NCC_TEST_MAINTENANCE_CRASH_PHASE: phase,
+              NCC_TEST_MAINTENANCE_CRASH_STATUS: statusPath
+            },
+            stdio: ['ignore', 'pipe', 'pipe']
+          }
+        )
+      let output = '', checkpoint: {
+        pid: number; phase: string; root: string; directory: string;
+        materials: string; guest: string; disk: string;
+        originalDiskSha256: string; backupDirectory: string; partialFile?: string
+      } | undefined
+      child.stdout.on('data', (data) => { output += String(data) })
+      child.stderr.on('data', (data) => { output += String(data) })
+      const exited = new Promise<NodeJS.Signals | null>((resolve, reject) => {
+        child.once('error', reject)
+        child.once('exit', (_code, signal) => resolve(signal))
+      })
+      const platform = Object.getOwnPropertyDescriptor(process, 'platform')!
+      let reloaded: LocalEnvironment | undefined
+      try {
+        const deadline = Date.now() + 20_000
+        while (!existsSync(statusPath)) {
+          if (child.exitCode !== null || child.signalCode !== null)
+            throw new Error('Crash child exited before checkpoint: ' + output)
+          assert.ok(Date.now() < deadline, 'Crash checkpoint timed out: ' + output)
+          await delay(10)
+        }
+        checkpoint = JSON.parse(readFileSync(statusPath, 'utf8'))
+        assert.equal(checkpoint!.pid, child.pid)
+        assert.equal(checkpoint!.phase, phase)
+        assert.equal(child.kill('SIGKILL'), true)
+        assert.equal(await exited, 'SIGKILL')
+        const point = checkpoint!,
+          journalPath = join(point.directory, 'maintenance.json'),
+          journal = readFileSync(journalPath, 'utf8'),
+          operations = readFileSync(join(point.root, 'operations.jsonl'), 'utf8'),
+          backup = await verifyLocalBackup(point.backupDirectory, password),
+          backupFiles = new Map(readdirSync(point.backupDirectory).map(
+            (name) => [name, digest(readFileSync(join(point.backupDirectory, name)))]
+          )),
+          stages = readdirSync(point.directory).filter((name) => name.startsWith('restore-'))
+        assert.equal(JSON.parse(journal).phase, phase)
+        assert.equal(digest(readFileSync(point.disk)), point.originalDiskSha256)
+        if (phase === 'restoring') {
+          assert.equal(point.partialFile, point.disk)
+          assert.equal(stages.length, 1)
+          assert.equal(existsSync(join(point.directory, 'owned.json')), false)
+        } else {
+          assert.equal(existsSync(join(point.directory, 'owned.json')), true)
+          assert.equal(stages.length, 0)
+        }
+        // Only platform dispatch is simulated; all crypto, filesystem copies,
+        // process death and persistent production journal writes are real.
+        Object.defineProperty(process, 'platform', { ...platform, value: 'darwin' })
+        reloaded = new LocalEnvironment(point.directory, point.materials)
+        assert.equal(reloaded.state, 'unavailable')
+        assert.match(reloaded.detail, /不会自动重试/u)
+        for (const attempt of [
+          () => reloaded!.start(false), () => reloaded!.prepare(),
+          () => reloaded!.backup(join(point.root, 'backups'), password, true, async () => true),
+          () => reloaded!.restore(point.backupDirectory, password)
+        ]) await assert.rejects(async () => attempt(), /尚未核验/u)
+        assert.equal(readFileSync(journalPath, 'utf8'), journal)
+        assert.equal(readFileSync(join(point.root, 'operations.jsonl'), 'utf8'), operations)
+        assert.equal(digest(readFileSync(point.disk)), point.originalDiskSha256)
+        assert.deepEqual(readdirSync(point.directory).filter((name) => name.startsWith('restore-')), stages)
+        for (const [name, expected] of backupFiles)
+          assert.equal(digest(readFileSync(join(point.backupDirectory, name))), expected)
+        assert.equal((await verifyLocalBackup(point.backupDirectory, password)).manifestSha256, backup.manifestSha256)
+        context.diagnostic(JSON.stringify({ phase, signal: 'SIGKILL', backupPreserved: true,
+          actualCopiedPartialDiskPreserved: phase === 'restoring', journalPreserved: true,
+          reloadResult: 'unavailable-pending-verification', automaticReplay: false }))
+      } finally {
+        reloaded?.closeRelay()
+        Object.defineProperty(process, 'platform', platform)
+        if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
+        await exited
+        if (checkpoint) rmSync(checkpoint.root, { recursive: true, force: true })
+        rmSync(control, { recursive: true, force: true })
+      }
+    }
+  }
+)
+
+test(
+  'backup parent boundaries reject internal dot-prefixed directories on every native platform',
+  async () => {
+    const parent =
+      process.platform === 'win32' ? join(process.cwd(), '.runtime') : tmpdir()
+    mkdirSync(parent, { recursive: true })
+    const root = realpathSync.native(
+        mkdtempSync(join(parent, 'ncc-backup-parent-'))
+      ),
+      directory = join(root, 'owned'),
+      materials = join(root, 'materials'),
+      internal = join(directory, '..backup'),
+      external = join(root, 'backups')
+    for (const path of [directory, materials, internal, external])
+      mkdirSync(path, { recursive: true, mode: 0o700 })
+    const sentinel = join(directory, 'keep-disk'),
+      contents = Buffer.from(
+        'owned disk content must survive a rejected backup location'
+      )
+    writeFileSync(sentinel, contents, { mode: 0o600 })
+    // This preflight uses real native paths without an executable/controller
+    // fixture, so Windows runs it rather than inheriting the POSIX shebang skip.
+    const local = new LocalEnvironment(directory, materials)
+    let confirmations = 0
+    const confirm = async () => {
+      confirmations++
+      return true
+    }
+    try {
+      for (const destination of [directory, internal])
+        await assert.rejects(
+          local.backup(destination, password, true, confirm),
+          /本机环境目录之外/u
+        )
+      // An external sibling passes the boundary and reaches the independent
+      // ownership prerequisite before a controller or backup writer is used.
+      await assert.rejects(
+        local.backup(external, password, true, confirm),
+        /本机环境归属不可用/u
+      )
+      assert.equal(confirmations, 0)
+      assert.deepEqual(readdirSync(internal), [])
+      assert.deepEqual(readdirSync(external), [])
+      assert.deepEqual(readFileSync(sentinel), contents)
+    } finally {
+      local.closeRelay()
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+)
+
 test(
   'legacy port-policy environments reject execution but preserve owned stop, encrypted backup, removal and byte-exact restore',
   { timeout: 30_000, skip: unsupportedFixture },
@@ -288,6 +515,21 @@ test(
       await item.stopped()
       const before = item.operations().length
       let confirmations = 0
+      const internal = join(item.directory, '..backup')
+      mkdirSync(internal, { mode: 0o700 })
+      await assert.rejects(
+        item.local.backup(internal, password, true, async () => {
+          confirmations++
+          return true
+        }),
+        /本机环境目录之外/u
+      )
+      assert.deepEqual(item.operations().slice(before), [])
+      assert.deepEqual(readdirSync(internal), [])
+      assert.deepEqual(
+        readFileSync(item.disk),
+        item.initial.get('lima/tianpeng/disk')
+      )
       const result = await item.local.backup(
         item.backups,
         password,

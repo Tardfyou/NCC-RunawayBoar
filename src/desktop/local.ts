@@ -29,7 +29,8 @@ import {
   resolve,
   relative,
   isAbsolute,
-  basename
+  basename,
+  sep
 } from 'node:path'
 import {
   inspectLocalHost,
@@ -1052,7 +1053,10 @@ export class LocalEnvironment {
         const root = assertHostDirectory(this.directory).directory,
           parentPath = assertHostDirectory(parent).directory,
           rel = relative(root, parentPath)
-        if (!rel || (!rel.startsWith('..') && !isAbsolute(rel)))
+        if (
+          !rel ||
+          (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel))
+        )
           throw new Error('请把备份保存在本机环境目录之外。')
         const owned = this.#owned()
         if (!owned) throw new LocalIdentityError('本机环境归属不可用。')
