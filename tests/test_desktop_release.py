@@ -149,6 +149,22 @@ class DesktopReleaseTests(unittest.TestCase):
     def assert_no_upload(self):
         self.assertTrue(all(call["method"] == "GET" for call in self.remote()["calls"]))
 
+    def test_material_tag_upload_keeps_the_same_source_draft_and_no_replace_guards(self):
+        material_tag = "v0.1.0-desktop-materials.8"
+        self.state["tag"] = material_tag
+        self.state["release"]["tag_name"] = material_tag
+        self.save()
+        self.git("tag", "-a", material_tag, "-m", "Frozen build materials")
+        with mock.patch(__name__ + ".TAG", material_tag):
+            result = json.loads(self.run_cli("upload", "--expected-release-id", "17", self.asset).stdout)
+            self.assertEqual(result["tag"], material_tag)
+            self.assertEqual(result["commit"], self.commit)
+            self.assertEqual(result["releaseId"], 17)
+            self.assertTrue(result["draft"])
+            self.run_cli("upload", "--expected-release-id", "17", self.asset, expected=False)
+        self.assertEqual(sum(call["method"] == "POST" for call in self.remote()["calls"]), 1)
+        self.assertEqual(self.remote()["assets"][0]["digest"], "sha256:" + hashlib.sha256(self.asset.read_bytes()).hexdigest())
+
     def test_no_arguments_only_show_help_despite_environment(self):
         self.environment.update({"GITHUB_REPOSITORY": REPOSITORY, "RELEASE_TAG": TAG})
         result = self.run_cli()

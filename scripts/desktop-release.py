@@ -21,7 +21,7 @@ import time
 from urllib.parse import quote
 
 
-TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-desktop\.[0-9]+\Z")
+TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+-desktop(?:-materials)?\.[0-9]+\Z")
 REPOSITORY = re.compile(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_.-]{1,100}\Z")
 COMMIT = re.compile(r"[0-9a-f]{40}\Z")
 ATOMICITY = (
@@ -363,7 +363,7 @@ def main(arguments=None):
         return 0
     try:
         if not REPOSITORY.fullmatch(args.repository) or not TAG.fullmatch(args.tag) or len(args.tag) > 128:
-            raise Refused("An explicit GitHub owner/repository and desktop.N release tag are required.")
+            raise Refused("An explicit GitHub owner/repository and desktop.N or desktop-materials.N tag are required.")
         expected = getattr(args, "expected_commit", None)
         if expected is not None and not COMMIT.fullmatch(expected):
             raise Refused("Expected commit must be a full lowercase 40-character Git SHA.")
