@@ -18,6 +18,11 @@ import {
 } from '../../src/desktop/local-host.js'
 import { parse as parseYaml } from 'yaml'
 import { currentLimaPortEvidence, probeUdpIsolation } from './udp-isolation.js'
+import {
+  diagnosticText,
+  observePrepareCommands,
+  preparationFileShapes
+} from './prepare-diagnostics.js'
 
 declare global {
   namespace NodeJS {
@@ -143,8 +148,17 @@ const manifest = JSON.parse(
   item = manifest.platforms['darwin-x64'],
   lima = join(materials, 'lima/bin/limactl'),
   env = { ...process.env, LIMA_HOME: join(localRoot, 'lima') }
-let expectedInstallation: string | undefined
+let expectedInstallation: string | undefined,
+  currentState: (() => { state: string; detail: string }) | undefined
+const preparationStates: Record<string, unknown>[] = []
 const local = new LocalEnvironment(localRoot, materials, () => {
+  if (preparationStates.length < 64)
+    preparationStates.push({
+      at: new Date().toISOString(),
+      state: currentState?.().state ?? 'constructing',
+      detail: diagnosticText(currentState?.().detail ?? ''),
+      files: preparationFileShapes(localRoot, item.image.sha256, item.buildId)
+    })
   const path = join(localRoot, 'preparing.json')
   if (!expectedInstallation && existsSync(path)) {
     const pending = JSON.parse(readFileSync(path, 'utf8'))
@@ -157,6 +171,7 @@ const local = new LocalEnvironment(localRoot, materials, () => {
     })
   }
 })
+currentState = () => ({ state: local.state, detail: local.detail })
 
 function redact(text: string) {
   return text
@@ -309,7 +324,20 @@ try {
     )
   report.prepareInvocations++
   report.cleanup = 'unknown-retained-until-ephemeral-runner-exits'
-  await local.prepare()
+  const observation = observePrepareCommands()
+  report.prepareCommandDiagnostics = observation.diagnostics
+  try {
+    await local.prepare()
+    report.prepareReturned = true
+  } finally {
+    observation.restore()
+    report.preparationStates = preparationStates
+    report.finalPreparationShape = {
+      state: local.state,
+      detail: diagnosticText(local.detail),
+      files: preparationFileShapes(localRoot, item.image.sha256, item.buildId)
+    }
+  }
   host = await inspectLocalHost(localRoot, command)
   disk = fileIdentity(join(host.directory, host.diskName))
   await assertOwner()

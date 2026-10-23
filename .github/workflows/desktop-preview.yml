@@ -41,6 +41,8 @@ jobs:
           ncc_pnpm_bin="$("$ncc_node_bin" -p 'require("node:fs").realpathSync(".runtime/ci-pnpm/node_modules/.bin/pnpm")')"
           echo "NCC_PROBE_PNPM=$ncc_pnpm_bin" >> "$GITHUB_ENV"
           "$ncc_pnpm_bin" install --frozen-lockfile --ignore-scripts
+      - name: Check the bounded diagnostic observer without VM or network
+        run: '"$NCC_PROBE_NODE" --import tsx .github/probes/prepare-diagnostics.fixture.ts'
       - name: Verify immutable refreshed materials and sign a private probe copy
         env:
           GH_TOKEN: ${{ github.token }}
