@@ -120,10 +120,17 @@ export function guestSourceInputs(checkout: string, includeCompiled = false) {
       names.sort().map((path) => [path, fileHash(root, path)])
     ),
     runtimePackage: Object.fromEntries(
-      ['version', 'engines', 'packageManager', 'dependencies'].map((key) => [
-        key,
-        currentPackage[key]
-      ])
+      // Node's module mode and self-resolution also affect the compiled guest:
+      // parser lookup uses name; atomic publication resolves the root export.
+      [
+        'name',
+        'type',
+        'exports',
+        'version',
+        'engines',
+        'packageManager',
+        'dependencies'
+      ].map((key) => [key, currentPackage[key]])
     ),
     runtimeLockSha256: hash(canonical(locks))
   }
