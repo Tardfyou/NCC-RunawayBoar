@@ -6,7 +6,7 @@ import {
   type DesktopState,
   type SshConnection
 } from '../src/desktop/contracts.js'
-import type { ServiceEvent } from '../src/service/protocol.js'
+import { name, type ServiceEvent } from '../src/service/protocol.js'
 
 export interface EventPacket {
   connectionId: string
@@ -84,6 +84,7 @@ interface BrowserSession {
   controller: AbortController
   token: string
   instanceId: string
+  userId?: string
   authenticated: boolean
   attempt: number
   recovering: boolean
@@ -139,15 +140,20 @@ function checkCurrent(candidate: BrowserSession) {
   if (!current(candidate)) throw new Error('连接已取消。')
 }
 function checkInstance(value: unknown, candidate: BrowserSession) {
+  const parsed = z
+    .object({
+      protocolVersion: z.literal(1),
+      instanceId: z.literal(candidate.instanceId),
+      identity: z.object({ userId: name })
+    })
+    .safeParse(value)
   if (
-    !z
-      .object({
-        protocolVersion: z.literal(1),
-        instanceId: z.literal(candidate.instanceId)
-      })
-      .safeParse(value).success
+    !parsed.success ||
+    (candidate.userId !== undefined &&
+      candidate.userId !== parsed.data.identity.userId)
   )
-    throw new BrowserIdentityError('服务实例或协议版本不兼容，请重新核验连接。')
+    throw new BrowserIdentityError('服务身份或协议版本不兼容，请重新核验连接。')
+  candidate.userId = parsed.data.identity.userId
 }
 async function responseValue(
   response: Response,
@@ -390,6 +396,9 @@ const browserState = (): DesktopState => ({
       kind: 'ssh',
       state: connectionState,
       ...(knownInstance ? { instanceId: knownInstance } : {}),
+      ...(session?.authenticated && session.userId
+        ? { userId: session.userId }
+        : {}),
       ...(connectionError
         ? {
             error:

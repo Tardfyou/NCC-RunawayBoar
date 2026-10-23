@@ -60,6 +60,7 @@ window.__browserReady=true;
     instanceId: originalInstance,
     reportedInstance: '',
     protocolVersion: 1,
+    userId: 'owner',
     holdPath: '',
     truncatePath: '',
     dropCreation: false
@@ -146,7 +147,7 @@ window.__browserReady=true;
         reply(200, {
           token,
           instanceId: config.instanceId,
-          identity: { userId: 'owner', role: 'operator' }
+          identity: { userId: config.userId, role: 'operator' }
         })
         return
       }
@@ -183,7 +184,7 @@ window.__browserReady=true;
         reply(200, {
           instanceId: config.reportedInstance || config.instanceId,
           protocolVersion: config.protocolVersion,
-          identity: { userId: 'owner', role: 'operator' },
+          identity: { userId: config.userId, role: 'operator' },
           workspaces: []
         })
         return
@@ -1200,3 +1201,87 @@ createRoot(document.getElementById('root')).render(React.createElement(AgentWork
     await new Promise<void>(resolve => server.close(() => resolve()))
   }
 })
+
+test(
+  'browser pins its authenticated principal through transient loss, stops on a same-session user change, and accepts an explicitly paired new user',
+  { timeout: 15_000 },
+  async () => {
+    const item = await fixture()
+    try {
+      const first = await item.connect('principal-owner')
+      assert.equal(first.connections[0].instanceId, originalInstance)
+      await item.subscribe()
+      await until(() => item.streams.size === 1, 'Original stream did not open')
+      item.emit()
+      await until(
+        async () => (await item.evaluate('window.__browserEvents.length')) === 1,
+        'Original authenticated event did not arrive'
+      )
+
+      item.config.offline = true
+      item.closeStreams()
+      await until(
+        async () => (await item.state()).connections[0].state === 'error',
+        'Transient loss was not reflected in the browser state'
+      )
+      const disconnected = await item.state()
+      assert.equal(disconnected.currentId, browserId)
+      assert.equal(disconnected.connections[0].instanceId, originalInstance)
+
+      // The same accepted token and instance now advertise another application
+      // user. Recovery must fail closed rather than relabel this session.
+      item.config.userId = 'beta'
+      item.config.offline = false
+      await until(
+        async () => (await item.state()).currentId === null,
+        'A changed principal did not terminate read-only recovery'
+      )
+      assert.equal(first.connections[0].userId, 'owner')
+      assert.equal(disconnected.connections[0].userId, 'owner')
+      const terminal = await item.state()
+      assert.equal(terminal.connections[0].userId, undefined)
+      assert.match(terminal.connections[0].error, /重新配对/u)
+      assert.equal((await item.api({ operation: 'tasks' })).ok, false)
+      const terminalCount = item.requests.length
+      await new Promise((resolve) => setTimeout(resolve, 1200))
+      assert.equal(item.requests.length, terminalCount)
+      await until(() => item.streams.size === 0, 'Old stream remained open')
+
+      // Explicit pairing is a new identity decision. Do not publish the previous
+      // principal while the new /instance authentication is still pending.
+      item.config.holdPath = '/api/v1/instance'
+      await item.begin(
+        `window.__browserClient.connect(${JSON.stringify(browserId)},${JSON.stringify(pairingCode('principal-beta'))})`
+      )
+      await until(() => item.held.length === 1, 'New identity was not held')
+      const connecting = await item.state()
+      assert.equal(connecting.connections[0].state, 'connecting')
+      assert.equal(connecting.connections[0].userId, undefined)
+      assert.equal(connecting.currentId, null)
+      item.release()
+      await until(
+        async () => (await item.evaluate('window.__browserOutcomes.length')) === 1,
+        'Explicit new-principal pairing did not settle'
+      )
+      assert.equal((await item.evaluate('window.__browserOutcomes[0]')).ok, true)
+      const second = await item.state()
+      assert.equal(second.currentId, browserId)
+      assert.equal(second.connections[0].userId, 'beta')
+      assert.equal(second.connections[0].instanceId, originalInstance)
+      await item.subscribe()
+      await until(() => item.streams.size === 1, 'New principal stream did not open')
+      assert.equal((await item.api({ operation: 'tasks' })).ok, true)
+      assert.equal(item.requests.at(-1)?.authorization,
+        'Bearer ' + tokenFor(pairingCode('principal-beta')))
+
+      item.config.userId = 'invalid principal'
+      assert.equal((await item.api({ operation: 'instance' })).ok, false)
+      assert.equal((await item.state()).currentId, null)
+      assert.deepEqual(item.mutations, [])
+      assert.deepEqual(item.page.exceptions, [])
+      assert.equal(await item.evaluate('localStorage.length+sessionStorage.length'), 0)
+    } finally {
+      await item.close()
+    }
+  }
+)
