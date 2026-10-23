@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-23T07:45:17.644619+00:00",
+  "recordedAt": "2026-10-23T08:20:49.569747+00:00",
   "verificationScope": "factory-host-private-key-residuals-in-complete-logical-disk-images",
   "publishedIntelImage": {
     "releaseTag": "v0.1.0-desktop.7",
@@ -84,7 +84,8 @@
         "scope": "Contiguous complete PEM/OpenSSH blocks <=64KiB only; real private-key operation verified in bounded subprocesses. Encrypted, fragmented, oversized or other secret formats are not excluded. Attribute all other candidates before review.",
         "oldPublishedAssetsOrMetadataModified": false
       }
-    }
+    },
+    "rawAuditMetadataFlagScope": "The independent image auditor performed read-only operations; root separately updated release known-issue text without replacing tags or assets."
   },
   "refreshedX64Candidate": {
     "imageSha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe",
@@ -369,8 +370,8 @@
     }
   },
   "appleSilicon": {
-    "newImageVerification": "in-progress",
-    "publishedImageKeyAudit": "not-run"
+    "newImageVerification": "A full-raw scan identified another non-public factory identity in var/lib/fwupd/pki/secret.key. The first candidate remains quarantined; a separately traced identity-cleared candidate, whole-raw scan and fresh clone are in progress.",
+    "publishedImageKeyAudit": "in-progress-independent-old-factory"
   },
   "limitations": [
     "Only complete contiguous OpenSSH/PEM blocks up to 64 KiB were scanned and mathematically checked; fragmented blocks, other formats and encrypted material are not proven absent.",
@@ -379,5 +380,54 @@
     "Linux clone strict and UI checks do not constitute Windows or Mac native acceptance."
   ],
   "realModelRequests": 0,
-  "humanApprovalRuns": 0
+  "humanApprovalRuns": 0,
+  "otherReleasedReferences": [
+    {
+      "releaseTag": "v0.1.0-desktop.2",
+      "releaseId": 420902393,
+      "platformVerificationAssetId": 666499920,
+      "platformVerificationSha256": "b9ac8e53574b328f5663049e9958d2b60c848e99f9dbf90719e3d57a5ea90c5d",
+      "record": {
+        "schemaVersion": 1,
+        "recordedAt": "2026-10-22T17:03:03.876Z",
+        "sourceCommit": "07f096aa5cbd6a945ff87a17f40329c25900c388",
+        "workflowRun": "39818202476",
+        "platform": "darwin-x64",
+        "macOS": "26.6.1",
+        "asset": "Tianpeng-0.1.0-desktop.2-mac-x64-development.dmg",
+        "bytes": 1677233918,
+        "sha256": "8128e0dab6d901b188487a1a257ad92dd258ce1572f6a44e89b33016a4f7459b",
+        "adHocSignatureVerified": true,
+        "adHocEntitlementsVerified": true,
+        "developerIdSigned": false,
+        "notarized": false,
+        "dmgVerified": true,
+        "bundledMaterialDigestsVerified": true,
+        "image": {
+          "path": "images/tianpeng-linux-x64-f11f7cef.qcow2",
+          "sha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+          "size": 1535651328,
+          "format": "qcow2"
+        },
+        "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+        "limaVersion": "limactl version 2.2.1",
+        "limaVirtualizationEntitlementVerified": true,
+        "nativeFileSshLifecycleTestsPassed": true,
+        "nativeApplicationOpened": true,
+        "renderer": {
+          "url": "tianpeng://app/index.html#environments",
+          "nodeGlobalsAbsent": true,
+          "finiteIpcRejected": true
+        },
+        "rendererContextRetries": 1,
+        "remoteDebuggingUsedForTestOnly": true,
+        "nativeVzAcceptancePassed": false,
+        "realModelRequests": 0,
+        "humanApprovalRuns": 0
+      },
+      "interpretation": "The retained .2 platform receipt binds the identical audited c7b3 Intel image. This is image identity evidence, not a new independent installation test.",
+      "releaseNoticeUpdated": true,
+      "assetIdentitiesAndDigestsPreserved": 12
+    }
+  ]
 }

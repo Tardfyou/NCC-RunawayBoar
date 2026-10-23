@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T08:18:26.217824+00:00",
+  "verificationScope": "refreshed-final-image-native-wsl-component-without-task-model-human-or-complete-application-acceptance",
+  "sourceBinding": {
+    "preparedProductBaseline": "9197cec92e5a3f06c133e5f5e34700679a1e99c9",
+    "probeCommit": "5be83575a55bd8f0433c2b5ad719869d23da96a0",
+    "bootstrapFailureProbeCommit": "ee9faa2983e389744b339693527344ebcbaa9889",
+    "bootstrapFixCommit": "5be83575a55bd8f0433c2b5ad719869d23da96a0",
+    "guestSourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+    "guestSourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "guestSourceManifestSha256": "30693a97e2519474abe171d698fb0b66378429700273cb8be3f4fad8ae9ef00a",
+    "converterFixCommit": "90a59596cf7af775c1a071ef8f0cc244602d4f84",
+    "converterSha256": "bc2a06298bbf6cebee4dad592549ebeec4adb9f546e48272b1a3106bca21c2f0"
+  },
+  "materials": {
+    "download": {
+      "schemaVersion": 1,
+      "releaseId": 421556796,
+      "releaseTag": "v0.1.0-desktop-materials.8",
+      "draft": true,
+      "assetId": 668364330,
+      "assetName": "win32-x64-kit.part-000",
+      "sha256": "ddd95fa6a4b57b763d30c09752c7b2c10d93e97a453aa316a355ce8a198b280a",
+      "bytes": 1044295680,
+      "manifestSha256": "f50f24a3b9aebc94c1e1fc9125ae27deb1d422c81fd85026ea3f97a4638f1099",
+      "provenanceSha256": "0ae6bc4a03b47b00b2b1b8cb9752fded3ddf30032215ff664cfa204cb63f8baf",
+      "imageSha256": "4df27ac58d7e50334de296134e1fa16f83c2dadfefa48c5de80710a9405e4698",
+      "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+      "downloadedByFixedAssetId": true,
+      "onlyAllowlistedOrdinaryTarMembersCopied": true
+    },
+    "buildId": "a191c9eb-1c13-4852-8794-b5ef5bd0c310",
+    "manifestSha256": "f50f24a3b9aebc94c1e1fc9125ae27deb1d422c81fd85026ea3f97a4638f1099",
+    "imageProvenanceSha256": "0ae6bc4a03b47b00b2b1b8cb9752fded3ddf30032215ff664cfa204cb63f8baf",
+    "imageSha256": "4df27ac58d7e50334de296134e1fa16f83c2dadfefa48c5de80710a9405e4698",
+    "imageBytes": 1044275558,
+    "logicalInput": {
+      "sha256": "20c61c8428186c4022305d7336125e98d4f642b55b96e991a67d7f0efbfd73e1",
+      "size": 3165573120,
+      "format": "logical-factory-tar"
+    },
+    "wslDerivation": {
+      "converterSha256": "bc2a06298bbf6cebee4dad592549ebeec4adb9f546e48272b1a3106bca21c2f0",
+      "converterSourceCommit": "90a59596cf7af775c1a071ef8f0cc244602d4f84",
+      "verificationEvidence": {
+        "sha256": "bb5a837d5fa90237bc90f978e0175d8d7fcc8444052306fe906842fb0997396a",
+        "size": 4350
+      },
+      "output": {
+        "sha256": "4df27ac58d7e50334de296134e1fa16f83c2dadfefa48c5de80710a9405e4698",
+        "size": 1044275558,
+        "format": "wsl-rootfs-tar-gz"
+      },
+      "normalizationWhitelist": [
+        "etc/cloud/cloud-init.disabled",
+        "etc/fstab",
+        "etc/machine-id",
+        "etc/netplan/50-cloud-init.yaml",
+        "etc/resolv.conf"
+      ],
+      "changedPaths": [
+        "etc/cloud/cloud-init.disabled",
+        "etc/fstab",
+        "etc/machine-id",
+        "etc/netplan/50-cloud-init.yaml",
+        "etc/resolv.conf"
+      ],
+      "sourceMembers": 141489,
+      "outputMembers": 141488,
+      "allOtherMembersMetadataAndPayloadUnchanged": true,
+      "archiveRepresentationNormalization": [
+        {
+          "path": "usr/lib/locale/locale-archive",
+          "sourceSparseExtents": [
+            [
+              0,
+              12288
+            ],
+            [
+              16384,
+              4096
+            ],
+            [
+              65536,
+              4096
+            ],
+            [
+              73728,
+              4096
+            ],
+            [
+              94208,
+              4096
+            ],
+            [
+              102400,
+              2962032
+            ],
+            [
+              3064432,
+              0
+            ]
+          ],
+          "outputSparseExtents": null,
+          "removedPaxHeaders": {
+            "GNU.sparse.major": "1",
+            "GNU.sparse.minor": "0",
+            "GNU.sparse.name": "./usr/lib/locale/locale-archive",
+            "GNU.sparse.realsize": "3064432"
+          },
+          "sourceType": "0",
+          "outputType": "0",
+          "logicalPayloadSha256": "74336f094157053703fe153f9fe4efa9efd7589bfc4e9695ac8195cf8d5fa4c4",
+          "logicalSize": 3064432,
+          "allFilesystemMetadataPreserved": true
+        }
+      ],
+      "representationAdditions": [
+        {
+          "path": "etc/ssl/certs/988a38cb.0",
+          "addedPaxHeaders": {
+            "linkpath": "NetLock_Arany_=Class_Gold=_F\u0151tan\u00fas\u00edtv\u00e1ny.pem"
+          },
+          "existingPaxValuesByteExact": true,
+          "allFilesystemMetadataAndPayloadUnchanged": true
+        },
+        {
+          "path": "etc/ssl/certs/NetLock_Arany_=Class_Gold=_F\u0151tan\u00fas\u00edtv\u00e1ny.pem",
+          "addedPaxHeaders": {
+            "linkpath": "/usr/share/ca-certificates/mozilla/NetLock_Arany_=Class_Gold=_F\u0151tan\u00fas\u00edtv\u00e1ny.crt"
+          },
+          "existingPaxValuesByteExact": true,
+          "allFilesystemMetadataAndPayloadUnchanged": true
+        },
+        {
+          "path": "usr/lib/snapd/snap-confine",
+          "addedPaxHeaders": {
+            "hdrcharset": "BINARY"
+          },
+          "existingPaxValuesByteExact": true,
+          "allFilesystemMetadataAndPayloadUnchanged": true
+        },
+        {
+          "path": "usr/lib/x86_64-linux-gnu/gstreamer1.0/gstreamer-1.0/gst-ptp-helper",
+          "addedPaxHeaders": {
+            "hdrcharset": "BINARY"
+          },
+          "existingPaxValuesByteExact": true,
+          "allFilesystemMetadataAndPayloadUnchanged": true
+        },
+        {
+          "path": "var/lib/tpm2-tss/system/keystore",
+          "addedPaxHeaders": {
+            "hdrcharset": "BINARY"
+          },
+          "existingPaxValuesByteExact": true,
+          "allFilesystemMetadataAndPayloadUnchanged": true
+        }
+      ],
+      "criticalProtectionEntriesPreserved": [
+        "etc/systemd/system/ncc-local-init.service",
+        "etc/systemd/system/multi-user.target.wants/ncc-local-init.service",
+        "etc/systemd/system/ncc-access.service",
+        "etc/systemd/system/multi-user.target.wants/ncc-access.service",
+        "etc/systemd/system/ncc-access.service.d/local.conf",
+        "usr/local/libexec/ncc-local-control",
+        "etc/wsl.conf",
+        "var/lib/dbus/machine-id"
+      ],
+      "emptyMachineId": true,
+      "dbusMachineIdSymlinkPreserved": true,
+      "installedSourceFilesChecked": 531,
+      "allInstalledSourceFilesMatch": true,
+      "uiTsSha256": "ac307100aad742054614d4291d08afb1840f1090d739412884f47d61797157d0",
+      "uiCompiledJsSha256": "67f3ae1644f93f12012e47a538c628f4d1704a51c74448a79513dde11f903a70",
+      "nativeWsl2Verified": false
+    },
+    "kitOrProvenanceModifiedAfterUpload": false
+  },
+  "attempts": [
+    {
+      "workflowRun": 39921123325,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39921123325",
+      "probeCommit": "ee9faa2983e389744b339693527344ebcbaa9889",
+      "outcome": "bootstrap-relative-receipt-path-refused-before-any-wsl-operation",
+      "materialDownloadAndPinnedKitValidationPassed": true,
+      "guestReceipt": "UNAVAILABLE",
+      "importAttemptsEstablishedFromTraceAndSource": 0,
+      "zeroImportEvidence": "Native traceback reaches ordinary(relative material_receipt) in the constructor before Probe.execute, any WSL command, private directory or import. No guest receipt is reconstructed.",
+      "failurePreserved": true,
+      "evidence": {
+        "jobLog": {
+          "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921123325/job.log",
+          "sha256": "26514206003cf4f9fa572f706257e6c7a44e6fbab15dcca69bf86a2353b218b6",
+          "bytes": 32388
+        },
+        "run": {
+          "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921123325/run.json",
+          "sha256": "b48d0dd422896af9718c53c8c3b4de354cf9a9a80035a21dc262bf23de5c22a1",
+          "bytes": 12684
+        },
+        "downloadReceipt": {
+          "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921123325/material-download-receipt.json",
+          "sha256": "a5f881831219d7dc92e13c5b7236e14c406ed6f4b691978b7b49e5a88b4e39c0",
+          "bytes": 725
+        },
+        "failureAnalysis": {
+          "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921123325/failure-analysis.json",
+          "sha256": "57ec4d3c884b3ab8e14911e40be2fe9bd4fea3d023d90821a7e946e559c7274b",
+          "bytes": 805
+        }
+      }
+    },
+    {
+      "workflowRun": 39921924563,
+      "jobId": 120308951675,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39921924563",
+      "probeCommit": "5be83575a55bd8f0433c2b5ad719869d23da96a0",
+      "outcome": "passed-final-image-component-scope",
+      "nativeReceipt": {
+        "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/wsl-probe-receipt.json",
+        "sha256": "b32164365e0b725ecf5f4ca311111b447c44649cd8aaaec0cba520e8afb4213c",
+        "bytes": 36679
+      },
+      "run": {
+        "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/run.json",
+        "sha256": "b77eb64accc8edca598845bff865af8c34e2dde8c72418acff2f031f2f43f867",
+        "bytes": 12687
+      },
+      "jobLog": {
+        "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/job.log",
+        "sha256": "30213d8734d911e8bac38f8c64ccb0b5dce2d26f5d7884680fd25d6b990c83b5",
+        "bytes": 102225
+      },
+      "importAttempts": 1,
+      "cleanup": {
+        "status": "confirmed-unregistered",
+        "remainingDistributionCount": 0,
+        "extraDefaultMutationPerformed": false,
+        "hostFilesLeftForEphemeralRunner": true
+      }
+    }
+  ],
+  "nativeObservation": {
+    "runnerImageVersion": "20261021.278.1",
+    "guestFacts": {
+      "machineIdInitializedAndValid": true,
+      "machineIdEmpty": false,
+      "machineIdUninitializedSentinel": false,
+      "kernel": "6.18.54.1-microsoft-standard-WSL2",
+      "machine": "x86_64",
+      "uid": 1000,
+      "pid1": "systemd",
+      "landlockAbi": 7,
+      "landlockErrno": 0,
+      "trustedControlFiles": true,
+      "initializationNeeded": false
+    },
+    "strict": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-23T08:08:45.942Z",
+      "kernel": "6.18.54.1-microsoft-standard-WSL2",
+      "node": "v24.18.0",
+      "ready": true,
+      "checks": [
+        {
+          "id": "node",
+          "status": "pass",
+          "detail": "v24.18.0"
+        },
+        {
+          "id": "linux-identity",
+          "status": "pass",
+          "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+        },
+        {
+          "id": "landlock",
+          "status": "pass",
+          "detail": "full"
+        },
+        {
+          "id": "namespace-isolation",
+          "status": "pass",
+          "detail": "User, mount, PID and network namespace probe succeeded"
+        },
+        {
+          "id": "cgroup",
+          "status": "pass",
+          "detail": "Actual process-tree resource limits are installed"
+        },
+        {
+          "id": "resource-helper",
+          "status": "pass",
+          "detail": "/usr/bin/prlimit"
+        },
+        {
+          "id": "profile",
+          "status": "pass",
+          "detail": "Strict profile; control paths checked by loadProfile"
+        },
+        {
+          "id": "task-roots",
+          "status": "pass",
+          "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+        },
+        {
+          "id": "scratch-tmpfs",
+          "status": "pass",
+          "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+        }
+      ]
+    },
+    "sourceAndUi": {
+      "installedFilesChecked": 531,
+      "allInstalledFilesMatched": true,
+      "installedMetadataSha256": "20ceb319a3bf0a4942260ef8de8e0a7a085f3b2d960df4b3c7dc65fd9b26e708",
+      "uiTsSha256": "ac307100aad742054614d4291d08afb1840f1090d739412884f47d61797157d0",
+      "uiCompiledJsSha256": "67f3ae1644f93f12012e47a538c628f4d1704a51c74448a79513dde11f903a70",
+      "machineIdInitializedAndValid": true,
+      "dbusMachineIdSymlinkPreserved": true,
+      "unitStates": {
+        "ncc-local-init.service": {
+          "Id": "ncc-local-init.service",
+          "ActiveState": "active",
+          "SubState": "exited",
+          "ConditionResult": "yes",
+          "MainPID": "0",
+          "Result": "success"
+        },
+        "ncc-access.service": {
+          "Id": "ncc-access.service",
+          "ActiveState": "active",
+          "SubState": "running",
+          "ConditionResult": "yes",
+          "MainPID": "502",
+          "Result": "success"
+        },
+        "dbus.service": {
+          "Id": "dbus.service",
+          "ActiveState": "active",
+          "SubState": "running",
+          "ConditionResult": "yes",
+          "MainPID": "124",
+          "Result": "success"
+        },
+        "systemd-firstboot.service": {
+          "Id": "systemd-firstboot.service",
+          "ActiveState": "inactive",
+          "SubState": "dead",
+          "ConditionResult": "no",
+          "MainPID": "0",
+          "Result": "success"
+        }
+      },
+      "productCredentialPresentAndTrustedWithoutReadingIt": true,
+      "automaticProductServicesVerified": true,
+      "interactiveFirstbootSkipped": true,
+      "mutationsAttempted": false,
+      "httpUiVerified": true,
+      "userStateCounts": {
+        "status": "read",
+        "tasks": 0,
+        "materials": 0,
+        "detections": 0,
+        "model_settings": 0
+      },
+      "httpUiSha256": {
+        "script": "a49bb69dc47c0b99f84263b184125646721f4e8302382f5aa0c2fb6fd145cdd5",
+        "style": "f5cad3f753a4c57f12a7e29a079c0c80f37f618e0ca9752289ad25dcec08cb78"
+      },
+      "htmlBytes": 1501711,
+      "httpUiRequest": "unauthenticated-read-only-GET-root"
+    },
+    "bootSamples": [
+      {
+        "elapsedSeconds": 1.252,
+        "systemState": "degraded",
+        "systemBusSocketPresent": true
+      },
+      {
+        "elapsedSeconds": 31.253,
+        "systemState": "degraded",
+        "systemBusSocketPresent": true
+      },
+      {
+        "elapsedSeconds": 61.253,
+        "systemState": "degraded",
+        "systemBusSocketPresent": true
+      },
+      {
+        "elapsedSeconds": 91.253,
+        "systemState": "degraded",
+        "systemBusSocketPresent": true
+      },
+      {
+        "elapsedSeconds": 121.253,
+        "systemState": "degraded",
+        "systemBusSocketPresent": true
+      },
+      {
+        "elapsedSeconds": 151.253,
+        "systemState": "degraded",
+        "systemBusSocketPresent": true
+      }
+    ],
+    "guestOsReportedDegraded": true,
+    "initialHost": {
+      "distributionCount": 0,
+      "effectiveDefaultPresent": false,
+      "staleDefaultValuePresent": false,
+      "ephemeralRunner": true
+    },
+    "privateHostDirectory": {
+      "protectedDacl": true,
+      "markerCreatedExclusively": true
+    },
+    "effectsBefore": {
+      "status": "read",
+      "tasks": 0,
+      "modelSettings": 0
+    },
+    "effectsAfter": {
+      "status": "read",
+      "tasks": 0,
+      "modelSettings": 0
+    },
+    "manualCredentialInitializationPerformed": false,
+    "manualProductServiceStartPerformed": false,
+    "onlyObservedHttpRequest": "unauthenticated read-only GET / in the product guest; no pairing or task API request"
+  },
+  "evidence": {
+    "uploadedMaterialReceipt": {
+      "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/material-upload-receipt.json",
+      "sha256": "4d0278bfdb707af29716e91cafb493d8e4d5d6e02f91b3da2052e1f02e1c3c16",
+      "bytes": 617
+    },
+    "uploadedMaterialReceiptSourceBinding": {
+      "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/material-upload-source.json",
+      "sha256": "8b093b156412a7caf14f928bb833b30ecf2b2a53bc9fda45c6d77ecafd7e4297",
+      "bytes": 233
+    },
+    "downloadedMaterialReceipt": {
+      "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/material-download-receipt.json",
+      "sha256": "a5f881831219d7dc92e13c5b7236e14c406ed6f4b691978b7b49e5a88b4e39c0",
+      "bytes": 725
+    },
+    "verifiedSummary": {
+      "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/verified-summary.json",
+      "sha256": "8513f184815de3c3d4e72aeac038ee3c1a7c70ef327f58c4e8db64f8c0716a7b",
+      "bytes": 6463
+    },
+    "kitReceipt": {
+      "privateArtifact": ".runtime/windows-kit-final-a191c9eb-fixed-wdwe1mth/audit/kit-receipt.json",
+      "sha256": "54ea14c46b9c2c5795136027868fa3b4c3353a425ac20affc5c625d731bf9ecc",
+      "bytes": 2894
+    },
+    "rootfsLogicalComparison": {
+      "privateArtifact": ".runtime/windows-kit-final-a191c9eb-fixed-wdwe1mth/audit/rootfs-verification.json",
+      "sha256": "bb5a837d5fa90237bc90f978e0175d8d7fcc8444052306fe906842fb0997396a",
+      "bytes": 4350
+    },
+    "bootstrapHostRegression": {
+      "privateArtifact": ".runtime/desktop-release/windows-wsl-final-image/ci-39921924563/bootstrap-regression.json",
+      "sha256": "bf61d13990d09ad9c9f9a605b5305bf7e63fa55b7409acf64a3bb98f1bf7bd06",
+      "bytes": 546
+    }
+  },
+  "finalImageComponentPassed": true,
+  "fullNativeApplicationAcceptancePassed": false,
+  "installerExecutionVerified": false,
+  "nativeBackupRestoreVerified": false,
+  "taskScenarioAcceptancePerformed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "limitations": [
+    "This verifies the exact final WSL image on the recorded GitHub-hosted Windows/WSL kernel; it does not retroactively validate another image or every Windows/WSL version.",
+    "The full GUI lifecycle, installer, DPAPI credentials, real task effects, native backup/restore, real models and human acceptance were not exercised.",
+    "The earlier bootstrap failure produced no guest receipt and remains a failure. Its zero-import conclusion is bound to the actual traceback and source control flow.",
+    "Any degraded guest system state is retained in the boot observations; no unit was disabled and no manual init/start was used to obtain a pass.",
+    "The uploaded kit and image-provenance bytes remain unchanged; this source-bound native component receipt is separate evidence."
+  ]
+}
