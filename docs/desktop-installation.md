@@ -6,6 +6,8 @@
 
 当前开发预览为 `v0.1.0-desktop.7`，Windows x64、Apple Silicon Mac、Intel Mac 各一个包含 SSH 与本机运行的完整包。从[发布说明](desktop-release.md)中的下载入口选择对应平台和 CPU 架构的安装包。Windows x64 运行 `.exe` 安装器；macOS 打开对应架构的 `.dmg`，将应用拖入 Applications。源码构建方法及本地 `.runtime/desktop-release/` 输出目录见[桌面开发说明](../deploy/desktop/README.md)。
 
+当前版本的 Windows 本机初始化存在启动阻塞，需等待修复后的新预览版；SSH 接入可使用。已知问题与修复进度见[发布说明](desktop-release.md)。
+
 Windows 安装向导提供“通过 SSH 连接 Linux 服务”“在本机运行”和“稍后设置，先查看示例”。安装后均可在应用的“运行环境”中继续设置。选择 SSH 时，本机无需准备 WSL2 或 Linux VM。
 
 如选择本机运行，在“运行环境”点击“准备本机环境”，按提示完成系统授权；Windows 可能需要重启，再回到应用继续。准备完成后再连接本机环境。当前 Mac 本机组件要求 macOS 26.0.0；原生壳启动和沙箱已验证，安装器执行、完整 WSL2/VZ、本机备份恢复和系统凭据仍待正式验收，详见[发布说明](desktop-release.md)。下文说明 SSH 接入。

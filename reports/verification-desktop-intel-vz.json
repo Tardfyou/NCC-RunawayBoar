@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T06:25:33.271588+00:00",
+  "verificationScope": "native-intel-vz-component-without-models-or-human-acceptance",
+  "productSourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+  "releaseTag": "v0.1.0-desktop.7",
+  "attempts": [
+    {
+      "workflowRun": 39907393658,
+      "jobId": 120262373139,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39907393658",
+      "probeCommit": "38b7e23898a8e5282b2e151f0a618d3edadd35e3",
+      "hostPathScope": "inherited-github-runner-path",
+      "componentProbePassed": true,
+      "receipts": {
+        "intel-vz-material.json": {
+          "sha256": "8704f9807280aa8dc1dfc018948bb18471e43e2ba97e8908d0c4709b39d481bc",
+          "record": {
+            "schemaVersion": 1,
+            "recordedAt": "2026-10-23T05:45:51.505651+00:00",
+            "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "probeCommit": "38b7e23898a8e5282b2e151f0a618d3edadd35e3",
+            "assetId": 666929524,
+            "assetBytes": 1677141554,
+            "assetSha256": "3aa5a4303bb62b06cf8279642d1834a9d2007ec5999edf331f1a1693dce1782b",
+            "vmStartAttempted": false,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "dmgCleanup": "owned-device-detached",
+            "downloadVerified": true,
+            "mountedReadOnly": true,
+            "materialsVerified": true,
+            "bundledManifestSha256": "d705d6623c642e53c025d6272441ba20d8058e81f433e4dd32782b71838b20c4",
+            "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+            "tools": [
+              {
+                "path": "lima/bin/limactl",
+                "sha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322"
+              },
+              {
+                "path": "lima/share/doc/lima/LICENSE",
+                "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+              },
+              {
+                "path": "lima/share/doc/lima/VERSION",
+                "sha256": "51a76904570dfd01d966325f09cddf7ecc5f7608a65d6f4bf11d135bbb88ba0d"
+              },
+              {
+                "path": "lima/share/lima/lima-guestagent.Linux-x86_64.gz",
+                "sha256": "4aa75eacc151cbf2b7aec1b9ebe3886a0fc3268977c108308c802ce267c76959"
+              },
+              {
+                "path": "lima/share/lima/templates/default.yaml",
+                "sha256": "9b36702315b0716108a64631faf62a664d94f8f4a57acf3174f80022b308f5a3"
+              },
+              {
+                "path": "lima-materials.json",
+                "sha256": "29c3c72a011873ffac623c54a3ad3ade5ec186e4195ad726c91b9407933b0130"
+              },
+              {
+                "path": "image-provenance.json",
+                "sha256": "c072d8d6ce95790a9fdd091eb9ed9f7a09f5aabe799281390a558e6d4849efba"
+              }
+            ],
+            "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205"
+          }
+        },
+        "intel-vz-component.json": {
+          "sha256": "428d90b35c3129cf27c5b01d8f41015d8133ddafae79c89cd91136ecf62a231a",
+          "record": {
+            "schemaVersion": 1,
+            "recordedAt": "2026-10-23T05:47:25.256Z",
+            "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "probeCommit": "38b7e23898a8e5282b2e151f0a618d3edadd35e3",
+            "platform": "darwin",
+            "architecture": "x64",
+            "osVersion": "26.6.1",
+            "hostOsVersionAdapter": "native-sw_vers-for-standard-Node-component-harness",
+            "nodeVersion": "v24.18.0",
+            "scope": "native-product-owned-intel-vz-component-without-models-or-pairing",
+            "prepareInvocations": 1,
+            "pairInvocations": 0,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "nativeVzAcceptancePassed": false,
+            "installerExecutionVerified": false,
+            "cleanup": "verified-owned-guest-stopped-and-deleted",
+            "materialReceipt": "intel-vz-material.json",
+            "limaSignatureAndOriginalSignedBytesVerified": true,
+            "ownedGuestPrepared": true,
+            "hostDiskIdentityVerified": true,
+            "guestInstallationIdentityVerified": true,
+            "productionConfigurationVerified": true,
+            "strict": {
+              "schemaVersion": 1,
+              "generatedAt": "2026-10-23T05:54:00.439Z",
+              "kernel": "7.0.0-38-generic",
+              "node": "v24.18.0",
+              "ready": true,
+              "checks": [
+                {
+                  "id": "node",
+                  "status": "pass",
+                  "detail": "v24.18.0"
+                },
+                {
+                  "id": "linux-identity",
+                  "status": "pass",
+                  "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+                },
+                {
+                  "id": "landlock",
+                  "status": "pass",
+                  "detail": "full"
+                },
+                {
+                  "id": "namespace-isolation",
+                  "status": "pass",
+                  "detail": "User, mount, PID and network namespace probe succeeded"
+                },
+                {
+                  "id": "cgroup",
+                  "status": "pass",
+                  "detail": "Actual process-tree resource limits are installed"
+                },
+                {
+                  "id": "resource-helper",
+                  "status": "pass",
+                  "detail": "/usr/bin/prlimit"
+                },
+                {
+                  "id": "profile",
+                  "status": "pass",
+                  "detail": "Strict profile; control paths checked by loadProfile"
+                },
+                {
+                  "id": "task-roots",
+                  "status": "pass",
+                  "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+                },
+                {
+                  "id": "scratch-tmpfs",
+                  "status": "pass",
+                  "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+                }
+              ]
+            },
+            "strictNineChecksPassed": true,
+            "componentProbePassed": true
+          }
+        }
+      }
+    },
+    {
+      "workflowRun": 39908823481,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39908823481",
+      "probeCommit": "0def7b74a7b64171b89f51f9458a34c44133c20f",
+      "outcome": "bootstrap-failed",
+      "prepareInvocations": 0,
+      "guestStartStepsSkipped": true,
+      "reason": "The probe used an obsolete pnpm JavaScript entry path; the frozen pnpm package provides a native executable."
+    },
+    {
+      "workflowRun": 39909319876,
+      "jobId": 120268388726,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39909319876",
+      "probeCommit": "79118c5f921ccf509126922efce206d56060317a",
+      "hostPathScope": "system-directories-and-bundled-lima-only",
+      "componentProbePassed": true,
+      "receipts": {
+        "intel-vz-material.json": {
+          "sha256": "7c9c99cc3bcbcbe67b10a981a41dd8d8ed366f6e5b4d6ea54d7050a8a79bed3b",
+          "record": {
+            "schemaVersion": 1,
+            "recordedAt": "2026-10-23T06:05:47.513232+00:00",
+            "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "probeCommit": "79118c5f921ccf509126922efce206d56060317a",
+            "assetId": 666929524,
+            "assetBytes": 1677141554,
+            "assetSha256": "3aa5a4303bb62b06cf8279642d1834a9d2007ec5999edf331f1a1693dce1782b",
+            "vmStartAttempted": false,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "dmgCleanup": "owned-device-detached",
+            "downloadVerified": true,
+            "mountedReadOnly": true,
+            "materialsVerified": true,
+            "bundledManifestSha256": "d705d6623c642e53c025d6272441ba20d8058e81f433e4dd32782b71838b20c4",
+            "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+            "tools": [
+              {
+                "path": "lima/bin/limactl",
+                "sha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322"
+              },
+              {
+                "path": "lima/share/doc/lima/LICENSE",
+                "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+              },
+              {
+                "path": "lima/share/doc/lima/VERSION",
+                "sha256": "51a76904570dfd01d966325f09cddf7ecc5f7608a65d6f4bf11d135bbb88ba0d"
+              },
+              {
+                "path": "lima/share/lima/lima-guestagent.Linux-x86_64.gz",
+                "sha256": "4aa75eacc151cbf2b7aec1b9ebe3886a0fc3268977c108308c802ce267c76959"
+              },
+              {
+                "path": "lima/share/lima/templates/default.yaml",
+                "sha256": "9b36702315b0716108a64631faf62a664d94f8f4a57acf3174f80022b308f5a3"
+              },
+              {
+                "path": "lima-materials.json",
+                "sha256": "29c3c72a011873ffac623c54a3ad3ade5ec186e4195ad726c91b9407933b0130"
+              },
+              {
+                "path": "image-provenance.json",
+                "sha256": "c072d8d6ce95790a9fdd091eb9ed9f7a09f5aabe799281390a558e6d4849efba"
+              }
+            ],
+            "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205"
+          }
+        },
+        "intel-vz-component.json": {
+          "sha256": "8126695aaa3c027da8868ea7fd8708e723653fd5d60b16f1d3caa443f651c981",
+          "record": {
+            "schemaVersion": 1,
+            "recordedAt": "2026-10-23T06:06:23.560Z",
+            "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "probeCommit": "79118c5f921ccf509126922efce206d56060317a",
+            "platform": "darwin",
+            "architecture": "x64",
+            "osVersion": "26.6.1",
+            "hostOsVersionAdapter": "native-sw_vers-for-standard-Node-component-harness",
+            "nodeVersion": "v24.18.0",
+            "scope": "native-product-owned-intel-vz-system-path-component-without-models-or-pairing",
+            "bootstrapAbsoluteNode": "/Users/runner/hostedtoolcache/node/24.18.0/x64/bin/node",
+            "bootstrapAbsolutePnpm": "/Users/runner/work/NCC-RunawayBoar/NCC-RunawayBoar/.runtime/ci-pnpm/node_modules/pnpm/pnpm",
+            "bootstrapAbsolutePython": "/usr/local/bin/python3",
+            "bootstrapAbsoluteGitHub": "/usr/local/bin/gh",
+            "prepareInvocations": 1,
+            "pairInvocations": 0,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "nativeVzAcceptancePassed": false,
+            "installerExecutionVerified": false,
+            "cleanup": "verified-owned-guest-stopped-and-deleted",
+            "materialReceipt": "intel-vz-material.json",
+            "hostPath": "/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/work/_temp/tianpeng-intel-vz-pltdq9es/materials/lima/bin",
+            "guiSystemAndBundlePathOnly": true,
+            "removedInheritedOverrideNames": [
+              "SSH_AUTH_SOCK"
+            ],
+            "hostExecutables": {
+              "qemu-img": {
+                "available": false
+              },
+              "qemu-system-x86_64": {
+                "available": false
+              },
+              "ssh": {
+                "available": true,
+                "path": "/usr/bin/ssh",
+                "canonicalPath": "/usr/bin/ssh"
+              },
+              "ssh-keygen": {
+                "available": true,
+                "path": "/usr/bin/ssh-keygen",
+                "canonicalPath": "/usr/bin/ssh-keygen"
+              },
+              "scp": {
+                "available": true,
+                "path": "/usr/bin/scp",
+                "canonicalPath": "/usr/bin/scp"
+              },
+              "rsync": {
+                "available": true,
+                "path": "/usr/bin/rsync",
+                "canonicalPath": "/usr/bin/rsync"
+              },
+              "gzip": {
+                "available": true,
+                "path": "/usr/bin/gzip",
+                "canonicalPath": "/usr/bin/gzip"
+              },
+              "gunzip": {
+                "available": true,
+                "path": "/usr/bin/gunzip",
+                "canonicalPath": "/usr/bin/gunzip"
+              },
+              "tar": {
+                "available": true,
+                "path": "/usr/bin/tar",
+                "canonicalPath": "/usr/bin/bsdtar"
+              },
+              "curl": {
+                "available": true,
+                "path": "/usr/bin/curl",
+                "canonicalPath": "/usr/bin/curl"
+              },
+              "hdiutil": {
+                "available": true,
+                "path": "/usr/bin/hdiutil",
+                "canonicalPath": "/usr/bin/hdiutil"
+              },
+              "sw_vers": {
+                "available": true,
+                "path": "/usr/bin/sw_vers",
+                "canonicalPath": "/usr/bin/sw_vers"
+              },
+              "uname": {
+                "available": true,
+                "path": "/usr/bin/uname",
+                "canonicalPath": "/usr/bin/uname"
+              },
+              "mkisofs": {
+                "available": false
+              },
+              "genisoimage": {
+                "available": false
+              },
+              "xorriso": {
+                "available": false
+              },
+              "limactl": {
+                "available": true,
+                "path": "/Users/runner/work/_temp/tianpeng-intel-vz-pltdq9es/materials/lima/bin/limactl",
+                "canonicalPath": "/Users/runner/work/_temp/tianpeng-intel-vz-pltdq9es/materials/lima/bin/limactl"
+              }
+            },
+            "limaSignatureAndOriginalSignedBytesVerified": true,
+            "ownedGuestPrepared": true,
+            "hostDiskIdentityVerified": true,
+            "guestInstallationIdentityVerified": true,
+            "productionConfigurationVerified": true,
+            "strict": {
+              "schemaVersion": 1,
+              "generatedAt": "2026-10-23T06:14:05.274Z",
+              "kernel": "7.0.0-38-generic",
+              "node": "v24.18.0",
+              "ready": true,
+              "checks": [
+                {
+                  "id": "node",
+                  "status": "pass",
+                  "detail": "v24.18.0"
+                },
+                {
+                  "id": "linux-identity",
+                  "status": "pass",
+                  "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+                },
+                {
+                  "id": "landlock",
+                  "status": "pass",
+                  "detail": "full"
+                },
+                {
+                  "id": "namespace-isolation",
+                  "status": "pass",
+                  "detail": "User, mount, PID and network namespace probe succeeded"
+                },
+                {
+                  "id": "cgroup",
+                  "status": "pass",
+                  "detail": "Actual process-tree resource limits are installed"
+                },
+                {
+                  "id": "resource-helper",
+                  "status": "pass",
+                  "detail": "/usr/bin/prlimit"
+                },
+                {
+                  "id": "profile",
+                  "status": "pass",
+                  "detail": "Strict profile; control paths checked by loadProfile"
+                },
+                {
+                  "id": "task-roots",
+                  "status": "pass",
+                  "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+                },
+                {
+                  "id": "scratch-tmpfs",
+                  "status": "pass",
+                  "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+                }
+              ]
+            },
+            "strictNineChecksPassed": true,
+            "preCleanupLimaDiagnostics": {
+              "ha.stderr.log": " start ssh ControlMaster`\",\"time\":\"2026-10-23T06:13:28Z\"}\n{\"level\":\"debug\",\"msg\":\"stdout=``, stderr=``, err=\\u003cnil\\u003e\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"info\",\"msg\":\"The essential requirement 3 of 3 is satisfied\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"debug\",\"msg\":\"Found non-static port forward: guest=0 host=0\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"debug\",\"msg\":\"Static port forwards: 0, Non-static port forwards: 1\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"info\",\"msg\":\"Waiting for the guest agent to be running\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"debug\",\"msg\":\"Forwarding unix sockets\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"info\",\"msg\":\"Guest agent is running\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"info\",\"msg\":\"Time sync: guest agent is alive, starting time synchronization\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"debug\",\"msg\":\"guest agent info: local_ports:{protocol:\\\"tcp\\\"  ip:\\\"0.0.0.0\\\"  port:22}  local_ports:{protocol:\\\"tcp\\\"  ip:\\\"127.0.0.54\\\"  port:53}  local_ports:{protocol:\\\"tcp\\\"  ip:\\\"127.0.0.53\\\"  port:53}  local_ports:{protocol:\\\"tcp\\\"  ip:\\\"127.0.0.1\\\"  port:4180}  local_ports:{protocol:\\\"tcp\\\"  ip:\\\"::\\\"  port:22}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"127.0.0.54\\\"  port:53}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"127.0.0.53\\\"  port:53}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"192.168.5.15\\\"  port:68}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"127.0.0.1\\\"  port:323}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"0.0.0.0\\\"  port:5353}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"::1\\\"  port:323}  local_ports:{protocol:\\\"udp\\\"  ip:\\\"::\\\"  port:5353}\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"info\",\"msg\":\"Waiting for the final requirement 1 of 1: `boot scripts must have finished`\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"debug\",\"msg\":\"executing script `boot scripts must have finished`\",\"time\":\"2026-10-23T06:13:31Z\"}\n{\"level\":\"debug\",\"msg\":\"guest agent event: time:{seconds:1792736011  nanos:422730684}  added_local_ports:{protocol:\\\"tcp\\\"  ip:\\\"0.0.0.0\\\"  port:22}  added_local_ports:{protocol:\\\"tcp\\\"  ip:\\\"127.0.0.54\\\"  port:53}  added_local_ports:{protocol:\\\"tcp\\\"  ip:\\\"127.0.0.53\\\"  port:53}  added_local_ports:{protocol:\\\"tcp\\\"  ip:\\\"127.0.0.1\\\"  port:4180}  added_local_ports:{protocol:\\\"tcp\\\"  ip:\\\"::\\\"  port:22}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"127.0.0.54\\\"  port:53}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"127.0.0.53\\\"  port:53}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"192.168.5.15\\\"  port:68}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"127.0.0.1\\\"  port:323}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"0.0.0.0\\\"  port:5353}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"::1\\\"  port:323}  added_local_ports:{protocol:\\\"udp\\\"  ip:\\\"::\\\"  port:5353}\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Forwarding UDP from 0.0.0.0:5353 to 127.0.0.1:5353\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Forwarding UDP from [::]:5353 to 127.0.0.1:5353\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"error\":\"listen udp 127.0.0.1:5353: bind: address already in use\",\"level\":\"debug\",\"msg\":\"failed to listen udp: 127.0.0.1:5353\",\"negligible-reason\":\"mDNS port (often conflicts with the system mDNS responder)\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Not forwarding UDP 127.0.0.1:5353\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"error\":\"listen udp 127.0.0.1:5353: bind: address already in use\",\"level\":\"debug\",\"msg\":\"failed to listen udp: 127.0.0.1:5353\",\"negligible-reason\":\"mDNS port (often conflicts with the system mDNS responder)\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Not forwarding UDP 127.0.0.1:5353\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"error\":\"listen udp 127.0.0.1:5353: bind: address already in use\",\"level\":\"debug\",\"msg\":\"failed to listen udp: 127.0.0.1:5353\",\"negligible-reason\":\"mDNS port (often conflicts with the system mDNS responder)\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Not forwarding UDP 127.0.0.1:5353\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"error\":\"listen udp 127.0.0.1:5353: bind: address already in use\",\"level\":\"debug\",\"msg\":\"failed to listen udp: 127.0.0.1:5353\",\"negligible-reason\":\"mDNS port (often conflicts with the system mDNS responder)\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Not forwarding UDP 127.0.0.1:5353\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"debug\",\"msg\":\"stdout=``, stderr=\\\"+ BOOT_DONE=/run/lima-boot-done\\\\n+ uname\\\\n+ UNAME=Linux\\\\n+ [ Linux = Darwin ]\\\\n+ [ Linux = FreeBSD ]\\\\n+ cat /run/lima-boot-done\\\\n+ [ iid-1792735666 = iid-1792735666 ]\\\\n\\\", err=\\u003cnil\\u003e\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"The final requirement 1 of 1 is satisfied\",\"time\":\"2026-10-23T06:13:32Z\"}\n{\"level\":\"info\",\"msg\":\"Time sync: guest clock adjusted (was -597ms off)\",\"time\":\"2026-10-23T06:13:37Z\"}\n{\"level\":\"debug\",\"msg\":\"Time sync: drift 6ms within threshold\",\"time\":\"2026-10-23T06:13:47Z\"}\n{\"level\":\"debug\",\"msg\":\"Time sync: drift -21ms within threshold\",\"time\":\"2026-10-23T06:13:56Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 91.189.91.112:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:01Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 185.125.190.121:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:01Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 91.189.91.111:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:02Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 185.125.190.123:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:02Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 91.189.91.113:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:02Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 185.125.190.122:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:02Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 91.189.91.112:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:03Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 185.125.190.121:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:04Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 91.189.91.111:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:04Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 185.125.190.123:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:04Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 91.189.91.113:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:04Z\"}\n{\"level\":\"debug\",\"msg\":\"Stopping udp proxy (read udp 185.125.190.122:123: i/o timeout)\",\"time\":\"2026-10-23T06:14:04Z\"}\n",
+              "ha.stdout.log": "{\"time\":\"2026-10-23T06:12:16.4115Z\",\"status\":{\"vsock\":{\"type\":\"started\",\"hostAddr\":\"127.0.0.1:49275\",\"vsockPort\":22}}}\n{\"time\":\"2026-10-23T06:12:16.924737Z\",\"status\":{\"sshLocalPort\":49275}}\n{\"time\":\"2026-10-23T06:13:32.134508Z\",\"status\":{\"sshLocalPort\":49275,\"portForward\":{\"type\":\"forwarding\",\"protocol\":\"udp\",\"guestAddr\":\"0.0.0.0:5353\",\"hostAddr\":\"127.0.0.1:5353\"}}}\n{\"time\":\"2026-10-23T06:13:32.135074Z\",\"status\":{\"sshLocalPort\":49275,\"portForward\":{\"type\":\"forwarding\",\"protocol\":\"udp\",\"guestAddr\":\"[::]:5353\",\"hostAddr\":\"127.0.0.1:5353\"}}}\n{\"time\":\"2026-10-23T06:13:32.863275Z\",\"status\":{\"running\":true,\"sshLocalPort\":49275}}\n"
+            },
+            "diagnosticsCapturedBeforeCleanup": true,
+            "componentProbePassed": true
+          }
+        }
+      }
+    }
+  ],
+  "nativeVzAcceptancePassed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "limitations": [
+    "The system-only PATH run passed with no QEMU or external ISO tools available through its recorded PATH. This is a component result under the recorded CI image.",
+    "The probe used production LocalEnvironment preparation under standard Node with a read-only sw_vers adapter for Electron process.getSystemVersion; it did not validate the complete GUI lifecycle.",
+    "The legacy configuration attempted UDP forwarding. Successful exposure was not proven; a separate source fix and native regression remain necessary.",
+    "Clean installation, file effects, credential storage, backup/restore, sleep/resume, signing/notarization and human acceptance remain open."
+  ],
+  "findings": [
+    {
+      "id": "implicit-tcp-only-forward-ignore",
+      "status": "confirmed-forward-attempt-without-proven-successful-bind",
+      "evidence": "The pre-cleanup Lima diagnostics record an attempted UDP 5353 forward followed by address already in use. The pinned default template states omitted proto defaults to tcp.",
+      "followUp": "Use explicit guestIP 0.0.0.0 and proto any for the single ignore-all rule; separately verify legacy maintenance and native UDP behavior."
+    }
+  ]
+}

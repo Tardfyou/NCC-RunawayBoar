@@ -130,3 +130,11 @@ pnpm a:verify --without-model-inference
 ## 原生客体测试条件
 
 [Mac 只读原生探针](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39905702894) 在固定 runner image 上查询实际硬件与 Virtualization.framework，记录见 [Mac 能力回执](../reports/verification-desktop-macos-capabilities.json)。Apple Silicon `macos-26`（20261013.0424.1）的 `kern.hv_support=0`、`VZVirtualMachine.isSupported=false`；Intel `macos-26-intel`（20260824.0517.1）分别为 1、true。前者当前不能用于本机 VZ 执行验证，后者可以继续尝试实际客体启动；这些标志均不等同于客体启动或 strict 通过。探针没有启动客体、改变宿主配置或调用模型。
+
+随后 [Intel 原生客体探针](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39907393658) 从已发布 `.7` 的固定 DMG 提取并逐项校验原签名材料，以该 tag 的真实 `LocalEnvironment.prepare()` 完成一次专属 VZ 准备。Linux 7.0.0-38 / Node 24.18.0 的九项 strict 实测全部通过，包含 full Landlock、user/mount/PID/network namespace、实际 cgroup、不可移动根和私有 tmpfs；宿主目录/磁盘及客体安装标识重检后，仅停止和删除该专属客体。逐项原始回执及摘要见 [Intel VZ 组件记录](../reports/verification-desktop-intel-vz.json)。本轮继承 CI PATH，标准 Node 通过真实 `sw_vers` 读取 OS 版本；额外宿主工具依赖和完整 GUI/恢复/凭据/真人验收仍不能计通过，后续独立检查收紧 PATH。
+
+[系统与包内工具 PATH 复验](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39909319876) 也已完成一次准备、九项 strict 及归属清理；QEMU、qemu-img 和外部 ISO 工具均不在该 PATH 中，SSH 等只来自系统目录。此前 [bootstrap 失败](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39908823481) 未进入材料/客体步骤，作为失败保留。删除前日志同时揭示旧配置只忽略 TCP，仍有 UDP 5353 转发尝试；该次绑定因端口占用失败，未证明监听成功。后续修复须显式忽略所有协议并验证真实 UDP 行为；旧环境的备份/停止能力与新执行准入分开保留，不能因为预检通过就宣称所有默认转发已关闭。
+
+Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39906234303) 被草稿材料的 GitHub token 权限拒绝，未执行导入。改用已发布安装包的固定大小/摘要并保持 contents:read 后，[实际导入](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39906709306) 已在 WSL 3.0.3 / kernel 6.18.54.1、Landlock ABI 7 上完成专属发行版的导入、identify/own/init，但 strict 未能输出结果。后续 [启动诊断](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39907553566) 与 [三分钟观察](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39908357616) 确认 `systemd-firstboot.service` 一直等待终端配置，sysinit/dbus 与产品服务排队；`/run` tmpfs、cgroup2 和清空的 fstab 已实际核对。所有已导入客体均在宿主标记、WSL 注册/磁盘及客体安装归属一致后清理，未重放未知导入。
+
+封存时的 `cloud-init clean --machine-id` 留下 `uninitialized`，会触发带交互提示的 `ConditionFirstBoot=yes`。修复候选将机器标识文件留空，使启动时继续生成唯一标识并跳过首次交互；依据 [systemd 官方语义](https://www.freedesktop.org/software/systemd/man/latest/machine-id.html#First%20Boot%20Semantics)。该修复不禁用系统保护服务。`.7` 资产保持原样且已登记此 Windows 本机已知问题；新的派生镜像与原生验证另行记录，不能据候选结果改写原版未通过的事实。

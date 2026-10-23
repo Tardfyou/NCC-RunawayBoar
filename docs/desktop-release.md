@@ -2,6 +2,8 @@
 
 2026-10-23 已发布开发预览，固定源码 `8be2297dc74fdd4518711882d04b0e60f46293ff`。安装、首次 SSH 连接、配对码与加密私钥操作见[桌面安装与首次连接](desktop-installation.md)。
 
+已知问题：本版 Windows 本机镜像首次启动会停在等待终端输入的系统配置，服务和 strict 预检尚不能开始；请等待修复后的新预览版再初始化 Windows 本机环境。SSH 入口可继续使用。原安装包、摘要及历史验证均保留，具体诊断与修复进度见[实现台账](desktop-delivery-progress.md#原生客体测试条件)。
+
 [下载预发布](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.7)。仓库为私有，下载时须登录具有该仓库访问权限的 GitHub 账号。每个平台/CPU 架构只有一个完整包，均提供 SSH 接入、本机运行、离线示例及对应本机镜像/工具。应用内部版本为 `0.1.0-desktop.7`，不按 SSH/本机拆分产品版本。
 
 | 平台 | 完整安装包 |

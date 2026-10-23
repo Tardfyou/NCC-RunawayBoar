@@ -33,7 +33,7 @@ SSH 配置只保存主机和密钥引用；主机指纹须在原生对话框独�
 
 选定材料导入 Linux 后，任务终态可查看初始/当前文本与摘要。导出时再次查询该任务的当前文件并核对展示摘要，宿主位置只能来自系统选择器或同连接/实例下的原导入记录。覆盖前复核路径组件、单链接对象、基础摘要和目录身份；使用固定文件描述符写入并核对结果。失败发生在写入开始后则记录 unknown，不自动重试。当前采用有审计的描述符原位写入，不承诺跨平台原子替换；应用重启后缺少本次导入的宿主对象记录时，改用明确的另存选择。
 
-Windows 的专用 WSL 导入不更改默认发行版、不修改全局 .wslconfig，也不调用全局 shutdown。准备过程可在系统授权后调用 `wsl --install --no-distribution --web-download`，可能需要 Windows 重启；依据 [Microsoft WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)。Mac 使用 VZ、当前架构镜像及独立 LIMA_HOME，要求 macOS 13+；依据 [Lima VZ](https://lima-vm.io/docs/config/vmtype/vz/)。退出时明确选择保留本机运行或先停止本产品服务/客体，远端服务继续由管理员管理。
+Windows 的专用 WSL 导入不主动更改已有默认发行版、不修改全局 .wslconfig，也不调用全局 shutdown。空白 WSL 平台会自动将第一次导入设为默认；原生探针仅在确认发行版与有效默认均为空的临时 runner 上允许这一平台行为。准备过程可在系统授权后调用 `wsl --install --no-distribution --web-download`，可能需要 Windows 重启；依据 [Microsoft WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)。Mac 使用 VZ、当前架构镜像及独立 LIMA_HOME，框架要求 macOS 13+，当前所带工具的实际最低版本见下文；依据 [Lima VZ](https://lima-vm.io/docs/config/vmtype/vz/)。退出时明确选择保留本机运行或先停止本产品服务/客体，远端服务继续由管理员管理。
 
 准备过程支持取消和修复，导入前持久记录版本/摘要/安装标识。已有同名环境只有在准备记录和客体 root 管理的安装标识一致时才可继续；不覆盖未登记的发行版或 VM。镜像与实际使用的工具缓存到本产品数据目录，应用更新后保留原环境、工具版本和证据。停止时先停服务并把从未启动的排队项记为停止，再停本产品客体；未知任务不重放。客体归属不变但服务数据库被重建时，连接新实例仍须原生对话框确认，旧任务/审批不迁移。
 
