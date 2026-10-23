@@ -25,14 +25,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 6
+          fetch-depth: 7
       - name: Confirm the immutable product baseline and probe-only changes
         run: |
           @'
           import os,pathlib,subprocess
           expected='8be2297dc74fdd4518711882d04b0e60f46293ff'
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
-          assert subprocess.check_output(['git','rev-parse','HEAD~5'],text=True).strip()==expected
+          assert subprocess.check_output(['git','rev-parse','HEAD~6'],text=True).strip()==expected
           changed=set(subprocess.check_output(['git','diff','--name-only',expected,'HEAD'],text=True).splitlines())
           assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py','scripts/make-wsl-rootfs.py'}
           compile(pathlib.Path('scripts/probe-wsl-full.py').read_text(),'probe-wsl-full.py','exec')
@@ -79,6 +79,7 @@ jobs:
           candidate_path=kit/'images/tianpeng-wsl-empty-machine-id-candidate.tar.gz'
           derived=subprocess.run([sys.executable,'-B',str(recipe),'--source',str(original_path),'--output',str(candidate_path)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,check=True)
           candidate=json.loads(derived.stdout)
+          assert candidate['sha256']=='00fdca895ac630f98b486fba6c314b72ea7a08026efd94057d20a6e78c374787' and candidate['bytes']==1040753931
           def inventory(path):
               members={}
               with tarfile.open(path,'r:*') as archive:
