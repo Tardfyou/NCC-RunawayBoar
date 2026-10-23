@@ -52,7 +52,7 @@ WSL 的自定义内核和部分资源配置位于全局 `.wslconfig`，会影响
 
 macOS 使用受管 Linux VM，首版建议复用 Lima 的 VZ 后端，通过 Apple Virtualization.framework 运行 Linux。桌面应用包装创建/启动/停止和诊断，不要求用户手工安装 Homebrew、运行终端或配置 Lima。VZ 要求 macOS 13+；Apple Silicon 运行 arm64 Linux，Intel Mac 运行 x86_64 Linux，分别构建 Node、Tree-sitter 和原生 helper 等依赖。具体架构和系统兼容性依据见 [Lima VZ 文档](https://lima-vm.io/docs/config/vmtype/vz/)。
 
-Mac 客体的端口自动转发显式使用 `guestIP: 0.0.0.0`、`guestIPMustBeZero: false`、全端口及 `proto: any` 的拒绝规则，避免 Lima 默认 TCP 规则遗漏 UDP；服务控制继续使用产品自己的受限 SSH 通道。已归属的旧版配置允许读取固定材料、停止及备份/恢复，但不再允许启动或接入新任务。读取旧材料不代表执行准入通过；应用不静默改写旧配置或自动迁移任务，未解决的旧环境保留原数据与明确错误。
+Mac 客体的端口自动转发显式使用 `guestIP: 0.0.0.0`、`guestIPMustBeZero: false`、全端口及 `proto: any` 的拒绝规则，明确覆盖 wildcard 与 loopback 监听地址和两种协议；服务控制继续使用产品自己的受限 SSH 通道。已归属的旧版配置允许读取固定材料、停止及备份/恢复，但不再允许启动或接入新任务。读取旧材料不代表执行准入通过；应用不静默改写旧配置或自动迁移任务，未解决的旧环境保留原数据与明确错误。
 
 Mac VM 可以随产品固定客体内核和系统镜像，但镜像启动后仍执行相同 strict 探针。既有 Linux KVM 验证不能直接充当 macOS VZ、arm64 或 Windows WSL2 的验证结果。复用统一的应用构建配方、策略和验证协议，按各平台要求产出发行版/磁盘镜像。
 

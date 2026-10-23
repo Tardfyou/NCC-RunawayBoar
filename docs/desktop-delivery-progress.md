@@ -142,3 +142,5 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 该 [Windows 修复候选原生验证](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39910495320) 已通过：Linux 与 Windows 独立派生的镜像大小/SHA 完全相同，141,637 个成员仅机器标识文件变化，D-Bus 链接与保护 unit 保留。真实 WSL 3.0.3 / Linux 6.18.54.1、Landlock ABI 7 下九项 strict 全通过；D-Bus、产品初始化及接入服务 active，机器标识已有效初始化且无首次交互阻塞。一次导入后确认归属并清理，发行版余量 0，任务/模型设置均未创建。记录见 [WSL 候选验证](../reports/verification-desktop-wsl.json)。系统仍因 tpm-udev 报 degraded，不能称所有系统 unit 健康；实际任务效果与完整应用/恢复/凭据验收仍开放，最终更新界面后的镜像另做首启复验。
 
 端口规则的原生候选 [39912503791](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39912503791) 已正确记为失败：九项 strict 及 wildcard UDP 回归通过，但全局日志仍有 loopback UDP/TCP 转发尝试。此前将问题归因于“只忽略 TCP”不准确；固定模板注释与 matcher 的协议默认值并不一致。已确认的机制是监听地址匹配范围：`0.0.0.0` 会默认启用 `guestIPMustBeZero`，只覆盖 wildcard；下一候选显式关闭该限制，并保留全局转发检查。该失败候选未合入主线或发布。
+
+最终控制器修复已在 Intel Mac 原生 [39914690623](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39914690623) 通过：一次准备、九项 strict；日志发现 TCP 4180 和 IPv4/IPv6 UDP 测试监听后，所有 TCP/UDP 转发尝试均为空，客体回环正对照、宿主无回包和目标端口可独占绑定均通过。固定来源、原失败候选与回执摘要见 [端口隔离记录](../reports/verification-desktop-port-isolation.json)。这次使用 `.7` 的原镜像和新控制器，仅证明该组件修复；新镜像及下一版安装包仍须单独验证，`.7` 字节没有改变。

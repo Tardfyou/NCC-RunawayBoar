@@ -1,0 +1,295 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T07:30:51.386830+00:00",
+  "verificationScope": "native-intel-vz-component-port-isolation-with-old-release-materials-and-new-controller",
+  "attempts": [
+    {
+      "workflowRun": 39912503791,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39912503791",
+      "status": "failed-global-forwarding-oracle",
+      "receipts": {
+        "intel-vz-component.json": {
+          "sha256": "b48853421ca05426364c63a9bcf3e91c6c690dc2999f7557cad0ece9e96f9bb9",
+          "record": {
+            "sourceCommit": "b3e3b51234ded2c5492e3575f44e2844a93e2a36",
+            "materialSourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "probeCommit": "bf55a3d4d5f9f1421b7c8b7e41b07ca4fc4ae8d9",
+            "scope": "native-product-owned-intel-vz-udp-isolation-with-system-path-without-models-or-pairing",
+            "osVersion": "26.6.1",
+            "hostPath": "/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/work/_temp/tianpeng-intel-vz-s93ma0e2/materials/lima/bin",
+            "guiSystemAndBundlePathOnly": true,
+            "prepareInvocations": 1,
+            "pairInvocations": 0,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "nativeVzAcceptancePassed": false,
+            "installerExecutionVerified": false,
+            "cleanup": "verified-owned-guest-stopped-and-deleted",
+            "strictNineChecksPassed": true,
+            "udpIsolation": [
+              {
+                "family": "udp4",
+                "tested": true,
+                "port": 51539,
+                "guestLoopbackControlPassed": true,
+                "actualLimaDiscovery": {
+                  "time": "2026-10-23T06:42:42Z",
+                  "message": "guest agent event: time:{seconds:1792737762  nanos:525423447}  added_local_ports:{protocol:\"udp\"  ip:\"0.0.0.0\"  port:51539}"
+                },
+                "hostForwardedEchoResponses": 0,
+                "hostTargetUnoccupiedDuringObservation": true,
+                "hostExclusiveBindAfterDiscoveryPassed": true,
+                "forwardingAttempts": []
+              },
+              {
+                "family": "udp6",
+                "tested": true,
+                "port": 59614,
+                "guestLoopbackControlPassed": true,
+                "actualLimaDiscovery": {
+                  "time": "2026-10-23T06:42:49Z",
+                  "message": "guest agent event: time:{seconds:1792737769  nanos:41554808}  added_local_ports:{protocol:\"udp\"  ip:\"::\"  port:59614}"
+                },
+                "hostForwardedEchoResponses": 0,
+                "hostTargetUnoccupiedDuringObservation": true,
+                "hostExclusiveBindAfterDiscoveryPassed": true,
+                "forwardingAttempts": []
+              }
+            ],
+            "allUdpForwardingAttempts": [
+              {
+                "source": "ha.stderr.log",
+                "time": "2026-10-23T06:42:30Z",
+                "message": "Forwarding UDP from 127.0.0.1:323 to 127.0.0.1:323"
+              },
+              {
+                "source": "ha.stderr.log",
+                "time": "2026-10-23T06:42:30Z",
+                "message": "Forwarding UDP from [::1]:323 to 127.0.0.1:323"
+              },
+              {
+                "source": "ha.stdout.log",
+                "time": "2026-10-23T06:42:30.020117Z",
+                "type": "forwarding",
+                "protocol": "udp",
+                "guestAddr": "127.0.0.1:323",
+                "hostAddr": "127.0.0.1:323"
+              },
+              {
+                "source": "ha.stdout.log",
+                "time": "2026-10-23T06:42:30.020151Z",
+                "type": "forwarding",
+                "protocol": "udp",
+                "guestAddr": "[::1]:323",
+                "hostAddr": "127.0.0.1:323"
+              }
+            ],
+            "componentProbePassed": false,
+            "actualPortPolicy": [
+              {
+                "guestIP": "0.0.0.0",
+                "proto": "any",
+                "guestPortRange": [1, 65535],
+                "ignore": true
+              }
+            ],
+            "error": {
+              "type": "AssertionError",
+              "message": "AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   {\n+     message: 'Forwarding UDP from 127.0.0.1:323 to 127.0.0.1:323',\n+     source: 'ha.stderr.log',\n+     time: '2026-10-23T06:42:30Z'\n+   },\n+   {\n+     message: 'Forwarding UDP from [::1]:323 to 127.0.0.1:323',\n+     source: 'ha.stderr.log',\n+     time: '2026-10-23T06:42:30Z'\n+   },\n+   {\n+     guestAddr: '127.0.0.1:323',\n+     hostAddr: '127.0.0.1:323',\n+     protocol: 'udp',\n+     source: 'ha.stdout.log',\n+     time: '2026-10-23T06:42:30.020117Z',\n+     type: 'forwarding'\n+   },\n+   {\n+     guestAddr: '[::1]:323',\n+     hostAddr: '127.0.0.1:323',\n+     protocol: 'udp',\n+     source: 'ha.stdout.log',\n+     time: '2026-10-23T06:42:30.020151Z',\n+     type: 'forwarding'\n+   }\n+ ]\n- []\n"
+            }
+          }
+        },
+        "intel-vz-material.json": {
+          "sha256": "d5808642b796e87313f886f5ff15b020afa764ef8ee26cb0a0f0cfb88a4e2775",
+          "record": {
+            "schemaVersion": 1,
+            "recordedAt": "2026-10-23T06:37:36.969377+00:00",
+            "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "controllerSourceCommit": "b3e3b51234ded2c5492e3575f44e2844a93e2a36",
+            "probeCommit": "bf55a3d4d5f9f1421b7c8b7e41b07ca4fc4ae8d9",
+            "assetId": 666929524,
+            "assetBytes": 1677141554,
+            "assetSha256": "3aa5a4303bb62b06cf8279642d1834a9d2007ec5999edf331f1a1693dce1782b",
+            "vmStartAttempted": false,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "dmgCleanup": "owned-device-detached",
+            "downloadVerified": true,
+            "mountedReadOnly": true,
+            "materialsVerified": true,
+            "bundledManifestSha256": "d705d6623c642e53c025d6272441ba20d8058e81f433e4dd32782b71838b20c4",
+            "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+            "tools": [
+              {
+                "path": "lima/bin/limactl",
+                "sha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322"
+              },
+              {
+                "path": "lima/share/doc/lima/LICENSE",
+                "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+              },
+              {
+                "path": "lima/share/doc/lima/VERSION",
+                "sha256": "51a76904570dfd01d966325f09cddf7ecc5f7608a65d6f4bf11d135bbb88ba0d"
+              },
+              {
+                "path": "lima/share/lima/lima-guestagent.Linux-x86_64.gz",
+                "sha256": "4aa75eacc151cbf2b7aec1b9ebe3886a0fc3268977c108308c802ce267c76959"
+              },
+              {
+                "path": "lima/share/lima/templates/default.yaml",
+                "sha256": "9b36702315b0716108a64631faf62a664d94f8f4a57acf3174f80022b308f5a3"
+              },
+              {
+                "path": "lima-materials.json",
+                "sha256": "29c3c72a011873ffac623c54a3ad3ade5ec186e4195ad726c91b9407933b0130"
+              },
+              {
+                "path": "image-provenance.json",
+                "sha256": "c072d8d6ce95790a9fdd091eb9ed9f7a09f5aabe799281390a558e6d4849efba"
+              }
+            ],
+            "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205"
+          }
+        }
+      }
+    },
+    {
+      "workflowRun": 39914690623,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39914690623",
+      "status": "passed-component-scope",
+      "receipts": {
+        "intel-vz-component.json": {
+          "sha256": "353f0eff45a76a6fef70883945eeb26ddb08a7f4b225bbaf8796ea44b24ac087",
+          "record": {
+            "sourceCommit": "a38c8f29a7dc90e401fa34a3a016e1b787b0e955",
+            "materialSourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "probeCommit": "91b8f6af296968c44a1242b236380d51de1bf55a",
+            "scope": "native-product-owned-intel-vz-udp-isolation-with-system-path-without-models-or-pairing",
+            "osVersion": "26.6.1",
+            "hostPath": "/usr/bin:/bin:/usr/sbin:/sbin:/Users/runner/work/_temp/tianpeng-intel-vz-3i1_01qw/materials/lima/bin",
+            "guiSystemAndBundlePathOnly": true,
+            "prepareInvocations": 1,
+            "pairInvocations": 0,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "nativeVzAcceptancePassed": false,
+            "installerExecutionVerified": false,
+            "cleanup": "verified-owned-guest-stopped-and-deleted",
+            "strictNineChecksPassed": true,
+            "udpIsolation": [
+              {
+                "family": "udp4",
+                "tested": true,
+                "port": 52985,
+                "guestLoopbackControlPassed": true,
+                "actualLimaDiscovery": {
+                  "time": "2026-10-23T07:08:33Z",
+                  "message": "guest agent event: time:{seconds:1792739313  nanos:272905570}  added_local_ports:{protocol:\"udp\"  ip:\"0.0.0.0\"  port:52985}"
+                },
+                "hostForwardedEchoResponses": 0,
+                "hostTargetUnoccupiedDuringObservation": true,
+                "hostExclusiveBindAfterDiscoveryPassed": true,
+                "forwardingAttempts": []
+              },
+              {
+                "family": "udp6",
+                "tested": true,
+                "port": 61249,
+                "guestLoopbackControlPassed": true,
+                "actualLimaDiscovery": {
+                  "time": "2026-10-23T07:08:41Z",
+                  "message": "guest agent event: time:{seconds:1792739321  nanos:45462823}  added_local_ports:{protocol:\"udp\"  ip:\"::\"  port:61249}  removed_local_ports:{protocol:\"udp\"  ip:\"0.0.0.0\"  port:52985}"
+                },
+                "hostForwardedEchoResponses": 0,
+                "hostTargetUnoccupiedDuringObservation": true,
+                "hostExclusiveBindAfterDiscoveryPassed": true,
+                "forwardingAttempts": []
+              }
+            ],
+            "serviceTcpDiscovery": {
+              "time": "2026-10-23T07:08:02Z",
+              "message": "guest agent event: time:{seconds:1792739282  nanos:294419481}  added_local_ports:{protocol:\"tcp\"  ip:\"0.0.0.0\"  port:22}  added_local_ports:{protocol:\"tcp\"  ip:\"127.0.0.53\"  port:53}  added_local_ports:{protocol:\"tcp\"  ip:\"127.0.0.54\"  port:53}  added_local_ports:{protocol:\"tcp\"  ip:\"127.0.0.1\"  port:4180}  added_local_ports:{protocol:\"tcp\"  ip:\"::\"  port:22}  added_local_ports:{protocol:\"udp\"  ip:\"127.0.0.54\"  port:53}  added_local_ports:{protocol:\"udp\"  ip:\"127.0.0.53\"  port:53}  added_local_ports:{protocol:\"udp\"  ip:\"192.168.5.15\"  port:68}  added_local_ports:{protocol:\"udp\"  ip:\"127.0.0.1\"  port:323}  added_local_ports:{protocol:\"udp\"  ip:\"0.0.0.0\"  port:5353}  added_local_ports:{protocol:\"udp\"  ip:\"::1\"  port:323}  added_local_ports:{protocol:\"udp\"  ip:\"::\"  port:5353}"
+            },
+            "allTcpForwardingAttempts": [],
+            "allUdpForwardingAttempts": [],
+            "globalTcpAndUdpForwardingAbsent": true,
+            "udpIsolationPassed": true,
+            "componentProbePassed": true,
+            "actualPortPolicy": [
+              {
+                "guestIP": "0.0.0.0",
+                "guestIPMustBeZero": false,
+                "proto": "any",
+                "guestPortRange": [1, 65535],
+                "ignore": true
+              }
+            ]
+          }
+        },
+        "intel-vz-material.json": {
+          "sha256": "54795adc81ded91e918835be6daa2fd15ffc701b0973b187e6bfca8b302da522",
+          "record": {
+            "schemaVersion": 1,
+            "recordedAt": "2026-10-23T06:59:38.595464+00:00",
+            "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+            "controllerSourceCommit": "a38c8f29a7dc90e401fa34a3a016e1b787b0e955",
+            "probeCommit": "91b8f6af296968c44a1242b236380d51de1bf55a",
+            "assetId": 666929524,
+            "assetBytes": 1677141554,
+            "assetSha256": "3aa5a4303bb62b06cf8279642d1834a9d2007ec5999edf331f1a1693dce1782b",
+            "vmStartAttempted": false,
+            "realModelRequests": 0,
+            "humanApprovalRuns": 0,
+            "dmgCleanup": "owned-device-detached",
+            "downloadVerified": true,
+            "mountedReadOnly": true,
+            "materialsVerified": true,
+            "bundledManifestSha256": "d705d6623c642e53c025d6272441ba20d8058e81f433e4dd32782b71838b20c4",
+            "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+            "tools": [
+              {
+                "path": "lima/bin/limactl",
+                "sha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322"
+              },
+              {
+                "path": "lima/share/doc/lima/LICENSE",
+                "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+              },
+              {
+                "path": "lima/share/doc/lima/VERSION",
+                "sha256": "51a76904570dfd01d966325f09cddf7ecc5f7608a65d6f4bf11d135bbb88ba0d"
+              },
+              {
+                "path": "lima/share/lima/lima-guestagent.Linux-x86_64.gz",
+                "sha256": "4aa75eacc151cbf2b7aec1b9ebe3886a0fc3268977c108308c802ce267c76959"
+              },
+              {
+                "path": "lima/share/lima/templates/default.yaml",
+                "sha256": "9b36702315b0716108a64631faf62a664d94f8f4a57acf3174f80022b308f5a3"
+              },
+              {
+                "path": "lima-materials.json",
+                "sha256": "29c3c72a011873ffac623c54a3ad3ade5ec186e4195ad726c91b9407933b0130"
+              },
+              {
+                "path": "image-provenance.json",
+                "sha256": "c072d8d6ce95790a9fdd091eb9ed9f7a09f5aabe799281390a558e6d4849efba"
+              }
+            ],
+            "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205"
+          }
+        }
+      }
+    }
+  ],
+  "interpretation": "Explicit guestIPMustBeZero false covers wildcard and loopback addresses; proto any makes both protocols explicit. The failed candidate is retained. No forwarding record, negative host echo, and a free target followed by exclusive bind support the tested isolation boundary.",
+  "nativeVzAcceptancePassed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "limitations": [
+    "The successful controller source is a38c8f29a7dc90e401fa34a3a016e1b787b0e955; it used unchanged .7 guest materials. This does not verify the pending refreshed image or change the published .7 installer.",
+    "Standard Node harness used native sw_vers as the Electron OS-version adapter; complete GUI lifecycle, installation and backup/restore were not exercised.",
+    "Apple Silicon native VZ, signing/notarization, real models and human acceptance remain open."
+  ]
+}
