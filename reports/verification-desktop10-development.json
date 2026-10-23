@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "recordedAt": "2026-10-23T15:36:50.432767+00:00",
-  "status": "source changes integrated; matching guest image production in progress; no new native installers",
+  "status": "source fixes and both fresh Linux guest pipelines verified; final material publication and integrated A pending",
   "sourceCommit": "c432fdfa472000ac645e357da9b948bb959b045c",
   "guest": {
     "producer": "e4fcf62dd490f7dd205ed604923dca770357533c",
@@ -81,5 +81,38 @@
       "path": ".runtime/desktop-quit-pending-start-worktree/.runtime/quit-start-verification/verification-principal-recovery.json",
       "sha256": "39d1519355b9641477d1172869feaf56c437e7478eefb53f7b541efa21704fde"
     }
-  ]
+  ],
+  "linuxGuestPipelines": {
+    "x64": {
+      "pipelineSha256": "ea5d33590a03d611783a1edb6971e1740a5f333697ea574ad3cbb6708d9430df",
+      "rootReviewSha256": "70f4a53832b7c9d128358efb31a1b7a1cd351b72313f9e3f649241419ed4e3de",
+      "qcowSha256": "4f505f0f6f87aa1606a8c4f1e1a66432c745dea2bbe469c3ee1d4f9a740aae83",
+      "receiptHashesMatched": 39,
+      "actualGuestCpus": 2,
+      "memoryGiB": 4,
+      "diskGiB": 16,
+      "sourceFiles": 531,
+      "strictChecks": 9,
+      "independentCloneVerified": true,
+      "automaticServicesBeforeManualActions": true,
+      "freshIdentitiesVerified": true,
+      "normalShutdownVerified": true
+    },
+    "arm64": {
+      "pipelineSha256": "c0d6e844d5f74d21b637fd0e6b84fa0edd0b73e8e78bb964a881585192d3774b",
+      "rootReviewSha256": "311999033fe208f7243748e9eba70780cdfd009b6185e0560219176292926a8e",
+      "qcowSha256": "ae2a91bc84967978a2d0a669e5c3def313645afb4cdd256b534a73d4ea845e6b",
+      "receiptHashesMatched": 56,
+      "actualGuestCpus": 4,
+      "memoryGiB": 4,
+      "diskGiB": 16,
+      "sourceFiles": 531,
+      "strictChecks": 9,
+      "independentCloneVerified": true,
+      "automaticServicesBeforeManualActions": true,
+      "freshIdentitiesVerified": true,
+      "normalShutdownVerified": true
+    },
+    "scope": "Fresh Linux KVM x64 and QEMU TCG ARM components; native Windows WSL2, Apple VZ and complete application acceptance remain unexecuted for this candidate."
+  }
 }
