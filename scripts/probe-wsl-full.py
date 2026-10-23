@@ -124,6 +124,15 @@ def validate_kit(kit):
     return item, image_path, expected_source, provenance
 
 
+def load_material_receipt(path):
+    # Normalize a relative CLI path without following aliases before ordinary().
+    path = path.absolute()
+    require(ordinary(path).st_size < 8192, 'Unexpected material receipt')
+    value = json.loads(path.read_text())
+    require(value['releaseId'] == PINS['materialReleaseId'] and value['releaseTag'] == PINS['materialTag'] and value['assetId'] == PINS['materialAssetId'] and value['sha256'] == PINS['materialSha256'] and value['bytes'] == PINS['materialBytes'], 'Download receipt mismatch')
+    return value
+
+
 def decode(raw):
     if raw.startswith(b'\xff\xfe') or (len(raw) >= 4 and raw[1::2].count(0) >= len(raw) // 4):
         return raw.decode('utf-16-le', errors='replace').lstrip('\ufeff')
@@ -349,9 +358,7 @@ class Probe:
         require(os.name == 'nt' and os.environ.get('GITHUB_ACTIONS') == 'true' and os.environ.get('RUNNER_ENVIRONMENT') == 'github-hosted', 'Only an ephemeral GitHub-hosted Windows runner is allowed')
         require(not any(os.environ.get(key) for key in ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']), 'Download credentials must not enter the guest step')
         require(isinstance(PINS['materialAssetId'], int) and PINS['materialAssetId'] > 0, 'Final uploaded material asset is not pinned')
-        require(ordinary(material_receipt).st_size < 8192, 'Unexpected material receipt')
-        input_source = json.loads(material_receipt.read_text())
-        require(input_source['releaseId'] == PINS['materialReleaseId'] and input_source['releaseTag'] == PINS['materialTag'] and input_source['assetId'] == PINS['materialAssetId'] and input_source['sha256'] == PINS['materialSha256'] and input_source['bytes'] == PINS['materialBytes'], 'Download receipt mismatch')
+        self.material_receipt = material_receipt
         self.kit = kit.resolve(strict=True)
         self.wsl = Path(os.environ['SystemRoot']) / 'System32/wsl.exe'
         self.name = 'Tianpeng-Probe-' + os.environ['GITHUB_RUN_ID'] + '-' + uuid.uuid4().hex
@@ -359,7 +366,7 @@ class Probe:
         self.root = self.directory = self.marker = None
         self.guid = self.disk = self.disk_id = None
         self.guest_owned = False
-        self.report = {'schemaVersion': 1, 'workflowRun': os.environ['GITHUB_RUN_ID'], 'probeSourceCommit': os.environ['GITHUB_SHA'], 'productSourceCommit': PINS['productSourceCommit'], 'guestBuildSourceCommit': PINS['guestSourceCommit'], 'runnerImageVersion': os.environ.get('ImageVersion'), 'scope': 'ephemeral-final-image-wsl-component-probe-without-model-or-human-approval', 'distribution': self.name, 'installationId': self.installation, 'importAttempts': 0, 'modelInferenceAttempted': False, 'realModelRequests': 0, 'humanApprovalPerformed': False, 'humanApprovalRuns': 0, 'taskScenarioAcceptancePerformed': False, 'manualCredentialInitializationPerformed': False, 'manualProductServiceStartPerformed': False, 'inputSource': input_source, 'commands': [], 'fullStrictPassed': False, 'finalImageComponentPassed': False, 'fullNativeApplicationAcceptancePassed': False, 'cleanup': {'status': 'not-needed'}}
+        self.report = {'schemaVersion': 1, 'workflowRun': os.environ['GITHUB_RUN_ID'], 'probeSourceCommit': os.environ['GITHUB_SHA'], 'productSourceCommit': PINS['productSourceCommit'], 'guestBuildSourceCommit': PINS['guestSourceCommit'], 'runnerImageVersion': os.environ.get('ImageVersion'), 'scope': 'ephemeral-final-image-wsl-component-probe-without-model-or-human-approval', 'distribution': self.name, 'installationId': self.installation, 'importAttempts': 0, 'modelInferenceAttempted': False, 'realModelRequests': 0, 'humanApprovalPerformed': False, 'humanApprovalRuns': 0, 'taskScenarioAcceptancePerformed': False, 'manualCredentialInitializationPerformed': False, 'manualProductServiceStartPerformed': False, 'inputSource': None, 'commands': [], 'fullStrictPassed': False, 'finalImageComponentPassed': False, 'fullNativeApplicationAcceptancePassed': False, 'cleanup': {'status': 'not-needed'}}
 
     def run(self, label, args, timeout, expose=False, input_data=None):
         entry = {'operation': label, 'timeoutSeconds': timeout, 'timedOut': False, 'exitCode': None}
@@ -451,6 +458,7 @@ class Probe:
         self.report['privateHostDirectory'] = {'path': str(self.root), 'protectedDacl': True, 'markerCreatedExclusively': True}
 
     def execute(self):
+        self.report['inputSource'] = load_material_receipt(self.material_receipt)
         self.checked('wsl-version', [self.wsl, '--version'], expose=True)
         self.checked('wsl-status', [self.wsl, '--status'], expose=True)
         names = self.checked('existing-distributions', [self.wsl, '--list', '--quiet'])
