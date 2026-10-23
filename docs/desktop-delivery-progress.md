@@ -109,10 +109,24 @@ pnpm a:verify --without-model-inference
 
 提交 `0e8a373` 的完整冻结开发验证已通过：598/598 项源码测试、12 项归档检查、16 项当版发布守卫、83 项浏览器检查及 32 次策略运行；`sourceStableDuringChecks=true`，396 个源码摘要全部与检查后文件匹配。记录见 `reports/verification-a-runtime.json`，私有日志 `.runtime/a-verification-20261022T193156Z/`。这份记录对应创建时间修复之前的提交；后续发布仍使用新 tag 与同版原生 CI。宿主 strict 未就绪，真实模型和真人审批次数均为 0。
 
-已发布的开发预览 `v0.1.0-desktop.7` 固定 `8be2297dc74fdd4518711882d04b0e60f46293ff`，同版完整开发验证已通过：598/598 项源码测试、12 项归档检查、17 项发布守卫、83 项浏览器检查和 32 次策略运行，396 个当前源码摘要均匹配，源码稳定。当前 `reports/verification-a-runtime.json` 对应该提交，私有日志 `.runtime/a-verification-20261022T194452Z/`；前一版记录另留在 `.runtime/desktop-release/materials/verification-a-desktop6.json`。
+已发布的开发预览 `v0.1.0-desktop.7` 固定 `8be2297dc74fdd4518711882d04b0e60f46293ff`，同版完整开发验证已通过：598/598 项源码测试、12 项归档检查、17 项发布守卫、83 项浏览器检查和 32 次策略运行，396 个源码摘要均匹配，源码稳定。冻结回执保存在该 Release 的 `verification-a-runtime.json` 附件，私有日志 `.runtime/a-verification-20261022T194452Z/`；主线同名报告会随较新源码更新，不能据此替换 `.7` 的原工件证据。
 
 该版 [三平台 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791) 最终在 attempt 2 成功：Windows 入口回归 24 通过、13 个既有平台跳过，两种 Mac 各 37/37 通过；三个完整包均完成原生应用启动、renderer 有限 IPC/CSP、系统沙箱和上传。Windows 首次运行在清理私有 profile 时发生文件锁 `EPERM`，该异常可能覆盖此前结果，因此首次原生启动与沙箱仍不计通过；第二次在相同固定源码上完成全部原生断言、清理及上传，首次失败记录未改写。
 
-现役包、资产摘要和原生验证回执统一见 [预览汇总](../reports/verification-desktop-preview.json)、[Windows](../reports/verification-desktop-package-win32-x64.json)、[Apple Silicon](../reports/verification-desktop-package-darwin-arm64.json) 与 [Intel](../reports/verification-desktop-package-darwin-x64.json)。Windows 未签名，Mac 为 ad-hoc 且无 Developer ID/公证；Mac 本机组件最低要求 26.0.0。干净安装及安装器执行、完整 WSL/VZ、原生备份恢复、系统凭据、升级/卸载继续待正式验收。guest 后端、策略和锁定运行依赖与输入核验一致，guest 浏览器 UI 仍为较早封存基线；独立 worktree 的 browser-session 和 view-restore 不包含在本轮包内。真实模型与真人审批次数均为 0。
+现役包、资产摘要和原生验证回执统一见 [预览汇总](../reports/verification-desktop-preview.json)、[Windows](../reports/verification-desktop-package-win32-x64.json)、[Apple Silicon](../reports/verification-desktop-package-darwin-arm64.json) 与 [Intel](../reports/verification-desktop-package-darwin-x64.json)。Windows 未签名，Mac 为 ad-hoc 且无 Developer ID/公证；Mac 本机组件最低要求 26.0.0。干净安装及安装器执行、完整 WSL/VZ、原生备份恢复、系统凭据、升级/卸载继续待正式验收。guest 后端、策略和锁定运行依赖与输入核验一致，guest 浏览器 UI 仍为较早封存基线；后续主线的浏览器连接和视图恢复不包含在本轮包内。真实模型与真人审批次数均为 0。
 
 封存客体的后端、策略及依赖与当前桌面输入兼容，但客体内浏览器前端仍来自较早封存基线。后续浏览器恢复与界面改动需重新构建并封存镜像，使浏览器和桌面使用同版前端；当前包内完整镜像和摘要核验不代表该项已完成。
+
+## 后续源码：浏览器连接与重开视图
+
+提交 `51d55cb` 已合入浏览器连接恢复、经重新认证后的任务/报告引用恢复，以及原生验证器的私有 profile 清理修复。这些增量不在已发布的 `.7` 安装包中。浏览器重连只重试原实例的只读身份查询和原游标事件订阅，采用有界退避；凭据、实例或协议变化会停止，普通任务/审批的 403、409 拒绝先查询原身份，不误当成授权撤销。旧连接代次的 API 和事件响应不能更新新连接；重复事件游标被忽略，业务写入不会自动重提。
+
+视图持久化只记录连接、实例、用户、恢复标识及任务 UUID，最多 33 条、32 KiB；凭据、消息、报告正文、模型密钥和审批不落入该存储。应用重新连接并核验用户/实例后，只读查询原任务与脱敏报告；断线保留引用，实例/用户/恢复标识变化时清除。新建对话、直接输入新任务、示例、导入和明确导航优先于晚到的自动恢复。独立审核先在实际 Chromium 复现输入被切为继续旧对话、导航被拉回报告的两项失败，修复后视图与跨环境回归共 4/4 通过；正常继续对话、手动查看报告和已显示报告引用保留。
+
+原生 profile 清理先等待己方进程退出，再在每轮核验目录身份；只对 EPERM/EBUSY 做最多 25 次有界尝试，耗尽仍失败并保留目录。验证与清理同时失败时同时保留原错误。实际 Windows FileShare.None 探针及相关回归见 [清理 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39845398386)，7/7 通过；Linux 不执行 Windows 专属文件锁测试。
+
+该提交的完整冻结验证已退出 0：612 项源码测试中 611 通过、0 失败、1 项 Windows 专属文件锁测试在 Linux 跳过；12 项归档、17 项发布守卫、83 项浏览器检查、32 次策略运行通过，399 个当前源码摘要全部匹配且检查期间稳定。记录见 `reports/verification-a-runtime.json`，私有日志 `.runtime/a-verification-20261023T053044Z/`。宿主 strict 仍未就绪，目标源码未匹配历史 strict 记录，真实模型请求及真人审批均为 0。
+
+## 原生客体测试条件
+
+[Mac 只读原生探针](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39905702894) 在固定 runner image 上查询实际硬件与 Virtualization.framework，记录见 [Mac 能力回执](../reports/verification-desktop-macos-capabilities.json)。Apple Silicon `macos-26`（20261013.0424.1）的 `kern.hv_support=0`、`VZVirtualMachine.isSupported=false`；Intel `macos-26-intel`（20260824.0517.1）分别为 1、true。前者当前不能用于本机 VZ 执行验证，后者可以继续尝试实际客体启动；这些标志均不等同于客体启动或 strict 通过。探针没有启动客体、改变宿主配置或调用模型。

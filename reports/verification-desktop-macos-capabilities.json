@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T05:26:23Z",
+  "workflowRun": 39905702894,
+  "workflowCommit": "626c8ff09894eb84c022bc8446687b84d3361fc6",
+  "sourceBaseTag": "v0.1.0-desktop.7",
+  "sourceBaseCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+  "platforms": [
+    {
+      "schemaVersion": 1,
+      "scope": "read-only-native-macos-virtualization-capabilities",
+      "runner": "macos-26",
+      "expectedArchitecture": "arm64",
+      "imageVersion": "20261013.0424.1",
+      "guestBootAttempted": false,
+      "hostConfigurationChanged": false,
+      "platformAcceptancePassed": false,
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0,
+      "checks": {
+        "architecture": {
+          "exitCode": 0,
+          "stdout": "arm64",
+          "stderr": ""
+        },
+        "osVersion": {
+          "exitCode": 0,
+          "stdout": "26.6.2",
+          "stderr": ""
+        },
+        "osBuild": {
+          "exitCode": 0,
+          "stdout": "25G83",
+          "stderr": ""
+        },
+        "hypervisorSupport": {
+          "exitCode": 0,
+          "stdout": "0",
+          "stderr": ""
+        },
+        "virtualizationFramework": {
+          "exitCode": 0,
+          "stdout": "VZ_SUPPORTED=false",
+          "stderr": ""
+        }
+      },
+      "architectureMatched": true,
+      "virtualizationFrameworkSupported": false,
+      "jobId": 120257058390,
+      "jobUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39905702894/job/120257058390"
+    },
+    {
+      "schemaVersion": 1,
+      "scope": "read-only-native-macos-virtualization-capabilities",
+      "runner": "macos-26-intel",
+      "expectedArchitecture": "x86_64",
+      "imageVersion": "20260824.0517.1",
+      "guestBootAttempted": false,
+      "hostConfigurationChanged": false,
+      "platformAcceptancePassed": false,
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0,
+      "checks": {
+        "architecture": {
+          "exitCode": 0,
+          "stdout": "x86_64",
+          "stderr": ""
+        },
+        "osVersion": {
+          "exitCode": 0,
+          "stdout": "26.6.1",
+          "stderr": ""
+        },
+        "osBuild": {
+          "exitCode": 0,
+          "stdout": "25G76",
+          "stderr": ""
+        },
+        "hypervisorSupport": {
+          "exitCode": 0,
+          "stdout": "1",
+          "stderr": ""
+        },
+        "virtualizationFramework": {
+          "exitCode": 0,
+          "stdout": "VZ_SUPPORTED=true",
+          "stderr": ""
+        }
+      },
+      "architectureMatched": true,
+      "virtualizationFrameworkSupported": true,
+      "jobId": 120257058504,
+      "jobUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39905702894/job/120257058504"
+    }
+  ],
+  "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39905702894",
+  "verificationScope": "read-only-native-capabilities-without-guest-start",
+  "platformAcceptancePassed": false,
+  "limitations": [
+    "Support flags do not prove successful guest startup, strict execution, credentials, backup/restore or installer acceptance.",
+    "The observed runner images are recorded; this does not describe all Mac machines or future runner images."
+  ]
+}

@@ -20,6 +20,6 @@ Windows 为未签名开发构建。Mac 使用 ad-hoc 开发签名，尚无 Devel
 
 同版开发验证为 598/598 项源码测试、12 项归档检查、83 项浏览器检查、32 次策略运行和 17 项发布守卫，396 个源码摘要匹配且检查期间源码稳定。汇总与逐包身份/摘要见 [预览验证记录](../reports/verification-desktop-preview.json)、[Windows 回执](../reports/verification-desktop-package-win32-x64.json)、[Apple Silicon 回执](../reports/verification-desktop-package-darwin-arm64.json) 和 [Intel 回执](../reports/verification-desktop-package-darwin-x64.json)。旧 `.2` 的构建及 Mac 报告保留原工件归属。
 
-本轮未正式验收干净安装及安装器执行、WSL2/VZ 受保护执行、原生备份恢复、DPAPI/Keychain、文件导出、休眠/恢复、升级/卸载；原生壳和沙箱通过不关闭这些判据。封存 guest 的后端、策略和锁定运行依赖与构建输入核验一致，guest 内浏览器 UI 仍为较早封存基线。独立 worktree 的 browser-session 与 view-restore 开发未包含在本轮安装包中。
+本轮未正式验收干净安装及安装器执行、WSL2/VZ 受保护执行、原生备份恢复、DPAPI/Keychain、文件导出、休眠/恢复、升级/卸载；原生壳和沙箱通过不关闭这些判据。封存 guest 的后端、策略和锁定运行依赖与构建输入核验一致，guest 内浏览器 UI 仍为较早封存基线。后续主线的浏览器连接和视图恢复增量未包含在本轮安装包中。
 
-开发检查与 Linux 工具/效果验证分别见 [开发记录](../reports/verification-a-runtime.json)、[strict 目标记录](../reports/verification-desktop-target.json) 和 [镜像记录](../reports/verification-desktop-images.json)。按用户要求，真实模型请求和真人审批次数均为 0，宿主 strict 仍未就绪。完整目标和剩余项见 [交付设计](desktop-delivery-design.md) 与 [实现台账](desktop-delivery-progress.md)。
+`.7` 的冻结开发记录随本 Release 附件保存；主线的 [开发记录](../reports/verification-a-runtime.json) 可能对应较新源码，以其中 `sourceCommit` 为准。Linux 工具/效果及镜像分别见 [strict 目标记录](../reports/verification-desktop-target.json) 和 [镜像记录](../reports/verification-desktop-images.json)。按用户要求，真实模型请求和真人审批次数均为 0，宿主 strict 仍未就绪。完整目标和剩余项见 [交付设计](desktop-delivery-design.md) 与 [实现台账](desktop-delivery-progress.md)。
