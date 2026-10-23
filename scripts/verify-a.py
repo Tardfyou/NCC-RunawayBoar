@@ -55,6 +55,7 @@ def main():
       ('desktop-image-key-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_image_keys.py']),
       ('desktop-free-block-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_zero_free_blocks.py']),
       ('desktop-fwupd-identity-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_fwupd_identity.py']),
+      ('lima-material-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_lima_materials.py']),
       ('production-build',['pnpm','build']),('observatory-demo',['pnpm','ui:demo']),('browser-interactions',['node','--import','tsx','scripts/verify-ui.ts']),
       ('policy-branches',['node','--import','tsx','scripts/eval-replay.ts','run','--manifest','eval/development-policy-branches.json','--output',str(out/'branches'),'--history',str(out/'history')]),
       ('cli-help',['node','dist/src/production-launcher.js','--help']),('whitespace',['git','diff','--check'])]
