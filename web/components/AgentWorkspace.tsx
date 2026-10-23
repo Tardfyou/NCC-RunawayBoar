@@ -42,6 +42,7 @@ interface ViewContext {
 interface OtherEnvironment {
   connectionId: string
   instanceId: string
+  userId: string
   binding: string
   name: string
   updatedAt: string
@@ -153,7 +154,7 @@ export function AgentWorkspace({
   const otherRefreshes = useRef(
     new Map<
       string,
-      { binding: string; again: boolean; promise: Promise<void> }
+      { binding: string; userId: string; again: boolean; promise: Promise<void> }
     >()
   )
   const lastRestoration = useRef<string | undefined>(undefined)
@@ -182,6 +183,7 @@ export function AgentWorkspace({
       const source = next.connections.find((item) => item.id === connectionId)
       if (
         source?.state !== 'connected' ||
+        source.userId !== pending.userId ||
         environmentBinding(next, source) !== pending.binding
       )
         otherRefreshes.current.delete(connectionId)
@@ -192,6 +194,7 @@ export function AgentWorkspace({
         next.connections.some(
           (connection) =>
             connection.id === snapshot.connectionId &&
+            connection.userId === snapshot.userId &&
             environmentBinding(next, connection) === snapshot.binding
         )
       )
@@ -202,10 +205,15 @@ export function AgentWorkspace({
       null
     setEnvironment(next)
     setAuthenticationRevision(generation)
-    setConnectId(
-      (value) => value || next.defaultId || next.connections[0]?.id || ''
+    const sshConnections = next.connections.filter((item) => item.kind === 'ssh')
+    setConnectId((value) =>
+      sshConnections.some((item) => item.id === value)
+        ? value
+        : (sshConnections.find((item) => item.id === next.defaultId)?.id ??
+          sshConnections[0]?.id ?? '')
     )
   }, [])
+  useEffect(() => setHostKeys([]), [connectId])
   const contextCurrent = useCallback((context: ViewContext) => {
     const state = latestEnvironment.current,
       connection = state?.connections.find(
@@ -214,6 +222,7 @@ export function AgentWorkspace({
     return Boolean(
       state &&
         connection?.state === 'connected' &&
+        (!connection.userId || connection.userId === context.identity.userId) &&
         state.currentId === connection.id &&
         environmentBinding(state, connection) === context.binding &&
         viewContext.current === context &&
@@ -310,21 +319,28 @@ export function AgentWorkspace({
   const refreshOtherEnvironment = useCallback((connectionId: string) => {
     const state = latestEnvironment.current,
       connection = state?.connections.find((item) => item.id === connectionId)
-    if (!state || connection?.state !== 'connected' || !connection.instanceId)
+    if (
+      !state ||
+      connection?.state !== 'connected' ||
+      !connection.instanceId ||
+      !connection.userId
+    )
       return Promise.resolve()
-    const binding = environmentBinding(state, connection),
+    const userId = connection.userId,
+      binding = environmentBinding(state, connection),
       existing = otherRefreshes.current.get(connectionId)
-    if (existing?.binding === binding) {
+    if (existing?.binding === binding && existing.userId === userId) {
       existing.again = true
       return existing.promise
     }
-    const entry = { binding, again: false, promise: Promise.resolve() }
+    const entry = { binding, userId, again: false, promise: Promise.resolve() }
     const valid = () => {
       const latest = latestEnvironment.current,
         source = latest?.connections.find((item) => item.id === connectionId)
       return Boolean(
         latest &&
           source?.state === 'connected' &&
+          source.userId === userId &&
           environmentBinding(latest, source) === binding &&
           otherRefreshes.current.get(connectionId) === entry
       )
@@ -362,11 +378,13 @@ export function AgentWorkspace({
           if (!valid()) return
           setOtherEnvironments((previous) => {
             const prior = previous.find(
-              (snapshot) => snapshot.binding === binding
+              (snapshot) =>
+                snapshot.binding === binding && snapshot.userId === userId
             )
             const snapshot: OtherEnvironment = {
               connectionId,
               instanceId: connection.instanceId!,
+              userId,
               binding,
               name: connection.name,
               updatedAt: new Date().toISOString(),
@@ -389,7 +407,7 @@ export function AgentWorkspace({
           if (valid())
             setOtherEnvironments((previous) =>
               previous.map((snapshot) =>
-                snapshot.binding === binding
+                snapshot.binding === binding && snapshot.userId === userId
                   ? { ...snapshot, stale: true }
                   : snapshot
               )
@@ -481,11 +499,12 @@ export function AgentWorkspace({
       prior = lastIdentity.current
     if (
       prior &&
-      JSON.stringify([
-        prior.connectionId,
-        prior.instanceId,
-        prior.restorationId
-      ]) !== binding
+      (JSON.stringify([
+          prior.connectionId,
+          prior.instanceId,
+          prior.restorationId
+        ]) !== binding ||
+        (connection.userId && connection.userId !== prior.userId))
     )
       clearSelection()
     if (connection.state !== 'connected' || !connection.instanceId) return
@@ -499,6 +518,7 @@ export function AgentWorkspace({
         viewGeneration.current === generation &&
         latest?.currentId === connectionId &&
         source?.state === 'connected' &&
+        source.userId === connection.userId &&
         environmentBinding(latest, source) === binding
       )
     }
@@ -507,7 +527,10 @@ export function AgentWorkspace({
         operation: 'instance'
       })) as Instance
       if (!valid()) return
-      if (authenticated.instanceId !== connection.instanceId)
+      if (
+        authenticated.instanceId !== connection.instanceId ||
+        (connection.userId && connection.userId !== authenticated.identity.userId)
+      )
         throw new Error('服务实例已变化，请重新核验连接。')
       const identity = runtimeViews.identity({
         connectionId,
@@ -635,7 +658,14 @@ export function AgentWorkspace({
     return () => {
       active = false
     }
-  }, [environment?.currentId, workspaceId, modelId, instance, contextCurrent])
+  }, [
+    authenticationRevision,
+    environment?.currentId,
+    workspaceId,
+    modelId,
+    instance,
+    contextCurrent
+  ])
   useEffect(() => {
     const connected =
       environment?.connections.filter(
@@ -717,7 +747,8 @@ export function AgentWorkspace({
     environment?.connections
       .map(
         (connection) =>
-          connection.id + ':' + connection.state + ':' + connection.instanceId
+          connection.id + ':' + connection.state + ':' +
+          connection.instanceId + ':' + connection.userId
       )
       .join(','),
     environment?.local.restorationId,
@@ -831,6 +862,7 @@ export function AgentWorkspace({
         if (
           !before ||
           !original ||
+          original.userId !== snapshot.userId ||
           environmentBinding(before, original) !== snapshot.binding
         )
           throw new Error('原环境或实例已变化，请重新核验连接。')
@@ -841,6 +873,7 @@ export function AgentWorkspace({
         if (
           next.currentId !== snapshot.connectionId ||
           connected?.state !== 'connected' ||
+          connected.userId !== snapshot.userId ||
           environmentBinding(next, connected) !== snapshot.binding
         ) {
           await refreshState()
@@ -849,7 +882,10 @@ export function AgentWorkspace({
         const authenticated = (await runtimeClient.api(snapshot.connectionId, {
           operation: 'instance'
         })) as Instance
-        if (authenticated.instanceId !== snapshot.instanceId)
+        if (
+          authenticated.instanceId !== snapshot.instanceId ||
+          authenticated.identity.userId !== snapshot.userId
+        )
           throw new Error('服务实例已变化，未打开原任务。')
         const value = (await runtimeClient.api(snapshot.connectionId, {
           operation: 'task',
@@ -864,6 +900,7 @@ export function AgentWorkspace({
           !latest ||
           latest.currentId !== snapshot.connectionId ||
           source?.state !== 'connected' ||
+          source.userId !== snapshot.userId ||
           environmentBinding(latest, source) !== snapshot.binding ||
           value.task.id !== task.id ||
           value.task.instanceId !== snapshot.instanceId
@@ -1000,7 +1037,12 @@ export function AgentWorkspace({
   const workspace = instance?.workspaces.find(
     (workspace) => workspace.id === workspaceId
   )
-  const connected = Boolean(environment?.currentId)
+  const hasEnvironment = Boolean(environment?.currentId),
+    connectionReady = Boolean(
+      connection?.state === 'connected' &&
+        viewContext.current &&
+        contextCurrent(viewContext.current)
+    )
   return (
     <>
       <div className="runtime-location">
@@ -1008,7 +1050,12 @@ export function AgentWorkspace({
           {connection
             ? '当前执行环境：' +
               (connection.kind === 'local' ? '本机 · ' : '远端 · ') +
-              connection.name
+              connection.name +
+              (connectionReady
+                ? ' · 已连接'
+                : connection.state === 'connecting'
+                  ? ' · 正在恢复连接'
+                  : ' · 未连接')
             : '尚未连接运行环境'}
         </span>
         <span>当前证据：{reportSource}</span>
@@ -1103,7 +1150,7 @@ export function AgentWorkspace({
               })}
           </details>
         )}
-        {!connected ? (
+        {!hasEnvironment ? (
           <div className="policy-card runtime-empty">
             <h3>选择任务运行的位置</h3>
             <p>通过 SSH 连接已部署的 Linux 服务，或准备本机环境。</p>
@@ -1117,10 +1164,15 @@ export function AgentWorkspace({
             <div className="runtime-status">
               <span
                 className={
-                  'pill ' + (capabilities?.canExecute ? 'allow' : 'unknown')
+                  'pill ' +
+                  (connectionReady && capabilities?.canExecute
+                    ? 'allow'
+                    : 'unknown')
                 }
               >
-                {capabilities?.canExecute ? '受保护工具可用' : '工具暂不可用'}
+                {connectionReady && capabilities?.canExecute
+                  ? '受保护工具可用'
+                  : '工具暂不可用'}
               </span>
               <span>
                 {instance?.identity.userId} ·{' '}
@@ -1128,7 +1180,13 @@ export function AgentWorkspace({
                   ? '只读观察'
                   : '任务操作者'}
               </span>
-              <span>最近同步 {lastUpdate || '等待事件'}</span>
+              <span>
+                {connectionReady ? '最近同步' : '未连接，保留最后状态'}{' '}
+                {lastUpdate || '等待事件'}
+              </span>
+              {!connectionReady && connection?.error && (
+                <span>{connection.error}</span>
+              )}
             </div>
             {capabilities && !capabilities.strict.ready && (
               <details className="runtime-probes">
@@ -1251,7 +1309,9 @@ export function AgentWorkspace({
                     connectionId={environment.currentId}
                     workspaceId={workspaceId}
                     modelId={modelId}
-                    readOnly={instance?.identity.role === 'observer'}
+                    readOnly={
+                      !connectionReady || instance?.identity.role === 'observer'
+                    }
                     onSaved={async () => {
                       const connectionId = environment.currentId!
                       const value = await runtimeClient.api(connectionId, {
@@ -1288,7 +1348,9 @@ export function AgentWorkspace({
                     task={selected}
                     selected={materialIds}
                     onSelect={setMaterialIds}
-                    readOnly={instance?.identity.role === 'observer'}
+                    readOnly={
+                      !connectionReady || instance?.identity.role === 'observer'
+                    }
                   />
                 )}
                 <div className="runtime-messages" aria-live="polite">
@@ -1340,6 +1402,7 @@ export function AgentWorkspace({
                           key={String(allow)}
                           disabled={
                             busy ||
+                            !connectionReady ||
                             instance?.identity.role === 'observer' ||
                             selected?.connectionId !== environment?.currentId ||
                             Date.parse(approval.expiresAt) <= Date.now()
@@ -1348,6 +1411,8 @@ export function AgentWorkspace({
                             void act(async () => {
                               if (
                                 !selected ||
+                                !viewContext.current ||
+                                !contextCurrent(viewContext.current) ||
                                 selected.connectionId !== current.current ||
                                 selected.instanceId !== currentInstance.current
                               )
@@ -1398,6 +1463,7 @@ export function AgentWorkspace({
                       type="submit"
                       disabled={
                         busy ||
+                        !connectionReady ||
                         !text.trim() ||
                         !capabilities?.canExecute ||
                         Boolean(selected && selected.state !== 'completed')
@@ -1413,6 +1479,7 @@ export function AgentWorkspace({
                           type="button"
                           disabled={
                             busy ||
+                            !connectionReady ||
                             instance?.identity.role === 'observer' ||
                             selected.connectionId !== environment?.currentId ||
                             selected.state === 'stopping'
@@ -1420,6 +1487,8 @@ export function AgentWorkspace({
                           onClick={() =>
                             void act(async () => {
                               if (
+                                !viewContext.current ||
+                                !contextCurrent(viewContext.current) ||
                                 selected.connectionId !== current.current ||
                                 selected.instanceId !== currentInstance.current
                               )
@@ -1436,7 +1505,11 @@ export function AgentWorkspace({
                       )}
                     {selected &&
                       !['queued', 'running'].includes(selected.state) && (
-                        <button type="button" onClick={() => void inspect()}>
+                        <button
+                          type="button"
+                          disabled={!connectionReady}
+                          onClick={() => void inspect()}
+                        >
                           查看检测与证据 ↗
                         </button>
                       )}
@@ -1497,7 +1570,7 @@ export function AgentWorkspace({
               />
               <button
                 data-runtime="scan"
-                disabled={busy || !scanText}
+                disabled={busy || !connectionReady || !scanText}
                 onClick={() =>
                   void act(async () => {
                     const connectionId = environment!.currentId!
@@ -1526,7 +1599,11 @@ export function AgentWorkspace({
                 MiB）
                 <input
                   type="file"
-                  disabled={busy || instance?.identity.role === 'observer'}
+                  disabled={
+                    busy ||
+                    !connectionReady ||
+                    instance?.identity.role === 'observer'
+                  }
                   accept=".txt,.md,.json,.csv,.xml,.pdf,.docx"
                   onChange={(event) => {
                     const file = event.target.files?.[0]

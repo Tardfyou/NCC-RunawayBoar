@@ -27,9 +27,9 @@ const ids=${JSON.stringify({ localId, remoteId, secondId, localInstance, remoteI
 const clone=value=>JSON.parse(JSON.stringify(value));
 let revision=0;
 const state={connections:[
-  {id:ids.localId,name:'Local workspace',kind:'local',state:'connected',instanceId:ids.localInstance},
-  {id:ids.remoteId,name:'Original SSH',kind:'ssh',state:'connected',instanceId:ids.remoteInstance},
-  {id:ids.secondId,name:'Second SSH',kind:'ssh',state:'connected',instanceId:ids.secondInstance}
+  {id:ids.localId,name:'Local workspace',kind:'local',state:'connected',userId:'owner',instanceId:ids.localInstance},
+  {id:ids.remoteId,name:'Original SSH',kind:'ssh',state:'connected',userId:'owner',instanceId:ids.remoteInstance},
+  {id:ids.secondId,name:'Second SSH',kind:'ssh',state:'connected',userId:'owner',instanceId:ids.secondInstance}
 ],currentId:ids.localId,defaultId:ids.localId,autoConnect:false,background:false,
 platform:'darwin',local:{state:'available',detail:'Environment revision 0'}};
 const task=(id,instanceId,state)=>({id,instanceId,state,workspaceId:'default',modelId:'default',
