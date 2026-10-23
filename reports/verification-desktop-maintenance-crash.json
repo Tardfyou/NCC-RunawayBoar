@@ -1,0 +1,65 @@
+{
+  "recordedAt": "2026-10-23T10:32:17.829973+00:00",
+  "tests": 23,
+  "passed": 23,
+  "failed": 0,
+  "skipped": 0,
+  "typecheckExitCode": 0,
+  "baselineBoundaryTestsFailed": 2,
+  "baselineSourceProvidedOnlyThroughPrivateChildLoader": true,
+  "productionFilesTemporarilyReverted": false,
+  "actualCrashObservations": [
+    {
+      "phase": "removing",
+      "signal": "SIGKILL",
+      "backupPreserved": true,
+      "actualCopiedPartialDiskPreserved": false,
+      "journalPreserved": true,
+      "reloadResult": "unavailable-pending-verification",
+      "automaticReplay": false
+    },
+    {
+      "phase": "restoring",
+      "signal": "SIGKILL",
+      "backupPreserved": true,
+      "actualCopiedPartialDiskPreserved": true,
+      "journalPreserved": true,
+      "reloadResult": "unavailable-pending-verification",
+      "automaticReplay": false
+    }
+  ],
+  "scope": "Actual Linux child SIGKILL/filesystem/crypto; finite Darwin controller fixture, not native WSL/VZ or power-loss durability. The crash scenario is configured to skip on Windows; this run had no skipped tests. Separate path preflight has no platform skip.",
+  "logs": {
+    "boundary-red.log": {
+      "path": ".runtime/desktop-release/materials/maintenance-boundary-crash-9afb274e-f40/boundary-red.log",
+      "sha256": "41415e35a3a4d5f59b6ec6e88b6d14633cfa7deb2520e8ca0237f9ed7cf29789"
+    },
+    "maintenance-green.log": {
+      "path": ".runtime/desktop-release/materials/maintenance-boundary-crash-9afb274e-f40/maintenance-green.log",
+      "sha256": "bf10b96c88f6a3b093a9b0eff9a1cc3cdc053a31a371fe3941100123a001fc6d"
+    },
+    "typecheck.log": {
+      "path": ".runtime/desktop-release/materials/maintenance-boundary-crash-9afb274e-f40/typecheck.log",
+      "sha256": "8366207267355d3e3d5bf3bf6e8c94c5f93f6078c34f08973fa2b38cdda6cc92"
+    }
+  },
+  "baselineSourceSha256": "6b67932672f3faaf797c6c6d4676f586b58e21b0e3b93c5941c5a574395cefb5",
+  "testHostPlatform": "linux",
+  "nativeWindowsExecutionPerformed": false,
+  "nativeVzExecutionPerformed": false,
+  "powerLossTestPerformed": false,
+  "schemaVersion": 1,
+  "fixedSourceCommit": "6895778fb7c952f247055d0f2cd98e5a819cfdbe",
+  "sourceSha256": {
+    "src/desktop/local.ts": "b8aa01d2d207ea5b39db0ceaace37fb45f610cb205db563704b54944a425a4d4",
+    "src/desktop/local-backup.ts": "e3dc80009c02fc2a70d0b2d520a97f5d453e5cad56cfafabadfd67e80fb1f4e2",
+    "src/desktop/local-host.ts": "67c34236d52d4608c16429fded4b81cdc84db75fbaf3ba654111c6018390f20e",
+    "tests/desktop-maintenance.test.ts": "4fe706f50e64548924e7891a6e0247a223470bc3e257b0b0e17026691f546d60",
+    "tests/desktop-backup.test.ts": "9eac5f07a87184ce9907974131ab3f80a7fbdae66b6c7fe668295455aff504da",
+    "tests/desktop-local-host.test.ts": "bec20b88c28a0e2faedbfc6db86441eb19a446171831087bf5341197e733d35f"
+  },
+  "baselineSourceCommit": "d1da343010c508790e1c1ef5fe0de0ac562c57e8",
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "formalProductAcceptancePassed": false
+}
