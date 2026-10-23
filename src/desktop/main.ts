@@ -672,6 +672,7 @@ async function setupIpc() {
           noLink: true
         })
         if (answer.response !== 1) return state()
+        if (quitting || quitPending) throw new Error('应用正在退出。')
         if (operation === 'repair') disconnect(local.id)
         await local.prepare(operation === 'repair')
         if (operation === 'repair') return connectEnvironment(local.id)
@@ -688,6 +689,7 @@ async function setupIpc() {
           noLink: true
         })
         if (answer.response === 1) {
+          if (quitting || quitPending) throw new Error('应用正在退出。')
           disconnect(local.id)
           await local.stop()
         }

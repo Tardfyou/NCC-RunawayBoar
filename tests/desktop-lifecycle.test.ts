@@ -188,11 +188,11 @@ for (const choice of ['cancel', 'keep', 'stop'] as const)
           banner: { js: "import {createRequire} from 'node:module';const require=createRequire(import.meta.url);" }
         })
         const electron = `
-const g=globalThis.__localQuit={handlers:new Map(),events:new Map(),dialogs:[],errors:0,quitCommitted:false};
+const g=globalThis.__localQuit={handlers:new Map(),events:new Map(),dialogs:[],localChoices:[],errors:0,quitCommitted:false};
 export const app={isPackaged:true,on(n,f){g.events.set(n,f);return this},requestSingleInstanceLock(){return true},whenReady(){return Promise.resolve()},getPath(){return ${JSON.stringify(state.root)}},getName(){return 'fixture'},getAppPath(){return ${JSON.stringify(state.root)}},quit(){let prevented=false;g.events.get('before-quit')?.({preventDefault(){prevented=true}});if(!prevented)g.quitCommitted=true}};
 export const protocol={registerSchemesAsPrivileged(){},handle(){}};
 export class BrowserWindow{constructor(){g.window=this;this.webContents={mainFrame:{url:'tianpeng://app/index.html'},setWindowOpenHandler(){},on(){},send(){}}}on(){}isDestroyed(){return false}show(){}loadURL(){g.opened=true;return Promise.resolve()}}
-export const ipcMain={handle(n,f){g.handlers.set(n,f)}},dialog={showErrorBox(){g.errors++},showMessageBox(...args){const options=args.at(-1);if(options.title==='退出天蓬巡迹'){g.dialogs.push(options);return new Promise(resolve=>{g.answerQuit=()=>resolve({response:${response}})})}if(options.title==='停止本机环境')return Promise.resolve({response:1});throw new Error('Unexpected fixture dialog')}},Menu={buildFromTemplate(){return{}},setApplicationMenu(){}},nativeImage={createFromPath(){return{isEmpty(){return true}}}},powerMonitor={on(name,callback){if(name==='resume')g.resume=callback}},session={defaultSession:{setPermissionRequestHandler(){},setPermissionCheckHandler(){}}};
+export const ipcMain={handle(n,f){g.handlers.set(n,f)}},dialog={showErrorBox(){g.errors++},showMessageBox(...args){const options=args.at(-1);if(options.title==='退出天蓬巡迹'){g.dialogs.push(options);return new Promise(resolve=>{g.answerQuit=()=>resolve({response:${response}})})}if(g.holdLocalChoices&&['准备本机环境','修复本机接入','停止本机环境'].includes(options.title))return new Promise(resolve=>g.localChoices.push(()=>resolve({response:1})));if(options.title==='停止本机环境')return Promise.resolve({response:1});throw new Error('Unexpected fixture dialog')}},Menu={buildFromTemplate(){return{}},setApplicationMenu(){}},nativeImage={createFromPath(){return{isEmpty(){return true}}}},powerMonitor={on(name,callback){if(name==='resume')g.resume=callback}},session={defaultSession:{setPermissionRequestHandler(){},setPermissionCheckHandler(){}}};
 export const safeStorage={getSelectedStorageBackend(){return 'gnome_libsecret'},async isAsyncEncryptionAvailable(){return true},async encryptStringAsync(){return Buffer.from('synthetic encrypted local credentials')}};
 export class Tray{}
 `
@@ -211,6 +211,9 @@ try {
  const initial=await invoke('state'),localId=initial.connections.find(connection=>connection.kind==='local').id;
  const starting=invoke('local',{operation:'start'}),outcome=starting.then(value=>({value}),error=>({error}));
  await wait(()=>fs.existsSync(entered),'owned start must reach its real process barrier');
+ g.holdLocalChoices=true;
+ const alreadyConfirming=['prepare','repair','stop'].map(operation=>invoke('local',{operation}).then(value=>({value}),error=>({error})));
+ await wait(()=>g.localChoices.length===3,'local confirmations must be open before quit');
  const {app}=await import('electron');app.quit();
  await new Promise(resolve=>setTimeout(resolve,500));
  assert.equal(g.quitCommitted,false,'quit must wait for the pending local start rather than treating it as stopped');
@@ -218,6 +221,11 @@ try {
  assert.deepEqual(operations(),['vm.start.begin']);
  await assert.rejects(invoke('connect',{id:localId}),/退出/);
  for(const operation of ['start','stop','prepare','repair','cancel'])await assert.rejects(invoke('local',{operation}),/退出/);
+ g.holdLocalChoices=false;for(const answer of g.localChoices)answer();
+ const lateChoices=await Promise.race([Promise.all(alreadyConfirming),new Promise(resolve=>setTimeout(()=>resolve('not-refused'),500))]);
+ assert.notEqual(lateChoices,'not-refused','quit must reject already-open lifecycle confirmations before they queue mutations');
+ for(const result of lateChoices)assert.match(String(result.error),/退出/);
+ assert.deepEqual(operations(),['vm.start.begin']);
  fs.writeFileSync(release,'continue');await wait(()=>g.dialogs.length===1,'quit must offer the owned running guest choice');
  assert.deepEqual(g.dialogs[0].buttons,['取消','退出并保留本机运行','停止本机环境并退出']);
  assert.equal(fs.existsSync(running),true);
