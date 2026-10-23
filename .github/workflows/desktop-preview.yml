@@ -1,123 +1,59 @@
-name: Desktop preview packages
+name: Desktop Intel VZ TCP and UDP isolation probe
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: Existing draft release with an existing desktop tag
+      confirmation:
+        description: One new Intel VZ guest with system-and-bundle PATH; no models or pairing
         required: true
         type: string
-      platform:
-        description: Native package to build
-        type: choice
-        options: [all, win32-x64, darwin-arm64, darwin-x64]
-        default: all
 permissions:
-  contents: write
-concurrency:
-  group: desktop-preview-${{ inputs.release_tag }}
-  cancel-in-progress: false
-env:
-  TIANPENG_RELEASE_TAG: ${{ inputs.release_tag }}
+  contents: read
 jobs:
-  release-source:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      commit: ${{ steps.source.outputs.commit }}
-      release_id: ${{ steps.source.outputs.release_id }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Verify release guards
-        run: python3 -B -m unittest discover -s tests -p test_desktop_release.py
-      - name: Resolve the existing draft and immutable source commit
-        id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET_PLATFORM: ${{ inputs.platform }}
-        run: |
-          set -euo pipefail
-          case "$TARGET_PLATFORM" in all|win32-x64|darwin-arm64|darwin-x64) ;; *) exit 1 ;; esac
-          python3 scripts/desktop-release.py resolve --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --github-output "$GITHUB_OUTPUT"
-  native-package:
-    needs: release-source
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: ${{ fromJSON(inputs.platform == 'win32-x64' && '["win32-x64"]' || inputs.platform == 'darwin-arm64' && '["darwin-arm64"]' || inputs.platform == 'darwin-x64' && '["darwin-x64"]' || '["win32-x64","darwin-arm64","darwin-x64"]') }}
-    runs-on: ${{ matrix.platform == 'win32-x64' && 'windows-2025' || matrix.platform == 'darwin-arm64' && 'macos-26' || 'macos-26-intel' }}
+  intel-vz:
+    if: github.event.inputs.confirmation == 'ports-isolation-owned-intel-vz'
+    runs-on: macos-26-intel
+    timeout-minutes: 35
     defaults:
       run:
         shell: bash
-    timeout-minutes: 50
-    env:
-      SOURCE_COMMIT: ${{ needs.release-source.outputs.commit }}
-      RELEASE_ID: ${{ needs.release-source.outputs.release_id }}
-      BUILD_PLATFORM: ${{ matrix.platform }}
     steps:
-      - name: Preserve committed source bytes on every native platform
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ needs.release-source.outputs.commit }}
-          fetch-depth: 0
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.18.0
-      - name: Verify the source and install the frozen desktop toolchain
+      - name: Verify fixed product source and install frozen runtime dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse 'v0.1.0-desktop.7^{}')" = 8be2297dc74fdd4518711882d04b0e60f46293ff
+          git diff --exit-code a38c8f29a7dc90e401fa34a3a016e1b787b0e955 -- src deploy package.json pnpm-lock.yaml pnpm-workspace.yaml
+          ncc_node_bin="$(node -p 'process.execPath')"
+          ncc_npm_bin="$(command -v npm)"
+          ncc_python_bin="$(command -v python3)"
+          ncc_gh_bin="$(command -v gh)"
+          echo "NCC_PROBE_NODE=$ncc_node_bin" >> "$GITHUB_ENV"
+          echo "NCC_PROBE_PYTHON=$ncc_python_bin" >> "$GITHUB_ENV"
+          echo "NCC_PROBE_GH=$ncc_gh_bin" >> "$GITHUB_ENV"
+          "$ncc_node_bin" "$ncc_npm_bin" install --prefix .runtime/ci-pnpm pnpm@12.10.1
+          ncc_pnpm_bin="$("$ncc_node_bin" -p 'require("node:fs").realpathSync(".runtime/ci-pnpm/node_modules/.bin/pnpm")')"
+          echo "NCC_PROBE_PNPM=$ncc_pnpm_bin" >> "$GITHUB_ENV"
+          echo "$PWD/.runtime/ci-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
+          "$ncc_pnpm_bin" install --frozen-lockfile --ignore-scripts
+      - name: Copy verified materials from the published Intel package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 scripts/desktop-release.py preflight --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID"
-          python3 -B tests/test_desktop_release.py DesktopReleaseTests.test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking
-          npm install --prefix .runtime/ci-pnpm pnpm@12.10.1
-          pnpm_path="$PWD/.runtime/ci-pnpm/node_modules/.bin"
-          if [[ "$RUNNER_OS" == Windows ]]; then pnpm_path="$(cygpath -w "$pnpm_path")"; fi
-          echo "$pnpm_path" >> "$GITHUB_PATH"
-          .runtime/ci-pnpm/node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts
-          node node_modules/electron/install.js
-      - name: Fetch the sealed architecture-specific local environment
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          python3 scripts/fetch-preview-material.py "$BUILD_PLATFORM" .runtime/ci-local-kit.tar
-          mkdir -p .runtime/ci-local-kit
-          tar -xf .runtime/ci-local-kit.tar -C .runtime/ci-local-kit
-          rm .runtime/ci-local-kit.tar
-          pnpm desktop:stage-local --manifest .runtime/ci-local-kit/manifest.json --source .runtime/ci-local-kit --platform "$BUILD_PLATFORM"
-      - name: Build and open the complete native package
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: |
-          set -euo pipefail
-          pnpm test:desktop:native
-          pnpm desktop:build
-          case "$BUILD_PLATFORM" in
-            win32-x64)
-              filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-win-x64-development.exe"
-              pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --win nsis --x64 --publish never --config.artifactName="$filename"
-              appdir=.runtime/desktop-release/win-unpacked
-              ;;
-            darwin-arm64|darwin-x64)
-              arch="${BUILD_PLATFORM#darwin-}"
-              filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-mac-$arch-development.dmg"
-              pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dmg "--$arch" --publish never --config.mac.identity=- --config.mac.notarize=false --config.mac.entitlements=deploy/desktop/entitlements.mac-development.plist --config.mac.entitlementsInherit=deploy/desktop/entitlements.mac-development.plist --config.directories.output=.runtime/desktop-release --config.artifactName="$filename"
-              appdir=.runtime/desktop-release/mac/Tianpeng.app
-              if [[ "$arch" == arm64 ]]; then appdir=.runtime/desktop-release/mac-arm64/Tianpeng.app; fi
-              ;;
-          esac
-          pnpm exec tsx scripts/verify-desktop-package.ts --app "$appdir" --installer ".runtime/desktop-release/$filename" --output ".runtime/desktop-release/verification-$BUILD_PLATFORM.json"
-      - name: Upload the verified package to the same draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          case "$BUILD_PLATFORM" in
-            win32-x64) filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-win-x64-development.exe" ;;
-            darwin-arm64|darwin-x64) filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-mac-${BUILD_PLATFORM#darwin-}-development.dmg" ;;
-          esac
-          python3 scripts/desktop-release.py upload --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID" ".runtime/desktop-release/$filename" ".runtime/desktop-release/verification-$BUILD_PLATFORM.json"
+        run: '"$NCC_PROBE_PYTHON" .github/probes/intel-vz-material.py'
+      - name: Start once using production preparation and probe the owned guest
+        run: '"$NCC_PROBE_NODE" --import tsx .github/probes/intel-vz-full.ts'
+      - name: Preserve bounded component receipts without guest keys or private state
+        if: always() && env.NCC_INTEL_VZ_ROOT != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: intel-vz-component-${{ github.run_id }}
+          path: |
+            ${{ env.NCC_INTEL_VZ_ROOT }}/intel-vz-material.json
+            ${{ env.NCC_INTEL_VZ_ROOT }}/intel-vz-component.json
+          if-no-files-found: error
+          retention-days: 7
