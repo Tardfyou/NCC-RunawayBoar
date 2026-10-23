@@ -348,6 +348,11 @@ async function connectEnvironment(
     if (!authenticated.success)
       throw new ServiceIdentityError('服务用户身份无效，请重新核验连接。')
     checkCurrent()
+    if (
+      previousUserId &&
+      previousUserId !== authenticated.data.identity.userId
+    )
+      throw new ServiceIdentityError('服务用户身份已变化，请核验后重新配对。')
     if (id === local.id) await local.rememberInstance(client.instanceId)
     checkCurrent()
     await saveCredentials(id, client, generation, Boolean(code) && interactive)

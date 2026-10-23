@@ -172,10 +172,10 @@ export class Tray{}
 `
       const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
 import assert from 'node:assert/strict';import {registerHooks,syncBuiltinESMExports} from 'node:module';import {pathToFileURL} from 'node:url';import {Readable} from 'node:stream';import fs from 'node:fs';import http from 'node:http';import cp from 'node:child_process';
-let externalCommands=0,principal='alpha',holdInstance=false,releaseInstance;
+let externalCommands=0,instanceRequests=0,principal='alpha',holdInstance=false,releaseInstance;
 const wait=async(predicate,label)=>{const deadline=Date.now()+3000;while(!predicate()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,5));assert(predicate(),label)};
 cp.spawn=()=>{externalCommands++;throw new Error('Native process forbidden')};cp.spawnSync=cp.spawn;
-http.request=(options,callback)=>({on(){return this},end(){const reply=()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'x'.repeat(43),instanceId:${JSON.stringify(instanceId)}}:{protocolVersion:1,instanceId:${JSON.stringify(instanceId)},identity:{userId:principal}}))]),{statusCode:200,headers:{}}));if(holdInstance&&options.path.endsWith('/instance'))releaseInstance=reply;else queueMicrotask(reply)}});
+http.request=(options,callback)=>({on(){return this},end(){if(options.path.endsWith('/instance'))instanceRequests++;const reply=()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'x'.repeat(43),instanceId:${JSON.stringify(instanceId)}}:{protocolVersion:1,instanceId:${JSON.stringify(instanceId)},identity:{userId:principal}}))]),{statusCode:200,headers:{}}));if(holdInstance&&options.path.endsWith('/instance'))releaseInstance=reply;else queueMicrotask(reply)}});
 syncBuiltinESMExports();Object.defineProperty(process,'resourcesPath',{value:${JSON.stringify(resolve(profile, 'resources'))}});
 const hooks=registerHooks({resolve(s,c,next){return s==='electron'?{url:${JSON.stringify('data:text/javascript;base64,' + Buffer.from(electron).toString('base64'))},shortCircuit:true}:next(s,c)}});
 try {
@@ -214,6 +214,11 @@ try {
  assert.equal(persisted.autoConnect,true);assert.equal(persisted.background,true);assert.equal(persisted.defaultId,candidate.defaultId);
  assert.deepEqual(fs.readFileSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}),credentialBefore);assert.equal(g.encrypts,encryptsBefore);
  await invoke('disconnect',{id:${JSON.stringify(environmentId)}});
+ principal='beta';
+ await assert.rejects(invoke('connect',{id:${JSON.stringify(environmentId)}}),/服务用户身份已变化/);
+ const changedPrincipal=await invoke('state');assert.equal(changedPrincipal.connections[0].state,'error');assert.equal(changedPrincipal.connections[0].userId,'alpha');
+ assert.deepEqual(fs.readFileSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}),credentialBefore);assert.equal(g.encrypts,encryptsBefore);
+ const requestsAfterMismatch=instanceRequests;await new Promise(resolve=>setTimeout(resolve,1200));assert.equal(instanceRequests,requestsAfterMismatch,'principal mismatch must not schedule read-only recovery');
  principal='beta';holdInstance=true;
  const pairing=invoke('connect',{id:${JSON.stringify(environmentId)},code:'synthetic-new-user-pairing-code'}),pairOutcome=pairing.then(value=>({value}),error=>({error}));
  await wait(()=>releaseInstance,'new pairing must reach authentication');
