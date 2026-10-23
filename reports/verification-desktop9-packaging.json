@@ -40,7 +40,6 @@
   "blockReason": "GitHub account recent payments failed or spending limit needs to be increased; the service did not identify which condition.",
   "annotationMessage": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
   "billingSettingsChanged": false,
-  "retryUntilExternalStateChanges": false,
   "privateEvidenceRoot": ".runtime/desktop-release/materials/desktop9/ci-39967393937",
   "evidence": {
     "source-annotations.json": {
@@ -77,5 +76,14 @@
   "humanApprovalRuns": 0,
   "nativeFullApplicationAcceptancePassed": false,
   "formalProductAcceptancePassed": false,
-  "olderPublishedAssetsModifiedByThisAttempt": false
+  "olderPublishedAssetsModifiedByThisAttempt": false,
+  "retryRequiresExternalStateChange": true,
+  "finalReleaseReadback": {
+    "recordedAt": "2026-10-23T14:19:20.091591+00:00",
+    "desktop8AssetsMatched": 10,
+    "materials9AssetsMatched": 7,
+    "desktop9DraftAssets": 0,
+    "allThreeTagTargetsMatched": true,
+    "receiptSha256": "b79f55d7756512ab4a30c494640646b4c9c8430a0e54dafe5b3f58d9b638c8ce"
+  }
 }
