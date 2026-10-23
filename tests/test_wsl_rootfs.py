@@ -122,6 +122,54 @@ class WslRootfsTests(unittest.TestCase):
             self.assertNotEqual(completed.returncode, 0)
             self.assertEqual(output.read_bytes(), b'existing artifact')
 
+    def test_gnu_sparse_pax_payload_is_written_as_a_valid_regular_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, output = root / 'source.tar', root / 'derived.tar.gz'
+            payload = root / 'payload'
+            with payload.open('wb') as sparse:
+                sparse.write(b'head')
+                sparse.seek(2 * 1024 ** 2 - 4)
+                sparse.write(b'tail')
+            payload.chmod(0o640)
+            created = subprocess.run(
+                ['tar', '--format=pax', '--sparse', '--sparse-version=1.0',
+                 '-cf', str(source), '-C', str(root), 'payload'],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+            )
+            self.assertEqual(created.returncode, 0, created.stderr.decode())
+            with tarfile.open(source) as archive:
+                original = archive.getmember('payload')
+                self.assertIsNotNone(original.sparse)
+                self.assertEqual(original.pax_headers['GNU.sparse.major'], '1')
+                self.assertEqual(original.pax_headers['GNU.sparse.minor'], '0')
+                expected = hashlib.sha256(archive.extractfile(original).read()).hexdigest()
+                metadata = (original.mode, original.uid, original.gid,
+                            original.uname, original.gname, original.mtime,
+                            original.size, original.linkname)
+                other_pax = {k: v for k, v in original.pax_headers.items()
+                             if not k.startswith('GNU.sparse.')}
+            completed = self.run_recipe(source, output)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            with tarfile.open(output) as archive:
+                derived = archive.getmember('payload')
+                self.assertIsNone(derived.sparse)
+                self.assertFalse(any(k.startswith('GNU.sparse.')
+                                     for k in derived.pax_headers))
+                self.assertEqual(derived.pax_headers, other_pax)
+                self.assertEqual(
+                    (derived.mode, derived.uid, derived.gid, derived.uname,
+                     derived.gname, derived.mtime, derived.size, derived.linkname),
+                    metadata
+                )
+                self.assertEqual(hashlib.sha256(archive.extractfile(derived).read()).hexdigest(), expected)
+            native = subprocess.run(
+                ['tar', '-xOzf', str(output), 'payload'],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False
+            )
+            self.assertEqual(native.returncode, 0, native.stderr.decode())
+            self.assertEqual(hashlib.sha256(native.stdout).hexdigest(), expected)
+
 
 if __name__ == '__main__':
     unittest.main()

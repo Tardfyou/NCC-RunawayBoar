@@ -41,7 +41,7 @@ Windows 的专用 WSL 导入不主动更改已有默认发行版、不修改全�
 
 准备过程支持取消和修复，导入前持久记录版本/摘要/安装标识。已有同名环境只有在准备记录和客体 root 管理的安装标识一致时才可继续；不覆盖未登记的发行版或 VM。镜像与实际使用的工具缓存到本产品数据目录，应用更新后保留原环境、工具版本和证据。停止时先停服务并把从未启动的排队项记为停止，再停本产品客体；未知任务不重放。客体归属不变但服务数据库被重建时，连接新实例仍须原生对话框确认，旧任务/审批不迁移。
 
-`guest/install-image.sh` 仅用于有明确标记的全新隔离构建客体，核对输入档案摘要、安装 strict 服务和有限控制器、运行九项实际预检。`guest/finalize-image.sh` 拒绝含任务、材料、检测或模型配置的镜像，清除工厂配对、密钥和机器身份；只能在已认证的同一导出连接中封存。`scripts/make-wsl-rootfs.py` 从封存 tar 派生 WSL 专用变体，移除云磁盘挂载并关闭 cloud-init，不修改 Mac 镜像。镜像材料和 Linux KVM 通过都不表示 WSL/VZ 已验证。
+`guest/install-image.sh` 仅用于有明确标记的全新隔离构建客体，核对输入档案摘要、安装 strict 服务和有限控制器、运行九项实际预检。`guest/finalize-image.sh` 拒绝含任务、材料、检测或模型配置的镜像，清除工厂配对、密钥和机器身份；只能在已认证的同一导出连接中封存。`scripts/make-wsl-rootfs.py` 从封存 tar 派生 WSL 专用变体，移除云磁盘挂载并关闭 cloud-init，不修改 Mac 镜像。输入的 GNU sparse 成员按逻辑文件展开，移除对应 sparse 编码头，保留文件内容与文件系统元数据；输出须由 Python 与原生 tar 完整读取核验。镜像材料和 Linux KVM 通过都不表示 WSL/VZ 已验证。
 
 Mac 的 VZ 工具固定为 [Lima v2.2.1](https://github.com/lima-vm/lima/releases/tag/v2.2.1)。`python3 scripts/fetch-lima-materials.py --architecture x64 --output .runtime/local-kit-darwin-x64` 按固定官方摘要下载 limactl、同架构 Linux guest agent、默认模板及 Apache-2.0 许可；arm64 单独下载。该流程不执行下载的程序。应用签名钩子先按上游 VZ entitlement 签署 Lima，再更新安装材料中的实际字节摘要，最后签署应用；签名设施尚未提供时，这一路径保持待验证。
 
