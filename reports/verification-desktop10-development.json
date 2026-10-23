@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "recordedAt": "2026-10-23T15:36:50.432767+00:00",
-  "status": "source fixes and both fresh Linux guest pipelines verified; final material publication and integrated A pending",
+  "status": "source and all three local kits independently verified; publication and final integrated A in progress",
   "sourceCommit": "c432fdfa472000ac645e357da9b948bb959b045c",
   "guest": {
     "producer": "e4fcf62dd490f7dd205ed604923dca770357533c",
@@ -114,5 +114,6 @@
       "normalShutdownVerified": true
     },
     "scope": "Fresh Linux KVM x64 and QEMU TCG ARM components; native Windows WSL2, Apple VZ and complete application acceptance remain unexecuted for this candidate."
-  }
+  },
+  "materialsReport": "reports/verification-desktop10-materials.json"
 }

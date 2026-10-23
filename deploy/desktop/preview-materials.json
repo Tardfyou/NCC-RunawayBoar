@@ -1,29 +1,29 @@
 {
   "schemaVersion": 2,
   "repository": "Tardfyou/NCC-RunawayBoar",
-  "materialReleaseId": 421850163,
-  "materialTag": "v0.1.0-desktop-materials.9",
+  "materialReleaseId": 422018331,
+  "materialTag": "v0.1.0-desktop-materials.10",
   "items": {
     "win32-x64": {
       "kind": "local-kit-tar",
       "prefix": "win32-x64-kit.part-",
       "parts": 1,
-      "sha256": "f5f203d43df63fd95f3e183f0e72848253b3911c1d0863381d98da397ea29f4f",
-      "bytes": 1044439040
+      "sha256": "97754eaaec9d12e58240499b83f2675b35c82793a8d96c9f3a9c3e27aca87a10",
+      "bytes": 1045585920
     },
     "darwin-arm64": {
       "kind": "local-kit-tar",
       "prefix": "darwin-arm64-kit.part-",
       "parts": 1,
-      "sha256": "126781f4cddec6b6b1f70d2103b3eab8c4f51096a5dcd61d52db9c7a60294438",
-      "bytes": 1388103680
+      "sha256": "958650ae169ca1b3b7637ace5258f18c315322dcc683b35e5040390b5b59638e",
+      "bytes": 1389025280
     },
     "darwin-x64": {
       "kind": "local-kit-tar",
       "prefix": "darwin-x64-kit.part-",
       "parts": 1,
-      "sha256": "2e89778f5c699e815b1c878f56ca3d72fdcfb35570631563275b634688f9cfad",
-      "bytes": 1317335040
+      "sha256": "d2b37d341cf541e0d96127e8ff4d43fbfd80989666d71f1bdc346b892531e2fa",
+      "bytes": 1318635520
     }
   }
 }
