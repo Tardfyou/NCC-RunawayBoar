@@ -23,6 +23,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { extractFile, listPackage, statFile, uncache } from '@electron/asar'
+import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
 import {
   localManifest,
@@ -119,6 +120,55 @@ function sameFile(
     before.ctimeNs === after.ctimeNs &&
     before.mode === after.mode
   )
+}
+
+/** External notices are checked by the current package gate, independently of
+ * the legacy embedded manifest format used to inspect already released builds.
+ */
+export function verifyLicenseResources(
+  resourcesDirectory: string,
+  checkoutDirectory = process.cwd()
+) {
+  const checkout = resolve(checkoutDirectory),
+    // pnpm's package-directory symlink is intentional. Notice files inside the
+    // resolved installed package and the output resources must have no aliases.
+    electronRoot = realpathSync.native(join(checkout, 'node_modules/electron')),
+    expectedVersion = JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8'))
+      .devDependencies?.electron,
+    packageVersion = JSON.parse(readFileSync(join(electronRoot, 'package.json'), 'utf8')).version,
+    builderVersion = parseYaml(readFileSync(join(checkout, 'deploy/desktop/electron-builder.yml'), 'utf8'))
+      ?.electronVersion,
+    versionPath = join(electronRoot, 'dist/version'),
+    beforeVersion = ordinaryPath(versionPath),
+    distVersion = readFileSync(versionPath, 'utf8').trim()
+  if (
+    typeof expectedVersion !== 'string' ||
+    !/^\d+\.\d+\.\d+$/u.test(expectedVersion) ||
+    packageVersion !== expectedVersion ||
+    builderVersion !== expectedVersion ||
+    distVersion !== expectedVersion ||
+    !sameFile(beforeVersion, ordinaryPath(versionPath))
+  )
+    throw new Error('Electron notice source version does not match the frozen package and builder')
+  const files = Object.fromEntries(
+    ['LICENSE', 'LICENSES.chromium.html'].map((name) => {
+      const source = join(electronRoot, 'dist', name),
+        packaged = join(resolve(resourcesDirectory), 'licenses/electron', name),
+        beforeSource = ordinaryPath(source),
+        beforePackaged = ordinaryPath(packaged),
+        sourceBytes = readFileSync(source),
+        packagedBytes = readFileSync(packaged)
+      if (
+        !sourceBytes.length ||
+        !sourceBytes.equals(packagedBytes) ||
+        !sameFile(beforeSource, ordinaryPath(source)) ||
+        !sameFile(beforePackaged, ordinaryPath(packaged))
+      )
+        throw new Error('Electron license resource digest mismatch: ' + name)
+      return ['licenses/electron/' + name, { bytes: packagedBytes.length, sha256: sha256(packagedBytes) }]
+    })
+  )
+  return { electronVersion: distVersion, files }
 }
 
 /** Importing this gate does not execute the CLI or launch an application. */
@@ -804,6 +854,7 @@ async function verifyDesktopPackage() {
     archive = join(resources, 'app.asar'),
     root = join(resources, 'local'),
     embedded = verifyEmbeddedBuild(archive),
+    licenseResources = verifyLicenseResources(resources),
     manifestBytes = readFileSync(join(root, 'manifest.json')),
     manifest = localManifest.parse(JSON.parse(manifestBytes.toString('utf8'))),
     item = manifest.platforms[platform as keyof typeof manifest.platforms]
@@ -967,6 +1018,7 @@ async function verifyDesktopPackage() {
         bytes: statSync(installer).size,
         sha256: installerSha256,
         appAsarSha256,
+        licenseResources,
         ...nativeFormat,
         embeddedBuildManifestVerified: true,
         guestSourceProvenanceVerified: true,
