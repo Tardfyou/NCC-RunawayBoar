@@ -110,7 +110,7 @@ def owned_registration(snapshot, name, directory, guid=None):
 
 
 FACTS = r'''
-import ctypes,json,os,platform,pwd,stat
+import ctypes,json,os,platform,pwd,re,stat
 from pathlib import Path
 paths=['/usr/local/libexec/ncc-local-control','/opt/ncc/app/dist/src/service/local-control.js','/opt/ncc/app/deploy/service/task-control','/opt/ncc/app/dist/src/service/task-control.js','/etc/ncc/desktop-image.json']
 for value in paths:
@@ -122,7 +122,9 @@ abi=libc.syscall(ctypes.c_long(444),ctypes.c_void_p(0),ctypes.c_size_t(0),ctypes
 key=Path('/srv/ncc-control/model.key');needed=not key.exists()
 if not needed:
  s=key.lstat();assert stat.S_ISREG(s.st_mode) and s.st_uid==pwd.getpwnam('ncc-agent').pw_uid and s.st_nlink==1 and not s.st_mode&0o077
-print(json.dumps({'kernel':platform.release(),'machine':platform.machine(),'uid':os.getuid(),'pid1':Path('/proc/1/comm').read_text().strip(),'landlockAbi':abi,'landlockErrno':ctypes.get_errno() if abi<0 else 0,'trustedControlFiles':True,'initializationNeeded':needed}))
+machine_id=Path('/etc/machine-id').read_text().strip()
+machine_id_valid=bool(re.fullmatch(r'[0-9a-f]{32}',machine_id)) and machine_id!='0'*32
+print(json.dumps({'machineIdInitializedAndValid':machine_id_valid,'machineIdEmpty':machine_id=='','machineIdUninitializedSentinel':machine_id=='uninitialized','kernel':platform.release(),'machine':platform.machine(),'uid':os.getuid(),'pid1':Path('/proc/1/comm').read_text().strip(),'landlockAbi':abi,'landlockErrno':ctypes.get_errno() if abi<0 else 0,'trustedControlFiles':True,'initializationNeeded':needed}))
 '''
 
 COUNTS = r'''
@@ -140,6 +142,7 @@ else:
 DIAGNOSTICS = r'''
 import json,os,re,stat,subprocess
 from pathlib import Path
+machine_id=Path('/etc/machine-id').read_text().strip()
 result={'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'SUDO_USER':os.environ.get('SUDO_USER'),'pid1':Path('/proc/1/comm').read_text().strip(),'paths':{},'queries':{}}
 assert result['SUDO_USER'] is None or re.fullmatch(r'[A-Za-z0-9_-]{1,48}',result['SUDO_USER'])
 for value in ['/run','/run/systemd','/run/systemd/private','/run/dbus','/run/dbus/system_bus_socket','/run/user/1000']:
@@ -152,6 +155,8 @@ commands={
  'fixed-unit-state':['/usr/bin/systemctl','show','--property=LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus','dbus.service','ncc-local-init.service','ncc-access.service']
 }
 def safe(value):
+ if re.fullmatch(r'[0-9a-f]{32}',machine_id):
+  value=value.replace(machine_id,'[machine-id]').replace(machine_id[:8]+'-'+machine_id[8:12]+'-'+machine_id[12:16]+'-'+machine_id[16:20]+'-'+machine_id[20:],'[machine-id]')
  return '\n'.join('[redacted credential-related line]' if re.search(r'(?i)authorization|bearer\s|api[_ -]?key|password|passphrase|secret|token[=:]',line) else line for line in value.splitlines())[:8192]
 for name,args in commands.items():
  try:
@@ -164,9 +169,12 @@ print(json.dumps(result))
 BOOT_OBSERVE = r'''
 import json,os,re,stat,subprocess,time
 from pathlib import Path
+machine_id=Path('/etc/machine-id').read_text().strip()
 started=time.monotonic();deadline=started+180
 result={'maximumSeconds':180,'maximumSamples':6,'intervalSeconds':30,'mutationsAttempted':False,'initialDetails':{},'samples':[]}
 def scrub(value):
+ if re.fullmatch(r'[0-9a-f]{32}',machine_id):
+  value=value.replace(machine_id,'[machine-id]').replace(machine_id[:8]+'-'+machine_id[8:12]+'-'+machine_id[12:16]+'-'+machine_id[16:20]+'-'+machine_id[20:],'[machine-id]')
  return '\n'.join('[redacted credential-related line]' if re.search(r'(?i)authorization|bearer\s|api[_ -]?key|password|passphrase|secret|token[=:]',line) else line for line in value.splitlines())
 def query(args,limit=4096):
  remaining=deadline-time.monotonic()
@@ -333,6 +341,9 @@ class Probe:
         expected_source = json.loads(Path('deploy/desktop/guest-source.json').read_text())['sourceArchiveSha256']
         require(provenance['build']['buildId'] == self.build_id and provenance['build']['architecture'] == 'x64' and provenance['build']['sourceArchiveSha256'] == expected_source, 'Guest provenance mismatch')
         self.report['materials'] = {'buildId': self.build_id, 'imageSha256': image['sha256'], 'guestSourceArchiveSha256': expected_source}
+        derivation = json.loads((self.kit / 'candidate-derivation.json').read_text())
+        require(derivation['recipeSha256'] == '1bb039ede093ca759dce7b7e8a50a65ae71d172c5278de2981c2181f90d67836' and derivation['sourceImageSha256'] == '4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a' and derivation['candidateImageSha256'] == image['sha256'] and derivation['changedMembers'] == ['etc/machine-id'] and derivation['allOtherMemberMetadataAndPayloadsUnchanged'] is True, 'Candidate derivation identity mismatch')
+        self.report['candidateDerivation'] = derivation
         self.create_private_root()
         # Recheck the global inventory immediately before the only import attempt.
         require(not self.checked('pre-import-distributions', [self.wsl, '--list', '--quiet']).strip() and not registry()['entries'], 'Host inventory changed before import')

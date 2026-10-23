@@ -25,27 +25,27 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 5
+          fetch-depth: 6
       - name: Confirm the immutable product baseline and probe-only changes
         run: |
           @'
           import os,pathlib,subprocess
           expected='8be2297dc74fdd4518711882d04b0e60f46293ff'
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
-          assert subprocess.check_output(['git','rev-parse','HEAD~4'],text=True).strip()==expected
+          assert subprocess.check_output(['git','rev-parse','HEAD~5'],text=True).strip()==expected
           changed=set(subprocess.check_output(['git','diff','--name-only',expected,'HEAD'],text=True).splitlines())
-          assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py'}
+          assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py','scripts/make-wsl-rootfs.py'}
           compile(pathlib.Path('scripts/probe-wsl-full.py').read_text(),'probe-wsl-full.py','exec')
           print('Immutable product baseline and probe-only input checked')
           '@ | python -B -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Fetch the published installer and extract its authenticated local kit
-        timeout-minutes: 10
+        timeout-minutes: 20
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           @'
-          import hashlib,json,os,pathlib,subprocess
+          import hashlib,json,os,pathlib,subprocess,sys,tarfile
           release_id=421130919;asset_id=666951777
           digest='9a65349fd0ab559b9cee839408e7b9285f7bb6a629d67b9e137ce23157d11362'
           size=1147072104
@@ -69,7 +69,39 @@ jobs:
           packed=payload/'app-64.7z';assert packed.is_file()
           subprocess.run([str(seven),'x','-y','-o'+str(app),str(packed),'resources/local/*'],check=True,stdout=subprocess.DEVNULL)
           kit=app/'resources/local';assert (kit/'manifest.json').is_file() and (kit/'image-provenance.json').is_file()
-          print('Published installer ID, size and digest verified; extracted only bundled local inputs')
+          recipe=pathlib.Path('scripts/make-wsl-rootfs.py')
+          assert hashlib.sha256(recipe.read_bytes()).hexdigest()=='1bb039ede093ca759dce7b7e8a50a65ae71d172c5278de2981c2181f90d67836'
+          manifest_path=kit/'manifest.json';manifest=json.loads(manifest_path.read_text())
+          original=dict(manifest['platforms']['win32-x64']['image'])
+          assert original['sha256']=='4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a' and original['size']==1040754031
+          original_path=kit/pathlib.PurePosixPath(original['path'])
+          with original_path.open('rb') as source:assert hashlib.file_digest(source,'sha256').hexdigest()==original['sha256']
+          candidate_path=kit/'images/tianpeng-wsl-empty-machine-id-candidate.tar.gz'
+          derived=subprocess.run([sys.executable,'-B',str(recipe),'--source',str(original_path),'--output',str(candidate_path)],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,check=True)
+          candidate=json.loads(derived.stdout)
+          def inventory(path):
+              members={}
+              with tarfile.open(path,'r:*') as archive:
+                  for member in archive:
+                      name=member.name.removeprefix('./').rstrip('/')
+                      assert name not in members and not name.startswith('/') and '..' not in name.split('/')
+                      payload=None
+                      if member.isfile():
+                          with archive.extractfile(member) as source:payload=hashlib.file_digest(source,'sha256').hexdigest()
+                      members[name]=(member.type.decode('ascii'),member.uid,member.gid,member.mode,member.mtime,member.linkname,member.size,member.uname,member.gname,member.devmajor,member.devminor,member.pax_headers,payload)
+              return members
+          before,after=inventory(original_path),inventory(candidate_path)
+          assert set(before)==set(after)
+          assert sorted(name for name in before if before[name]!=after[name])==['etc/machine-id']
+          empty=after['etc/machine-id'];assert empty[:4]==('0',0,0,0o444) and empty[6]==0 and empty[-1]==hashlib.sha256(b'').hexdigest()
+          assert after['var/lib/dbus/machine-id'][0]=='2' and after['var/lib/dbus/machine-id'][5]=='/etc/machine-id'
+          with candidate_path.open('rb') as source:assert hashlib.file_digest(source,'sha256').hexdigest()==candidate['sha256']
+          assert candidate_path.stat().st_size==candidate['bytes'] and candidate['platformVerified'] is False
+          receipt={'schemaVersion':1,'recipeCommit':'c66e649b4d3218cfe6c314f3be60cd77ac2526df','recipeSha256':'1bb039ede093ca759dce7b7e8a50a65ae71d172c5278de2981c2181f90d67836','sourceImageSha256':original['sha256'],'sourceImageBytes':original['size'],'candidateImageSha256':candidate['sha256'],'candidateImageBytes':candidate['bytes'],'archiveMembersCompared':len(before),'changedMembers':['etc/machine-id'],'machineIdIsEmptyRootRegularFile':True,'dbusMachineIdLinkPreserved':True,'allOtherMemberMetadataAndPayloadsUnchanged':True,'publishedReleaseAssetsChanged':False}
+          (kit/'candidate-derivation.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          manifest['platforms']['win32-x64']['image']={'path':candidate_path.relative_to(kit).as_posix(),'format':'wsl-rootfs-tar-gz','size':candidate['bytes'],'sha256':candidate['sha256']}
+          manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
+          print('Published input and fixed derivation script verified; candidate differs only at empty machine-id')
           '@ | python -B -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Import once and probe only the owned product guest
