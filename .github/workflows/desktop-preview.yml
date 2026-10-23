@@ -1,123 +1,104 @@
-name: Desktop preview packages
+name: Desktop Windows final image component probe
 on:
   workflow_dispatch:
     inputs:
-      release_tag:
-        description: Existing draft release with an existing desktop tag
+      confirmation:
+        description: Single owned import of the pinned final image on an empty ephemeral runner
         required: true
         type: string
-      platform:
-        description: Native package to build
-        type: choice
-        options: [all, win32-x64, darwin-arm64, darwin-x64]
-        default: all
 permissions:
-  contents: write
+  contents: write # Required to read the pinned draft material; token is exposed only in the download step.
 concurrency:
-  group: desktop-preview-${{ inputs.release_tag }}
+  group: owned-wsl-final-image-${{ github.ref }}
   cancel-in-progress: false
 env:
-  TIANPENG_RELEASE_TAG: ${{ inputs.release_tag }}
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: core.autocrlf
+  GIT_CONFIG_VALUE_0: 'false'
 jobs:
-  release-source:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      commit: ${{ steps.source.outputs.commit }}
-      release_id: ${{ steps.source.outputs.release_id }}
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Verify release guards
-        run: python3 -B -m unittest discover -s tests -p test_desktop_release.py
-      - name: Resolve the existing draft and immutable source commit
-        id: source
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TARGET_PLATFORM: ${{ inputs.platform }}
-        run: |
-          set -euo pipefail
-          case "$TARGET_PLATFORM" in all|win32-x64|darwin-arm64|darwin-x64) ;; *) exit 1 ;; esac
-          python3 scripts/desktop-release.py resolve --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --github-output "$GITHUB_OUTPUT"
-  native-package:
-    needs: release-source
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: ${{ fromJSON(inputs.platform == 'win32-x64' && '["win32-x64"]' || inputs.platform == 'darwin-arm64' && '["darwin-arm64"]' || inputs.platform == 'darwin-x64' && '["darwin-x64"]' || '["win32-x64","darwin-arm64","darwin-x64"]') }}
-    runs-on: ${{ matrix.platform == 'win32-x64' && 'windows-2025' || matrix.platform == 'darwin-arm64' && 'macos-26' || 'macos-26-intel' }}
+  owned-wsl-final-image:
+    if: github.event.inputs.confirmation == 'single-owned-wsl-final-image-import'
+    runs-on: windows-2025
+    timeout-minutes: 40
     defaults:
       run:
-        shell: bash
-    timeout-minutes: 50
-    env:
-      SOURCE_COMMIT: ${{ needs.release-source.outputs.commit }}
-      RELEASE_ID: ${{ needs.release-source.outputs.release_id }}
-      BUILD_PLATFORM: ${{ matrix.platform }}
+        shell: pwsh
     steps:
-      - name: Preserve committed source bytes on every native platform
-        run: git config --global core.autocrlf false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: ${{ needs.release-source.outputs.commit }}
-          fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: 24.18.0
-      - name: Verify the source and install the frozen desktop toolchain
+          fetch-depth: 0
+      - name: Verify the exact product baseline and probe-only source changes
+        run: |
+          @'
+          import os,pathlib,runpy,subprocess
+          source=pathlib.Path('scripts/probe-wsl-full.py')
+          compile(source.read_text(),'probe-wsl-full.py','exec')
+          pins=runpy.run_path(str(source))['PINS']
+          expected=pins['productSourceCommit']
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
+          subprocess.run(['git','merge-base','--is-ancestor',expected,'HEAD'],check=True)
+          changed=set(subprocess.check_output(['git','diff','--name-only',expected,'HEAD'],text=True).splitlines())
+          assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py'}
+          assert isinstance(pins['materialAssetId'],int) and pins['materialAssetId']>0,'Final material is not yet uploaded and pinned'
+          print('Prepared product baseline and final material pins verified')
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Download only the fixed final logical Windows kit
+        timeout-minutes: 20
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          python3 scripts/desktop-release.py preflight --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID"
-          python3 -B tests/test_desktop_release.py DesktopReleaseTests.test_real_gh_upload_sends_the_verified_file_with_a_length_and_no_chunking
-          npm install --prefix .runtime/ci-pnpm pnpm@12.10.1
-          pnpm_path="$PWD/.runtime/ci-pnpm/node_modules/.bin"
-          if [[ "$RUNNER_OS" == Windows ]]; then pnpm_path="$(cygpath -w "$pnpm_path")"; fi
-          echo "$pnpm_path" >> "$GITHUB_PATH"
-          .runtime/ci-pnpm/node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts
-          node node_modules/electron/install.js
-      - name: Fetch the sealed architecture-specific local environment
-        env:
-          GH_TOKEN: ${{ github.token }}
+          @'
+          import hashlib,json,os,pathlib,runpy,shutil,subprocess,tarfile
+          module=runpy.run_path('scripts/probe-wsl-full.py');pins=module['PINS']
+          repository=os.environ['GITHUB_REPOSITORY'];release_id=pins['materialReleaseId'];asset_id=pins['materialAssetId']
+          assert isinstance(asset_id,int) and asset_id>0
+          release=json.loads(subprocess.check_output(['gh','api',f'repos/{repository}/releases/{release_id}']))
+          assert release['id']==release_id and release['tag_name']==pins['materialTag'] and release['draft'] is True
+          matches=[a for a in release['assets'] if a['id']==asset_id];assert len(matches)==1
+          asset=matches[0]
+          assert asset['name']==pins['materialAssetName'] and asset['size']==pins['materialBytes'] and asset['digest']=='sha256:'+pins['materialSha256'] and asset['state']=='uploaded'
+          output=pathlib.Path('.runtime/final-win32-x64-kit.tar');output.parent.mkdir(exist_ok=True)
+          with output.open('xb') as target:
+              subprocess.run(['gh','api',f'repos/{repository}/releases/assets/{asset_id}','-H','Accept: application/octet-stream'],stdout=target,check=True)
+          assert output.stat().st_size==pins['materialBytes']
+          with output.open('rb') as source:assert hashlib.file_digest(source,'sha256').hexdigest()==pins['materialSha256']
+          kit=pathlib.Path('.runtime/ci-final-kit');kit.mkdir()
+          allowed={'manifest.json','image-provenance.json',pins['imagePath']};seen=set()
+          with tarfile.open(output,'r:') as archive:
+              for member in archive:
+                  assert member.name not in seen;seen.add(member.name)
+                  if member.isdir():
+                      assert member.name=='images'
+                      (kit/'images').mkdir()
+                  else:
+                      assert member.name in allowed and member.isfile() and member.type==tarfile.REGTYPE
+                      target=kit.joinpath(*pathlib.PurePosixPath(member.name).parts)
+                      assert target.parent.is_dir()
+                      with archive.extractfile(member) as source,target.open('xb') as destination:shutil.copyfileobj(source,destination,4*1024**2)
+          assert seen==allowed|{'images'}
+          module['validate_kit'](kit.resolve(strict=True))
+          receipt={'schemaVersion':1,'releaseId':release_id,'releaseTag':release['tag_name'],'draft':True,'assetId':asset_id,'assetName':asset['name'],'sha256':pins['materialSha256'],'bytes':pins['materialBytes'],'manifestSha256':pins['manifestSha256'],'provenanceSha256':pins['provenanceSha256'],'imageSha256':pins['imageSha256'],'sourceArchiveSha256':pins['sourceArchiveSha256'],'downloadedByFixedAssetId':True,'onlyAllowlistedOrdinaryTarMembersCopied':True}
+          pathlib.Path('.runtime/final-material-download.json').write_text(json.dumps(receipt,indent=2)+'\n')
+          print(json.dumps(receipt))
+          '@ | python -B -
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Import once and verify only this final product guest
+        timeout-minutes: 25
         run: |
-          set -euo pipefail
-          python3 scripts/fetch-preview-material.py "$BUILD_PLATFORM" .runtime/ci-local-kit.tar
-          mkdir -p .runtime/ci-local-kit
-          tar -xf .runtime/ci-local-kit.tar -C .runtime/ci-local-kit
-          rm .runtime/ci-local-kit.tar
-          pnpm desktop:stage-local --manifest .runtime/ci-local-kit/manifest.json --source .runtime/ci-local-kit --platform "$BUILD_PLATFORM"
-      - name: Build and open the complete native package
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          python -B scripts/probe-wsl-full.py --kit .runtime/ci-final-kit --material-receipt .runtime/final-material-download.json --output .runtime/wsl-probe-receipt.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Retain the structured receipt including failures
+        if: always()
         run: |
-          set -euo pipefail
-          pnpm test:desktop:native
-          pnpm desktop:build
-          case "$BUILD_PLATFORM" in
-            win32-x64)
-              filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-win-x64-development.exe"
-              pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --win nsis --x64 --publish never --config.artifactName="$filename"
-              appdir=.runtime/desktop-release/win-unpacked
-              ;;
-            darwin-arm64|darwin-x64)
-              arch="${BUILD_PLATFORM#darwin-}"
-              filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-mac-$arch-development.dmg"
-              pnpm exec electron-builder --config deploy/desktop/electron-builder.yml --mac dmg "--$arch" --publish never --config.mac.identity=- --config.mac.notarize=false --config.mac.entitlements=deploy/desktop/entitlements.mac-development.plist --config.mac.entitlementsInherit=deploy/desktop/entitlements.mac-development.plist --config.directories.output=.runtime/desktop-release --config.artifactName="$filename"
-              appdir=.runtime/desktop-release/mac/Tianpeng.app
-              if [[ "$arch" == arm64 ]]; then appdir=.runtime/desktop-release/mac-arm64/Tianpeng.app; fi
-              ;;
-          esac
-          pnpm exec tsx scripts/verify-desktop-package.ts --app "$appdir" --installer ".runtime/desktop-release/$filename" --output ".runtime/desktop-release/verification-$BUILD_PLATFORM.json"
-      - name: Upload the verified package to the same draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          case "$BUILD_PLATFORM" in
-            win32-x64) filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-win-x64-development.exe" ;;
-            darwin-arm64|darwin-x64) filename="Tianpeng-${TIANPENG_RELEASE_TAG#v}-mac-${BUILD_PLATFORM#darwin-}-development.dmg" ;;
-          esac
-          python3 scripts/desktop-release.py upload --repository "$GITHUB_REPOSITORY" --tag "$TIANPENG_RELEASE_TAG" --expected-commit "$SOURCE_COMMIT" --expected-release-id "$RELEASE_ID" ".runtime/desktop-release/$filename" ".runtime/desktop-release/verification-$BUILD_PLATFORM.json"
+          @'
+          import base64,hashlib,json,pathlib,zlib
+          p=pathlib.Path('.runtime/wsl-probe-receipt.json')
+          if p.is_file():
+              raw=p.read_bytes();json.loads(raw)
+              print('NCC_WSL_PROBE_RECEIPT_ZLIB '+base64.b64encode(zlib.compress(raw)).decode(),flush=True)
+              print('NCC_WSL_PROBE_RECEIPT_SHA256 '+hashlib.sha256(raw).hexdigest(),flush=True)
+          else:
+              print('NCC_WSL_PROBE_RECEIPT_UNAVAILABLE No complete probe receipt was written',flush=True)
+          '@ | python -B -
