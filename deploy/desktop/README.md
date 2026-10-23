@@ -39,7 +39,7 @@ SSH 配置只保存主机和密钥引用；主机指纹须在原生对话框独�
 
 Windows 的专用 WSL 导入不主动更改已有默认发行版、不修改全局 .wslconfig，也不调用全局 shutdown。空白 WSL 平台会自动将第一次导入设为默认；原生探针仅在确认发行版与有效默认均为空的临时 runner 上允许这一平台行为。准备过程可在系统授权后调用 `wsl --install --no-distribution --web-download`，可能需要 Windows 重启；依据 [Microsoft WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)。Mac 使用 VZ、当前架构镜像及独立 LIMA_HOME，框架要求 macOS 13+，当前所带工具的实际最低版本见下文；依据 [Lima VZ](https://lima-vm.io/docs/config/vmtype/vz/)。退出时明确选择保留本机运行或先停止本产品服务/客体，远端服务继续由管理员管理。
 
-Mac 新环境默认位于 `~/Library/org.ncc.tianpeng`，使 Lima 的最长 SSH 套接字路径保持在其限制内；准备前按包含 16 字节临时后缀的实际 UTF-8 路径检查，达到 104 字节即拒绝。旧应用数据目录中的 `local-environment` 只要非空或状态无法确认，仍使用原位置和归属，保留停止、备份、恢复等维护入口；不会自动搬移或复制磁盘、任务或凭据。空旧根可使用新默认位置。Windows 继续使用应用数据目录中的 `local-environment`。两个本机根均纳入宿主文件导出保护。
+Mac 主默认用户数据目录的新环境位于 `~/Library/org.ncc.tianpeng`，使 Lima 的最长 SSH 套接字路径保持在其限制内；准备前按包含 16 字节临时后缀的实际 UTF-8 路径检查，达到 104 字节即拒绝。显式自定义或检查用用户数据目录始终使用其内部 `local-environment`，与主 profile 隔离。旧应用数据目录中的 `local-environment` 只要非空或状态无法确认，仍使用原位置和归属，保留停止、备份、恢复等维护入口；不会自动搬移或复制磁盘、任务或凭据。空旧根可使用新默认位置。Windows 继续使用应用数据目录中的 `local-environment`。Mac 的主短根始终纳入宿主文件导出保护，包含使用自定义 profile 时。
 
 准备过程支持取消和修复，导入前持久记录版本/摘要/安装标识。已有同名环境只有在准备记录和客体 root 管理的安装标识一致时才可继续；不覆盖未登记的发行版或 VM。镜像与实际使用的工具缓存到本产品数据目录，应用更新后保留原环境、工具版本和证据。停止时先停服务并把从未启动的排队项记为停止，再停本产品客体；未知任务不重放。客体归属不变但服务数据库被重建时，连接新实例仍须原生对话框确认，旧任务/审批不迁移。
 

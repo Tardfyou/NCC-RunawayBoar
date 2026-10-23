@@ -1,16 +1,35 @@
-import { lstatSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { lstatSync, readdirSync, realpathSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+
+function profilePath(path: string) {
+  try {
+    return realpathSync.native(path)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return resolve(path)
+  }
+}
 
 export function localEnvironmentPaths(
   userData: string,
   home: string,
-  platform: NodeJS.Platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  defaultUserData?: string
 ) {
   const legacy = join(userData, 'local-environment'),
     current =
       platform === 'darwin' ? join(home, 'Library', 'org.ncc.tianpeng') : legacy
-  let directory = current
-  if (platform === 'darwin') {
+  let directory = legacy,
+    defaultProfile = false
+  if (platform === 'darwin' && defaultUserData !== undefined) {
+    try {
+      defaultProfile = profilePath(userData) === profilePath(defaultUserData)
+    } catch {
+      // An unconfirmed profile keeps its own local state.
+    }
+  }
+  if (defaultProfile) {
+    directory = current
     try {
       const stat = lstatSync(legacy)
       if (

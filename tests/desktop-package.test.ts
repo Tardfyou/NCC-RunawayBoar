@@ -7,7 +7,10 @@ import {
   mkdtempSync,
   existsSync,
   readFileSync,
+  readdirSync,
+  lstatSync,
   realpathSync,
+  symlinkSync,
   renameSync,
   rmSync,
   writeFileSync
@@ -16,7 +19,10 @@ import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { finished } from 'node:stream/promises'
 import { createPackage, createPackageWithOptions } from '@electron/asar'
+import { LocalEnvironment } from '../src/desktop/local.js'
+import { localEnvironmentPaths } from '../src/desktop/local-paths.js'
 import {
   inspectPe,
   verifyEmbeddedBuild,
@@ -33,6 +39,57 @@ function temporaryRoot(prefix: string) {
     mkdtempSync(join(realpathSync.native(parent), prefix))
   )
 }
+
+test('an isolated native verification profile never consumes the main Mac local environment', async () => {
+  const primary = createNativePackageProfile(),
+    isolated = createNativePackageProfile(),
+    home = join(primary.directory, 'home'),
+    shortRoot = join(home, 'Library', 'org.ncc.tianpeng'),
+    marker = join(shortRoot, 'restored.json'),
+    body = JSON.stringify({ id: '11111111-1111-4111-8111-111111111111' }),
+    materials = join(isolated.directory, 'materials')
+  mkdirSync(shortRoot, { recursive: true })
+  mkdirSync(materials)
+  writeFileSync(marker, body, { mode: 0o600 })
+  const identity = lstatSync(shortRoot),
+    markerIdentity = lstatSync(marker)
+  try {
+    assert.equal(
+      localEnvironmentPaths(primary.userData, home, 'darwin', primary.userData)
+        .directory,
+      shortRoot
+    )
+    const alias = join(primary.directory, 'main-profile-alias')
+    symlinkSync(
+      primary.userData,
+      alias,
+      process.platform === 'win32' ? 'junction' : 'dir'
+    )
+    assert.equal(
+      localEnvironmentPaths(alias, home, 'darwin', primary.userData).directory,
+      shortRoot
+    )
+    const paths = localEnvironmentPaths(
+        isolated.userData,
+        home,
+        'darwin',
+        primary.userData
+      ),
+      local = new LocalEnvironment(paths.directory, materials)
+    assert.equal(local.directory, join(isolated.userData, 'local-environment'))
+    assert.equal(local.restorationId, undefined)
+    assert.deepEqual(readdirSync(local.directory), [])
+    assert.ok(paths.protectedPaths.includes(shortRoot))
+    assert.equal(readFileSync(marker, 'utf8'), body)
+    assert.equal(lstatSync(shortRoot).ino, identity.ino)
+    assert.equal(lstatSync(shortRoot).dev, identity.dev)
+    assert.equal(lstatSync(marker).ino, markerIdentity.ino)
+    assert.deepEqual(readdirSync(shortRoot), ['restored.json'])
+  } finally {
+    await isolated.cleanup(async () => {})
+    await primary.cleanup(async () => {})
+  }
+})
 
 test('native package profile cleanup rejects a replacement directory and retains its contents', async () => {
   const profile = createNativePackageProfile(),
@@ -216,8 +273,10 @@ async function fixture() {
       join(application, 'build-manifest.json'),
       JSON.stringify(manifest)
     )
-    if (unpack) await createPackageWithOptions(application, archive, { unpack })
-    else await createPackage(application, archive)
+    const stream = unpack
+      ? await createPackageWithOptions(application, archive, { unpack })
+      : await createPackage(application, archive)
+    await finished(stream, { cleanup: true })
   }
   await pack()
   return {

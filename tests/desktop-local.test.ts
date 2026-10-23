@@ -46,7 +46,7 @@ test('new Mac environments use a stable short namespace for absent or empty lega
   try {
     for (const createEmptyLegacy of [false, true]) {
       if (createEmptyLegacy) mkdirSync(legacy, { recursive: true })
-      const paths = localEnvironmentPaths(userData, home, 'darwin')
+      const paths = localEnvironmentPaths(userData, home, 'darwin', userData)
       assert.equal(paths.directory, expected)
       assert.ok(paths.protectedPaths.includes(expected))
       assert.ok(paths.protectedPaths.includes(legacy))
@@ -55,7 +55,8 @@ test('new Mac environments use a stable short namespace for absent or empty lega
     const typical = localEnvironmentPaths(
       '/Users/runner/Library/Application Support/Tianpeng',
       '/Users/runner',
-      'darwin'
+      'darwin',
+      '/Users/runner/Library/Application Support/Tianpeng'
     )
     assert.equal(Buffer.byteLength(longestSocket(typical.directory)), 78)
     assert.doesNotThrow(() => assertLimaSocketPath(typical.directory))
@@ -85,7 +86,7 @@ test('nonempty legacy Mac roots keep their identity and bytes without moving sta
   writeFileSync(join(legacy, 'disk.raw'), 'existing disk fixture')
   const identity = lstatSync(legacy)
   try {
-    const paths = localEnvironmentPaths(userData, home, 'darwin'),
+    const paths = localEnvironmentPaths(userData, home, 'darwin', userData),
       local = new LocalEnvironment(paths.directory, materials)
     assert.equal(local.directory, legacy)
     assert.equal(lstatSync(legacy).dev, identity.dev)
@@ -137,10 +138,7 @@ test('Lima socket admission checks actual UTF-8 bytes including its longest suff
       assert.equal(Buffer.byteLength(longestSocket(accepted)), 103)
       assert.equal(Buffer.byteLength(longestSocket(refused)), 104)
       assert.doesNotThrow(() => assertLimaSocketPath(accepted))
-      assert.throws(
-        () => assertLimaSocketPath(refused),
-        /目录过长/u
-      )
+      assert.throws(() => assertLimaSocketPath(refused), /目录过长/u)
       if (prefix === '界') assert.ok(longestSocket(refused).length < 104)
     }
   } finally {
@@ -198,7 +196,12 @@ test('overlong Mac preparation refuses before material caching or preparation wr
 
 test('the short Mac namespace protects its canonical target from host export', () => {
   const root = localPathFixture(),
-    paths = localEnvironmentPaths(join(root, 'u'), join(root, 'h'), 'darwin'),
+    paths = localEnvironmentPaths(
+      join(root, 'u'),
+      join(root, 'h'),
+      'darwin',
+      join(root, 'u')
+    ),
     canonical = join(root, 'runtime-state'),
     file = join(canonical, 'state.txt')
   mkdirSync(canonical)

@@ -886,7 +886,9 @@ async function main() {
   }
   const localPaths = localEnvironmentPaths(
     app.getPath('userData'),
-    app.getPath('home')
+    app.getPath('home'),
+    process.platform,
+    join(app.getPath('appData'), app.getName())
   )
   local = new LocalEnvironment(
     localPaths.directory,
