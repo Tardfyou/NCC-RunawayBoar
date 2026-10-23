@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import { deflateSync, gunzipSync } from 'node:zlib'
-import { parseAllDocuments } from 'yaml'
+import { verifyGuestSource } from './desktop-guest-source.js'
 import { renderReport, type SecurityReport } from '../src/report/report.js'
 import {
   localManifest,
@@ -108,93 +108,10 @@ if (releaseTag) {
         'Offline release material is missing or changed: ' + file.path
       )
   }
-  const guestSource = JSON.parse(
-    readFileSync('deploy/desktop/guest-source.json', 'utf8')
-  ) as {
-    sourceArchiveSha256: string
-    files: Record<string, string>
-    runtimePackage: Record<string, unknown>
-    runtimeLockSha256: string
-  }
-  const guestInputs = execFileSync(
-    'git',
-    [
-      'ls-files',
-      '-z',
-      '--',
-      'src',
-      'deploy/service',
-      'deploy/desktop/guest',
-      'deploy/strict',
-      'policies',
-      'configs',
-      'vendor',
-      'scripts/build-native-rename.mjs',
-      'scripts/parse-document.py',
-      'tsconfig.build.json',
-      'tsconfig.json',
-      'pnpm-workspace.yaml'
-    ],
-    { encoding: 'utf8' }
+  const guestSource = verifyGuestSource(
+    process.cwd(),
+    JSON.parse(readFileSync('deploy/desktop/guest-source.json', 'utf8'))
   )
-    .split('\0')
-    .filter(
-      (path) =>
-        path &&
-        !path.startsWith('src/desktop/') &&
-        path !== 'src/report/ui-assets.ts' &&
-        !path.endsWith('.md')
-    )
-  if (
-    guestInputs.sort().join('\0') !==
-      Object.keys(guestSource.files).sort().join('\0') ||
-    guestInputs.some(
-      (path) =>
-        createHash('sha256').update(readFileSync(path)).digest('hex') !==
-        guestSource.files[path]
-    )
-  )
-    throw new Error(
-      'The sealed guest source differs; rebuild and reverify the guest materials'
-    )
-  const currentPackage = JSON.parse(
-    readFileSync('package.json', 'utf8')
-  ) as Record<string, unknown>
-  if (
-    Object.entries(guestSource.runtimePackage).some(
-      ([key, value]) =>
-        JSON.stringify(currentPackage[key]) !== JSON.stringify(value)
-    )
-  )
-    throw new Error(
-      'The sealed guest runtime dependencies or toolchain metadata changed'
-    )
-  const lockDocuments = parseAllDocuments(
-    readFileSync('pnpm-lock.yaml', 'utf8')
-  )
-  if (lockDocuments.some((document) => document.errors.length))
-    throw new Error('Invalid lockfile YAML')
-  const locks = lockDocuments.map((document) => document.toJS())
-  // Only root dev references may differ; every resolved package/snapshot stays bound.
-  for (const lock of locks) delete lock.importers?.['.']?.devDependencies
-  const ordered = (value: unknown): unknown =>
-    Array.isArray(value)
-      ? value.map(ordered)
-      : value && typeof value === 'object'
-        ? Object.fromEntries(
-            Object.entries(value)
-              .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-              .map(([key, child]) => [key, ordered(child)])
-          )
-        : value
-  if (
-    createHash('sha256')
-      .update(JSON.stringify(ordered(locks)))
-      .digest('hex') !== guestSource.runtimeLockSha256
-  )
-    throw new Error(
-      'The sealed guest resolved dependency graph changed; rebuild and reverify its materials'
-    )
   if (!item.tools.some((tool) => tool.path === 'image-provenance.json'))
     throw new Error(
       'Guest source provenance must be included in the sealed local kit'
