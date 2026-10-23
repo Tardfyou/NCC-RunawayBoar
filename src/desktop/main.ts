@@ -43,6 +43,7 @@ import { ServiceClient, ServiceIdentityError } from './client.js'
 import { LocalEnvironment, LocalIdentityError } from './local.js'
 import { localEnvironmentPaths } from './local-paths.js'
 import { HostFileManager } from './host-files.js'
+import { DesktopCredentialStore } from './credentials.js'
 import {
   materialName,
   materialSnapshot,
@@ -78,6 +79,8 @@ let window: BrowserWindow | undefined,
   quitting = false,
   currentId: string | null = null
 let localMaintenancePending = false
+let credentialStore: DesktopCredentialStore
+let connectionSettingsUnsaved = false
 let firstRoute = '#environments'
 let hostFiles: HostFileManager
 const protectedHostPaths: string[] = []
@@ -96,6 +99,7 @@ function save() {
   const path = privatePath('connections.json')
   writeFileSync(path + '.new', JSON.stringify(configuration), { mode: 0o600 })
   renameSync(path + '.new', path)
+  connectionSettingsUnsaved = false
 }
 function changed() {
   if (window && !window.isDestroyed()) window.webContents.send('tianpeng:state')
@@ -137,7 +141,9 @@ function state(): DesktopState {
       ...(local.lastBackup ? { lastBackup: local.lastBackup } : {})
     },
     autoConnect: configuration.autoConnect,
-    background: configuration.background
+    background: configuration.background,
+    ...(credentialStore?.sessionOnly ? { credentialStorage: 'session-only' as const } : {}),
+    ...(connectionSettingsUnsaved ? { connectionSettingsUnsaved: true as const } : {})
   }
 }
 async function credentialStorageAvailable() {
@@ -147,7 +153,6 @@ async function credentialStorageAvailable() {
     !['basic_text', 'unknown'].includes(safeStorage.getSelectedStorageBackend())
   )
 }
-let credentialWrites: Promise<unknown> = Promise.resolve()
 async function saveCredentials(
   id: string,
   client: ServiceClient,
@@ -162,32 +167,17 @@ async function saveCredentials(
     )
       throw new Error('连接已取消。')
   }
-  const pending = credentialWrites.then(async () => {
-    check()
-    credentials.set(id, { token: client.token, instanceId: client.instanceId })
-    if (await credentialStorageAvailable()) {
-      const encrypted = await safeStorage.encryptStringAsync(
-        JSON.stringify([...credentials])
-      )
-      check()
-      writeFileSync(privatePath('credentials.enc.new'), encrypted, {
-        mode: 0o600,
-        flush: true
-      })
-      renameSync(
-        privatePath('credentials.enc.new'),
-        privatePath('credentials.enc')
-      )
-      if (
-        id === local.id &&
-        allowClearInvalidation &&
-        existsSync(privatePath('local-credentials-invalidated'))
-      )
-        unlinkSync(privatePath('local-credentials-invalidated'))
-    }
-  })
-  credentialWrites = pending.catch(() => {})
-  await pending
+  const persisted = await credentialStore.save(
+    id, { token: client.token, instanceId: client.instanceId }, check
+  )
+  check()
+  if (
+    persisted && id === local.id && allowClearInvalidation &&
+    existsSync(privatePath('local-credentials-invalidated'))
+  ) {
+    try { unlinkSync(privatePath('local-credentials-invalidated')) }
+    catch { credentialStore.useSessionOnly() }
+  }
 }
 function disconnect(id: string, reconnect = false) {
   generations.set(id, (generations.get(id) ?? 0) + 1)
@@ -344,9 +334,9 @@ async function connectEnvironment(
     checkCurrent()
     await saveCredentials(id, client, generation, Boolean(code) && interactive)
     checkCurrent()
-    if (spec) {
+    if (spec && (spec.instanceId !== client.instanceId || connectionSettingsUnsaved)) {
       spec.instanceId = client.instanceId
-      save()
+      try { save() } catch { connectionSettingsUnsaved = true }
     }
     clients.set(id, { client, close: () => transport?.close() })
     if (select) currentId = id
@@ -923,34 +913,19 @@ async function main() {
     if (mode === 'later') firstRoute = '#home'
     save()
   }
-  if (
-    existsSync(privatePath('credentials.enc')) &&
-    (await credentialStorageAvailable())
-  ) {
-    const plaintext = (
-      await safeStorage.decryptStringAsync(
-        readFileSync(privatePath('credentials.enc'))
-      )
-    ).result
-    const entries = z
-      .array(
-        z.tuple([
-          z.uuid(),
-          z.strictObject({
-            token: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
-            instanceId: z.uuid()
-          })
-        ])
-      )
-      .max(33)
-      .parse(JSON.parse(plaintext))
-    for (const [id, secret] of entries)
-      if (
-        id !== local.id ||
-        !existsSync(privatePath('local-credentials-invalidated'))
-      )
-        credentials.set(id, secret)
-  }
+  credentialStore = new DesktopCredentialStore(
+    app.getPath('userData'),
+    {
+      available: credentialStorageAvailable,
+      encrypt: (plaintext) => safeStorage.encryptStringAsync(plaintext),
+      decrypt: (ciphertext) => safeStorage.decryptStringAsync(ciphertext)
+    },
+    credentials,
+    changed
+  )
+  await credentialStore.load((id) =>
+    id !== local.id || !existsSync(privatePath('local-credentials-invalidated'))
+  )
   protocol.handle('tianpeng', (request) => {
     const url = new URL(request.url)
     if (
@@ -1032,7 +1007,7 @@ async function main() {
         })
     for (const id of desired) if (!clients.has(id)) scheduleReconnect(id)
   })
-  if (configuration.autoConnect && configuration.defaultId)
+  if (configuration.autoConnect && configuration.defaultId && credentials.has(configuration.defaultId))
     void connectEnvironment(configuration.defaultId, undefined, {
       interactive: false
     }).catch(() => {})
