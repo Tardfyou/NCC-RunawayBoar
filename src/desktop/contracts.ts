@@ -24,6 +24,8 @@ export interface ConnectionView {
   name: string
   kind: 'ssh' | 'local'
   instanceId?: string
+  /** Last authenticated application user; absent during explicit re-pairing. */
+  userId?: string
   state: 'disconnected' | 'connecting' | 'connected' | 'error'
   error?: string
 }
