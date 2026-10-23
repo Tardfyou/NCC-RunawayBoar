@@ -172,9 +172,10 @@ export class Tray{}
 `
       const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
 import assert from 'node:assert/strict';import {registerHooks,syncBuiltinESMExports} from 'node:module';import {pathToFileURL} from 'node:url';import {Readable} from 'node:stream';import fs from 'node:fs';import http from 'node:http';import cp from 'node:child_process';
-let externalCommands=0;
+let externalCommands=0,principal='alpha',holdInstance=false,releaseInstance;
+const wait=async(predicate,label)=>{const deadline=Date.now()+3000;while(!predicate()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,5));assert(predicate(),label)};
 cp.spawn=()=>{externalCommands++;throw new Error('Native process forbidden')};cp.spawnSync=cp.spawn;
-http.request=(options,callback)=>({on(){return this},end(){queueMicrotask(()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'x'.repeat(43),instanceId:${JSON.stringify(instanceId)}}:{protocolVersion:1,instanceId:${JSON.stringify(instanceId)}}))]),{statusCode:200,headers:{}})))}});
+http.request=(options,callback)=>({on(){return this},end(){const reply=()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'x'.repeat(43),instanceId:${JSON.stringify(instanceId)}}:{protocolVersion:1,instanceId:${JSON.stringify(instanceId)},identity:{userId:principal}}))]),{statusCode:200,headers:{}}));if(holdInstance&&options.path.endsWith('/instance'))releaseInstance=reply;else queueMicrotask(reply)}});
 syncBuiltinESMExports();Object.defineProperty(process,'resourcesPath',{value:${JSON.stringify(resolve(profile, 'resources'))}});
 const hooks=registerHooks({resolve(s,c,next){return s==='electron'?{url:${JSON.stringify('data:text/javascript;base64,' + Buffer.from(electron).toString('base64'))},shortCircuit:true}:next(s,c)}});
 try {
@@ -185,14 +186,47 @@ try {
  const invoke=(operation,input)=>g.handlers.get('tianpeng:'+operation)(event,input);
  const first=await invoke('connect',{id:${JSON.stringify(environmentId)},code:'synthetic-pairing-code-long-enough'});
  assert.equal(first.currentId,${JSON.stringify(environmentId)});assert.equal(first.connections[0].state,'connected');
+ assert.equal(first.connections[0].userId,'alpha');
  assert.equal(first.credentialStorage,undefined);assert.equal(first.connectionSettingsUnsaved,${failSettings ? 'true' : 'undefined'});
  assert(fs.statSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}).isFile());assert.equal(g.encrypts,1);
  if(${JSON.stringify(failSettings)})fs.rmdirSync(${JSON.stringify(configPath + '.new')});
  else fs.mkdirSync(${JSON.stringify(configPath + '.new')});
  await invoke('disconnect',{id:${JSON.stringify(environmentId)}});
- const again=await invoke('connect',{id:${JSON.stringify(environmentId)}});
+ assert.equal((await invoke('state')).connections[0].userId,'alpha');
+ holdInstance=true;const reconnecting=invoke('connect',{id:${JSON.stringify(environmentId)}});await wait(()=>releaseInstance,'same-credential reconnect must reach authentication');
+ assert.equal((await invoke('state')).connections[0].userId,'alpha');
+ holdInstance=false;releaseInstance();releaseInstance=undefined;const again=await reconnecting;
  assert.equal(again.connections[0].state,'connected');assert.equal(again.credentialStorage,undefined);assert.equal(again.connectionSettingsUnsaved,undefined);
+ assert.equal(again.connections[0].userId,'alpha');
  assert.equal(JSON.parse(fs.readFileSync(${JSON.stringify(configPath)},'utf8')).connections[0].instanceId,${JSON.stringify(instanceId)});
+ const settingsBefore=fs.readFileSync(${JSON.stringify(configPath)}),credentialBefore=fs.readFileSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}),encryptsBefore=g.encrypts;
+ if(!fs.existsSync(${JSON.stringify(configPath + '.new')}))fs.mkdirSync(${JSON.stringify(configPath + '.new')});
+ const candidate={defaultId:${JSON.stringify(environmentId)},autoConnect:true,background:true};
+ await assert.rejects(invoke('preferences',candidate),error=>error.code==='EISDIR');
+ const rejected=await invoke('state');
+ assert.equal(rejected.autoConnect,false,'failed settings IO must not change in-memory autoConnect');
+ assert.equal(rejected.background,false,'failed settings IO must not change in-memory background mode');
+ assert.deepEqual(fs.readFileSync(${JSON.stringify(configPath)}),settingsBefore);
+ assert.deepEqual(fs.readFileSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}),credentialBefore);assert.equal(g.encrypts,encryptsBefore);
+ fs.rmdirSync(${JSON.stringify(configPath + '.new')});
+ const saved=await invoke('preferences',candidate),persisted=JSON.parse(fs.readFileSync(${JSON.stringify(configPath)},'utf8'));
+ assert.equal(saved.autoConnect,true);assert.equal(saved.background,true);
+ assert.equal(persisted.autoConnect,true);assert.equal(persisted.background,true);assert.equal(persisted.defaultId,candidate.defaultId);
+ assert.deepEqual(fs.readFileSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}),credentialBefore);assert.equal(g.encrypts,encryptsBefore);
+ await invoke('disconnect',{id:${JSON.stringify(environmentId)}});
+ principal='beta';holdInstance=true;
+ const pairing=invoke('connect',{id:${JSON.stringify(environmentId)},code:'synthetic-new-user-pairing-code'}),pairOutcome=pairing.then(value=>({value}),error=>({error}));
+ await wait(()=>releaseInstance,'new pairing must reach authentication');
+ assert.equal((await invoke('state')).connections[0].userId,undefined,'new pairing must not claim the previous authenticated principal');
+ await invoke('disconnect',{id:${JSON.stringify(environmentId)}});holdInstance=false;releaseInstance();releaseInstance=undefined;
+ assert.match(String((await pairOutcome).error),/取消/);
+ assert.equal((await invoke('state')).connections[0].userId,undefined);
+ assert.deepEqual(fs.readFileSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}),credentialBefore);assert.equal(g.encrypts,encryptsBefore);
+ const switched=await invoke('connect',{id:${JSON.stringify(environmentId)},code:'synthetic-new-user-pairing-code'});
+ assert.equal(switched.connections[0].userId,'beta');assert.equal(switched.connections[0].state,'connected');
+ await invoke('disconnect',{id:${JSON.stringify(environmentId)}});principal='invalid principal';
+ await assert.rejects(invoke('connect',{id:${JSON.stringify(environmentId)}}),/服务用户身份无效/);
+ const invalid=await invoke('state');assert.equal(invalid.connections[0].state,'error');assert.equal(invalid.connections[0].userId,'beta');
  assert.equal(externalCommands,0);console.log('Authenticated session and saved credential state preserved; pin setting writes follow actual need');
 } finally {hooks.deregister()}
 `], { cwd: process.cwd(), encoding: 'utf8', timeout: 15000 })
@@ -239,7 +273,7 @@ cp.spawn=(executable,args,options)=>{
  const script="const net=require('node:net');const hold=setInterval(()=>{},1000);if(process.argv[2]!=='tunnel-readiness')net.createServer(s=>s.end()).listen(Number(process.argv[1]),'127.0.0.1');process.stdout.write('fixture-alive');setTimeout(()=>process.exit(0),10000)";
  owned=nativeSpawn(process.execPath,['-e',script,String(port),${JSON.stringify(phase)}],options);owned.stdout.on('data',()=>{fixtureAlive=true});owned.once('close',()=>{closed=true});return owned;
 };cp.spawnSync=()=>{throw new Error('No other external command is allowed')};
-http.request=(options,callback)=>({on(){return this},end(){queueMicrotask(()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'n'.repeat(43),instanceId:${JSON.stringify(instance)}}:{protocolVersion:1,instanceId:${JSON.stringify(instance)}}))]),{statusCode:200,headers:{}})))}});
+http.request=(options,callback)=>({on(){return this},end(){queueMicrotask(()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'n'.repeat(43),instanceId:${JSON.stringify(instance)}}:{protocolVersion:1,instanceId:${JSON.stringify(instance)},identity:{userId:'owner'}}))]),{statusCode:200,headers:{}})))}});
 syncBuiltinESMExports();Object.defineProperty(process,'resourcesPath',{value:${JSON.stringify(resolve(root, 'resources'))}});
 const hooks=registerHooks({resolve(s,c,next){return s==='electron'?{url:${JSON.stringify('data:text/javascript;base64,' + Buffer.from(electron).toString('base64'))},shortCircuit:true}:next(s,c)}});
 try {

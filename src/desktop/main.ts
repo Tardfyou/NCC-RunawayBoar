@@ -44,6 +44,7 @@ import { LocalEnvironment, LocalIdentityError } from './local.js'
 import { localEnvironmentPaths } from './local-paths.js'
 import { HostFileManager } from './host-files.js'
 import { DesktopCredentialStore } from './credentials.js'
+import { name as serviceUserId } from '../service/protocol.js'
 import {
   materialName,
   materialSnapshot,
@@ -96,9 +97,9 @@ const desired = new Set<string>(),
   attempts = new Map<string, number>(),
   generations = new Map<string, number>()
 const privatePath = (file: string) => join(app.getPath('userData'), file)
-function save() {
+function save(next: Configuration = configuration) {
   const path = privatePath('connections.json')
-  writeFileSync(path + '.new', JSON.stringify(configuration), { mode: 0o600 })
+  writeFileSync(path + '.new', JSON.stringify(next), { mode: 0o600 })
   renameSync(path + '.new', path)
   connectionSettingsUnsaved = false
 }
@@ -221,6 +222,7 @@ function connectionLost(id: string, client: ServiceClient, error?: unknown) {
 function scheduleReconnect(id: string) {
   if (
     quitting ||
+    quitPending ||
     !desired.has(id) ||
     !credentials.has(id) ||
     reconnects.has(id)
@@ -233,7 +235,7 @@ function scheduleReconnect(id: string) {
     setTimeout(
       () => {
         reconnects.delete(id)
-        if (!quitting && desired.has(id))
+        if (!quitting && !quitPending && desired.has(id))
           void connectEnvironment(id, undefined, {
             select: false,
             interactive: false
@@ -248,7 +250,7 @@ async function connectEnvironment(
   code?: string,
   { select = true, interactive = true } = {}
 ): Promise<DesktopState> {
-  if (quitting) throw new Error('应用正在退出。')
+  if (quitting || quitPending) throw new Error('应用正在退出。')
   if (id === local.id && (localMaintenancePending || local.isMaintaining))
     throw new Error('请先等待本机维护完成。')
   if (select) desired.add(id)
@@ -260,6 +262,8 @@ async function connectEnvironment(
   const spec = configuration.connections.find((item) => item.id === id)
   if (!spec && id !== local.id) throw new Error('连接不存在。')
   if (views.get(id)?.state === 'connecting') throw new Error('连接正在建立。')
+  const previousUserId =
+    code || (!spec && interactive) ? undefined : views.get(id)?.userId
   const generation = (generations.get(id) ?? 0) + 1
   const pinnedInstance =
     spec?.instanceId ??
@@ -277,7 +281,8 @@ async function connectEnvironment(
     name: spec?.name ?? '本机',
     kind: spec ? 'ssh' : 'local',
     state: 'connecting',
-    ...(pinnedInstance ? { instanceId: pinnedInstance } : {})
+    ...(pinnedInstance ? { instanceId: pinnedInstance } : {}),
+    ...(previousUserId ? { userId: previousUserId } : {})
   })
   changed()
   let transport: { port: number; close(): void } | undefined
@@ -337,7 +342,11 @@ async function connectEnvironment(
       if (answer.response !== 1)
         throw new ServiceIdentityError('实例已变化，已取消连接。')
     }
-    await client.request({ operation: 'instance' })
+    const authenticated = z
+      .object({ identity: z.object({ userId: serviceUserId }) })
+      .safeParse(await client.request({ operation: 'instance' }))
+    if (!authenticated.success)
+      throw new ServiceIdentityError('服务用户身份无效，请重新核验连接。')
     checkCurrent()
     if (id === local.id) await local.rememberInstance(client.instanceId)
     checkCurrent()
@@ -355,7 +364,8 @@ async function connectEnvironment(
       name: spec?.name ?? '本机',
       kind: spec ? 'ssh' : 'local',
       state: 'connected',
-      instanceId: client.instanceId
+      instanceId: client.instanceId,
+      userId: authenticated.data.identity.userId
     })
     if (spec && 'child' in transport) {
       const tunnel = transport as Awaited<ReturnType<typeof openTunnel>>
@@ -379,6 +389,7 @@ async function connectEnvironment(
       kind: spec ? 'ssh' : 'local',
       state: 'error',
       ...(pinnedInstance ? { instanceId: pinnedInstance } : {}),
+      ...(previousUserId ? { userId: previousUserId } : {}),
       error: message
     })
     changed()
@@ -624,8 +635,9 @@ async function setupIpc() {
         !configuration.connections.some((item) => item.id === input.defaultId)
       )
         throw new Error('默认连接不存在。')
-      Object.assign(configuration, input)
-      save()
+      const next = { ...configuration, ...input }
+      save(next)
+      configuration = next
       changed()
       return state()
     }
@@ -636,6 +648,7 @@ async function setupIpc() {
       operation: z.enum(['prepare', 'repair', 'cancel', 'start', 'stop'])
     }),
     async ({ operation }) => {
+      if (quitting || quitPending) throw new Error('应用正在退出。')
       if (localMaintenancePending || local.isMaintaining)
         throw new Error('请先等待本机维护完成。')
       if (operation === 'cancel') {
@@ -1063,6 +1076,7 @@ async function requestQuit() {
       }
       await local.cancelAndWait()
     }
+    await local?.waitForLifecycle()
     if (local && (await local.isRunning()) !== false) {
       let active: number | null = null
       const connection = clients.get(local.id)
@@ -1110,6 +1124,9 @@ async function requestQuit() {
     app.quit()
   } finally {
     quitPending = false
+    if (!quitting)
+      for (const id of desired)
+        if (!clients.has(id) && !pendingConnections.has(id)) scheduleReconnect(id)
   }
 }
 app.on('before-quit', (event) => {

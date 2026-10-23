@@ -808,6 +808,9 @@ export class LocalEnvironment {
     this.cancel()
     await this.#preparationFinished
   }
+  async waitForLifecycle() {
+    await this.#lifecycle
+  }
   async #verify(owned: Owned) {
     const identity = guestIdentity.parse(
       JSON.parse(await this.#guest('identify'))
