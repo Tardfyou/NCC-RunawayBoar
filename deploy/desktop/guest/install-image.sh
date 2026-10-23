@@ -4,9 +4,9 @@ umask 0077
 [ "$(id -u)" -eq 0 ] && [ "$(hostname)" = ncc-desktop-image-builder ] && [ -f /run/ncc-desktop-image-build ] || { echo 'Only the fresh isolated image builder is supported.' >&2; exit 1; }
 [ ! -e /opt/ncc/app ] && [ ! -e /var/lib/ncc-access ] || { echo 'Refusing to replace an existing installation or evidence store.' >&2; exit 1; }
 [ $# -eq 3 ] || { echo 'Expected source archive, runtime archive and build metadata.' >&2; exit 1; }
-source_archive=$1
-runtime_archive=$2
-build_metadata=$3
+source_archive=$(realpath -e -- "$1")
+runtime_archive=$(realpath -e -- "$2")
+build_metadata=$(realpath -e -- "$3")
 python3 - "$source_archive" "$runtime_archive" "$build_metadata" <<'PY'
 import sys,json,hashlib
 from pathlib import Path
