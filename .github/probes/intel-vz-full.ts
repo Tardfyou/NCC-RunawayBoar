@@ -63,6 +63,9 @@ const report: Record<string, any> = {
   scope:
     'native-product-owned-intel-vz-system-path-component-without-models-or-pairing',
   bootstrapAbsoluteNode: process.execPath,
+  bootstrapAbsolutePnpm: process.env.NCC_PROBE_PNPM,
+  bootstrapAbsolutePython: process.env.NCC_PROBE_PYTHON,
+  bootstrapAbsoluteGitHub: process.env.NCC_PROBE_GH,
   prepareInvocations: 0,
   pairInvocations: 0,
   realModelRequests: 0,

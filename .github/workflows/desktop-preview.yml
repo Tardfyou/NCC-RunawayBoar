@@ -37,8 +37,10 @@ jobs:
           echo "NCC_PROBE_PYTHON=$ncc_python_bin" >> "$GITHUB_ENV"
           echo "NCC_PROBE_GH=$ncc_gh_bin" >> "$GITHUB_ENV"
           "$ncc_node_bin" "$ncc_npm_bin" install --prefix .runtime/ci-pnpm pnpm@12.10.1
+          ncc_pnpm_bin="$("$ncc_node_bin" -p 'require("node:fs").realpathSync(".runtime/ci-pnpm/node_modules/.bin/pnpm")')"
+          echo "NCC_PROBE_PNPM=$ncc_pnpm_bin" >> "$GITHUB_ENV"
           echo "$PWD/.runtime/ci-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
-          "$ncc_node_bin" .runtime/ci-pnpm/node_modules/pnpm/bin/pnpm.cjs install --frozen-lockfile --ignore-scripts
+          "$ncc_pnpm_bin" install --frozen-lockfile --ignore-scripts
       - name: Copy verified materials from the published Intel package
         env:
           GH_TOKEN: ${{ github.token }}
