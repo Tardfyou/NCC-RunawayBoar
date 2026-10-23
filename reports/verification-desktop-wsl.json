@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T06:58:26.152676+00:00",
+  "verificationScope": "candidate-image-native-wsl-strict-component-without-task-model-or-human-acceptance",
+  "originalReleaseTag": "v0.1.0-desktop.7",
+  "originalControlSourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+  "recipeFixCommit": "c66e649b4d3218cfe6c314f3be60cd77ac2526df",
+  "priorAttempts": [
+    {
+      "workflowRun": 39906234303,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39906234303",
+      "outcome": "material-download-refused",
+      "importAttempts": 0,
+      "detail": "Read-only token could not access the draft material release; guest import step was skipped.",
+      "originalFailuresPreserved": true,
+      "ownedGuestUnregistered": null
+    },
+    {
+      "workflowRun": 39906709306,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39906709306",
+      "outcome": "strict-produced-no-json",
+      "importAttempts": 1,
+      "detail": "The bounded probe retained only error lengths; this attempt alone did not establish the underlying cause.",
+      "originalFailuresPreserved": true,
+      "ownedGuestUnregistered": true
+    },
+    {
+      "workflowRun": 39907553566,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39907553566",
+      "outcome": "system-bus-unavailable",
+      "importAttempts": 1,
+      "detail": "The system bus socket was absent and product service units were queued; no nine-check strict result was obtained.",
+      "originalFailuresPreserved": true,
+      "ownedGuestUnregistered": true
+    },
+    {
+      "workflowRun": 39908357616,
+      "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39908357616",
+      "outcome": "interactive-firstboot-blocked",
+      "importAttempts": 1,
+      "detail": "Six read-only samples identified systemd-firstboot.service waiting for terminal configuration and blocking sysinit, D-Bus and product service startup.",
+      "originalFailuresPreserved": true,
+      "ownedGuestUnregistered": true
+    }
+  ],
+  "candidate": {
+    "workflowRun": 39910495320,
+    "jobId": 120272119463,
+    "workflowUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39910495320",
+    "rawReceiptSha256": "f353469af9bbf834dc63cb81d279eccfe2673e373b76e44282231ae88533d272",
+    "summary": {
+      "workflowRun": "39910495320",
+      "probeSourceCommit": "ac285d2573e09b305ec9d6b0bcc948c8d0732878",
+      "productSourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+      "runnerImageVersion": "20261021.278.1",
+      "guestFacts": {
+        "machineIdInitializedAndValid": true,
+        "machineIdEmpty": false,
+        "machineIdUninitializedSentinel": false,
+        "kernel": "6.18.54.1-microsoft-standard-WSL2",
+        "machine": "x86_64",
+        "uid": 1000,
+        "pid1": "systemd",
+        "landlockAbi": 7,
+        "landlockErrno": 0,
+        "trustedControlFiles": true,
+        "initializationNeeded": false
+      },
+      "productServiceStartConfirmed": true,
+      "strict": {
+        "schemaVersion": 1,
+        "generatedAt": "2026-10-23T06:29:03.227Z",
+        "kernel": "6.18.54.1-microsoft-standard-WSL2",
+        "node": "v24.18.0",
+        "ready": true,
+        "checks": [
+          {
+            "id": "node",
+            "status": "pass",
+            "detail": "v24.18.0"
+          },
+          {
+            "id": "linux-identity",
+            "status": "pass",
+            "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+          },
+          {
+            "id": "landlock",
+            "status": "pass",
+            "detail": "full"
+          },
+          {
+            "id": "namespace-isolation",
+            "status": "pass",
+            "detail": "User, mount, PID and network namespace probe succeeded"
+          },
+          {
+            "id": "cgroup",
+            "status": "pass",
+            "detail": "Actual process-tree resource limits are installed"
+          },
+          {
+            "id": "resource-helper",
+            "status": "pass",
+            "detail": "/usr/bin/prlimit"
+          },
+          {
+            "id": "profile",
+            "status": "pass",
+            "detail": "Strict profile; control paths checked by loadProfile"
+          },
+          {
+            "id": "task-roots",
+            "status": "pass",
+            "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+          },
+          {
+            "id": "scratch-tmpfs",
+            "status": "pass",
+            "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+          }
+        ]
+      },
+      "fullStrictPassed": true,
+      "cleanup": {
+        "status": "confirmed-unregistered",
+        "remainingDistributionCount": 0,
+        "extraDefaultMutationPerformed": false,
+        "hostFilesLeftForEphemeralRunner": true
+      },
+      "candidateDerivation": {
+        "schemaVersion": 1,
+        "recipeCommit": "c66e649b4d3218cfe6c314f3be60cd77ac2526df",
+        "recipeSha256": "1bb039ede093ca759dce7b7e8a50a65ae71d172c5278de2981c2181f90d67836",
+        "sourceImageSha256": "4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a",
+        "sourceImageBytes": 1040754031,
+        "candidateImageSha256": "00fdca895ac630f98b486fba6c314b72ea7a08026efd94057d20a6e78c374787",
+        "candidateImageBytes": 1040753931,
+        "archiveMembersCompared": 141637,
+        "changedMembers": [
+          "etc/machine-id"
+        ],
+        "machineIdIsEmptyRootRegularFile": true,
+        "dbusMachineIdLinkPreserved": true,
+        "allOtherMemberMetadataAndPayloadsUnchanged": true,
+        "publishedReleaseAssetsChanged": false
+      },
+      "effectsBefore": {
+        "status": "read",
+        "tasks": 0,
+        "modelSettings": 0
+      },
+      "effectsAfter": {
+        "status": "read",
+        "tasks": 0,
+        "modelSettings": 0
+      },
+      "bootSamples": [
+        {
+          "elapsedSeconds": 1.588,
+          "uptime": "80.72",
+          "systemState": "degraded",
+          "systemBusSocketPresent": true
+        },
+        {
+          "elapsedSeconds": 31.588,
+          "uptime": "110.73",
+          "systemState": "degraded",
+          "systemBusSocketPresent": true
+        },
+        {
+          "elapsedSeconds": 61.588,
+          "uptime": "140.72",
+          "systemState": "degraded",
+          "systemBusSocketPresent": true
+        },
+        {
+          "elapsedSeconds": 91.588,
+          "uptime": "170.72",
+          "systemState": "degraded",
+          "systemBusSocketPresent": true
+        },
+        {
+          "elapsedSeconds": 121.588,
+          "uptime": "200.72",
+          "systemState": "degraded",
+          "systemBusSocketPresent": true
+        },
+        {
+          "elapsedSeconds": 151.588,
+          "uptime": "230.73",
+          "systemState": "degraded",
+          "systemBusSocketPresent": true
+        }
+      ],
+      "unitStatesAfterStart": {
+        "exitCode": 0,
+        "stdout": "LoadState=loaded\nActiveState=active\nSubState=running\nResult=success\nExecMainCode=0\nExecMainStatus=0\n\nLoadState=loaded\nActiveState=active\nSubState=exited\nResult=success\nExecMainCode=1\nExecMainStatus=0\n\nLoadState=loaded\nActiveState=active\nSubState=running\nResult=success\nExecMainCode=0\nExecMainStatus=0",
+        "stderr": ""
+      },
+      "receiptSha256": "f353469af9bbf834dc63cb81d279eccfe2673e373b76e44282231ae88533d272"
+    },
+    "linuxDerivation": {
+      "schemaVersion": 1,
+      "sourceImageSha256": "4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a",
+      "sourceImageBytes": 1040754031,
+      "sourceRelease": "v0.1.0-desktop.7",
+      "sourceGuestArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+      "derivationCommit": "c66e649b4d3218cfe6c314f3be60cd77ac2526df",
+      "candidateImageSha256": "00fdca895ac630f98b486fba6c314b72ea7a08026efd94057d20a6e78c374787",
+      "candidateImageBytes": 1040753931,
+      "archiveMembersCompared": 141637,
+      "changedMembers": [
+        "etc/machine-id"
+      ],
+      "machineIdIsEmptyRootRegularFile": true,
+      "dbusMachineIdLinkPreserved": true,
+      "allOtherMemberMetadataAndPayloadsUnchanged": true,
+      "platformVerified": false,
+      "publishedReleaseAssetsChanged": false,
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0
+    }
+  },
+  "originalReleaseAssetsChanged": false,
+  "nativeWslAcceptancePassed": false,
+  "taskScenarioAcceptancePerformed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "limitations": [
+    "The original published .7 image remains affected. The successful candidate changes the machine identity file; it does not retroactively validate the original installer.",
+    "Nine strict probes passed; actual task effects, complete GUI lifecycle, installation, credentials, native backup/restore and human acceptance are separate checks.",
+    "The guest OS still reported degraded because tpm-udev.service/path hit its start limit. No units were disabled to obtain the result.",
+    "This candidate retains the older sealed guest browser baseline. Final refreshed images require independent first-boot and source/UI checks."
+  ]
+}

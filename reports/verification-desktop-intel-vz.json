@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-23T06:25:33.271588+00:00",
+  "recordedAt": "2026-10-23T06:53:58.832910+00:00",
   "verificationScope": "native-intel-vz-component-without-models-or-human-acceptance",
   "productSourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
   "releaseTag": "v0.1.0-desktop.7",
@@ -409,10 +409,10 @@
   ],
   "findings": [
     {
-      "id": "implicit-tcp-only-forward-ignore",
+      "id": "incomplete-guest-address-match",
       "status": "confirmed-forward-attempt-without-proven-successful-bind",
-      "evidence": "The pre-cleanup Lima diagnostics record an attempted UDP 5353 forward followed by address already in use. The pinned default template states omitted proto defaults to tcp.",
-      "followUp": "Use explicit guestIP 0.0.0.0 and proto any for the single ignore-all rule; separately verify legacy maintenance and native UDP behavior."
+      "evidence": "The original pre-cleanup diagnostics record a UDP 5353 forward attempt followed by address already in use. A later candidate blocked wildcard UDP but still attempted loopback forwarding. The pinned matcher defaults guestIPMustBeZero to true for 0.0.0.0; protocol-default comments conflict with the matcher source and do not establish the cause.",
+      "followUp": "Use explicit proto any, guestIP 0.0.0.0 and guestIPMustBeZero false; verify all TCP/UDP forwarding attempts, and retain maintenance without executing legacy configurations."
     }
   ]
 }
