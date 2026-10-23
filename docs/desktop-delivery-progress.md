@@ -222,3 +222,6 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 冻结源码 `943e741cea58d3246748f11d84f8fc6f50fa6361` 的 `pnpm a:verify --without-model-inference` 退出 0：659 项测试中 658 通过、0 失败、1 项 Windows 专属跳过，83 浏览器检查和 32 次策略运行通过，430 项输入摘要在检查期间稳定且逐项匹配。当前宿主 strict 预检仍为 partial/exit2、正式门槛未通过；模型和真人为 0，见[源码绑定记录](../reports/verification-a-runtime.json)。检查后的文档及发布状态更新不修改这些被测输入；Windows 外层归档目录头由报告中的 0 更正为实际 2，分卷字节及摘要未变。
 
 新原生 EXE/DMG 尚未生成；最近一次原生打包的 GitHub 付款/支出限制及 0 步骤记录保留，不重复调度或更改计费。源码、Linux 镜像和静态封包通过不替代本轮 Windows WSL2、Apple VZ、安装器或完整应用验收。
+
+
+原生候选 `v0.1.0-desktop.10` 已固定源码 `69c8f24bf805344a025abfe69b9db4070884fb2d`，Release `422149884` 保持 draft、资产 0，尚未调度新原生工作流。该提交仅在实际 A 源码 `943e741` 之后更新文档/发布状态；430 个被测输入逐项相同。候选已具备固定源码与三平台材料，等待可用原生环境后打包；`.9` 的既有 0 步骤限制保留原版本归属。

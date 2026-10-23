@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "recordedAt": "2026-10-23T15:36:50.432767+00:00",
-  "status": "functional fixes, matching published guest materials and scoped complete development checks passed; native packaging pending",
+  "status": "scoped development checks passed and build materials published; native desktop10 candidate prepared without installers",
   "sourceCommit": "c432fdfa472000ac645e357da9b948bb959b045c",
   "guest": {
     "producer": "e4fcf62dd490f7dd205ed604923dca770357533c",
@@ -143,5 +143,27 @@
     },
     "scope": "Fresh Linux KVM x64 and QEMU TCG ARM components; native Windows WSL2, Apple VZ and complete application acceptance remain unexecuted for this candidate."
   },
-  "materialsReport": "reports/verification-desktop10-materials.json"
+  "materialsReport": "reports/verification-desktop10-materials.json",
+  "productCandidate": {
+    "tag": "v0.1.0-desktop.10",
+    "releaseId": 422149884,
+    "sourceCommit": "69c8f24bf805344a025abfe69b9db4070884fb2d",
+    "draft": true,
+    "assets": 0,
+    "newNativeInstallersProduced": 0,
+    "nativeWorkflowDispatched": false,
+    "status": "prepared, not dispatched; native environment unavailable",
+    "actualFullATestSource": "943e741cea58d3246748f11d84f8fc6f50fa6361",
+    "capturedInputHashesMatchCandidate": 430,
+    "metadataOnlyChangesAfterFullA": true,
+    "previousNativeBuildRestriction": {
+      "runId": 39967393937,
+      "actualExecutedSteps": 0,
+      "cause": "GitHub reported recent payment failure or spending limit; which condition is unknown",
+      "belongsToDesktop9Not10": true
+    },
+    "billingSettingsChanged": false,
+    "realModelRequests": 0,
+    "humanApprovalRuns": 0
+  }
 }

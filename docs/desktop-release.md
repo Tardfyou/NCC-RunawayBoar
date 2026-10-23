@@ -41,3 +41,6 @@ Windows 最终根文件系统的[原生 WSL 组件](../reports/verification-desk
 
 
 `.9` 固定候选标签 `ca485f41071d256fd4c89803cbe0c0d0719244ea` 已创建原生打包草稿；[本次任务 39967393937](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39967393937) 在 runner 启动前被 GitHub 账号付款/支出限制拦截：来源 job 失败、依赖打包 job 跳过，二者均 0 步骤，三平台矩阵未展开。没有生成或发布 `.9` EXE/DMG，草稿保留，源码通过不改记原生构建通过。详见[打包状态](../reports/verification-desktop9-packaging.json)。恢复 CI 或提供原生测试机后再继续，不更改旧 `.8` 标签和安装包。
+
+
+后续原生候选 `v0.1.0-desktop.10` 已固定 `69c8f24` 并备好 draft，当前资产为 0、尚未调度新的原生工作流。它与实际完整开发检查源码 `943e741` 的 430 项输入摘要相同，之后只更新文档与发布元数据；本页上方可安装包仍是 `.8`。
