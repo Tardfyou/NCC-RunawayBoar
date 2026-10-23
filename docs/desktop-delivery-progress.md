@@ -182,7 +182,7 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 
 原生任务 [39942924925](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39942924925) 在 runner 启动前被 GitHub 账号付款/支出限制拦截，job 的 `steps=[]`，实际测试步骤为 0；未重跑，未更改计费设置。此结果为 **未执行**，不计备份/恢复通过或产品执行失败，详见[原始状态记录](../reports/verification-desktop-native-maintenance.json)。新 Windows 进程回执会同时保存子进程名称，以便保留并判断既有 NSIS helper 非零状态。
 
-恢复可用测试环境后，使用 `desktop-installed.yml` 的 `platform=win32-x64` 和显式 `verify_local_backup=true` 运行；默认仍关闭本机初始化。实际生产凭据失效、GUI 双重确认、Mac 整磁盘往返、用户数据负载及断电耐久性继续独立验证。
+恢复可用测试环境后，使用 `desktop-installed.yml` 的目标平台和显式 `verify_local_backup=true` 运行；默认仍关闭本机初始化。Windows 沿用原 WSL 探针；新增独立 Mac 探针只针对实际已发布 `.8`，复用公开本机控制器、私有 Lima 根和整磁盘备份恢复，操作与边界见[原生维护入口](desktop-native-maintenance-probe.md)。新入口的目录/进程夹具不是实际 Mac VM 验收；实际生产凭据失效、GUI 双重确认、Mac 整磁盘往返、用户数据负载及断电耐久性继续独立验证。
 
 
 最终 `8373e958` 完整开发检查退出 0：625/624/0/1、83 浏览器检查、32 次策略运行、416 项源码摘要全部匹配且检查期间稳定。模型/真人为 0，当前宿主 partial strict 及 formal gate 未通过原样保留。历史结果见[8373 源码绑定记录](../reports/verification-a-runtime-8373e958.json)，源码包含已修复的安装观察器与原生维护入口；原生维护的计费拦截不因本地检查通过而改记执行成功。后续凭据恢复开发另用隔离源码，不回填此轮结果。

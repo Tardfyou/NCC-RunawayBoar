@@ -32,7 +32,7 @@
   "scripts": {
     "service": "node dist/src/service/main.js",
     "test:desktop": "tsx --test tests/desktop-*.test.ts",
-    "test:desktop:native": "tsx --test tests/desktop-credentials.test.ts tests/desktop-files.test.ts tests/desktop-local.test.ts tests/desktop-ssh.test.ts tests/desktop-backup.test.ts tests/desktop-local-host.test.ts tests/desktop-lifecycle.test.ts tests/desktop-maintenance.test.ts tests/desktop-reconnect.test.ts tests/desktop-package.test.ts tests/desktop-build.test.ts",
+    "test:desktop:native": "tsx --test tests/desktop-credentials.test.ts tests/desktop-files.test.ts tests/desktop-local.test.ts tests/desktop-ssh.test.ts tests/desktop-backup.test.ts tests/desktop-local-host.test.ts tests/desktop-lifecycle.test.ts tests/desktop-maintenance.test.ts tests/desktop-reconnect.test.ts tests/desktop-package.test.ts tests/desktop-build.test.ts tests/native-mac-maintenance-probe.test.ts",
     "desktop:build": "pnpm ui:build && tsx scripts/build-desktop.ts",
     "desktop:freeze-example": "pnpm ui:demo && tsx scripts/freeze-desktop-example.ts",
     "desktop:stage-local": "tsx scripts/stage-local-kit.ts",

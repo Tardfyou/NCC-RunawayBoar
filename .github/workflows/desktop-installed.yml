@@ -13,7 +13,7 @@ on:
         options: [all, win32-x64, darwin-arm64, darwin-x64]
         default: all
       verify_local_backup:
-        description: Also verify the owned Windows WSL backup, removal and restore round trip
+        description: Also verify the owned Windows WSL or Mac VZ backup, removal and restore round trip
         type: boolean
         default: false
 permissions:
@@ -111,6 +111,17 @@ jobs:
         run: |
           set -euo pipefail
           pnpm exec tsx scripts/verify-desktop-native-maintenance.ts --app "$APP_DIRECTORY" --installer "$INSTALLER" --source-checkout ../product --original-receipt "$ORIGINAL_RECEIPT" --release-tag "$TIANPENG_RELEASE_TAG" --output "$PROBE_ROOT/witnesses/windows-native-maintenance.json"
+      - name: Verify the actual Mac local environment backup and restore
+        if: runner.os == 'macOS' && inputs.verify_local_backup
+        timeout-minutes: 65
+        working-directory: controller
+        env:
+          INSTALLER: ${{ steps.fetch.outputs.installer }}
+          APP_DIRECTORY: ${{ steps.fetch.outputs.app_directory }}
+          ORIGINAL_RECEIPT: ${{ steps.fetch.outputs.original_receipt }}
+        run: |
+          set -euo pipefail
+          pnpm exec tsx scripts/verify-desktop-native-mac-maintenance.ts --app "$APP_DIRECTORY" --installer "$INSTALLER" --source-checkout ../product --original-receipt "$ORIGINAL_RECEIPT" --release-tag "$TIANPENG_RELEASE_TAG" --output "$PROBE_ROOT/witnesses/mac-native-maintenance.json"
       - name: Execute the Windows uninstaller and verify data retention
         if: runner.os == 'Windows'
         env:
