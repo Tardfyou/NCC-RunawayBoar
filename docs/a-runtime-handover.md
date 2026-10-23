@@ -8,7 +8,7 @@
 
 按最新圆点动效反馈，首页及几处页眉/状态标识共用 `.signal-dot` 双层呼吸波纹，复用已有 `ripple` 动画；保留实心圆点、原颜色、文本与布局，遵守全局暂停及无障碍偏好，不表示新增在线状态或运行进度。证据列表中的密集状态点继续使用原有呈现。
 
-更新：2026-10-22。初始仓库基线 `5afb5433a8300bd4070d4d64e116e3301281c39c`，当前维护分支 `main`。今后本工作区按 A 角色维护；原始任务和完成条件仍使用 [四人计划](four-person-work-plan.md) 与 [剩余清单](remaining-task-plan.md)，不把开发验证改称正式验收。
+更新：2026-10-23。初始仓库基线 `5afb5433a8300bd4070d4d64e116e3301281c39c`，当前维护分支 `main`。今后本工作区按 A 角色维护；原始任务和完成条件仍使用 [四人计划](four-person-work-plan.md) 与 [剩余清单](remaining-task-plan.md)，不把开发验证改称正式验收。
 
 ## 任务与交付
 
@@ -120,8 +120,10 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 
 针对新截图反馈，删除首页多余说明，观测文字箭头串改为真实板块目录。页尾主要下一步串起观测、研判、证据与专项验证；源/任务上下文沿用此前机制。白天底色采用 shadcn-portfolio 的中性灰白，原青绿强调及夜间蓝青保留；玻璃降低白色填充和模糊，几何/弹簧不变。统一原生下拉箭头的内边距，并修正 Agent 标题、提示与卡片间距。来源、固定提交与许可证已记录；未增加 Radix/Tailwind，也未改变 CSP 或运行协议。
 
-桌面发布后的连接恢复修复见[实现台账](desktop-delivery-progress.md#发布后的连接恢复修复)：本机通道失效会清除旧连接，按原实例恢复；自动恢复复用既有凭据，身份变化时停止。启动/停止串行且旧 relay 清理不会影响新连接。新增回归是开发证据，尚未进入已发布 v0.1.0-desktop.2 安装包，也不替代平台验收。
+桌面发布后的连接恢复修复见[实现台账](desktop-delivery-progress.md#发布后的连接恢复修复)：本机通道失效会清除旧连接，按原实例恢复；自动恢复复用既有凭据，身份变化时停止。启动/停止串行且旧 relay 清理不会影响新连接。该修复已进入开发预览 `v0.1.0-desktop.7`；新增回归仍为开发证据，不替代平台验收。
 
-本机维护已增加加密整磁盘备份、原生确认后移除与同位置恢复，详见[设计约束](desktop-delivery-design.md#本机备份恢复与移除)及[实现台账](desktop-delivery-progress.md#本机维护开发实现)。跨模块依赖仅为既有常驻服务的停止/排空、宿主实例绑定和有限 renderer 接线，不改变材料设备号/inode 校验、审批或 unknown 语义。新功能仍需 Windows/Mac 恢复及卸载实机验收，未进入原 v0.1.0-desktop.2 工件。
+本机维护已增加加密整磁盘备份、原生确认后移除与同位置恢复，详见[设计约束](desktop-delivery-design.md#本机备份恢复与移除)及[实现台账](desktop-delivery-progress.md#本机维护开发实现)。跨模块依赖仅为既有常驻服务的停止/排空、宿主实例绑定和有限 renderer 接线，不改变材料设备号/inode 校验、审批或 unknown 语义。功能已进入 `v0.1.0-desktop.7`，Windows/Mac 恢复及卸载实机验收仍开放。
 
-后续开发增加其他环境任务/待审批入口，并修复预览构建与 tag/source 不绑定的流程。具体依赖为已有 tasks/approvals/instance 只读查询及宿主构建验证，见[实现台账](desktop-delivery-progress.md#跨环境任务与发布来源绑定)。切换仍不迁移任务或执行批准；新原生包检查只证明包、材料及壳启动，不关闭 WSL/VZ strict 或真人验收。
+`v0.1.0-desktop.7` 已增加其他环境任务/待审批入口，并修复预览构建与 tag/source 不绑定的流程。具体依赖为已有 tasks/approvals/instance 只读查询及宿主构建验证，见[实现台账](desktop-delivery-progress.md#跨环境任务与发布来源绑定)。切换仍不迁移任务或执行批准；新原生包检查只证明包、材料及壳启动，不关闭 WSL/VZ strict 或真人验收。
+
+当前开发预览 `v0.1.0-desktop.7` 固定源码 `8be2297dc74fdd4518711882d04b0e60f46293ff`，三平台各一个完整包，均含 SSH 与本机入口。[同版原生 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791) 最终 attempt 2 成功，Windows 24 项通过/13 个既有跳过，Mac 各 37 项通过；三包原生启动、renderer 沙箱和上传均通过，Windows 首次清理 `EPERM` 失败继续保留。开发验证为 598 项源码测试、83 项浏览器检查、32 次策略运行、17 项发布守卫，396 个源码摘要匹配。权威工件及边界见[发布说明](desktop-release.md)与[预览记录](../reports/verification-desktop-preview.json)。未签名/ad-hoc、无公证、Mac 本机组件最低 26.0.0、WSL/VZ/备份恢复/系统凭据/安装器执行未正式验收，以及 guest 浏览器 UI 旧封存基线均保留；browser-session 与 view-restore 独立开发不在本轮包内。

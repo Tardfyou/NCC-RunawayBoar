@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T19:49:25.091Z",
+  "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+  "embeddedManifestSha256": "3a9cda6f12b2577d06408c9509792000e565793bf5be911718617b5a3c5e8197",
+  "sourceInputsVerified": 396,
+  "releaseTag": "v0.1.0-desktop.7",
+  "workflowRun": "39842917791",
+  "platform": "darwin-arm64",
+  "system": {
+    "platform": "darwin",
+    "architecture": "arm64",
+    "release": "25.6.0",
+    "node": "v24.18.0"
+  },
+  "version": "0.1.0-desktop.7",
+  "asset": "Tianpeng-0.1.0-desktop.7-mac-arm64-development.dmg",
+  "bytes": 1662150235,
+  "sha256": "13d2250d9e4243c6d9f6856cd82b0cb48b9a1b20c29f314ff320c2e98f670db6",
+  "appAsarSha256": "d5e7db37cda864b6818df77eabfdf9febc32befc78e4c66a87a9561276f1af90",
+  "macOS": "26.6.2",
+  "architecture": "arm64",
+  "codeSignatureVerified": true,
+  "adHocSignatureVerified": true,
+  "adHocEntitlementsVerified": true,
+  "developerIdSigned": false,
+  "notarized": null,
+  "notarizationVerified": false,
+  "dmgVerified": true,
+  "limaVersion": "limactl version 2.2.1",
+  "limaArchitecture": "arm64",
+  "limaVirtualizationEntitlementVerified": true,
+  "embeddedBuildManifestVerified": true,
+  "guestSourceProvenanceVerified": true,
+  "bundledMaterialDigestsVerified": true,
+  "localMaterials": {
+    "platform": "darwin-arm64",
+    "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+    "inputManifestSha256": "f025e99524f6f2d064e886b876aea15ec3abf9f39dc1c6ba10e0e7fb3ce85728",
+    "imageSha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+    "guestSourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+    "bundledManifestSha256": "94ac7a5488f2a0609befaed1f90b896df1242bf40edb1795f47a551495701619"
+  },
+  "image": {
+    "path": "images/tianpeng-linux-arm64-c0064c6f.qcow2",
+    "sha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+    "size": 1530003456,
+    "format": "qcow2"
+  },
+  "tools": [
+    {
+      "path": "lima/bin/limactl",
+      "sha256": "7a912d6e4f36b75c8526e1a698b345698ff0de8f2bc1720de3ed031975c70418"
+    },
+    {
+      "path": "lima/share/doc/lima/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "lima/share/doc/lima/VERSION",
+      "sha256": "51a76904570dfd01d966325f09cddf7ecc5f7608a65d6f4bf11d135bbb88ba0d"
+    },
+    {
+      "path": "lima/share/lima/lima-guestagent.Linux-aarch64.gz",
+      "sha256": "ed41b146a0aa9fb5e75d4b42d7af40c9ffb2cafadf4d8685762599e1960a72d7"
+    },
+    {
+      "path": "lima/share/lima/templates/default.yaml",
+      "sha256": "9b36702315b0716108a64631faf62a664d94f8f4a57acf3174f80022b308f5a3"
+    },
+    {
+      "path": "lima-materials.json",
+      "sha256": "c8c545865f1009e5e63818ceb57ba6c5f34b26550a0ef424877a30455409ad56"
+    },
+    {
+      "path": "image-provenance.json",
+      "sha256": "22286c228eb2655c97c1bc860c484c7164d279b3d0fdd0002d15bd9ca63f0565"
+    }
+  ],
+  "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+  "minimumMacOS": "26.0.0",
+  "nativeApplicationOpened": true,
+  "renderer": {
+    "url": "tianpeng://app/index.html#environments",
+    "nodeGlobalsAbsent": true,
+    "finiteIpcRejected": true,
+    "cspBlocked": true,
+    "freshProfileDisconnected": true
+  },
+  "rendererContextRetries": 0,
+  "nativeSandbox": {
+    "userDataIsolated": true,
+    "sandboxDisableSwitchAbsent": true,
+    "windows": [
+      {
+        "pid": 19137,
+        "url": "tianpeng://app/index.html#environments",
+        "sandbox": true,
+        "contextIsolation": true,
+        "nodeIntegration": false
+      }
+    ],
+    "renderers": [
+      {
+        "pid": 19137,
+        "type": "Tab",
+        "sandboxed": true
+      }
+    ]
+  },
+  "verificationScope": "native-package-and-renderer-without-guest-start-or-model-inference",
+  "remoteDebuggingUsedForTestOnly": true,
+  "mainInspectorUsedForTestOnly": true,
+  "nativeComponentTests": "not-run-by-this-verifier",
+  "nativeVzAcceptancePassed": false,
+  "nativeWslAcceptancePassed": false,
+  "installerExecutionVerified": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0
+}

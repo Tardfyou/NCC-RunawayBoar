@@ -1,6 +1,6 @@
 # 桌面交付实现台账
 
-目标仍为 [桌面交付设计](desktop-delivery-design.md) 的完整可用版本。本文件记录当前实现和缺口，不替代设计中的交付判据。当前状态为开发中；Linux KVM 的证据、自动测试、真实模型、真人操作以及 Windows/macOS 发布验证分别记录。
+目标仍为 [桌面交付设计](desktop-delivery-design.md) 的完整可用版本。本文件记录当前实现和缺口，不替代设计中的交付判据。当前开发预览为已发布的 `v0.1.0-desktop.7`（固定源码 `8be2297dc74fdd4518711882d04b0e60f46293ff`），完整交付仍在开发中；Linux KVM 的证据、自动测试、真实模型、真人操作以及 Windows/macOS 发布验证分别记录。
 
 ## 已进入代码的链路
 
@@ -53,17 +53,17 @@ pnpm a:verify --without-model-inference
 
 `scripts/verify-desktop-target.ts` 仅接受带 root 管理标记的隔离 `ncc-a-strict` 夹具。它检查目标源码摘要、真实九项 strict 探针、实际工具/效果、敏感写拒绝、幂等、断线恢复、一次批准、拒绝、停止和事件游标；批准由脚本发送时始终记 `humanApprovalRuns=0`，模型为脚本时始终记 `liveModelRequests=0`。它不能代替 Windows WSL2、macOS VZ 或真人验收。运行工件、密钥和私有连接配置只留在 `.runtime/`。
 
-同版 Electron Linux 目录构建已在隔离 KVM 中以沙箱开启的方式启动，真实页面为 `tianpeng://app/index.html`：渲染页无 Node 接口、有限 IPC 拒绝无效动作、CSP 限制直接联网；实际 renderer 为 NoNewPrivs=1、Seccomp=2，且位于独立 PID namespace。普通系统中文字体由测试客体安装提供，产品字体方案保持既有约定。该项是 Linux 壳验证，DPAPI、Keychain 和 Windows/Mac 的原生操作仍未通过。
+同版 Electron Linux 目录构建已在隔离 KVM 中以沙箱开启的方式启动，真实页面为 `tianpeng://app/index.html`：渲染页无 Node 接口、有限 IPC 拒绝无效动作、CSP 限制直接联网；实际 renderer 为 NoNewPrivs=1、Seccomp=2，且位于独立 PID namespace。普通系统中文字体由测试客体安装提供，产品字体方案保持既有约定。该项是 Linux 壳验证；Windows/Mac 原生包启动与 renderer 沙箱现见最新逐包回执，DPAPI、Keychain 与本机客体执行仍待验收。
 
-用户已明确暂缓真实模型调用，先完成开发；当前保存模型设置不执行联通/推理请求。开发检查使用 `--without-model-inference` 并将本地真实推理测试列为暂缓。用户表示有 Windows/Mac 测试机或 CI，将稍后提供访问方式；相应平台及签名发布范围继续保留。
+用户已明确暂缓真实模型调用，先完成开发；当前保存模型设置不执行联通/推理请求。开发检查使用 `--without-model-inference` 并将本地真实推理测试列为暂缓。当前已使用三平台原生 CI 验证包与 renderer；完整 WSL/VZ、系统操作及签名发布范围继续保留。
 
 最新 Linux 目标验证入口已覆盖九项 full strict 探针、实际 native/shell/HTTP/Git/child、敏感写拒绝、SSH 断线后的一次批准、拒绝/停止、实际文件导入和工具修改、宿主基础版本冲突拒绝、显式新文件导出、客体链接拒绝，以及隔离文件检测。记录以 `reports/verification-desktop-target.json` 的源码摘要和逐项状态为准，改动后需同版刷新；自动批准与脚本模型分别固定为真人次数 0、真实模型请求 0。新增服务崩溃恢复检查也使用同一隔离夹具，不自动重放已启动工作。
 
-按用户最新要求，发布为 Windows x64、Apple Silicon Mac、Intel Mac 每个平台/架构一个完整包，不按 SSH/本机拆版。原生 Mac CI 负责 DMG、ad-hoc 开发签名、材料摘要与有限平台检查；该记录仍不能关闭 VZ 全量验收。Windows 初版未签名，正式签名/公证保持开放。发布工件及摘要以 `reports/verification-desktop-build.json` 和对应 GitHub 预发布为准。
+按用户最新要求，发布为 Windows x64、Apple Silicon Mac、Intel Mac 每个平台/架构一个完整包，不按 SSH/本机拆版。原生 Mac CI 负责 DMG、ad-hoc 开发签名、材料摘要与有限平台检查；该记录仍不能关闭 VZ 全量验收。Windows 初版未签名，正式签名/公证保持开放。当前发布工件及摘要以 `reports/verification-desktop-preview.json`、`reports/verification-desktop-package-*.json` 和对应 GitHub 预发布为准。
 
-[v0.1.0-desktop.2 初版](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.2) 已提供上述三个完整包。两种 Mac 各通过 7 项本机文件/SSH 测试、实际签名/DMG/材料摘要检查，以及开启原有沙箱的应用启动检查：真实页面无 Node 全局接口，有限 IPC 拒绝未知操作。逐架构记录见 `reports/verification-desktop-mac-arm64.json` 与 `reports/verification-desktop-mac-x64.json`。这批结果不包括 WSL/VZ 执行验收、真实模型或真人审批。
+历史 [v0.1.0-desktop.2 初版](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.2) 已提供上述三个完整包。两种 Mac 各通过 7 项本机文件/SSH 测试、实际签名/DMG/材料摘要检查，以及开启原有沙箱的应用启动检查：真实页面无 Node 全局接口，有限 IPC 拒绝未知操作。逐架构记录见 `reports/verification-desktop-mac-arm64.json` 与 `reports/verification-desktop-mac-x64.json`。这批结果不包括 WSL/VZ 执行验收、真实模型或真人审批。
 
-2026-10-23 补包后的冻结源码复核已通过：565/565 项测试、12 项归档检查、83 项浏览器检查和 32 次策略运行，`sourceStableDuringChecks=true`，380 个当前源文件摘要均匹配。检查仍按用户要求暂缓真实模型推理；Windows/Mac 完整本机执行与正式签名范围继续保留，未将开发结果计为正式攻防验收。
+`v0.1.0-desktop.2` 补包后的历史冻结源码复核通过：565/565 项测试、12 项归档检查、83 项浏览器检查和 32 次策略运行，`sourceStableDuringChecks=true`，380 个当前源文件摘要均匹配。检查仍按用户要求暂缓真实模型推理；Windows/Mac 完整本机执行与正式签名范围继续保留，未将开发结果计为正式攻防验收。
 
 ## 发布后的连接恢复修复
 
@@ -71,7 +71,7 @@ pnpm a:verify --without-model-inference
 
 自动恢复与启动时的自动连接复用已有 token，不生成配对码；凭据撤销、服务实例或客体归属变化会停止自动恢复，等待用户核验后手动连接。本机启动与停止串行，停止前撤销恢复意图；旧连接只能关闭自己的 relay，避免失效连接的清理误关新通道。
 
-回归入口为 `tests/desktop-reconnect.test.ts` 和 `tests/desktop-lifecycle.test.ts`：前者使用实际回环 HTTP 服务检查游标补取、授权撤销和实例变化；后者以临时控制器夹具检查生命周期顺序及通道归属。夹具检查不计为真实 WSL/VZ 验收。这批源码修复尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中；原发布摘要与验证记录继续对应原工件。
+回归入口为 `tests/desktop-reconnect.test.ts` 和 `tests/desktop-lifecycle.test.ts`：前者使用实际回环 HTTP 服务检查游标补取、授权撤销和实例变化；后者以临时控制器夹具检查生命周期顺序及通道归属。夹具检查不计为真实 WSL/VZ 验收。这批源码修复未包含在历史 `v0.1.0-desktop.2` 工件中，现已进入 `v0.1.0-desktop.7`；原发布摘要与验证记录继续对应原工件。
 
 上述修复曾在提交 `d579b46` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，570/570 项测试、12 项归档检查、83 项浏览器检查、32 次策略运行通过；`sourceStableDuringChecks=true`，当时 382 个源码 SHA-256 均匹配。历史日志位于 `.runtime/a-verification-20261022T173659Z/`；当前同名验证报告对应下一节的较新提交。宿主 strict 预检仍为未就绪，真实模型、真人审批和平台验收未计为完成。
 
@@ -85,7 +85,7 @@ pnpm a:verify --without-model-inference
 
 `src/desktop/local-host.ts` 固定 WSL 注册 GUID/BasePath/VhdFileName/版本和 Mac 持久文件白名单；Mac 拒绝额外共享、转发、容器 socket、附加磁盘、全局配置覆盖、旧 qcow2 backing/路径别名。`LocalEnvironment` 先核验安装/服务/宿主归属，停止后再备份；已停止的客体不会为备份被启动。移除需完整备份回读、原生确认及源身份复核，恢复保留原实例并要求手动配对；持久恢复标识使客户端清除该本机实例的旧游标并从快照重新补取，避免旧快照被恢复前的较大游标遮蔽。启动、停止和维护串行，凭据写盘复核连接代次，维护与退出互斥；未确认的破坏结果保留 unknown 并阻止重试。
 
-新增回归为 `desktop-backup`、`desktop-local-host`、`desktop-maintenance` 和 `desktop-maintenance-ui`：覆盖密码/篡改/路径拒绝、持久材料、停止→备份→拒绝或确认移除→同位置恢复、确认间改盘、同摘要权限变化、未知日志不重放，以及实际 renderer 的密码清理和有限 IPC。客体控制器和 UI IPC 均为夹具，未使用真实模型、真人审批或真实 WSL/VZ。两种 Mac/Windows 的恢复、材料设备号、系统凭据、进程中断与系统卸载仍未验收。这批源码功能尚未包含在已发布的 `v0.1.0-desktop.2` 安装包中。
+新增回归为 `desktop-backup`、`desktop-local-host`、`desktop-maintenance` 和 `desktop-maintenance-ui`：覆盖密码/篡改/路径拒绝、持久材料、停止→备份→拒绝或确认移除→同位置恢复、确认间改盘、同摘要权限变化、未知日志不重放，以及实际 renderer 的密码清理和有限 IPC。客体控制器和 UI IPC 均为夹具，未使用真实模型、真人审批或真实 WSL/VZ。两种 Mac/Windows 的恢复、材料设备号、系统凭据、进程中断与系统卸载仍未验收。这批源码功能未包含在历史 `v0.1.0-desktop.2` 工件中，现已进入 `v0.1.0-desktop.7`。
 
 本次在提交 `93c44bc` 上完成冻结源码验证：`pnpm a:verify --without-model-inference` 退出 0，591/591 项测试、12 项归档检查、83 项浏览器检查及 32 次策略运行通过，15 个所需策略分支均观察到，错误和未运行项为 0。`sourceStableDuringChecks=true`，389 个当前源码 SHA-256 全部匹配；桌面构建和单独的 31 项桌面原生入口夹具回归也通过。记录见 `reports/verification-a-runtime.json`，私有日志位于 `.runtime/a-verification-20261022T182832Z/`。宿主 strict 预检仍退出 2；真实模型请求和真人审批次数均为 0，完整平台与正式发布判据保持开放。
 
@@ -109,8 +109,10 @@ pnpm a:verify --without-model-inference
 
 提交 `0e8a373` 的完整冻结开发验证已通过：598/598 项源码测试、12 项归档检查、16 项当版发布守卫、83 项浏览器检查及 32 次策略运行；`sourceStableDuringChecks=true`，396 个源码摘要全部与检查后文件匹配。记录见 `reports/verification-a-runtime.json`，私有日志 `.runtime/a-verification-20261022T193156Z/`。这份记录对应创建时间修复之前的提交；后续发布仍使用新 tag 与同版原生 CI。宿主 strict 未就绪，真实模型和真人审批次数均为 0。
 
-最终候选 `v0.1.0-desktop.7` 固定 `8be2297`，同版完整开发验证已通过：598/598 项源码测试、12 项归档检查、17 项发布守卫、83 项浏览器检查和 32 次策略运行，396 个当前源码摘要均匹配，源码稳定。当前 `reports/verification-a-runtime.json` 对应该提交，私有日志 `.runtime/a-verification-20261022T194452Z/`；前一版记录另留在 `.runtime/desktop-release/materials/verification-a-desktop6.json`。
+已发布的开发预览 `v0.1.0-desktop.7` 固定 `8be2297dc74fdd4518711882d04b0e60f46293ff`，同版完整开发验证已通过：598/598 项源码测试、12 项归档检查、17 项发布守卫、83 项浏览器检查和 32 次策略运行，396 个当前源码摘要均匹配，源码稳定。当前 `reports/verification-a-runtime.json` 对应该提交，私有日志 `.runtime/a-verification-20261022T194452Z/`；前一版记录另留在 `.runtime/desktop-release/materials/verification-a-desktop6.json`。
 
-该候选的 [三平台 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791) 中 Apple Silicon 已完成原生包与回执上传。Windows 的 37 项入口回归为 24 通过、13 个既有平台跳过，NSIS 已生成；首次运行在验证器清理私有 profile 时遇到 Windows 文件锁 `EPERM`，该异常可能覆盖此前验证结果，原生启动和沙箱暂不计通过。后续复验与清理修复须保留首次失败，不通过忽略清理错误或降低断言宣称完成。完整 WSL/VZ、系统凭据、安装器执行、签名/公证等平台验收继续开放。
+该版 [三平台 CI](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791) 最终在 attempt 2 成功：Windows 入口回归 24 通过、13 个既有平台跳过，两种 Mac 各 37/37 通过；三个完整包均完成原生应用启动、renderer 有限 IPC/CSP、系统沙箱和上传。Windows 首次运行在清理私有 profile 时发生文件锁 `EPERM`，该异常可能覆盖此前结果，因此首次原生启动与沙箱仍不计通过；第二次在相同固定源码上完成全部原生断言、清理及上传，首次失败记录未改写。
+
+现役包、资产摘要和原生验证回执统一见 [预览汇总](../reports/verification-desktop-preview.json)、[Windows](../reports/verification-desktop-package-win32-x64.json)、[Apple Silicon](../reports/verification-desktop-package-darwin-arm64.json) 与 [Intel](../reports/verification-desktop-package-darwin-x64.json)。Windows 未签名，Mac 为 ad-hoc 且无 Developer ID/公证；Mac 本机组件最低要求 26.0.0。干净安装及安装器执行、完整 WSL/VZ、原生备份恢复、系统凭据、升级/卸载继续待正式验收。guest 后端、策略和锁定运行依赖与输入核验一致，guest 浏览器 UI 仍为较早封存基线；独立 worktree 的 browser-session 和 view-restore 不包含在本轮包内。真实模型与真人审批次数均为 0。
 
 封存客体的后端、策略及依赖与当前桌面输入兼容，但客体内浏览器前端仍来自较早封存基线。后续浏览器恢复与界面改动需重新构建并封存镜像，使浏览器和桌面使用同版前端；当前包内完整镜像和摘要核验不代表该项已完成。

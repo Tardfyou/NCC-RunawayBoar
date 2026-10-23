@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T20:08:36.637Z",
+  "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+  "embeddedManifestSha256": "be86c391e66e14ca34550a7492e82b14735d7cbd9f3a1d57cd3216e363145d25",
+  "sourceInputsVerified": 396,
+  "releaseTag": "v0.1.0-desktop.7",
+  "workflowRun": "39842917791",
+  "platform": "win32-x64",
+  "system": {
+    "platform": "win32",
+    "architecture": "x64",
+    "release": "10.0.26100",
+    "node": "v24.18.0"
+  },
+  "version": "0.1.0-desktop.7",
+  "asset": "Tianpeng-0.1.0-desktop.7-win-x64-development.exe",
+  "bytes": 1147072104,
+  "sha256": "9a65349fd0ab559b9cee839408e7b9285f7bb6a629d67b9e137ce23157d11362",
+  "appAsarSha256": "3094485c1417a07f828491f6267523b83eb6cc5501a6eb2885ea389394667ef0",
+  "applicationPe": {
+    "machine": 34404,
+    "optionalHeaderMagic": 523,
+    "sections": 15,
+    "x64": true
+  },
+  "installerPe": {
+    "machine": 332,
+    "optionalHeaderMagic": 267,
+    "sections": 5,
+    "x64": false
+  },
+  "windowsVersion": "10.0.26100",
+  "windowsAuthenticodeVerified": false,
+  "embeddedBuildManifestVerified": true,
+  "guestSourceProvenanceVerified": true,
+  "bundledMaterialDigestsVerified": true,
+  "localMaterials": {
+    "platform": "win32-x64",
+    "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+    "inputManifestSha256": "c24fa80406d69939241a20c4f2db5836a8fbecf89ba121cc67ae39097050aa94",
+    "imageSha256": "4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a",
+    "guestSourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+    "bundledManifestSha256": "c24fa80406d69939241a20c4f2db5836a8fbecf89ba121cc67ae39097050aa94"
+  },
+  "image": {
+    "path": "images/tianpeng-linux-x64-f11f7cef.tar.gz",
+    "sha256": "4e36ff3426e8ce520a3f8c0fc59adb1cfe305fa411586ec39f10e95656b4c37a",
+    "size": 1040754031,
+    "format": "wsl-rootfs-tar-gz"
+  },
+  "tools": [
+    {
+      "path": "image-provenance.json",
+      "sha256": "c072d8d6ce95790a9fdd091eb9ed9f7a09f5aabe799281390a558e6d4849efba"
+    }
+  ],
+  "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+  "minimumMacOS": null,
+  "nativeApplicationOpened": true,
+  "renderer": {
+    "url": "tianpeng://app/index.html#environments",
+    "nodeGlobalsAbsent": true,
+    "finiteIpcRejected": true,
+    "cspBlocked": true,
+    "freshProfileDisconnected": true
+  },
+  "rendererContextRetries": 0,
+  "nativeSandbox": {
+    "userDataIsolated": true,
+    "sandboxDisableSwitchAbsent": true,
+    "windows": [
+      {
+        "pid": 7688,
+        "url": "tianpeng://app/index.html#environments",
+        "sandbox": true,
+        "contextIsolation": true,
+        "nodeIntegration": false
+      }
+    ],
+    "renderers": [
+      {
+        "pid": 7688,
+        "type": "Tab",
+        "sandboxed": true,
+        "integrityLevel": "untrusted"
+      }
+    ]
+  },
+  "verificationScope": "native-package-and-renderer-without-guest-start-or-model-inference",
+  "remoteDebuggingUsedForTestOnly": true,
+  "mainInspectorUsedForTestOnly": true,
+  "nativeComponentTests": "not-run-by-this-verifier",
+  "nativeVzAcceptancePassed": false,
+  "nativeWslAcceptancePassed": false,
+  "installerExecutionVerified": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0
+}

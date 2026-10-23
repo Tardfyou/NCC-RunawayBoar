@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-22T20:11:55.849830+00:00",
+  "developmentOnly": true,
+  "releaseTag": "v0.1.0-desktop.7",
+  "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+  "releaseId": 421130919,
+  "releaseUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.7",
+  "workflowRun": 39842917791,
+  "artifacts": [
+    {
+      "platform": "win32-x64",
+      "asset": "Tianpeng-0.1.0-desktop.7-win-x64-development.exe",
+      "bytes": 1147072104,
+      "sha256": "9a65349fd0ab559b9cee839408e7b9285f7bb6a629d67b9e137ce23157d11362",
+      "assetId": 666951777,
+      "receipt": "verification-win32-x64.json",
+      "receiptSha256": "cff47630f07a79f0a08adb0bfe83cee298cb8cde71da8971c56edaae6ad566c0",
+      "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+      "nativeRendererAndSandboxVerified": true,
+      "receiptReport": "reports/verification-desktop-package-win32-x64.json",
+      "nativeComponentTests": {
+        "tests": 37,
+        "passed": 24,
+        "failed": 0,
+        "skipped": 13,
+        "workflowRunAttempt": 2,
+        "jobId": 120057800653,
+        "jobUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791/job/120057800653"
+      }
+    },
+    {
+      "platform": "darwin-arm64",
+      "asset": "Tianpeng-0.1.0-desktop.7-mac-arm64-development.dmg",
+      "bytes": 1662150235,
+      "sha256": "13d2250d9e4243c6d9f6856cd82b0cb48b9a1b20c29f314ff320c2e98f670db6",
+      "assetId": 666906995,
+      "receipt": "verification-darwin-arm64.json",
+      "receiptSha256": "74d16a1c4ffb021776e42d391ddf452d8f2b92427beab05aec9ce846f6182cfb",
+      "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+      "nativeRendererAndSandboxVerified": true,
+      "receiptReport": "reports/verification-desktop-package-darwin-arm64.json",
+      "nativeComponentTests": {
+        "tests": 37,
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0,
+        "workflowRunAttempt": 1,
+        "jobId": 120048725304,
+        "jobUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791/job/120048725304"
+      }
+    },
+    {
+      "platform": "darwin-x64",
+      "asset": "Tianpeng-0.1.0-desktop.7-mac-x64-development.dmg",
+      "bytes": 1677141554,
+      "sha256": "3aa5a4303bb62b06cf8279642d1834a9d2007ec5999edf331f1a1693dce1782b",
+      "assetId": 666929524,
+      "receipt": "verification-darwin-x64.json",
+      "receiptSha256": "1b3b4093f76cac62ff7cbfc3a3c559cb284668ceac82233e78f3d04d1c3beb16",
+      "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
+      "nativeRendererAndSandboxVerified": true,
+      "receiptReport": "reports/verification-desktop-package-darwin-x64.json",
+      "nativeComponentTests": {
+        "tests": 37,
+        "passed": 37,
+        "failed": 0,
+        "skipped": 0,
+        "workflowRunAttempt": 1,
+        "jobId": 120048725180,
+        "jobUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39842917791/job/120048725180"
+      }
+    }
+  ],
+  "development": {
+    "report": "reports/verification-a-runtime.json",
+    "sha256": "844a2f8bfd643deb10a679aa114086784e3081670c2b40eb96b733a08c246941",
+    "tests": {
+      "tests": 598,
+      "passed": 598,
+      "failed": 0,
+      "skipped": 0
+    },
+    "browserChecks": 83,
+    "sourceInputs": 396,
+    "sourceStableDuringChecks": true,
+    "releaseGuardTests": 17,
+    "archiveTests": 12,
+    "policyRuns": 32,
+    "scope": "without-real-model-inference",
+    "strictEnvironmentReady": false
+  },
+  "priorNativeFailures": [
+    {
+      "platform": "win32-x64",
+      "workflowRunAttempt": 1,
+      "jobId": 120048725191,
+      "phase": "isolated-profile-cleanup",
+      "code": "EPERM",
+      "result": "failed",
+      "nativeApplicationVerifiedInThisAttempt": null,
+      "followUp": "The same immutable source passed all native assertions and cleanup on the one subsequent Windows job attempt."
+    }
+  ],
+  "verificationScope": "native-package-and-renderer-without-guest-start-or-model-inference",
+  "installerExecutionVerified": false,
+  "nativeWslAcceptancePassed": false,
+  "nativeVzAcceptancePassed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "limitations": [
+    "Windows is unsigned. Mac packages use ad-hoc signatures without Developer ID signing or notarization verification.",
+    "Bundled Mac local components require macOS 26.0.0.",
+    "Clean installation, WSL2/VZ protected execution, native backup/restore and credential-store acceptance remain open.",
+    "The sealed guest backend, policies and locked runtime dependencies match the build inputs; the guest browser UI still uses an earlier sealed baseline.",
+    "Browser-session and persisted-view work in isolated worktrees is not part of this release."
+  ]
+}
