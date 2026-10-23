@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawn, type SpawnOptions } from 'node:child_process'
 import { createRequire, syncBuiltinESMExports } from 'node:module'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { diagnosticText, observePrepareCommands, preparationFileShapes } from './prepare-diagnostics.js'
@@ -52,7 +52,7 @@ try {
   childProcess.spawn = original
   syncBuiltinESMExports()
 }
-const directory = mkdtempSync(join(tmpdir(), 'ncc-probe-shapes-'))
+const directory = realpathSync.native(mkdtempSync(join(tmpdir(), 'ncc-probe-shapes-')))
 try {
   writeFileSync(join(directory, 'preparing.json'), JSON.stringify({ phase: 'importing', installationId: '11111111-1111-4111-8111-111111111111', imageSha256: 'fixed-image', buildId: 'fixed-build', secret: 'fixture-secret-content', tools: [] }))
   writeFileSync(join(directory, 'tianpeng.yaml'), JSON.stringify({ vmType: 'vz', arch: 'x86_64', images: [{ location: 'private-image-location', digest: 'sha256:fixed-image' }], mounts: [], sshPublicKeys: ['fixture-public-key-content'], portForwards: [{ ignore: true }] }))
