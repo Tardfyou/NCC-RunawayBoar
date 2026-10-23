@@ -16,6 +16,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
   assertHostDirectory,
+  assertLocalExecutionConfiguration,
   inspectLocalHost,
   localHostFiles,
   parseWslRegistration,
@@ -55,7 +56,15 @@ function fixture() {
     mounts: [],
     ssh: { forwardAgent: false, forwardX11: false },
     containerd: { system: false, user: false },
-    portForwards: [{ guestPortRange: [1, 65535], ignore: true }]
+    portForwards: [
+      {
+        guestIP: '0.0.0.0',
+        guestIPMustBeZero: false,
+        proto: 'any',
+        guestPortRange: [1, 65535],
+        ignore: true
+      }
+    ]
   }
   writeFileSync(join(directory, 'lima.yaml'), JSON.stringify(configuration))
   for (const name of ['disk', 'lima-version', 'vz-identifier'])
@@ -188,6 +197,87 @@ test(
           { platform: 'win32' as const }
         ])
           assert.equal(sameLocalHost(host, { ...host, ...changed }), false)
+      })
+    } finally {
+      state.close()
+    }
+  }
+)
+
+test(
+  'only the current all-interface TCP/UDP ignore rule admits execution while exact legacy files remain readable for maintenance',
+  { skip: posixFixture },
+  async () => {
+    const state = fixture()
+    try {
+      await darwin(async () => {
+        assert.doesNotThrow(() => assertLocalExecutionConfiguration(state.root))
+        const path = join(state.directory, 'lima.yaml'),
+          legacy = JSON.stringify({
+            ...state.configuration,
+            portForwards: [{ guestPortRange: [1, 65535], ignore: true }]
+          })
+        writeFileSync(path, legacy)
+        const host = await inspectLocalHost(state.root, noRun)
+        assert(
+          localHostFiles(state.root, host).some(
+            (file) => file.name === 'lima/tianpeng/disk'
+          )
+        )
+        assert.throws(
+          () => assertLocalExecutionConfiguration(state.root),
+          /旧版端口隔离/u
+        )
+        assert.equal(
+          readFileSync(path, 'utf8'),
+          legacy,
+          'inspection must not silently rewrite an old environment'
+        )
+        const { guestIPMustBeZero: _defaultedMatch, ...wildcardOnly } =
+          state.configuration.portForwards[0]!
+        for (const portForwards of [
+          [wildcardOnly],
+          [{ ...state.configuration.portForwards[0], guestIPMustBeZero: true }],
+          [{ guestPortRange: [1, 65535], proto: 'tcp', ignore: true }],
+          [{ guestPortRange: [1, 65535], proto: 'any', ignore: true }],
+          [
+            {
+              guestIP: '127.0.0.1',
+              guestPortRange: [1, 65535],
+              proto: 'any',
+              ignore: true
+            }
+          ],
+          [
+            {
+              guestIP: '0.0.0.0',
+              guestIPMustBeZero: false,
+              guestPortRange: [1, 65535],
+              proto: 'udp',
+              ignore: true
+            }
+          ],
+          [
+            {
+              guestIP: '0.0.0.0',
+              guestIPMustBeZero: false,
+              guestPortRange: [1, 65535],
+              proto: 'any',
+              ignore: false
+            }
+          ],
+          [
+            ...state.configuration.portForwards,
+            { guestPort: 5353, proto: 'udp' }
+          ]
+        ]) {
+          writeFileSync(
+            path,
+            JSON.stringify({ ...state.configuration, portForwards })
+          )
+          await assert.rejects(inspectLocalHost(state.root, noRun))
+          assert.throws(() => assertLocalExecutionConfiguration(state.root))
+        }
       })
     } finally {
       state.close()

@@ -36,6 +36,7 @@ import {
   localHostFiles,
   sameLocalHost,
   assertHostDirectory,
+  assertLocalExecutionConfiguration,
   type HostIdentity
 } from './local-host.js'
 import {
@@ -723,7 +724,15 @@ export class LocalEnvironment {
             mounts: [],
             ssh: { forwardAgent: false, forwardX11: false },
             containerd: { system: false, user: false },
-            portForwards: [{ guestPortRange: [1, 65535], ignore: true }]
+            portForwards: [
+              {
+                guestIP: '0.0.0.0',
+                guestIPMustBeZero: false,
+                proto: 'any',
+                guestPortRange: [1, 65535],
+                ignore: true
+              }
+            ]
           })
           if (existsSync(path) && readFileSync(path, 'utf8') !== yaml)
             throw new Error('已有准备配置被修改；请先核验，原配置会保留。')
@@ -737,7 +746,8 @@ export class LocalEnvironment {
             controller.signal
           )
         }
-      } else if (process.platform === 'darwin')
+      } else if (process.platform === 'darwin') {
+        assertLocalExecutionConfiguration(this.directory)
         await command(
           this.lima,
           ['start', '--tty=false', this.name],
@@ -745,6 +755,7 @@ export class LocalEnvironment {
           600_000,
           controller.signal
         )
+      }
       this.#state('preparing', '正在核验镜像身份和本次安装归属。')
       const identity = guestIdentity.parse(
         JSON.parse(await this.#guest('identify', undefined, controller.signal))
@@ -822,6 +833,15 @@ export class LocalEnvironment {
     if (!owned) throw new Error('请先准备本机运行环境。')
     if (!['win32', 'darwin'].includes(process.platform))
       throw new Error('此平台通过 SSH 连接 Linux 服务。')
+    try {
+      assertLocalExecutionConfiguration(this.directory)
+    } catch (error) {
+      throw new LocalIdentityError(
+        error instanceof Error
+          ? error.message
+          : '本机执行配置尚未核验，已停止接入。'
+      )
+    }
     await this.#tools(owned.tools)
     if (existsSync(join(this.directory, 'host-owned.json')))
       await this.#checkHost(owned)
