@@ -41,6 +41,23 @@ Windows 的专用 WSL 导入不更改默认发行版、不修改全局 .wslconfi
 
 `guest/install-image.sh` 仅用于有明确标记的全新隔离构建客体，核对输入档案摘要、安装 strict 服务和有限控制器、运行九项实际预检。`guest/finalize-image.sh` 拒绝含任务、材料、检测或模型配置的镜像，清除工厂配对、密钥和机器身份；只能在已认证的同一导出连接中封存。`scripts/make-wsl-rootfs.py` 从封存 tar 派生 WSL 专用变体，移除云磁盘挂载并关闭 cloud-init，不修改 Mac 镜像。镜像材料和 Linux KVM 通过都不表示 WSL/VZ 已验证。
 
+仅删除私钥路径不足以封存 QCOW：ext4 空闲块仍可能恢复工厂主机私钥。离线清理只接受已正常关机、归属明确的封存盘副本，不读写活动客体。保留原镜像和失败记录，先将只读副本转换为普通 raw，再运行以下宿主工具（Python 3.11+、`e2fsck`、`zerofree`、GNU `cp`；扫描另需宿主 Python `cryptography`）。使用绝对路径和新的私有输出目录，不能覆盖旧材料。`<raw-sha256>` 必须先从实际输入计算；指纹文件为从对应工厂认证记录独立取得的 SHA256 公钥指纹 JSON 数组，权限 0600，不能改用其他工厂的指纹。
+
+```bash
+python3 scripts/audit-desktop-image-keys.py --raw /private/original.raw --known-fingerprints /private/factory-fingerprints.json --output-directory /private/before-scan
+python3 scripts/desktop-zero-free-blocks.py --raw /private/original.raw --sha256 <raw-sha256> --output-directory /private/clean-copy
+python3 scripts/audit-desktop-image-keys.py --raw /private/clean-copy/image.raw --known-fingerprints /private/factory-fingerprints.json --output-directory /private/after-scan
+qemu-img convert -c -f raw -O qcow2 /private/clean-copy/image.raw /private/new-sealed.qcow2
+qemu-img compare -f raw -F qcow2 /private/clean-copy/image.raw /private/new-sealed.qcow2
+qemu-img check /private/new-sealed.qcow2
+```
+
+清理脚本校验 GPT 校验和、分区边界及唯一 `cloudimg-rootfs` ext4 标签；不把 BOOT 分区当根分区。它提取新分区副本，依次运行 `e2fsck -fn`、`zerofree -n -v`、`zerofree -v`、`e2fsck -fn`，任一非零退出即保留现场并拒绝。随后将整个根分区完整写入新 raw，零块也实际覆盖，逐字节确认根分区与清理副本相等、所有非根区域与原盘相等，复核原 raw 摘要不变。禁止用跳过零块的 sparse 写入覆盖旧非零块。脚本不会挂载、启动或批准发布镜像；其他磁盘格式或标签须另行审阅，不自动猜测。
+
+扫描覆盖整个实际 raw 并记录其 SHA-256，只识别最多 64 KiB 的连续完整 OpenSSH/PEM 块，以受 CPU、内存和时间限制的子进程完成真实私钥运算；报告只含计数、类型和是否匹配对应工厂，候选内容与指纹留在 0700/0600 私有目录。加密、碎片化、超长块和其他秘密格式不能据此排除。其他有效或加密候选逐一对应逻辑 tar 文件、包版本/载荷摘要及明确的公开测试或示例来源，否则保留 unknown。须保留扫描 raw 的实际摘要、原 QCOW 摘要、新 QCOW 摘要及 `qemu-img compare` 的逻辑等价回执，不能将 parent QCOW 摘要冒充扫描 raw 的摘要。
+
+清理后再次核对来源清单全部 531 项（包括生成 TS 和编译 JS），从新 QCOW 的新独立 clone 首启复验自动服务、不同机器/服务/安装身份、实际 HTTP JS/CSS 与编译产物、九项 strict、空用户状态及未配置模型拒绝，再正常关机。旧盘验证不能替代新摘要的 clone 验证。此次 x64 原 QCOW `a292dcf4…` 保留且拒绝分发；清理 raw `aa220f50…` 整盘匹配工厂私钥为 0，新 QCOW `0017bddb…` 与该 raw 逻辑等价，独立 clone 的 531/531、HTTP 和 9/9 已通过。这些是 Linux KVM 构建事实，Mac VZ 原生验收仍单独记录。
+
 Mac 的 VZ 工具固定为 [Lima v2.2.1](https://github.com/lima-vm/lima/releases/tag/v2.2.1)。`python3 scripts/fetch-lima-materials.py --architecture x64 --output .runtime/local-kit-darwin-x64` 按固定官方摘要下载 limactl、同架构 Linux guest agent、默认模板及 Apache-2.0 许可；arm64 单独下载。该流程不执行下载的程序。应用签名钩子先按上游 VZ entitlement 签署 Lima，再更新安装材料中的实际字节摘要，最后签署应用；签名设施尚未提供时，这一路径保持待验证。
 
 离线包清单使用 `src/desktop/local.ts` 的 `localManifest` 格式：逐平台记录 buildId、镜像路径/格式/大小/SHA-256、所有工具的相对路径/SHA-256，以及客体资源。用 `pnpm desktop:stage-local --manifest <清单> --source <材料目录> --platform win32-x64`（或 darwin-x64/darwin-arm64）核验并复制到 `.runtime/desktop-local`，然后构建对应架构安装器。此命令只替换自身标记的生成目录；完整安装包始终要求本地镜像和工具齐全，清单中的 HTTPS URL 不能替代镜像。准备时重新核验摘要。材料包的来源、许可和平台验收记录须随包保留。
