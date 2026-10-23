@@ -38,3 +38,6 @@ Windows 最终根文件系统的[原生 WSL 组件](../reports/verification-desk
 ## 后续源码与构建材料
 
 [desktop-materials.9](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop-materials.9) 已发布三平台离线构建材料、对应源码及校验和；它们用于下一版打包，不能替代上面的 EXE/DMG。新源码已通过 647 项中的 646 项测试（1 项 Windows-only 跳过）、83 项浏览器检查和 32 次策略运行；按要求未调用真实模型。含空格目录、凭据读取恢复、退出期间的连接清理及通知资源修复均保留实际源码与测试归属，见[当前材料记录](../reports/verification-desktop9-materials.json)和[通知记录](../reports/verification-desktop-notices.json)。新安装包的原生构建、安装与签名状态以后续实际 CI 回执为准。
+
+
+`.9` 固定候选标签 `ca485f41071d256fd4c89803cbe0c0d0719244ea` 已创建原生打包草稿；[本次任务 39967393937](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39967393937) 在 runner 启动前被 GitHub 账号付款/支出限制拦截：来源 job 失败、依赖打包 job 跳过，二者均 0 步骤，三平台矩阵未展开。没有生成或发布 `.9` EXE/DMG，草稿保留，源码通过不改记原生构建通过。详见[打包状态](../reports/verification-desktop9-packaging.json)。恢复 CI 或提供原生测试机后再继续，不更改旧 `.8` 标签和安装包。

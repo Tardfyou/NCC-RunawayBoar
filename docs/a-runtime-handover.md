@@ -2,7 +2,7 @@
 
 桌面用户从[安装与首次连接手册](desktop-installation.md)开始；Linux 管理员仍按[常驻服务说明](../deploy/service/README.md)部署。安装、配对码与 Windows 加密私钥的操作统一在用户手册维护，源码构建入口保留在桌面开发说明。
 
-后续桌面源码完整检查固定于 `f51fa8ce`：647/646/0/1、83 浏览器检查、32 次策略运行和 426 项源码摘要稳定。三平台新构建材料已发布为 `desktop-materials.9`，运行源码/UI 统一绑定 f830/d90 的 531 个文件；源码修复、实际材料及仍待原生打包的范围见[当前台账](desktop-delivery-progress.md)与[材料记录](../reports/verification-desktop9-materials.json)。`.8` 安装包的含空格路径和凭据读取问题保留原版归属，当前源代码通过不等于新安装器已发布。
+后续桌面源码完整检查固定于 `f51fa8ce`：647/646/0/1、83 浏览器检查、32 次策略运行和 426 项源码摘要稳定。三平台新构建材料已发布为 `desktop-materials.9`，运行源码/UI 统一绑定 f830/d90 的 531 个文件；源码修复、实际材料及仍待原生打包的范围见[当前台账](desktop-delivery-progress.md)与[材料记录](../reports/verification-desktop9-materials.json)。`.8` 安装包的含空格路径和凭据读取问题保留原版归属，当前源代码通过不等于新安装器已发布。 新 `.9` 打包 run `39967393937` 因 GitHub 账号付款/支出限制在启动前被拦截，实际 0 步骤，草稿无资产；见[打包记录](../reports/verification-desktop9-packaging.json)。
 
 桌面交付正在按 [交付设计](desktop-delivery-design.md) 实现，当前代码、验证入口和未完成项统一记录于 [实现台账](desktop-delivery-progress.md)。新增常驻接入与固定 strict 任务启动器，并通过有界管道接入一次审批和持久投影；`runProfile` 的默认单任务接口保留，新增服务回调只在加密事件提交后触发。跨模块依赖为复用现有 dsh 会话恢复、来源/意图、证据和报告投影，不改变检测负例、unknown 或严格隔离的含义。
 

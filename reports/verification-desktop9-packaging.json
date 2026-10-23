@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T14:14:50.824395+00:00",
+  "tag": "v0.1.0-desktop.9",
+  "releaseId": 421920005,
+  "releaseDraft": true,
+  "releaseAssets": 0,
+  "sourceCommit": "ca485f41071d256fd4c89803cbe0c0d0719244ea",
+  "runId": 39967393937,
+  "runAttempt": 1,
+  "runUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39967393937",
+  "runConclusion": "failure",
+  "newCandidateDispatchAttempts": 1,
+  "oldMaintenance39942924925Retried": false,
+  "workflowJobs": [
+    {
+      "id": 120460742934,
+      "name": "release-source",
+      "conclusion": "failure",
+      "steps": 0
+    },
+    {
+      "id": 120460772675,
+      "name": "native-package",
+      "conclusion": "skipped",
+      "steps": 0
+    }
+  ],
+  "actualExecutedSteps": 0,
+  "nativeMatrixExpanded": false,
+  "requestedPlatforms": {
+    "win32-x64": "not-run",
+    "darwin-arm64": "not-run",
+    "darwin-x64": "not-run"
+  },
+  "nativePackagingExecuted": false,
+  "nativeTestsExecuted": false,
+  "newInstallersProduced": 0,
+  "blockedBeforeRunnerStarted": true,
+  "blockReason": "GitHub account recent payments failed or spending limit needs to be increased; the service did not identify which condition.",
+  "annotationMessage": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+  "billingSettingsChanged": false,
+  "retryUntilExternalStateChanges": false,
+  "privateEvidenceRoot": ".runtime/desktop-release/materials/desktop9/ci-39967393937",
+  "evidence": {
+    "source-annotations.json": {
+      "bytes": 441,
+      "sha256": "8f877fd30752058e4727a71b0926d31e4f2f0a2b0493d6f5a2bc84a47c571407"
+    },
+    "jobs.json": {
+      "bytes": 1790,
+      "sha256": "eafbfc2c80944dcbd87a66325d5bea8198c98d5d340e3d105c7d2594154b0c12"
+    },
+    "native-annotations.json": {
+      "bytes": 2,
+      "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "release.json": {
+      "bytes": 3094,
+      "sha256": "446d85a66edc0e4e79226c8de11fba58b4dc8a3e1fc4fb58a2c5be669c54e662"
+    },
+    "run.json": {
+      "bytes": 12662,
+      "sha256": "3c14d44da77db0759434a6e9f6be77f52936364d0985bb7ac3d462ea102b43c7"
+    }
+  },
+  "fullDevelopmentSourceCommit": "f51fa8ced0a8ca8ddae85f62f091b8dab5a46cd8",
+  "fullDevelopmentSourceInputs": 426,
+  "fullDevelopmentInputsMatchPackageSource": true,
+  "fullDevelopmentTests": {
+    "tests": 647,
+    "passed": 646,
+    "failed": 0,
+    "skipped": 1
+  },
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "nativeFullApplicationAcceptancePassed": false,
+  "formalProductAcceptancePassed": false,
+  "olderPublishedAssetsModifiedByThisAttempt": false
+}
