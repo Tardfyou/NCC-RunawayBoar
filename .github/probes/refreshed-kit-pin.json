@@ -1,0 +1,12 @@
+{
+  "releaseId": 421556796,
+  "tag": "v0.1.0-desktop-materials.8",
+  "materialCommit": "77009990124f9358203cc2a2ece04a3370370b5f",
+  "assetId": 668385158,
+  "name": "tianpeng-darwin-x64-kit.tar.part000",
+  "bytes": 1316669440,
+  "sha256": "78400c2c1e0e187a6571e236de904b5595e01d1c34c571dd169e1bfbcce9a7ed",
+  "manifestSha256": "c25c0cfd8a9f9caf3aaa4ddaa50e46f3ac8652daad48b531f0769e482e1765cf",
+  "buildId": "a191c9eb-1c13-4852-8794-b5ef5bd0c310",
+  "imageSha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe"
+}
