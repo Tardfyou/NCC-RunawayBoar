@@ -1155,3 +1155,48 @@ test(
     }
   }
 )
+
+test('credential session warnings remain visible independently from unsaved connection settings', async () => {
+  const state = {
+    connections: [], currentId: null, defaultId: null, platform: 'win32',
+    autoConnect: false, background: false,
+    local: { state: 'uninstalled', detail: 'Synthetic fixture' },
+    credentialStorage: 'session-only', connectionSettingsUnsaved: true
+  }
+  const compiled = await build({
+    stdin: { contents: `
+import './web/import.ts';
+import React from 'react';import {createRoot} from 'react-dom/client';
+import {AgentWorkspace} from './web/components/AgentWorkspace.tsx';
+createRoot(document.getElementById('root')).render(React.createElement(AgentWorkspace,{page:'environments',reportSource:'',onInspect(){},onExample(){},onConfigure(){}}));
+`, resolveDir: process.cwd(), loader: 'tsx' },
+    bundle: true, write: false, platform: 'browser', format: 'iife', minify: true,
+    define: { 'process.env.NODE_ENV': '"production"' },
+    banner: { js: `window.__credentialState=${JSON.stringify(state)};window.__credentialListeners=new Set();window.__credentialApiCalls=0;window.tianpeng={state:async()=>window.__credentialState,onState(fn){window.__credentialListeners.add(fn);return()=>window.__credentialListeners.delete(fn)},onEvent(){return()=>{}},api(){window.__credentialApiCalls++;throw new Error('No service call permitted')}};window.__credentialUpdate=(credentials,settings)=>{window.__credentialState={...window.__credentialState,credentialStorage:credentials?'session-only':undefined,connectionSettingsUnsaved:settings||undefined};for(const fn of window.__credentialListeners)fn()};` }
+  })
+  const script = compiled.outputFiles[0]!.text
+  const hash = createHash('sha256').update(script).digest('base64')
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': `default-src 'none';script-src 'sha256-${hash}';base-uri 'none';form-action 'none'` })
+    response.end('<!doctype html><meta charset="utf-8"><div id="root"></div><script>' + script + '</script>')
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const page = await browser()
+  try {
+    await page.open('http://127.0.0.1:' + (server.address() as { port: number }).port)
+    const visible = () => page.evaluate(`Array.from(document.querySelectorAll('#environments [role="status"]')).filter(p=>p.getClientRects().length).map(p=>p.textContent).join(' ')`)
+    await until(async () => (await visible()).includes('重启后请手动配对'), 'Credential session warning did not render')
+    assert.match(await visible(), /部分本机设置未能保存/u)
+    await page.evaluate('window.__credentialUpdate(false,true)')
+    await until(async () => !(await visible()).includes('重启后请手动配对'), 'A persistent credential was misreported as session only')
+    assert.match(await visible(), /部分本机设置未能保存/u)
+    await page.evaluate('window.__credentialUpdate(false,false)')
+    await until(async () => !(await visible()).includes('部分本机设置未能保存'), 'Resolved settings warning did not clear')
+    assert.equal(await page.evaluate('window.__credentialApiCalls'), 0)
+    assert.deepEqual(page.exceptions, [])
+    assert.deepEqual(await page.evaluate('window.__nccCspViolations'), [])
+  } finally {
+    await page.close()
+    await new Promise<void>(resolve => server.close(() => resolve()))
+  }
+})

@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
+import { build } from 'esbuild'
 
 test(
   'the actual desktop ESM bundle loads all Node dependencies before entering the application lifecycle',
@@ -56,3 +59,145 @@ try {
     assert.match(imported.stdout, /loaded its real Node dependencies/)
   }
 )
+
+test('a rejected OS credential decrypt preserves ciphertext and opens the actual main bundle for manual connection', { timeout: 30000 }, () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'ncc-credential-startup-'))
+  const ciphertext = Buffer.from('synthetic encrypted credential fixture')
+  const file = resolve(root, 'credentials.enc')
+  writeFileSync(file, ciphertext)
+  const before = lstatSync(file, { bigint: true })
+  const environmentId = '21f84e09-a712-4e42-bb16-11e8ec803e25'
+  writeFileSync(resolve(root, 'connections.json'), JSON.stringify({
+    schemaVersion: 1,
+    connections: [{ id: environmentId, name: 'fixture', kind: 'ssh', host: '127.0.0.1', port: 22, user: 'fixture', remotePort: 4180 }],
+    defaultId: environmentId, autoConnect: true, background: false
+  }))
+  mkdirSync(resolve(root, 'resources'))
+  const buildEnvironment = { ...process.env }
+  delete buildEnvironment.TIANPENG_RELEASE_TAG
+  try {
+    const built = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), 'scripts/build-desktop.ts'], {
+      cwd: process.cwd(), env: buildEnvironment, encoding: 'utf8'
+    })
+    assert.equal(built.status, 0, built.stderr)
+    const electron = `
+const gate=globalThis.__credentialGate={handlers:new Map(),windows:0,errorBoxes:0,quits:0,externalCommands:0,decrypts:0};
+export const app={isPackaged:false,on(){return this},requestSingleInstanceLock(){return true},whenReady(){return Promise.resolve()},
+ getPath(){return ${JSON.stringify(root)}},getName(){return 'fixture'},getAppPath(){return ${JSON.stringify(resolve('.runtime/desktop-app'))}},quit(){gate.quits++}};
+export const protocol={registerSchemesAsPrivileged(){},handle(){}};
+export class BrowserWindow {
+ constructor(){gate.windows++;gate.window=this;this.webContents={mainFrame:{url:'tianpeng://app/index.html'},setWindowOpenHandler(){},on(){},send(){}};}
+ on(){} isDestroyed(){return false} loadURL(){gate.opened=true;return Promise.resolve()}
+}
+export const ipcMain={handle(name,callback){gate.handlers.set(name,callback)}};
+export const dialog={showErrorBox(){gate.errorBoxes++}};
+export const Menu={buildFromTemplate(){return{}},setApplicationMenu(){}};
+export const nativeImage={createFromPath(){return{isEmpty(){return true}}}};
+export const powerMonitor={on(){}};
+export const safeStorage={getSelectedStorageBackend(){return 'gnome_libsecret'},async isAsyncEncryptionAvailable(){return true},async decryptStringAsync(){gate.decrypts++;throw new Error('synthetic private OS diagnostic must not surface')},async encryptStringAsync(){throw new Error('Blocked store must not be written')}};
+export const session={defaultSession:{setPermissionRequestHandler(){},setPermissionCheckHandler(){}}};
+export class Tray{}
+`
+    const opened = spawnSync(process.execPath, ['--input-type=module', '-e', `
+import assert from 'node:assert/strict';
+import {registerHooks,syncBuiltinESMExports} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import childProcess from 'node:child_process';
+let externalCommands=0;
+childProcess.spawn=()=>{externalCommands++;throw new Error('External commands are forbidden in this startup fixture')};
+childProcess.spawnSync=()=>{externalCommands++;throw new Error('External commands are forbidden in this startup fixture')};
+syncBuiltinESMExports();
+Object.defineProperty(process,'resourcesPath',{value:${JSON.stringify(resolve(root, 'resources'))}});
+const hooks=registerHooks({resolve(specifier,context,next){return specifier==='electron'?{url:${JSON.stringify('data:text/javascript;base64,' + Buffer.from(electron).toString('base64'))},shortCircuit:true}:next(specifier,context)}});
+try {
+ await import(pathToFileURL(${JSON.stringify(resolve('.runtime/desktop-app/main.mjs'))}).href);
+ const deadline=Date.now()+5000;
+ while(!globalThis.__credentialGate.opened && !globalThis.__credentialGate.errorBoxes && Date.now()<deadline)await new Promise(r=>setTimeout(r,5));
+ const gate=globalThis.__credentialGate;
+ assert.equal(gate.windows,1);assert.equal(gate.errorBoxes,0);assert.equal(gate.quits,0);assert.equal(gate.decrypts,1);
+ const event={sender:gate.window.webContents,senderFrame:gate.window.webContents.mainFrame};
+ const state=await gate.handlers.get('tianpeng:state')(event,undefined);
+ assert.equal(state.credentialStorage,'session-only');assert.equal(state.currentId,null);
+ assert(state.connections.every(c=>c.state==='disconnected'));
+ assert.equal(externalCommands,0);
+ console.log('Actual main opened with a session-only warning; no automatic external connection or fatal OS diagnostic');
+} finally {hooks.deregister()}
+`], { cwd: process.cwd(), env: buildEnvironment, encoding: 'utf8', timeout: 15000 })
+    assert.equal(opened.status, 0, opened.stderr)
+    assert.match(opened.stdout, /Actual main opened with a session-only warning/u)
+    assert.doesNotMatch(opened.stdout + opened.stderr, /synthetic private OS diagnostic must not surface/u)
+    assert.deepEqual(readFileSync(file), ciphertext)
+    const after = lstatSync(file, { bigint: true })
+    assert.equal(after.dev, before.dev); assert.equal(after.ino, before.ino)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})
+
+test('authenticated connections survive a pin-settings write failure without misreporting successfully encrypted credentials', { timeout: 30000 }, async () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'ncc-credential-connect-'))
+  const environmentId = '21f84e09-a712-4e42-bb16-11e8ec803e25'
+  const instanceId = '812a93d8-d657-4d90-9312-797e5d7b592d'
+  try {
+    const entry = resolve(root, 'main.mjs')
+    // Real main/client/credential code; replace only SSH transport and Electron.
+    // HTTP below is an in-process fixture and cannot contact a real service.
+    await build({
+      entryPoints: ['src/desktop/main.ts'], outfile: entry, bundle: true,
+      platform: 'node', format: 'esm', target: 'node24', external: ['electron'],
+      banner: { js: "import {createRequire} from 'node:module';const require=createRequire(import.meta.url);" },
+      plugins: [{ name: 'no-native-ssh', setup(build) {
+        build.onResolve({ filter: /^\.\/ssh\.js$/ }, () => ({ path: 'ssh', namespace: 'credential-fixture' }))
+        build.onLoad({ filter: /.*/, namespace: 'credential-fixture' }, () => ({ contents: `
+export class SshIdentityError extends Error{};
+export const scanHost=async()=>[],trustHost=()=>{};
+export async function openTunnel(){return{port:4180,close(){},child:{once(){}}}};
+`, loader: 'js' }))
+      } }]
+    })
+    for (const failSettings of [false, true]) {
+      const profile = resolve(root, String(failSettings)); mkdirSync(profile)
+      const configPath = resolve(profile, 'connections.json')
+      writeFileSync(configPath, JSON.stringify({ schemaVersion: 1,
+        connections: [{ id: environmentId, name: 'fixture', kind: 'ssh', host: '127.0.0.1', port: 22, user: 'fixture', remotePort: 4180 }],
+        defaultId: environmentId, autoConnect: false, background: false }))
+      mkdirSync(resolve(profile, 'resources'))
+      if (failSettings) mkdirSync(configPath + '.new')
+      const electron = `
+const gate=globalThis.__credentialGate={handlers:new Map(),errorBoxes:0,encrypts:0};
+export const app={isPackaged:false,on(){return this},requestSingleInstanceLock(){return true},whenReady(){return Promise.resolve()},getPath(){return ${JSON.stringify(profile)}},getName(){return 'fixture'},getAppPath(){return ${JSON.stringify(root)}},quit(){}};
+export const protocol={registerSchemesAsPrivileged(){},handle(){}};
+export class BrowserWindow {constructor(){gate.window=this;this.webContents={mainFrame:{url:'tianpeng://app/index.html'},setWindowOpenHandler(){},on(){},send(){}}}on(){}isDestroyed(){return false}loadURL(){gate.opened=true;return Promise.resolve()}}
+export const ipcMain={handle(n,f){gate.handlers.set(n,f)}},dialog={showErrorBox(){gate.errorBoxes++}},Menu={buildFromTemplate(){return{}},setApplicationMenu(){}},nativeImage={createFromPath(){return{isEmpty(){return true}}}},powerMonitor={on(){}},session={defaultSession:{setPermissionRequestHandler(){},setPermissionCheckHandler(){}}};
+export const safeStorage={getSelectedStorageBackend(){return 'gnome_libsecret'},async isAsyncEncryptionAvailable(){return true},async encryptStringAsync(value){gate.encrypts++;return Buffer.from('opaque-synthetic-ciphertext:'+value.length)},async decryptStringAsync(){throw new Error('There is no stored credential in this fixture')}};
+export class Tray{}
+`
+      const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+import assert from 'node:assert/strict';import {registerHooks,syncBuiltinESMExports} from 'node:module';import {pathToFileURL} from 'node:url';import {Readable} from 'node:stream';import fs from 'node:fs';import http from 'node:http';import cp from 'node:child_process';
+let externalCommands=0;
+cp.spawn=()=>{externalCommands++;throw new Error('Native process forbidden')};cp.spawnSync=cp.spawn;
+http.request=(options,callback)=>({on(){return this},end(){queueMicrotask(()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'x'.repeat(43),instanceId:${JSON.stringify(instanceId)}}:{protocolVersion:1,instanceId:${JSON.stringify(instanceId)}}))]),{statusCode:200,headers:{}})))}});
+syncBuiltinESMExports();Object.defineProperty(process,'resourcesPath',{value:${JSON.stringify(resolve(profile, 'resources'))}});
+const hooks=registerHooks({resolve(s,c,next){return s==='electron'?{url:${JSON.stringify('data:text/javascript;base64,' + Buffer.from(electron).toString('base64'))},shortCircuit:true}:next(s,c)}});
+try {
+ await import(pathToFileURL(${JSON.stringify(entry)}).href);
+ const deadline=Date.now()+5000;while(!globalThis.__credentialGate.opened&&!globalThis.__credentialGate.errorBoxes&&Date.now()<deadline)await new Promise(r=>setTimeout(r,5));
+ const g=globalThis.__credentialGate;assert.equal(g.errorBoxes,0);assert(g.opened);
+ const event={sender:g.window.webContents,senderFrame:g.window.webContents.mainFrame};
+ const invoke=(operation,input)=>g.handlers.get('tianpeng:'+operation)(event,input);
+ const first=await invoke('connect',{id:${JSON.stringify(environmentId)},code:'synthetic-pairing-code-long-enough'});
+ assert.equal(first.currentId,${JSON.stringify(environmentId)});assert.equal(first.connections[0].state,'connected');
+ assert.equal(first.credentialStorage,undefined);assert.equal(first.connectionSettingsUnsaved,${failSettings ? 'true' : 'undefined'});
+ assert(fs.statSync(${JSON.stringify(resolve(profile, 'credentials.enc'))}).isFile());assert.equal(g.encrypts,1);
+ if(${JSON.stringify(failSettings)})fs.rmdirSync(${JSON.stringify(configPath + '.new')});
+ else fs.mkdirSync(${JSON.stringify(configPath + '.new')});
+ await invoke('disconnect',{id:${JSON.stringify(environmentId)}});
+ const again=await invoke('connect',{id:${JSON.stringify(environmentId)}});
+ assert.equal(again.connections[0].state,'connected');assert.equal(again.credentialStorage,undefined);assert.equal(again.connectionSettingsUnsaved,undefined);
+ assert.equal(JSON.parse(fs.readFileSync(${JSON.stringify(configPath)},'utf8')).connections[0].instanceId,${JSON.stringify(instanceId)});
+ assert.equal(externalCommands,0);console.log('Authenticated session and saved credential state preserved; pin setting writes follow actual need');
+} finally {hooks.deregister()}
+`], { cwd: process.cwd(), encoding: 'utf8', timeout: 15000 })
+      assert.equal(result.status, 0, result.stderr)
+      assert.match(result.stdout, /Authenticated session and saved credential state preserved/u)
+    }
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

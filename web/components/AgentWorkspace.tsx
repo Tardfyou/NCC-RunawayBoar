@@ -1606,6 +1606,16 @@ export function AgentWorkspace({
             {error}
           </p>
         )}
+        {environment?.credentialStorage === 'session-only' && (
+          <p role="status" className="note">
+            暂时无法安全读取或保存访问凭据。新连接仅在本次应用中记住，重启后请手动配对；读取失败的加密文件会保留。
+          </p>
+        )}
+        {environment?.connectionSettingsUnsaved && (
+          <p role="status" className="note">
+            连接已建立，部分本机设置未能保存；重新打开后请核验连接。
+          </p>
+        )}
         <div className="runtime-environment-grid">
           <article className="policy-card">
             <h3>

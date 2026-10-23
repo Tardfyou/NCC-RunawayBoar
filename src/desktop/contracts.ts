@@ -41,6 +41,8 @@ export interface DesktopState {
   }
   autoConnect: boolean
   background: boolean
+  credentialStorage?: 'session-only'
+  connectionSettingsUnsaved?: true
 }
 export const apiCall = z.discriminatedUnion('operation', [
   z.strictObject({
