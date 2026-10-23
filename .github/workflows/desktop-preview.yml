@@ -25,14 +25,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 4
+          fetch-depth: 5
       - name: Confirm the immutable product baseline and probe-only changes
         run: |
           @'
           import os,pathlib,subprocess
           expected='8be2297dc74fdd4518711882d04b0e60f46293ff'
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
-          assert subprocess.check_output(['git','rev-parse','HEAD~3'],text=True).strip()==expected
+          assert subprocess.check_output(['git','rev-parse','HEAD~4'],text=True).strip()==expected
           changed=set(subprocess.check_output(['git','diff','--name-only',expected,'HEAD'],text=True).splitlines())
           assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py'}
           compile(pathlib.Path('scripts/probe-wsl-full.py').read_text(),'probe-wsl-full.py','exec')
@@ -81,10 +81,12 @@ jobs:
         if: always()
         run: |
           @'
-          import json,pathlib
+          import base64,hashlib,json,pathlib,zlib
           p=pathlib.Path('.runtime/wsl-probe-receipt.json')
           if p.is_file():
-              print('NCC_WSL_PROBE_RECEIPT '+json.dumps(json.loads(p.read_text()),separators=(',',':')),flush=True)
+              raw=p.read_bytes();json.loads(raw)
+              print('NCC_WSL_PROBE_RECEIPT_ZLIB '+base64.b64encode(zlib.compress(raw)).decode(),flush=True)
+              print('NCC_WSL_PROBE_RECEIPT_SHA256 '+hashlib.sha256(raw).hexdigest(),flush=True)
           else:
               print('NCC_WSL_PROBE_RECEIPT_UNAVAILABLE No complete probe receipt was written',flush=True)
           '@ | python -B -

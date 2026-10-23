@@ -161,6 +161,58 @@ for name,args in commands.items():
 print(json.dumps(result))
 '''
 
+BOOT_OBSERVE = r'''
+import json,os,re,stat,subprocess,time
+from pathlib import Path
+started=time.monotonic();deadline=started+180
+result={'maximumSeconds':180,'maximumSamples':6,'intervalSeconds':30,'mutationsAttempted':False,'initialDetails':{},'samples':[]}
+def scrub(value):
+ return '\n'.join('[redacted credential-related line]' if re.search(r'(?i)authorization|bearer\s|api[_ -]?key|password|passphrase|secret|token[=:]',line) else line for line in value.splitlines())
+def query(args,limit=4096):
+ remaining=deadline-time.monotonic()
+ if remaining<0.1:return {'status':'observation-deadline'}
+ try:
+  done=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=min(8,remaining),check=False,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+  output=scrub(done.stdout);errors=scrub(done.stderr)
+  return {'exitCode':done.returncode,'stdout':output[:limit],'stderr':errors[:min(limit,2048)],'stdoutTruncated':len(output)>limit,'stderrTruncated':len(errors)>min(limit,2048)}
+ except subprocess.TimeoutExpired:return {'status':'query-timeout'}
+units=['sysinit.target','basic.target','multi-user.target','dbus.socket','dbus.service','ncc-local-init.service','ncc-access.service']
+jobs=query(['/usr/bin/systemctl','--no-pager','--no-legend','list-jobs'],8192)
+result['initialDetails']['jobs']=jobs
+blocked=[]
+for line in jobs.get('stdout','').splitlines():
+ fields=line.split()
+ if len(fields)>=4 and fields[0].isdigit() and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9:@_.\\-]{0,191}',fields[1]) and fields[3] in ('waiting','running'):
+  blocked.append(fields[1])
+result['initialDetails']['fixedDependencies']=query(['/usr/bin/systemctl','show','--property=Id,After,Requires,Wants,Job,ActiveState,SubState',*units],8192)
+result['initialDetails']['blockedUnits']=blocked[:12]
+if blocked:result['initialDetails']['blockedDependencies']=query(['/usr/bin/systemctl','show','--property=Id,After,Requires,Wants,Job,ActiveState,SubState,JobTimeoutUSec,JobRunningTimeoutUSec',*blocked[:12]],8192)
+result['initialDetails']['criticalChain']=query(['/usr/bin/systemd-analyze','--no-pager','critical-chain','basic.target','multi-user.target'],4096)
+result['initialDetails']['bootWarnings']=query(['/usr/bin/journalctl','--no-pager','-b','--priority=warning','--lines=30','--output=short-monotonic'],4096)
+result['initialDetails']['runMount']=query(['/usr/bin/findmnt','--noheadings','--output','TARGET,FSTYPE,OPTIONS','--target','/run'],1024)
+result['initialDetails']['cgroupMount']=query(['/usr/bin/findmnt','--noheadings','--output','TARGET,FSTYPE,OPTIONS','--target','/sys/fs/cgroup'],1024)
+fstab=[]
+for line in Path('/etc/fstab').read_text().splitlines():
+ fields=line.split()
+ if fields and not fields[0].startswith('#') and len(fields)>=4:fstab.append({'target':fields[1],'type':fields[2],'options':fields[3]})
+result['initialDetails']['fstabEntries']=fstab
+result['initialDetails']['wslBooleanConfiguration']=[line.strip() for line in Path('/etc/wsl.conf').read_text().splitlines() if re.fullmatch(r'\s*(?:systemd|enabled|mountFsTab|appendWindowsPath|generateResolvConf)\s*=\s*(?:true|false)\s*',line,re.I)]
+result['initialDetails']['networkConfigurationFiles']=[{'name':p.name,'bytes':p.lstat().st_size,'symlink':p.is_symlink()} for directory in ['/etc/netplan','/etc/systemd/network'] if Path(directory).is_dir() for p in Path(directory).iterdir() if p.is_file() or p.is_symlink()][:32]
+sampling_started=time.monotonic()
+for index in range(6):
+ target=sampling_started+index*30
+ if time.monotonic()<target:time.sleep(min(target-time.monotonic(),max(0,deadline-time.monotonic())))
+ if time.monotonic()>=deadline:break
+ sample={'index':index,'elapsedSeconds':round(time.monotonic()-started,3),'uptime':Path('/proc/uptime').read_text().split()[0]}
+ sample['systemState']=query(['/usr/bin/systemctl','is-system-running'],256)
+ sample['jobs']=query(['/usr/bin/systemctl','--no-pager','--no-legend','list-jobs'],1536)
+ sample['fixedUnitStates']=query(['/usr/bin/systemctl','show','--property=Id,ActiveState,SubState,Job',*units],2048)
+ sample['systemBusSocketPresent']=Path('/run/dbus/system_bus_socket').is_socket()
+ result['samples'].append(sample)
+result['elapsedSeconds']=round(time.monotonic()-started,3)
+print(json.dumps(result))
+'''
+
 
 class Probe:
     def __init__(self, kit):
@@ -302,6 +354,7 @@ class Probe:
         self.guest_owned = True
         if facts['initializationNeeded']:
             self.guest('initialize-product-credential-without-reading-it', ['/usr/local/libexec/ncc-local-control', 'init'], root=True)
+        self.report['bootObservation'] = json.loads(self.guest('bounded-read-only-systemd-boot-observation', ['/usr/bin/python3', '-c', BOOT_OBSERVE], root=True, timeout=210))
         self.report['diagnosticsBeforeProductStart'] = json.loads(self.guest('fixed-diagnostics-before-start', ['/usr/bin/python3', '-c', DIAGNOSTICS], root=True, timeout=50))
         start, unused = self.run('product-local-control-start-once', [self.wsl, '--distribution', self.name, '--user', 'root', '--exec', '/usr/local/libexec/ncc-local-control', 'start'], 120, True)
         self.report['productServiceStartConfirmed'] = start['exitCode'] == 0 and not start['timedOut']
