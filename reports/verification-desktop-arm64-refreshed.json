@@ -1,0 +1,717 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T09:11:03.005406+00:00",
+  "status": "draft-for-root-review-after-prepared-fullA",
+  "platform": "darwin-arm64",
+  "scope": "Refreshed ARM Linux image and local material kit component evidence, built and cloned with QEMU ARM64 TCG on Linux x64.",
+  "reportAssembly": {
+    "onlyExistingReceiptsRead": true,
+    "newExperimentOrDispatchPerformed": false,
+    "preparedWorkspaceModified": false,
+    "preparedFullAResultClaimed": false
+  },
+  "guestSourceBundle": {
+    "role": "application/runtime source bundle; this hash is not an OS disk or rootfs hash",
+    "sourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+    "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "sourceArchiveBytes": 4996610,
+    "sourceManifestSha256": "30693a97e2519474abe171d698fb0b66378429700273cb8be3f4fad8ae9ef00a",
+    "files": 531,
+    "generatedUiTsSha256": "ac307100aad742054614d4291d08afb1840f1090d739412884f47d61797157d0",
+    "compiledUiJsSha256": "67f3ae1644f93f12012e47a538c628f4d1704a51c74448a79513dde11f903a70",
+    "sourceArchiveChangedByOsIdentityDerivation": false,
+    "manifestChangedToPretendNewGuestSource": false
+  },
+  "freshInstall": {
+    "attempts": 1,
+    "recipeExitCode": 0,
+    "recipeOneShotVerified": true,
+    "architecture": "arm64",
+    "nativeHelperElfMachine": 183,
+    "runtimePackageVersion": "0.1.0",
+    "runtimePackageMatched": true,
+    "kernel": "7.0.0-38-generic",
+    "nodeVersion": "v24.18.0",
+    "pnpmVersion": "12.10.1",
+    "runtimeArchiveSha256": "b57c1a2986920f0bc8e2d570524908052cbeb67783cc21c5b099d82a9b8e2917",
+    "base": {
+      "url": "https://cloud-images.ubuntu.com/releases/resolute/release-20261016/ubuntu-26.04-server-cloudimg-arm64.img",
+      "sha256": "8eb876c2ccc4b6ff89e4a65d511815923b285e04503ba465809bf587f763da24"
+    },
+    "installedFilesChecked": 531,
+    "mismatchedFiles": [],
+    "systemPackagesSha256": "88ee94dcbd036fb9b0d5dc71330a2f12a8ebce2de8565f825d5db0367c670479",
+    "actualStrict": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-23T07:14:01.344Z",
+      "kernel": "7.0.0-38-generic",
+      "node": "v24.18.0",
+      "ready": true,
+      "checks": [
+        {
+          "id": "node",
+          "status": "pass",
+          "detail": "v24.18.0"
+        },
+        {
+          "id": "linux-identity",
+          "status": "pass",
+          "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+        },
+        {
+          "id": "landlock",
+          "status": "pass",
+          "detail": "full"
+        },
+        {
+          "id": "namespace-isolation",
+          "status": "pass",
+          "detail": "User, mount, PID and network namespace probe succeeded"
+        },
+        {
+          "id": "cgroup",
+          "status": "pass",
+          "detail": "Actual process-tree resource limits are installed"
+        },
+        {
+          "id": "resource-helper",
+          "status": "pass",
+          "detail": "/usr/bin/prlimit"
+        },
+        {
+          "id": "profile",
+          "status": "pass",
+          "detail": "Strict profile; control paths checked by loadProfile"
+        },
+        {
+          "id": "task-roots",
+          "status": "pass",
+          "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+        },
+        {
+          "id": "scratch-tmpfs",
+          "status": "pass",
+          "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+        }
+      ]
+    },
+    "serviceInactiveAtFactoryAfterInstallExpected": true,
+    "receipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/fresh-install-result.json",
+      "sha256": "6d67bc943b031a995a537fc97d5b43128cc238d55965686ff0128a94f13bcc67",
+      "bytes": 2717
+    },
+    "factorySmokeReceipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/factory-smoke.json",
+      "sha256": "91941a40905935fbef15b5bd478220bbbf5fd2ce7e15551e98a9155f21682b03",
+      "bytes": 3317
+    },
+    "factorySmoke": {
+      "installedFilesChecked": 531,
+      "allInstalledFilesMatched": true,
+      "httpUiSha256": {
+        "script": "a49bb69dc47c0b99f84263b184125646721f4e8302382f5aa0c2fb6fd145cdd5",
+        "style": "f5cad3f753a4c57f12a7e29a079c0c80f37f618e0ca9752289ad25dcec08cb78"
+      },
+      "httpUiMatchesCompiled": true,
+      "unconfiguredModelTaskRefused": true,
+      "userStateCounts": {
+        "tasks": 0,
+        "materials": 0,
+        "detections": 0,
+        "model_settings": 0
+      }
+    }
+  },
+  "factorySeal": {
+    "attempts": 1,
+    "authenticatedExistingControlMasterUsed": true,
+    "newAuthenticationFallbackDisabled": true,
+    "originalExportSha256": "8d4025f780f943abfa4a8929a323b109d2a2ae45edbab86f54ae765ba6120793",
+    "originalExportBytes": 3466639360,
+    "assembledTarSha256": "7cb397b8fbec497962ce51fd7a2381453d42a9120ac8c7186cc086078ceae851",
+    "assembledTarBytes": 3466639360,
+    "originalEntries": 147138,
+    "emptyDirectoriesReconstructed": 10,
+    "originalArchivePrefixBytesUnchanged": 3466629120,
+    "allOriginalMemberMetadataAndPayloadUnchanged": true,
+    "installedFilesMatched": 531,
+    "knownFactoryCredentialPathsAbsent": true,
+    "factoryInputsAndTestsAbsent": true,
+    "machineIdEmpty": true,
+    "dbusMachineIdLinkVerified": true,
+    "tarExitCode": 0,
+    "sshExitCode": 0,
+    "containerExitCode": 0,
+    "guestCleanShutdownVerified": true,
+    "volatileDirectoriesExcludedAsWholeDirectories": true,
+    "onlyObservedEmptyDirectoriesAppended": 10,
+    "qmp": {
+      "shutdownEvents": 1,
+      "guestInitiated": true,
+      "reason": "guest-shutdown",
+      "receipt": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/qmp-events.jsonl",
+        "sha256": "27a984a057f18a54509f77da75298b0a83c4719b2c33e12566d0085f25ffce4c",
+        "bytes": 523
+      }
+    },
+    "receipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/seal-validation.json",
+      "sha256": "71f03c1e70ee4b15b14e683e952fbeb3289a6f4f16eb719e5204bf37c80c0cd8",
+      "bytes": 1029
+    },
+    "logicalTarRole": "Factory seal and package/AST reference BEFORE fwupd OS identity deletion. It is not final derived QCOW filesystem proof.",
+    "logicalTarIsFinalFilesystemProof": false
+  },
+  "firstSanitizedCandidateHeld": {
+    "rawSha256": "22830ee4abf75db144d883f21f723eddd0392019dc317ca82e74de912377a02b",
+    "qcowSha256": "98d4fd6134cbabe289dee4761d6564c0d6abd8cf79de5b3d57a65e79c95d54c9",
+    "qcowBytes": 1352007680,
+    "originalKnownSshFingerprintCount": 3,
+    "originalThreeKeyScanMatches": 0,
+    "originalThreeKeyScanDidNotExcludeOtherRuntimeIdentities": true,
+    "scanCounts": {
+      "rejected": 9,
+      "validatedUniqueKeys": 19,
+      "encrypted-unvalidated": 3,
+      "oversizedOrUnclosed": 1,
+      "headers": 53,
+      "unclosedAtEof": 0
+    },
+    "qemuCompareExitCode": 0,
+    "hold": true,
+    "distributionApproved": false,
+    "reason": "Valid factory-generated fwupd RSA signing key and matching client certificate remain allocated; not a public package fixture",
+    "runtimeIdentityDiscovery": {
+      "category": "validated",
+      "type": "RSA",
+      "exactBlockLogicalPaths": [
+        "var/lib/fwupd/pki/secret.key"
+      ],
+      "files": [
+        {
+          "path": "var/lib/fwupd/pki",
+          "mode": "0o755",
+          "uid": 0,
+          "gid": 0,
+          "bytes": 0,
+          "regular": false,
+          "symlink": false
+        },
+        {
+          "path": "var/lib/fwupd/pki/client.pem",
+          "mode": "0o644",
+          "uid": 0,
+          "gid": 0,
+          "bytes": 1383,
+          "regular": true,
+          "symlink": false
+        },
+        {
+          "path": "var/lib/fwupd/pki/secret.key",
+          "mode": "0o600",
+          "uid": 0,
+          "gid": 0,
+          "bytes": 2455,
+          "regular": true,
+          "symlink": false
+        }
+      ],
+      "dpkgOwnership": [],
+      "packageVersion": "2.1.1-1ubuntu3.1"
+    },
+    "holdReceipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/offline-clean-c2f8630e-143/hold-fwupd-generated-identity.json",
+      "sha256": "40701160113fe44e7a064af3a0fa108feb7e9507f8d9720c2a88f48fffedd3f3",
+      "bytes": 506
+    },
+    "discoveryReceipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/offline-clean-c2f8630e-143/fwupd-key-discovery.json",
+      "sha256": "041b7150b066dcda18a946c7e5ea414decfedb1c011f49d9b857b0d5f85cb7bf",
+      "bytes": 773
+    },
+    "oldRawAndQcowPreserved": true,
+    "noIndependentCloneOfHeldCandidateClaimed": true
+  },
+  "osIdentityDerivation": {
+    "removedPaths": [
+      "var/lib/fwupd/pki/client.pem",
+      "var/lib/fwupd/pki/secret.key"
+    ],
+    "onlyIntentionalFilePathChanges": [
+      "var/lib/fwupd/pki/client.pem",
+      "var/lib/fwupd/pki/secret.key"
+    ],
+    "beforeUidGidModesAndPayloadsVerified": true,
+    "keyAndCertificatePublicIdentityMatched": true,
+    "bothPathsAbsentAfterUnlink": true,
+    "knownFactoryFingerprintCount": 4,
+    "upstreamRegenerationSources": [
+      {
+        "name": "fu-engine.c",
+        "url": "https://raw.githubusercontent.com/fwupd/fwupd/2.1.1/src/fu-engine.c",
+        "sha256": "98077d45d91997765410e77e6e0e14d51546313faf6ee742e35f821837e49599",
+        "bytes": 301809
+      },
+      {
+        "name": "jcat-gnutls-pkcs7-engine.c",
+        "url": "https://raw.githubusercontent.com/hughsie/libjcat/0.2.5/libjcat/jcat-gnutls-pkcs7-engine.c",
+        "sha256": "56705db3d2068cedb7b7ea69c89462f34b055a9275f2d394ca94584a273d65d5",
+        "bytes": 17667
+      }
+    ],
+    "sourceArchiveChanged": false,
+    "preDerivationLogicalTarIsNotFinalFilesystemProof": true,
+    "sourceRawSha256": "22830ee4abf75db144d883f21f723eddd0392019dc317ca82e74de912377a02b",
+    "originalHeldQcowSha256": "98d4fd6134cbabe289dee4761d6564c0d6abd8cf79de5b3d57a65e79c95d54c9",
+    "evidenceKind": "Observed offline file removal, matching pre-removal key/certificate public identity, filesystem checks, complete root-partition writes and original-artifact preservation.",
+    "rootPartition": {
+      "index": 1,
+      "offset": 1074790400,
+      "bytes": 16105061888
+    },
+    "rootPartitionWrittenBytes": 16105061888,
+    "filesystemChecks": {
+      "filesystem-beforeExitCode": 0,
+      "zerofree-dryExitCode": 0,
+      "zerofreeExitCode": 0,
+      "filesystem-afterExitCode": 0
+    },
+    "sourceRawModified": false,
+    "nonRootBytesUnchanged": true,
+    "mountedFilesystemUsed": false,
+    "outputRawSha256": "c57528031deabda9c244c527ed25b25469cd2bc1d422ee46194113448446b7d5",
+    "outputRawBytes": 17179869184,
+    "directDerivedFilesystemVerification": {
+      "sourceFilesMatched": 531,
+      "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+      "sourceUiSha256": "ac307100aad742054614d4291d08afb1840f1090d739412884f47d61797157d0",
+      "compiledUiSha256": "67f3ae1644f93f12012e47a538c628f4d1704a51c74448a79513dde11f903a70",
+      "keyBearingPackagePayloadFilesMatched": 8,
+      "method": "Read exact files directly from offline derived ext4 after e2fsck/zerofree; image.raw receives this complete partition and is verified byte-for-byte."
+    },
+    "directFilesystemProofMethod": "531 source files, both UI artifacts and 8 key-bearing package payloads read directly from the actual derived ext4 after e2fsck/zerofree; entire partition copied and verified byte-for-byte into final raw.",
+    "actualExecutedHostCleanerSha256": "fe931ec7ed94479f72f2b82052bc99970cb954272459464fc71c0131052203db",
+    "receipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/sanitization.json",
+      "sha256": "37d0eaebd1e208af62e6412888f10474db401b0cfbe6e558b8debb3ed4e3efb9",
+      "bytes": 2575
+    },
+    "firmwareRegeneration": {
+      "actualCloneObservation": "Both fwupd private signing key and client certificate remained absent.",
+      "privateKeyPresent": false,
+      "certificatePresent": false,
+      "regenerationObserved": false,
+      "onDemandRegenerationIsSourceInferenceOnly": true,
+      "upstreamSources": [
+        {
+          "name": "fu-engine.c",
+          "url": "https://raw.githubusercontent.com/fwupd/fwupd/2.1.1/src/fu-engine.c",
+          "sha256": "98077d45d91997765410e77e6e0e14d51546313faf6ee742e35f821837e49599",
+          "bytes": 301809
+        },
+        {
+          "name": "jcat-gnutls-pkcs7-engine.c",
+          "url": "https://raw.githubusercontent.com/hughsie/libjcat/0.2.5/libjcat/jcat-gnutls-pkcs7-engine.c",
+          "sha256": "56705db3d2068cedb7b7ea69c89462f34b055a9275f2d394ca94584a273d65d5",
+          "bytes": 17667
+        }
+      ],
+      "installedFwupdVersion": "2.1.1-1ubuntu3.1",
+      "installedLibjcatVersion": "0.2.5-1build1"
+    }
+  },
+  "wholeRawPrivateKeyAudit": {
+    "schemaVersion": 1,
+    "rawSha256": "c57528031deabda9c244c527ed25b25469cd2bc1d422ee46194113448446b7d5",
+    "scannedLogicalBytes": 17179869184,
+    "scanCompleted": true,
+    "maximumBlockBytes": 65536,
+    "counts": {
+      "rejected": 9,
+      "validatedUniqueKeys": 18,
+      "encrypted-unvalidated": 3,
+      "oversizedOrUnclosed": 1,
+      "headers": 52,
+      "unclosedAtEof": 0
+    },
+    "validatedKeyTypes": {
+      "RSA": 4,
+      "EC": 7,
+      "DSA": 4,
+      "Ed25519": 2,
+      "Ed448": 1
+    },
+    "knownFactoryFingerprintCount": 4,
+    "validatedMatchingFactoryHostKeys": 0,
+    "matchingFactoryKeyTypes": {},
+    "distributionApproved": false,
+    "scope": "Contiguous complete PEM/OpenSSH blocks <=64KiB only; real private-key operation verified in bounded subprocesses. Encrypted, fragmented, oversized or other secret formats are not excluded. Attribute all other candidates before review.",
+    "knownFactoryIdentitySet": {
+      "count": 4,
+      "roles": [
+        "SSH RSA host key",
+        "SSH ECDSA host key",
+        "SSH Ed25519 host key",
+        "fwupd RSA signing key"
+      ],
+      "fingerprintValuesIncluded": false
+    },
+    "receipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/scan/key-scan.json",
+      "sha256": "7f627fe0b13d2b569509aa7b16533c4fca2d417a6355658478e5183f601f31ad",
+      "bytes": 871
+    },
+    "attribution": {
+      "validated": 18,
+      "encryptedUnvalidated": 3,
+      "byClass": [
+        {
+          "classification": "upstream-self-test-vector",
+          "source": "GnuTLS",
+          "validated": 5,
+          "encryptedUnvalidated": 0,
+          "total": 5
+        },
+        {
+          "classification": "packaged-documentation-example",
+          "source": "cloud-init-base",
+          "validated": 1,
+          "encryptedUnvalidated": 0,
+          "total": 1
+        },
+        {
+          "classification": "packaged-test-fixture",
+          "source": "Twisted",
+          "validated": 12,
+          "encryptedUnvalidated": 3,
+          "total": 15
+        }
+      ],
+      "allValidAndStructurallyEncryptedCandidatesAttributed": true,
+      "evidence": "Exact recovered blocks, package owner/version and dpkg payload MD5; direct derived ext4 payload checks; actual AST test references; byte-identical pinned official GnuTLS self-test constants.",
+      "logicalTarRole": "Pre-identity-derivation package/AST reference only; key-bearing package payloads independently re-read and verified from actual derived ext4. It is not final filesystem equivalence proof.",
+      "receipt": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/key-attribution.json",
+        "sha256": "607a497df9eb67ab9bd97260c2019c042d825e7fa9df93b8e83f92f41886ceb9",
+        "bytes": 36427
+      }
+    },
+    "allPossibleSecretFormatsExcluded": false,
+    "encryptedCandidatesCryptographicallyDecryptedOrValidated": false
+  },
+  "scanToQcowBinding": {
+    "schemaVersion": 1,
+    "scanInputRawSha256": "c57528031deabda9c244c527ed25b25469cd2bc1d422ee46194113448446b7d5",
+    "scanInputLogicalBytes": 17179869184,
+    "scanReceiptSha256": "7f627fe0b13d2b569509aa7b16533c4fca2d417a6355658478e5183f601f31ad",
+    "scanToolSha256": "4fbdbd706da06be851671f53502f68be564c9396bbf54483d399f57e8fece8c9",
+    "sanitizerToolSha256": "fe931ec7ed94479f72f2b82052bc99970cb954272459464fc71c0131052203db",
+    "validatedMatchingFactoryHostKeys": 0,
+    "scanCompleted": true,
+    "conversionInputRawSha256": "c57528031deabda9c244c527ed25b25469cd2bc1d422ee46194113448446b7d5",
+    "conversionOutputQcowSha256": "21aa45d1dc1ba3d7bf17256828cc2816c6d27801aca8a20f6af1e6ca02d19d9a",
+    "conversionOutputBytes": 1352007680,
+    "qemuCompareLogicalEquality": true,
+    "qemuCompareExitCode": 0,
+    "compareLogSha256": "45c4d472e996560294f5829abf4e511b3f3d3a7a319e0f4f0fb8c7f2dea8fc26",
+    "sourceRawUnchanged": true,
+    "rawDigestStableAfterCompare": true,
+    "distributionApproved": false,
+    "knownFactoryFingerprintCount": 4,
+    "osIdentityRemovedPaths": [
+      "var/lib/fwupd/pki/client.pem",
+      "var/lib/fwupd/pki/secret.key"
+    ],
+    "directDerivedSourceFilesMatched": 531,
+    "heldQcowUnchanged": true,
+    "receipt": {
+      "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/image-scan-binding.json",
+      "sha256": "d95dcf09bb278de983c54c2b38dfff87486ed98bee78c7342e71025f60bcfc11",
+      "bytes": 1204
+    },
+    "qcow2": {
+      "sha256": "21aa45d1dc1ba3d7bf17256828cc2816c6d27801aca8a20f6af1e6ca02d19d9a",
+      "bytes": 1352007680,
+      "format": "qcow2",
+      "virtualBytes": 17179869184,
+      "selfContained": true,
+      "dirty": false,
+      "corrupt": false,
+      "compression": "zlib",
+      "compressedClusters": 56935,
+      "checkErrors": 0,
+      "infoReceipt": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/qcow2-info.json",
+        "sha256": "54c81ac257bc913548cc587d5aa7010b878f0cb58333ae07e7e91b43437477d5",
+        "bytes": 1064
+      },
+      "checkReceipt": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/qcow2-check.json",
+        "sha256": "cf2e81087e7554889506bd075a316a066882b49b7c63c65e8f3cbfceb0da69af",
+        "bytes": 298
+      }
+    }
+  },
+  "independentFinalClone": {
+    "sourceImageSha256": "21aa45d1dc1ba3d7bf17256828cc2816c6d27801aca8a20f6af1e6ca02d19d9a",
+    "bootAttempts": 1,
+    "smokeAttempts": 1,
+    "productSourceCopiedToGuest": false,
+    "expectedManifestCopiedOnly": true,
+    "automaticServicesVerifiedBeforeManualActions": true,
+    "manualServiceStartPerformed": false,
+    "installedFilesChecked": 531,
+    "allInstalledFilesMatched": true,
+    "httpUiSha256": {
+      "script": "a49bb69dc47c0b99f84263b184125646721f4e8302382f5aa0c2fb6fd145cdd5",
+      "style": "f5cad3f753a4c57f12a7e29a079c0c80f37f618e0ca9752289ad25dcec08cb78"
+    },
+    "httpUiMatchesCompiled": true,
+    "htmlBytes": 1501711,
+    "unconfiguredModelTaskRefused": true,
+    "userStateCounts": {
+      "tasks": 0,
+      "materials": 0,
+      "detections": 0,
+      "model_settings": 0
+    },
+    "strict": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-10-23T08:36:25.619Z",
+      "kernel": "7.0.0-38-generic",
+      "node": "v24.18.0",
+      "ready": true,
+      "checks": [
+        {
+          "id": "node",
+          "status": "pass",
+          "detail": "v24.18.0"
+        },
+        {
+          "id": "linux-identity",
+          "status": "pass",
+          "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+        },
+        {
+          "id": "landlock",
+          "status": "pass",
+          "detail": "full"
+        },
+        {
+          "id": "namespace-isolation",
+          "status": "pass",
+          "detail": "User, mount, PID and network namespace probe succeeded"
+        },
+        {
+          "id": "cgroup",
+          "status": "pass",
+          "detail": "Actual process-tree resource limits are installed"
+        },
+        {
+          "id": "resource-helper",
+          "status": "pass",
+          "detail": "/usr/bin/prlimit"
+        },
+        {
+          "id": "profile",
+          "status": "pass",
+          "detail": "Strict profile; control paths checked by loadProfile"
+        },
+        {
+          "id": "task-roots",
+          "status": "pass",
+          "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+        },
+        {
+          "id": "scratch-tmpfs",
+          "status": "pass",
+          "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+        }
+      ]
+    },
+    "firstboot": {
+      "ActiveState": "inactive",
+      "ConditionResult": "no",
+      "MainPID": "0"
+    },
+    "machineIdFormatValid": true,
+    "serviceIdFormatValid": true,
+    "installationIdFormatValid": true,
+    "identityChangedFromFactory": {
+      "machineId": true,
+      "serviceId": true,
+      "installationId": true
+    },
+    "identityComparisonMethod": "private host-keyed HMAC-SHA256; raw identities not retained",
+    "allHostKeyFingerprintsChanged": true,
+    "osState": {
+      "state": "running",
+      "failedUnits": 0
+    },
+    "fwupdPrivateKeyPresent": false,
+    "fwupdClientCertificatePresent": false,
+    "firmwareRegenerationObserved": false,
+    "poweroffRequestExitCode": 0,
+    "containerExitCode": 0,
+    "guestCleanShutdownVerified": true,
+    "sourceImageUnchanged": true,
+    "qmp": {
+      "shutdownEvents": 1,
+      "guestInitiated": true,
+      "reason": "guest-shutdown",
+      "receipt": {
+        "path": ".runtime/guest-clean-clone-arm64-0af7c25c-a73/qmp-events.jsonl",
+        "sha256": "da7990ba1e39cc8ee8b3619c5ab837b3045a910675afa1b0aafea745c694ba6d",
+        "bytes": 370
+      }
+    },
+    "hostOwnershipAttestation": {
+      "schemaVersion": 1,
+      "recordedAt": "2026-10-23T08:37:22.294667+00:00",
+      "clonePhase": "clone-verified",
+      "containerIdImageLabelMatched": true,
+      "soleOwnPrivateMountMatched": true,
+      "dataDirectoryDeviceInodeAndOwnerMatched": true,
+      "privilegedDevicesAndCapAddsAbsent": true,
+      "containerStatus": "running",
+      "mutationsAttempted": false
+    },
+    "verificationReceipt": {
+      "path": ".runtime/guest-clean-clone-arm64-0af7c25c-a73/clone-verification.json",
+      "sha256": "206ff1ca6db9e58595f6ea2a1eb133be10c2185bad8961906dc9f8b6daf1ab64",
+      "bytes": 3732
+    },
+    "cloneLifecycleReceipt": {
+      "path": ".runtime/guest-clean-clone-arm64-0af7c25c-a73/clone.json",
+      "sha256": "226fdbe75806dc347c6564dc6893627e2272120ccc3f2fdb4a2f0bb1050b0193",
+      "bytes": 1786
+    },
+    "identityValuesAndComparisonKeyIncluded": false
+  },
+  "kitAssembly": {
+    "whole": {
+      "name": "tianpeng-darwin-arm64-kit.tar",
+      "bytes": 1392302080,
+      "sha256": "a74e271ca1f68799858bdee1ea57b84f0c11dcb8a01ee534234877b7e1ff5649"
+    },
+    "parts": [
+      {
+        "name": "darwin-arm64-kit.part-000",
+        "bytes": 1392302080,
+        "sha256": "a74e271ca1f68799858bdee1ea57b84f0c11dcb8a01ee534234877b7e1ff5649"
+      }
+    ],
+    "manifestSha256": "39d60edf30ff1a3abc6e7ea481811424f4bc8525d153b1b7408d79912408adec",
+    "imageProvenanceSha256": "89c020945a508f39a9caeec52933f3a6b4ab980cd436c5a523915b50b4e5ae53",
+    "tarOrdinaryMembersIndividuallyHashVerified": 10,
+    "toolAndImageFilesVerified": 9,
+    "officialPinnedLimaToolsAndLicenseBytesUnchanged": true,
+    "limaVersion": "2.2.1",
+    "stageLocalExitCode": 0,
+    "independentStagedFileHashesMatched": true,
+    "receipt": {
+      "path": ".runtime/darwin-arm64-kit-final-0534b60b-5f0/kit-receipt.json",
+      "sha256": "d7ca82e6fddb2cf7e4261d74a2d677af2bba91ffb9886b4adb940d26dd48999f",
+      "bytes": 1498
+    },
+    "manifestReceipt": {
+      "path": ".runtime/darwin-arm64-kit-final-0534b60b-5f0/kit/manifest.json",
+      "sha256": "39d60edf30ff1a3abc6e7ea481811424f4bc8525d153b1b7408d79912408adec",
+      "bytes": 1784
+    },
+    "provenanceReceipt": {
+      "path": ".runtime/darwin-arm64-kit-final-0534b60b-5f0/kit/image-provenance.json",
+      "sha256": "89c020945a508f39a9caeec52933f3a6b4ab980cd436c5a523915b50b4e5ae53",
+      "bytes": 62639
+    },
+    "localReceiptUploadedFalseWasCapturedBeforeSubsequentGuardedUpload": true
+  },
+  "guardedMaterialUpload": {
+    "repository": "Tardfyou/NCC-RunawayBoar",
+    "releaseId": 421556796,
+    "tag": "v0.1.0-desktop-materials.8",
+    "draft": true,
+    "releaseSourceCommitAtUpload": "77009990124f9358203cc2a2ece04a3370370b5f",
+    "releaseSourceCommitIsSeparateFromGuestSourceBundleCommit": true,
+    "assetId": 668511023,
+    "assetName": "darwin-arm64-kit.part-000",
+    "assetBytes": 1392302080,
+    "assetSha256": "a74e271ca1f68799858bdee1ea57b84f0c11dcb8a01ee534234877b7e1ff5649",
+    "guardedReceipt": {
+      "path": ".runtime/desktop-release/materials/desktop8-mac-arm64-material-upload.json",
+      "sha256": "fbecc2e4ac2b2c2038985ee5d5101cc8003c54e056d2487326ce85f5fd87e641",
+      "bytes": 623
+    },
+    "assetDigestMatchesWholeAndSinglePart": true,
+    "uploaded": true,
+    "atomicityLimit": "GitHub has no atomic draft/tag/asset lock; each upload is checked before and after. Failures preserve any uploaded assets for inspection.",
+    "noNewRemoteQueryOrUploadPerformedForThisReport": true
+  },
+  "retainedFailureEvidence": [
+    {
+      "stage": "pre-install-read-only-readiness",
+      "outcome": "retained-timeout-no-recipe-replay",
+      "evidence": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/bootstrap-read-only-timeout-1.json",
+        "sha256": "8e822d69be4b4ad5be86b4dbbc7d72eaa60cf23c41d11d14bf1ffe80243558d4",
+        "bytes": 3785
+      }
+    },
+    {
+      "stage": "pre-install-input-staging",
+      "outcome": "retained-local-template-syntax-failure-before-statements-executed; actual install recipe still invoked once",
+      "evidence": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/input-staging-syntax-error-1.json",
+        "sha256": "3b5131c344fd8e50e8155f16023e133aae415528633c16deb5afc7682faf6f47",
+        "bytes": 2998
+      }
+    },
+    {
+      "stage": "first-sanitizer-output-preflight",
+      "outcome": "rejected shared parent mode0775 before output creation or filesystem sanitization; new own0700 output used later",
+      "outputCreated": false,
+      "filesystemSanitizationAttempted": false,
+      "sourceModified": false,
+      "evidence": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/sanitizer-preflight-refusal-1.json",
+        "sha256": "8d0d092b2379932e5d105e5cee594163c48a8773c1b55792205f3c274d059296",
+        "bytes": 432
+      }
+    },
+    {
+      "stage": "first-package-attribution",
+      "outcome": "retained unknown classification for actual cloud-init-base ansible example; later package-MD5 and derived payload evidence resolved it",
+      "evidence": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/offline-clean-c2f8630e-143/key-attribution-unknown-1.json",
+        "sha256": "e716b0ea0dd5305f81b040549d6af8a1c5a59dd89b9bac653f69f933ea64a0a0",
+        "bytes": 381
+      }
+    },
+    {
+      "stage": "twisted-test-reference-location",
+      "outcome": "retained initial narrow AST reference-location failure; actual references in twisted/internet/test/test_endpoints.py were located and checked",
+      "imageChanged": false,
+      "evidence": {
+        "path": ".runtime/guest-fresh-arm64-3138ce92-53a/os-identity-clean-ae61f695-d75/twisted-reference-scope-failure-1.json",
+        "sha256": "9577c4bf3e305452710325effe67484a0511f6b3d22a5a3b715e71566f0b8dbe",
+        "bytes": 400
+      }
+    }
+  ],
+  "acceptanceBoundary": {
+    "linuxArm64TcgImageComponentEvidencePassed": true,
+    "materialKitPackagingVerified": true,
+    "nativeAppleSiliconVzVerified": false,
+    "nativeMacVzVerified": false,
+    "nativePlatformVerified": false,
+    "fullNativeApplicationAcceptancePassed": false,
+    "nativeInstallerBuiltOrOpenedByThisEvidenceChain": false,
+    "realModelRequests": 0,
+    "humanApprovalRuns": 0,
+    "taskScenarioAcceptancePerformed": false,
+    "reportContainsPrivateKeysFingerprintsRawIdentitiesOrHmacSecret": false,
+    "preparedFullAClosureAndRootReviewNotClaimedByThisDraft": true
+  }
+}

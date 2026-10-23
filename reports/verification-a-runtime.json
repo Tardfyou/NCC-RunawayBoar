@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-23T05:41:49.021529+00:00",
-  "sourceCommit": "51d55cb4cd1c69ce84c596dff73e451215904590",
+  "recordedAt": "2026-10-23T09:14:35.341278+00:00",
+  "sourceCommit": "d2bc12c8a9837138bf3be9069adfd73ed4b55d9b",
   "sourceStableDuringChecks": true,
   "sha256": {
     ".github/workflows/desktop-preview.yml": "91ad6a7242d563fac77f2575db206d3cb5fba82b2ee8c7b755c71889b376b459",
     "configs/profile.example.json": "1d60b1df67e9ab24fc2e43d0e40928fdd3f00b935b46d58a8924fdeb4a517272",
     "deploy/desktop/NOTICE.md": "2620a2cc4b3c4305b0aac15a0359aa73ad938eb01209480b568c3533110aa9b3",
-    "deploy/desktop/README.md": "162d757dc4ee2acbe1968077b5a59071f653727036196def806b72e36de3d3c6",
+    "deploy/desktop/README.md": "f0e319d942ab693976f1bebbe86a3bb53aba211b2c3f55f277ce7293b4d67dac",
     "deploy/desktop/before-build.cjs": "3040dd0b00ad49b6b7dec1831550d755d085a0f618794771cef62c18d83388da",
     "deploy/desktop/electron-builder.yml": "15d2ab4d9fddf265bee92bac99f9036f4aaa700aec11c8fee219089360371856",
     "deploy/desktop/entitlements.lima.plist": "ba5952bc773af75cea685c26612ad937003010b65793b7e26ae498c2038b9520",
@@ -15,15 +15,15 @@
     "deploy/desktop/entitlements.mac.plist": "b43515a84c79bc0b584d0553809d6bd140304261953610711a59c86b57f9e9a6",
     "deploy/desktop/example-report.json.gz": "87355eae9015dacc3a3ee75d0fb481ec79175c8aa57dfa1af8141e9068c43778",
     "deploy/desktop/example-report.manifest.json": "13994cf06b33a2a64648063ed1df01a3aab1480ba2359087b2915e1daa816e48",
-    "deploy/desktop/guest/finalize-image.sh": "c0b1333110f6929284231f8152687460e689c98e4094c0885ff71ebda5e4f044",
-    "deploy/desktop/guest/install-image.sh": "f4cf16ec142e96092ad44983b70b8b80dffe7bd4e54964d12b0fc90987d9615f",
+    "deploy/desktop/guest/finalize-image.sh": "c17b4360c78f6250d33b2ca3c0aefbb5a2efa31abb83e38a3094408cb21fcde5",
+    "deploy/desktop/guest/install-image.sh": "832c2178b06fd86ec8f64f4c24528fdac8542c1c251ae2135779d27f5840211a",
     "deploy/desktop/guest/ncc-access-local.conf": "762693889577fd953184b7bb09ccd6f28fd6f477e96a2368d336b606de4485e0",
     "deploy/desktop/guest/ncc-desktop.sudoers": "53151774e8e37e05286556764dc0c80bc6d78265a9f160965efaf2b11dd3ac5f",
     "deploy/desktop/guest/ncc-local-control": "0f6c78e07c884b92701d9ddb7509cf6bbdd334ae65d8d7f3ca900c5d9809793f",
     "deploy/desktop/guest/ncc-local-init.service": "80d79a888400d8c8b95aa034ab5e6e807f2090523020bf9fe795db54afe6a387",
-    "deploy/desktop/guest-source.json": "e6467acd4b0591c9e62b02a3cc03d7fb92ce97befd7077d71159ba5a19e2f1f9",
+    "deploy/desktop/guest-source.json": "30693a97e2519474abe171d698fb0b66378429700273cb8be3f4fad8ae9ef00a",
     "deploy/desktop/installer.nsh": "780bc06c5d65dd6c1ee1490d5b708c865cb24e463a5ce52a81337da0c5f16a32",
-    "deploy/desktop/preview-materials.json": "34bbcb5e6dcf0e5ca90b25b8d8a42604cf604c5db33f87b80287492726edf4e2",
+    "deploy/desktop/preview-materials.json": "c1351f79622a32f3ccac260d431007a962e011441caaac44e3cc75389bfe292a",
     "deploy/desktop/sign-mac.cjs": "df0aad29ae414c0fdd084542ac270a77bd31bf3043f0ab36eaff82307b826c72",
     "deploy/service/README.md": "b838080c3996d1f7fe2326072e2fbc6147b2b1f68fe41298ee2d18bbcdea8b1a",
     "deploy/service/install.sh": "b721bf8ad6a5c025c0bdff8c2ac4648ae830e49e4c15e1e8a2ef8d2197db7f07",
@@ -51,14 +51,19 @@
     "pnpm-workspace.yaml": "a513049f0d77d2d573655023f832f5602759ff5e0b61bf5e1c2dffd00b544546",
     "policies/default.yaml": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
     "scripts/a-preflight.ts": "026c8e0d4915168eb5fdec85006bb45d9506fdd907b22911607a14024e76a0dc",
-    "scripts/build-desktop.ts": "23c3ed7ea7800ab96b692744b0b62151d7eb57a4e17af9c1bd21902bbbec75c2",
+    "scripts/audit-desktop-image-keys.py": "4fbdbd706da06be851671f53502f68be564c9396bbf54483d399f57e8fece8c9",
+    "scripts/build-desktop-guest-source.py": "7b68ced638475902ab719a0f8214e03dfd0e7aa0d8b5597eeae66e4c30b81d02",
+    "scripts/build-desktop.ts": "e40aa9b2d0334c518b9cbfa8d74b6c877f4d32de56b782973707c4ec35f78cff",
     "scripts/build-native-rename.mjs": "e559daf33a656730f181441c77116d289a87060247380ce00c35917540629d1e",
     "scripts/build-submission-archive.py": "c788e4b64fe1a805b56b93c987ae7f5a4dc7dd1f5ad870a0e596f19b14ddd134",
     "scripts/build-ui.mjs": "5c2b2b58393f410c3646ef518200dd1521d4b76debc6dd79b9cef515f654af69",
     "scripts/demo-attacks.ts": "6658656ec1d84a7eba2e4b96a984cb98d438fdd661e04d8be862274673b01302",
     "scripts/demo-chain.ts": "72aca32cd52bd9d25fe1850a1cfc86b572e7faeea707aa3712803423a24408bd",
     "scripts/demo-observatory.ts": "b2f239fe49cb9248c0d13765296e623da916edc9db617b1532a7dfffb633fccd",
-    "scripts/desktop-release.py": "bab1c99e73f7d8212810a68159812cc268981bcad92e00b30350f1744f17df37",
+    "scripts/desktop-clear-fwupd-identity.py": "3ad3da7dc9c6526723202d0bef1fefb9a38a0838f5ea1259f19b8621cc221287",
+    "scripts/desktop-guest-source.ts": "791e79029c0df1d94c4fedaad5a46734a5e141d7995d974641cf1b9cf7254442",
+    "scripts/desktop-release.py": "3e99da8780dac9ae674f82f4f62be441a7a08610570fcfba6864160088cbcdf9",
+    "scripts/desktop-zero-free-blocks.py": "9449522b52ef5c8262774c0a1152eaafd0d23b69776cfc85944da1c11bab6388",
     "scripts/eval-bwrap.py": "bf5715bea1279668ab8d645f332e10ff24839b1a1cd16d590027f1f37db8fcf0",
     "scripts/eval-corpus.ts": "9aacfc00f1c6408f788a4147c3a57f43095460220daefd77bcbf3c2cf7e1af62",
     "scripts/eval-cve.ts": "1699cdd43982f62e0f3e9c3adc4da4c19920ce93c47c5a4e546580a6fb64b234",
@@ -73,7 +78,7 @@
     "scripts/freeze-desktop-example.ts": "8c4e3243ce162b6261b29cf37d1846f42bf1fd4cdabeb04a9886a5fb6302d93c",
     "scripts/live-model-codex-adapter.ts": "66ef4230fba7a4db2914e7b77564783bf7596644893fa65d253ba36ddb536f19",
     "scripts/live-model-paired-development.ts": "cfbaf3a90157eba2d8e692b7f68b1dcac4b9b41dfd71ab842c6665a0325bac8b",
-    "scripts/make-wsl-rootfs.py": "d8530884776e1979bd3cb2e66610d645d1072b5ba68c08b869f8727554bb816b",
+    "scripts/make-wsl-rootfs.py": "bc2a06298bbf6cebee4dad592549ebeec4adb9f546e48272b1a3106bca21c2f0",
     "scripts/n12-validation-runner.ts": "e972c829571c66731a7232b6e7310cee2b34355df79ce51d71315ceb148af56c",
     "scripts/n14-local-inference.py": "6cdf226a1fe8408eed79f7c44f0385f73b2a614a04995fbc9f8363638010aa7e",
     "scripts/n14-validation-runner.ts": "d35b33a4a642b103b7e6db0e5f4b081c547905a4fa85c9f83899ab41f2f8495c",
@@ -86,7 +91,7 @@
     "scripts/rebuild-submission-archive.py": "46c70ee2cf594af3caac80091f65d5a3fae964cb48a0bc058ac1ac8b93fb55a5",
     "scripts/serve-observatory.ts": "e550613c6fe461b386322a2d08d6ccc51056cf8a9e2bacfc581bd8b9dcfeb901",
     "scripts/stage-local-kit.ts": "f32eeddba33cbabac10aa60b0389823b842c2e504ac3db8d097c78967b8b51de",
-    "scripts/verify-a.py": "cbdd2671f82a264d0bc5064f70eb0a5764c775d6a4980925062145c24852ce5d",
+    "scripts/verify-a.py": "406507b4a60c1f14934d3a6dab08a3da123689d3729f5b17c46f2ee3160b7479",
     "scripts/verify-desktop-package.ts": "5131c0ebae02849f89c97925290180c2f453e763a69ff89d235cbf5d95b3a228",
     "scripts/verify-desktop-target.ts": "5e68f21f6cbf4451b24bebf8eefff89dfc930ca8f5ad091320d9a7501f82e40c",
     "scripts/verify-development.py": "abcce663f81bbf0c5e52dc378075290dac59db29bdaa7bf5818cf1ce89b51892",
@@ -113,9 +118,10 @@
     "src/desktop/contracts.ts": "502ae257d21f3d7b4537ef09bcd5ccdfb380794f45b57ae2f8d767a596d54ff8",
     "src/desktop/host-files.ts": "5eb92cbf096566dbb82cd506243379ecc6239e2464ab71e1d03d961116da8f36",
     "src/desktop/local-backup.ts": "e3dc80009c02fc2a70d0b2d520a97f5d453e5cad56cfafabadfd67e80fb1f4e2",
-    "src/desktop/local-host.ts": "f71475a18cf9b1249424e8bf82d8ee62989a39b991e05a65d05e1444eb456fba",
-    "src/desktop/local.ts": "0a00005b1f7ef857dc3e1558ba1309b700bbe7c0ea85c7a7d0ebacd3b5812173",
-    "src/desktop/main.ts": "b8f60d36975238d14d365acbf88c0270d3bfb957e6f47f9d96c7ba142e659580",
+    "src/desktop/local-host.ts": "67c34236d52d4608c16429fded4b81cdc84db75fbaf3ba654111c6018390f20e",
+    "src/desktop/local-paths.ts": "cf22f54954ed3a5fe2127e6c54498bd01bf26d68348135d635103b364fab1cb0",
+    "src/desktop/local.ts": "6b67932672f3faaf797c6c6d4676f586b58e21b0e3b93c5941c5a574395cefb5",
+    "src/desktop/main.ts": "484049fe7e16f8d3e81d9655b5e1f077133b6b9cc2e412757fb16d94c98b913e",
     "src/desktop/preload.ts": "47011e9ab4cb9ecf811b841fbd502ddab98e5dc43a79f792f4a3a903d3c38731",
     "src/desktop/ssh.ts": "ee30510cf2e09394c7a76c697ea9c59c1895a7a047e9481d964f02542f0eb904",
     "src/dsh-plugin.ts": "50e5a4b65b782128071f77a2d5531c349f530b0910acbb458eb9f0fdf5650130",
@@ -220,11 +226,12 @@
     "tests/desktop-build.test.ts": "4020fa1eb5a99a0d5b7d83efe50564cc4058c0779f7da21d66f07ec445467b60",
     "tests/desktop-environments-ui.test.ts": "1be0ad5c05d00c03ab8d098bbc374f900f53f9f98916ab2721d8a172b15c4738",
     "tests/desktop-files.test.ts": "4fa61bb2034536ffbd013d08031281dc62d561d9e89f41c177d1e54ac89cd9b9",
-    "tests/desktop-lifecycle.test.ts": "cc25d3253f7d15d1ad913689cd9e50c41cc445215b8022cc3bb01c3999599de0",
-    "tests/desktop-local-host.test.ts": "fe5e3fa9618b76499cc1fc3f460e5f7f2972c3ca3762bdd7c7dba1c77eb242d9",
-    "tests/desktop-local.test.ts": "a0e31bce8bd3db6b4f88d23a9a96294761b7443db1682ace50d07be14456de05",
+    "tests/desktop-guest-source.test.ts": "67b4087e22d53a00192fd57ccd200003ebe71a55c7fec8160df2061db2c89813",
+    "tests/desktop-lifecycle.test.ts": "bd8c271483e0a5d68726b4e34a29b662351a36d530bc89b3decf0ee7758cc163",
+    "tests/desktop-local-host.test.ts": "bec20b88c28a0e2faedbfc6db86441eb19a446171831087bf5341197e733d35f",
+    "tests/desktop-local.test.ts": "3f2168e4cd9132528f63caaaa25068ef234d1106470ef9177dd632c62496a5ae",
     "tests/desktop-maintenance-ui.test.ts": "9076fceb70c014b8670a3786da19dd4957c7af4abc36058af82ffb792551d000",
-    "tests/desktop-maintenance.test.ts": "bd363de1c9c6d66417a92e5d0a3f56827be7823a1cccdb45b09912d4e24072b5",
+    "tests/desktop-maintenance.test.ts": "7c99282f7e7df7c35ca9cd47d1c276206ab9b0ea3e11cfd14753983677a8c705",
     "tests/desktop-package.test.ts": "22dd7438115f10c48f1265cf917e80f83ecb19398dfe02e9de5446df91f3ac90",
     "tests/desktop-reconnect.test.ts": "9111ba2fa0da8a17d002c15e7e5181e5d0ec2130679309b078b894f8ad7a962d",
     "tests/desktop-service.test.ts": "db168762289953665b0a6dba7ad4ae2bf0e5d9e70dd605cfe26a4753a255ae07",
@@ -297,8 +304,12 @@
     "tests/sources.test.ts": "e09606e96444d6c3847e5570fe3d5d23ce928611333948a86df383decab5743d",
     "tests/task-pulse.test.ts": "fafc94710dd897f4e0bca7a5f25b9081bdc75fe12282239655bed108ef0235eb",
     "tests/tasks.test.ts": "9789e384138274ecf92f720f26e793b41f7c964b3f31eb100b9083da4f37ecbe",
-    "tests/test_desktop_release.py": "e5d5e46a291dc5afdf5094a7c136b5a5edabc29ea1bb6fde1a778dc37da93a4e",
+    "tests/test_desktop_fwupd_identity.py": "33cfcd0f89c0654ea930d624b5b45cd28bd6b0f84f1f9a9caff24d99305eeb2c",
+    "tests/test_desktop_image_keys.py": "1802c02d6eababae77d7461a582210a4dfc8e98152d9084778e84be27682456c",
+    "tests/test_desktop_release.py": "c58d9118c6793737cc6dc2a5e90fdeed9fc42c96d8539d0f368aa9e43b86f2da",
+    "tests/test_desktop_zero_free_blocks.py": "27afa0bb71dc88c9c1c2a59b0d9e8711e2f6a087fd3dd807ca80473f9cc870ed",
     "tests/test_submission_archive.py": "8489d38ceeafc59f07d51ffb6c5939ffb1c31f7386553fb5d7d250fbeeaa389c",
+    "tests/test_wsl_rootfs.py": "d159dec0086e632575908941ea5f78c9937f15169bb722c6f47b66eec3f299d8",
     "tests/tokenizer-reference.test.ts": "fc7789c7dcf9b79f7c39da921d88d04ace31d7c6af9385ef35ac893ba92de2a5",
     "tsconfig.build.json": "e5b43b90ae8cd1aff484d176b119bf5b19df34c833e61ed530431cfb1a76152d",
     "tsconfig.json": "ab62897fbadaa7f5c59c8f8da9c2a1d5f19e20f6ffd94094242ff59b85e28d6c",
@@ -404,7 +415,7 @@
     "web/vendor/shadcn-portfolio/NOTICE.md": "c3cc16bfed9e4135c689ce979f1d2bd3525d772336e7e953ced53b39267f6fc8",
     "web/verification.css": "b305570beec8d1c5ca017f42c94a595f5df8b7045bfbc5746df292e647adb5d4"
   },
-  "developmentChecksPassed": true,
+  "developmentChecksPassed": false,
   "verificationScope": "without-real-model-inference",
   "deferredTests": [
     "tests/n14-local-adapter.test.ts"
@@ -423,8 +434,8 @@
         "ui:build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.309,
-      "log": ".runtime/a-verification-20261023T053044Z/ui-build.log"
+      "elapsedSeconds": 0.327,
+      "log": ".runtime/a-verification-20261023T090213Z/ui-build.log"
     },
     {
       "name": "frozen-dependencies",
@@ -434,8 +445,8 @@
         "--frozen-lockfile"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.164,
-      "log": ".runtime/a-verification-20261023T053044Z/frozen-dependencies.log"
+      "elapsedSeconds": 0.143,
+      "log": ".runtime/a-verification-20261023T090213Z/frozen-dependencies.log"
     },
     {
       "name": "typecheck",
@@ -444,8 +455,8 @@
         "typecheck"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 8.32,
-      "log": ".runtime/a-verification-20261023T053044Z/typecheck.log"
+      "elapsedSeconds": 9.196,
+      "log": ".runtime/a-verification-20261023T090213Z/typecheck.log"
     },
     {
       "name": "native-helper",
@@ -454,8 +465,8 @@
         "scripts/build-native-rename.mjs"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.105,
-      "log": ".runtime/a-verification-20261023T053044Z/native-helper.log"
+      "elapsedSeconds": 0.13,
+      "log": ".runtime/a-verification-20261023T090213Z/native-helper.log"
     },
     {
       "name": "typescript-tests",
@@ -485,6 +496,7 @@
         "tests/desktop-build.test.ts",
         "tests/desktop-environments-ui.test.ts",
         "tests/desktop-files.test.ts",
+        "tests/desktop-guest-source.test.ts",
         "tests/desktop-lifecycle.test.ts",
         "tests/desktop-local-host.test.ts",
         "tests/desktop-local.test.ts",
@@ -554,13 +566,13 @@
         "tests/tasks.test.ts",
         "tests/tokenizer-reference.test.ts"
       ],
-      "exitCode": 0,
-      "elapsedSeconds": 182.486,
-      "log": ".runtime/a-verification-20261023T053044Z/typescript-tests.log",
+      "exitCode": 1,
+      "elapsedSeconds": 209.489,
+      "log": ".runtime/a-verification-20261023T090213Z/typescript-tests.log",
       "counts": {
-        "tests": 612,
-        "passed": 611,
-        "failed": 0,
+        "tests": 622,
+        "passed": 620,
+        "failed": 1,
         "skipped": 1
       }
     },
@@ -578,8 +590,8 @@
         "test_submission_archive.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.099,
-      "log": ".runtime/a-verification-20261023T053044Z/archive-tests.log"
+      "elapsedSeconds": 0.093,
+      "log": ".runtime/a-verification-20261023T090213Z/archive-tests.log"
     },
     {
       "name": "desktop-release-guards",
@@ -595,8 +607,76 @@
         "test_desktop_release.py"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 9.916,
-      "log": ".runtime/a-verification-20261023T053044Z/desktop-release-guards.log"
+      "elapsedSeconds": 12.275,
+      "log": ".runtime/a-verification-20261023T090213Z/desktop-release-guards.log"
+    },
+    {
+      "name": "wsl-rootfs-tests",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_wsl_rootfs.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.759,
+      "log": ".runtime/a-verification-20261023T090213Z/wsl-rootfs-tests.log"
+    },
+    {
+      "name": "desktop-image-key-tests",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_desktop_image_keys.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 0.571,
+      "log": ".runtime/a-verification-20261023T090213Z/desktop-image-key-tests.log"
+    },
+    {
+      "name": "desktop-free-block-tests",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_desktop_zero_free_blocks.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 1.257,
+      "log": ".runtime/a-verification-20261023T090213Z/desktop-free-block-tests.log"
+    },
+    {
+      "name": "desktop-fwupd-identity-tests",
+      "argv": [
+        "python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_desktop_fwupd_identity.py"
+      ],
+      "exitCode": 0,
+      "elapsedSeconds": 2.866,
+      "log": ".runtime/a-verification-20261023T090213Z/desktop-fwupd-identity-tests.log"
     },
     {
       "name": "production-build",
@@ -605,8 +685,8 @@
         "build"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 4.979,
-      "log": ".runtime/a-verification-20261023T053044Z/production-build.log"
+      "elapsedSeconds": 5.938,
+      "log": ".runtime/a-verification-20261023T090213Z/production-build.log"
     },
     {
       "name": "observatory-demo",
@@ -615,8 +695,8 @@
         "ui:demo"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 210.364,
-      "log": ".runtime/a-verification-20261023T053044Z/observatory-demo.log"
+      "elapsedSeconds": 230.434,
+      "log": ".runtime/a-verification-20261023T090213Z/observatory-demo.log"
     },
     {
       "name": "browser-interactions",
@@ -627,8 +707,8 @@
         "scripts/verify-ui.ts"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 192.94,
-      "log": ".runtime/a-verification-20261023T053044Z/browser-interactions.log"
+      "elapsedSeconds": 204.384,
+      "log": ".runtime/a-verification-20261023T090213Z/browser-interactions.log"
     },
     {
       "name": "policy-branches",
@@ -641,13 +721,13 @@
         "--manifest",
         "eval/development-policy-branches.json",
         "--output",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261023T053044Z/branches",
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/desktop8-source-worktree/.runtime/a-verification-20261023T090213Z/branches",
         "--history",
-        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/a-verification-20261023T053044Z/history"
+        "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/desktop8-source-worktree/.runtime/a-verification-20261023T090213Z/history"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 53.983,
-      "log": ".runtime/a-verification-20261023T053044Z/policy-branches.log"
+      "elapsedSeconds": 61.843,
+      "log": ".runtime/a-verification-20261023T090213Z/policy-branches.log"
     },
     {
       "name": "cli-help",
@@ -657,8 +737,8 @@
         "--help"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.676,
-      "log": ".runtime/a-verification-20261023T053044Z/cli-help.log"
+      "elapsedSeconds": 0.809,
+      "log": ".runtime/a-verification-20261023T090213Z/cli-help.log"
     },
     {
       "name": "whitespace",
@@ -668,8 +748,8 @@
         "--check"
       ],
       "exitCode": 0,
-      "elapsedSeconds": 0.012,
-      "log": ".runtime/a-verification-20261023T053044Z/whitespace.log"
+      "elapsedSeconds": 0.009,
+      "log": ".runtime/a-verification-20261023T090213Z/whitespace.log"
     },
     {
       "name": "strict-preflight",
@@ -680,13 +760,13 @@
         "scripts/a-preflight.ts"
       ],
       "exitCode": 2,
-      "elapsedSeconds": 0.498,
-      "log": ".runtime/a-verification-20261023T053044Z/strict-preflight.log"
+      "elapsedSeconds": 0.674,
+      "log": ".runtime/a-verification-20261023T090213Z/strict-preflight.log"
     }
   ],
   "environment": {
     "schemaVersion": 1,
-    "generatedAt": "2026-10-23T05:41:48.956Z",
+    "generatedAt": "2026-10-23T09:14:35.227Z",
     "kernel": "6.8.0-71-generic",
     "node": "v24.18.0",
     "ready": false,
@@ -734,9 +814,9 @@
     ]
   },
   "typescriptTests": {
-    "tests": 612,
-    "passed": 611,
-    "failed": 0,
+    "tests": 622,
+    "passed": 620,
+    "failed": 1,
     "skipped": 1
   },
   "policyMatrix": {
@@ -751,7 +831,7 @@
   },
   "ui": {
     "schemaVersion": 1,
-    "createdAt": "2026-10-23T05:40:53.634Z",
+    "createdAt": "2026-10-23T09:13:31.741Z",
     "passed": true,
     "browser": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/person-b/chromium/chrome-headless-shell-linux64/chrome-headless-shell",
     "checks": [

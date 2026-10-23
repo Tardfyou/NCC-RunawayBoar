@@ -150,3 +150,7 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 刷新后的 Windows 根文件系统 `4df27ac5…`（来源 `9d0c46e7…`）已在 [39921924563](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39921924563) 完成实际 WSL 组件验证：一次导入、自动 init/access/dbus、有效机器身份与跳过交互 firstboot，531 个源/编译文件及 HTTP JS/CSS 匹配，full strict 9/9，归属核验后终止与注销各一次、剩余发行版 0。原始回执和首次 bootstrap 拒绝记录绑定于[新镜像 WSL 记录](../reports/verification-desktop-wsl-refreshed.json)。实际 systemd 状态仍为 degraded；完整 GUI 生命周期、安装器执行、原生备份恢复及任务场景均没有因此记为完成。材料/provenance 的上传字节保持不变。
 
 旧 Apple Silicon 镜像 `772941ba…` 已完成独立整盘审计：三把旧 SSH 主机私钥与一把仍在 fwupd/pki 路径的 RSA 签名私钥均得到该旧工厂的独立指纹、真实私钥运算与镜像摘要绑定；其余候选继续保留未决。`.2` 两种 Mac 的小型平台回执分别绑定相同旧镜像，已补对应 Release 说明；`.7` 十个与 `.2` 十二个附件的 ID、大小、摘要及标签均保持不变。新 ARM 候选另行删除已核定的 fwupd key/cert，再清零并完整扫描，不能将旧 tar 或旧 clone 的结果配给派生磁盘。
+
+新 ARM 材料 `21aa45d1…` 已完成独立 OS 身份派生、完整 raw 四身份零匹配、直接派生 ext4 的 531/8 包载荷核对、QCOW 逻辑比较和新 TCG clone 首启；实际 fwupd key/cert 均缺失，再生成只依据固定上游源码，未动态触发。材料与审计见[ARM 新材料记录](../reports/verification-desktop-arm64-refreshed.json)。
+
+新 Intel 材料 `0017bddb…` 已在 [39927245321](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39927245321) 的短私有根下通过原生 VZ：531/HTTP/CSP、strict 9/9、IPv4/IPv6 对照、全局 TCP/UDP 零转发及归属清理。前次通用准备错误仍为 unknown；诊断后另次明确是 104 字节宿主 socket 校验失败，未进入客体。三次原始回执及 83 字节短根的验证边界见[Intel 新材料记录](../reports/verification-desktop-intel-vz-refreshed.json)。此组件记录不能替代产品新默认目录、配对或完整 GUI 验收。

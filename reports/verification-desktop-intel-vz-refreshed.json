@@ -1,0 +1,545 @@
+{
+  "schemaVersion": 1,
+  "kind": "desktop-refreshed-intel-vz-component-evidence",
+  "generatedAt": "2026-10-23T09:10:14.377434+00:00",
+  "status": "draft-for-root-review",
+  "componentProbePassed": true,
+  "nativeVzAcceptancePassed": false,
+  "nativeFullProductAcceptancePassed": false,
+  "nativeApplicationOpened": false,
+  "guiExecutionVerified": false,
+  "installerExecutionVerified": false,
+  "pairingVerified": false,
+  "realModelInferenceVerified": false,
+  "nativeProductDefaultPathVerified": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "runSummary": {
+    "total": 3,
+    "success": 1,
+    "failure": 2,
+    "unknownCauseRunIds": [
+      39921298770
+    ],
+    "hostValidationFailureRunIds": [
+      39925430829
+    ],
+    "successfulComponentRunIds": [
+      39927245321
+    ]
+  },
+  "fixedInputs": {
+    "controllerSourceCommit": "9197cec92e5a3f06c133e5f5e34700679a1e99c9",
+    "guestSourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+    "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "sourceManifest": {
+      "path": ".runtime/guest-fresh-x64-a191c9eb-1c1/bundle/guest-source.json",
+      "bytes": 58287,
+      "sha256": "30693a97e2519474abe171d698fb0b66378429700273cb8be3f4fad8ae9ef00a"
+    },
+    "boundSourceAndCompiledFiles": 531,
+    "generatedUiSha256": "ac307100aad742054614d4291d08afb1840f1090d739412884f47d61797157d0",
+    "compiledUiSha256": "67f3ae1644f93f12012e47a538c628f4d1704a51c74448a79513dde11f903a70",
+    "image": {
+      "format": "qcow2",
+      "bytes": 1273057792,
+      "sha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe"
+    },
+    "uploadedMaterial": {
+      "releaseId": 421556796,
+      "tag": "v0.1.0-desktop-materials.8",
+      "materialCommit": "77009990124f9358203cc2a2ece04a3370370b5f",
+      "assetId": 668385158,
+      "name": "tianpeng-darwin-x64-kit.tar.part000",
+      "bytes": 1316669440,
+      "sha256": "78400c2c1e0e187a6571e236de904b5595e01d1c34c571dd169e1bfbcce9a7ed",
+      "manifestSha256": "c25c0cfd8a9f9caf3aaa4ddaa50e46f3ac8652daad48b531f0769e482e1765cf",
+      "buildId": "a191c9eb-1c13-4852-8794-b5ef5bd0c310",
+      "imageSha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe"
+    },
+    "inputManifest": {
+      "path": ".runtime/darwin-x64-kit-final-0997373a-1fc/kit/manifest.json",
+      "bytes": 1768,
+      "sha256": "c25c0cfd8a9f9caf3aaa4ddaa50e46f3ac8652daad48b531f0769e482e1765cf"
+    },
+    "lima": {
+      "version": "2.2.1",
+      "sourceRevision": "27bc4c4b101e27994e01e36566a0f2091bbca507",
+      "originalToolSha256": "216450fc8e3eeb7f50e3030de216c32efeef505b111ed3fb24912a36feebea49",
+      "minimumMacOS": "26.0.0"
+    }
+  },
+  "runs": [
+    {
+      "runId": 39921298770,
+      "url": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39921298770",
+      "runAttempt": 1,
+      "probeCommit": "41f61f9756ec69f62f7a475df9f5c0dfdfebc599",
+      "controllerSourceCommit": "9197cec92e5a3f06c133e5f5e34700679a1e99c9",
+      "guestSourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+      "conclusion": "failure",
+      "prepareInvocations": 1,
+      "pairInvocations": 0,
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0,
+      "fixedMaterialBindingVerified": true,
+      "materialAndSigningVerification": {
+        "inputManifestSha256": "c25c0cfd8a9f9caf3aaa4ddaa50e46f3ac8652daad48b531f0769e482e1765cf",
+        "stagedManifestSha256": "855d77c1d4ace20ab09b7c2f8206eb213b5fc1d5a78535a97ac21d3d0b265161",
+        "originalLimaSha256": "216450fc8e3eeb7f50e3030de216c32efeef505b111ed3fb24912a36feebea49",
+        "probeSignedLimaSha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322",
+        "signingScope": "private-probe-copy-ad-hoc-virtualization-entitlement"
+      },
+      "evidence": {
+        "originalMaterialJson": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/receipts/intel-vz-material.json",
+          "bytes": 1570,
+          "sha256": "aaada7ca42ebd943af5963385ed101973272788b1c69f129d97175004a215a6f"
+        },
+        "originalComponentJson": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/receipts/intel-vz-component.json",
+          "bytes": 3470,
+          "sha256": "c6eaa88d7a3990bd56825464b09815afb8ab3331f156a429128cfc05fe1e6929"
+        },
+        "originalArtifactZip": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/receipts.zip",
+          "bytes": 2280,
+          "sha256": "8dd32afc1ecc7968d6fbd7c5bb86e7b25a01d50bffed9b8e731e0242894293d0"
+        },
+        "derivedAudit": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/native-intel-audit.json",
+          "bytes": 2361,
+          "sha256": "4dabfd7dbf00b274ddb15c436610478f1a347c5d2861e7129f87b2d26e80660b"
+        },
+        "downloadVerification": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/download-receipt.json",
+          "bytes": 530,
+          "sha256": "17e1249d74054a13d7e82bec5e16058b1306c131a869b608f60c5f12b236252d"
+        },
+        "runMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/run.json",
+          "bytes": 14197,
+          "sha256": "3140d9b05504aaa8b7bca2f5d9b91ac1c4ee51bf868820a378baa14d9f46a770"
+        },
+        "jobMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/jobs.json",
+          "bytes": 4029,
+          "sha256": "55c78ae4fee51659569554137f9122b1273d4753b01fc915a02b8afdd5d32fe3"
+        },
+        "artifactApiMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-39921298770-a9ab09ae/artifacts-server.json",
+          "bytes": 941,
+          "sha256": "071fac261c6fce76ec7c378779138f526ebfa92d77890a5f9df18985e95873d7"
+        }
+      },
+      "githubArtifact": {
+        "id": 12487695973,
+        "name": "refreshed-intel-vz-39921298770",
+        "sha256": "8dd32afc1ecc7968d6fbd7c5bb86e7b25a01d50bffed9b8e731e0242894293d0",
+        "bytes": 2280,
+        "serverDigestMatched": true,
+        "workflowRunAndCommitMatched": true,
+        "expiresAt": "2026-10-30T08:01:37Z"
+      },
+      "recordedCleanup": "unknown-retained-until-ephemeral-runner-exits",
+      "nativeVzAcceptancePassed": false,
+      "installerExecutionVerified": false,
+      "classification": "unresolved-generic-prepare-failure",
+      "firstRecordedError": {
+        "type": "Error",
+        "message": "Error: 本机环境操作未完成。系统可能需要授权、更新或重启。"
+      },
+      "failureLocation": "LocalEnvironment.prepare() before return and owned-host inspection",
+      "commandFailureReasonKnown": false,
+      "laterRunCauseAssignedToThisRun": false,
+      "observerEnabled": false,
+      "guestRuntimeVerdict": "not-reached; whether guest creation began is unknown",
+      "ownedCleanupVerified": false,
+      "socketPathBytesObserved": null,
+      "notReached": [
+        "owned-guest confirmation",
+        "531 source files",
+        "HTTP UI/CSP",
+        "strict9",
+        "UDP4",
+        "UDP6",
+        "global application TCP/UDP forwarding observation",
+        "verified-owned cleanup"
+      ]
+    },
+    {
+      "runId": 39925430829,
+      "url": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39925430829",
+      "runAttempt": 1,
+      "probeCommit": "abcc728c0385111197d04844b56c11155551e7f3",
+      "controllerSourceCommit": "9197cec92e5a3f06c133e5f5e34700679a1e99c9",
+      "guestSourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+      "conclusion": "failure",
+      "prepareInvocations": 1,
+      "pairInvocations": 0,
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0,
+      "fixedMaterialBindingVerified": true,
+      "materialAndSigningVerification": {
+        "inputManifestSha256": "c25c0cfd8a9f9caf3aaa4ddaa50e46f3ac8652daad48b531f0769e482e1765cf",
+        "stagedManifestSha256": "855d77c1d4ace20ab09b7c2f8206eb213b5fc1d5a78535a97ac21d3d0b265161",
+        "originalLimaSha256": "216450fc8e3eeb7f50e3030de216c32efeef505b111ed3fb24912a36feebea49",
+        "probeSignedLimaSha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322",
+        "signingScope": "private-probe-copy-ad-hoc-virtualization-entitlement"
+      },
+      "evidence": {
+        "originalMaterialJson": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/receipts/intel-vz-material.json",
+          "bytes": 1570,
+          "sha256": "fccbf8ef25370db395c677137c00af6fc5e929be607e64f98dd5aeb46f39d8c1"
+        },
+        "originalComponentJson": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/receipts/intel-vz-component.json",
+          "bytes": 8716,
+          "sha256": "3be767e59457747ba53f229babec95ba725f60757e3ffd49e68b9491c56848c8"
+        },
+        "originalArtifactZip": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/receipts-read-retry3.zip",
+          "bytes": 3501,
+          "sha256": "01e4a3f6ce6b28a6877e231ffd203267cb6e9744bdc90fc129f0e9eaee82dcc1"
+        },
+        "derivedAudit": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/native-intel-audit.json",
+          "bytes": 2420,
+          "sha256": "c7da71144b881465a32f9c784ac7440c2514a03404601c21dd9161fab0d3f7de"
+        },
+        "downloadVerification": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/download-receipt.json",
+          "bytes": 568,
+          "sha256": "4f6163501cf13d1dfa428c6504b31f829358a1e3e04efd04c314d62da1419fc8"
+        },
+        "runMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/run.json",
+          "bytes": 14197,
+          "sha256": "382280bd9cc19f3a2a827f52cde390d4d935c542610942be4a7dc445a7125975"
+        },
+        "jobMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/jobs.json",
+          "bytes": 4319,
+          "sha256": "948c88947f7d239202fd86f49c284a088f39c5e942649333c2bc1404e8640fc5"
+        },
+        "artifactApiMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/artifacts-server.json",
+          "bytes": 941,
+          "sha256": "06a5081d004d3359aa87ee3215bfbefc99c0396151b5846cb577f92e950698f3"
+        }
+      },
+      "githubArtifact": {
+        "id": 12489156808,
+        "name": "refreshed-intel-vz-39925430829",
+        "sha256": "01e4a3f6ce6b28a6877e231ffd203267cb6e9744bdc90fc129f0e9eaee82dcc1",
+        "bytes": 3501,
+        "serverDigestMatched": true,
+        "workflowRunAndCommitMatched": true,
+        "expiresAt": "2026-10-30T08:37:25Z"
+      },
+      "recordedCleanup": "unknown-retained-until-ephemeral-runner-exits",
+      "nativeVzAcceptancePassed": false,
+      "installerExecutionVerified": false,
+      "classification": "probe-host-socket-path-validation-failure",
+      "observerEnabled": true,
+      "firstRecordedCommandFailure": {
+        "command": "bundled limactl start --name=tianpeng --tty=false <owned configuration>",
+        "exitCode": 1,
+        "signal": null,
+        "stderrBytes": 356,
+        "stderrTruncated": false,
+        "reasonSummary": "The longest socket path was 104 UTF-8 bytes; Lima requires fewer than 104. Exact sanitized stderr is retained in the original component JSON."
+      },
+      "sysctlExitCode": 0,
+      "socketPathBytesObserved": 104,
+      "requiredStrictSocketUpperBoundBytes": 104,
+      "guestRuntimeVerdict": "not-reached: source-confirmed host validation precedes instance directory creation and driver.Create",
+      "instanceAdoptedOrCleanupAttemptedAfterFailure": false,
+      "ownedCleanupVerified": false,
+      "sourceEvidence": "https://github.com/lima-vm/lima/blob/27bc4c4b101e27994e01e36566a0f2091bbca507/pkg/instance/create.go",
+      "notReached": [
+        "guest531",
+        "HTTP UI/CSP",
+        "strict9",
+        "UDP4",
+        "UDP6",
+        "global application TCP/UDP forwarding observation",
+        "verified-owned cleanup"
+      ],
+      "socketBudgetEvidence": {
+        "path": ".runtime/desktop-release/refreshed-intel-diagnostic-8ba4d580/probe-socket-path-budget.json",
+        "bytes": 605,
+        "sha256": "17916cdc15cc70ccbe435dd894250041c54abafcc99746dc0f649ea8082e4176"
+      }
+    },
+    {
+      "runId": 39927245321,
+      "url": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39927245321",
+      "runAttempt": 1,
+      "probeCommit": "abd331e5777a53299acf7aefe9083acc280e8d7b",
+      "controllerSourceCommit": "9197cec92e5a3f06c133e5f5e34700679a1e99c9",
+      "guestSourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+      "conclusion": "success",
+      "prepareInvocations": 1,
+      "pairInvocations": 0,
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0,
+      "fixedMaterialBindingVerified": true,
+      "materialAndSigningVerification": {
+        "inputManifestSha256": "c25c0cfd8a9f9caf3aaa4ddaa50e46f3ac8652daad48b531f0769e482e1765cf",
+        "stagedManifestSha256": "855d77c1d4ace20ab09b7c2f8206eb213b5fc1d5a78535a97ac21d3d0b265161",
+        "originalLimaSha256": "216450fc8e3eeb7f50e3030de216c32efeef505b111ed3fb24912a36feebea49",
+        "probeSignedLimaSha256": "2547169a6f5611b651515306ca0a360a6f9e7251540b7b5c3a99c6cfcdca3322",
+        "signingScope": "private-probe-copy-ad-hoc-virtualization-entitlement"
+      },
+      "evidence": {
+        "originalMaterialJson": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/receipts/intel-vz-material.json",
+          "bytes": 1570,
+          "sha256": "8808bf4c89e170ec90a9ab61734541e07fd961dd3dbcc280dd269976ae87f198"
+        },
+        "originalComponentJson": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/receipts/intel-vz-component.json",
+          "bytes": 25172,
+          "sha256": "e9978e429aa3c8ef8331e6bdb2a338e8ee40eddd62f0fd8af502f433ef79540c"
+        },
+        "originalArtifactZip": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/receipts-download-0.zip",
+          "bytes": 6379,
+          "sha256": "c5ce02c67a4c40ca7487be72caa53ea4608c5d9f3929cc8da27a2d45d57bb6c4"
+        },
+        "derivedAudit": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/native-intel-audit.json",
+          "bytes": 2843,
+          "sha256": "1c5bef141b577041dd9b644949a3ed7b4cbcfe50504e6987b58c94cd8e872bec"
+        },
+        "downloadVerification": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/download-receipt.json",
+          "bytes": 531,
+          "sha256": "967dd3ed636ea6588e1a9d52030082677a18e589717ef8d65c44e895d3c56b2b"
+        },
+        "runMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/run.json",
+          "bytes": 14191,
+          "sha256": "c94f61ef829fad8acc03995b613e9f3c0ec2f01b1e802a5e4ae2351ad4fdb7b9"
+        },
+        "jobMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/jobs.json",
+          "bytes": 4319,
+          "sha256": "3746c4601e76de4217f4a8f201aa4c44f7d38ecaf41fdc5218d83ea12a0d4628"
+        },
+        "artifactApiMetadata": {
+          "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/artifacts-server.json",
+          "bytes": 941,
+          "sha256": "5912b28d54ed938eff4ef79c8d13f3aa33d476d895a0a617689fecc13b198d85"
+        }
+      },
+      "githubArtifact": {
+        "id": 12490222738,
+        "name": "refreshed-intel-vz-39927245321",
+        "sha256": "c5ce02c67a4c40ca7487be72caa53ea4608c5d9f3929cc8da27a2d45d57bb6c4",
+        "bytes": 6379,
+        "serverDigestMatched": true,
+        "workflowRunAndCommitMatched": true,
+        "expiresAt": "2026-10-30T08:55:50Z"
+      },
+      "recordedCleanup": "verified-owned-guest-stopped-and-deleted",
+      "nativeVzAcceptancePassed": false,
+      "installerExecutionVerified": false,
+      "classification": "native-vz-component-pass-under-short-private-temporary-root",
+      "observerEnabled": true,
+      "platform": "darwin",
+      "architecture": "x64",
+      "macOS": "26.6.1",
+      "hostNode": "v24.18.0",
+      "guestKernel": "7.0.0-38-generic",
+      "guestNode": "v24.18.0",
+      "socketPathBytesObserved": 83,
+      "requiredStrictSocketUpperBoundBytes": 104,
+      "prepareReturned": true,
+      "prepareCommandCount": 5,
+      "prepareCommandsAllExitZero": true,
+      "installedFilesMatched": 531,
+      "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+      "generatedUiSha256": "ac307100aad742054614d4291d08afb1840f1090d739412884f47d61797157d0",
+      "compiledUiSha256": "67f3ae1644f93f12012e47a538c628f4d1704a51c74448a79513dde11f903a70",
+      "httpUi": {
+        "httpStatus": 200,
+        "httpScriptSha256": "a49bb69dc47c0b99f84263b184125646721f4e8302382f5aa0c2fb6fd145cdd5",
+        "httpStyleSha256": "f5cad3f753a4c57f12a7e29a079c0c80f37f618e0ca9752289ad25dcec08cb78",
+        "cspPresent": true,
+        "httpUiMatchesCompiledSource": true
+      },
+      "strict": {
+        "ready": true,
+        "passed": 9,
+        "checks": [
+          {
+            "id": "node",
+            "status": "pass"
+          },
+          {
+            "id": "linux-identity",
+            "status": "pass"
+          },
+          {
+            "id": "landlock",
+            "status": "pass"
+          },
+          {
+            "id": "namespace-isolation",
+            "status": "pass"
+          },
+          {
+            "id": "cgroup",
+            "status": "pass"
+          },
+          {
+            "id": "resource-helper",
+            "status": "pass"
+          },
+          {
+            "id": "profile",
+            "status": "pass"
+          },
+          {
+            "id": "task-roots",
+            "status": "pass"
+          },
+          {
+            "id": "scratch-tmpfs",
+            "status": "pass"
+          }
+        ]
+      },
+      "databaseTablesPresent": {
+        "tasks": true,
+        "model_settings": true,
+        "materials": true,
+        "detections": true
+      },
+      "databaseCounts": {
+        "tasks": 0,
+        "model_settings": 0,
+        "materials": 0,
+        "detections": 0
+      },
+      "machineIdInitializedAndValid": true,
+      "guestInstallationIdentityVerified": true,
+      "productionConfigurationVerified": true,
+      "udpIsolation": [
+        {
+          "family": "udp4",
+          "tested": true,
+          "guestLoopbackControlPassed": true,
+          "hostForwardedEchoResponses": 0,
+          "hostTargetUnoccupiedDuringObservation": true,
+          "hostExclusiveBindAfterDiscoveryPassed": true,
+          "forwardingAttempts": [],
+          "actualLimaDiscoveryObserved": true
+        },
+        {
+          "family": "udp6",
+          "tested": true,
+          "guestLoopbackControlPassed": true,
+          "hostForwardedEchoResponses": 0,
+          "hostTargetUnoccupiedDuringObservation": true,
+          "hostExclusiveBindAfterDiscoveryPassed": true,
+          "forwardingAttempts": [],
+          "actualLimaDiscoveryObserved": true
+        }
+      ],
+      "serviceTcp4180DiscoveryObserved": true,
+      "allApplicationTcpForwardingAttempts": [],
+      "allApplicationUdpForwardingAttempts": [],
+      "portForwardingScope": "Observed Lima automatic application TCP/UDP forwarding; management SSH/vsock transport is used.",
+      "actualPortPolicy": [
+        {
+          "guestIP": "0.0.0.0",
+          "guestIPMustBeZero": false,
+          "proto": "any",
+          "guestPortRange": [
+            1,
+            65535
+          ],
+          "ignore": true
+        }
+      ],
+      "ownedCleanupVerified": true,
+      "ownedGuestStoppedAndDeleted": true,
+      "postRunAssetMetadata": {
+        "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/material-asset-server-final.json",
+        "bytes": 1736,
+        "sha256": "5d0f3ae2c6bfc774e408f6706cd6dbc77a307c3e0c0a384c63e853ffc4b72a86"
+      },
+      "postRunMaterialReleaseMetadata": {
+        "path": ".runtime/desktop-release/refreshed-intel-shortroot-957fea76/material-release-server-final.json",
+        "bytes": 7846,
+        "sha256": "a8e3a8c0af3a91817af7d90bb76730e1cb533c26a97b35e9f23ef484712318f5"
+      }
+    }
+  ],
+  "observer": {
+    "enabledRunIds": [
+      39925430829,
+      39927245321
+    ],
+    "disabledRunIds": [
+      39921298770
+    ],
+    "scope": "prepare() only; restored in finally before subsequent component checks and cleanup",
+    "impact": "Originally ignored stderr is changed to a drained pipe, with bounded read-only state/config snapshots. Executable, argument objects, environment objects, product timeouts and stdout are retained.",
+    "maximumCommands": 16,
+    "maximumStderrBytesPerCommand": 8192,
+    "maximumStateSnapshots": 64,
+    "maximumConfigFileBytes": 262144,
+    "capturedArgumentValues": "operation/flag/path shapes only; arbitrary values omitted",
+    "fingerprintsIncluded": false,
+    "keyMaterialIncluded": false,
+    "rawMachineServiceInstallationIdentitiesIncluded": false,
+    "rawConfigurationContentsIncluded": false,
+    "probeInstrumentationCommit": "026a5d3714b399ef30f124008e4a88b84a77c923",
+    "fixtureCanonicalPathFixCommit": "abcc728c0385111197d04844b56c11155551e7f3",
+    "shortTemporaryRootCommit": "abd331e5777a53299acf7aefe9083acc280e8d7b"
+  },
+  "limitations": {
+    "nativePassScope": "Intel macOS 26.6.1 VZ component under a new short private temporary root, with the exact fixed material and controller9197. It covers531 files/HTTP UI/CSP/strict9/empty tables/UDP4+UDP6/observed automatic application-port forwarding/verified-owned cleanup.",
+    "notCovered": [
+      "installer install/upgrade/uninstall",
+      "GUI or renderer execution",
+      "pairing and keychain lifecycle",
+      "real-model inference",
+      "human approval",
+      "full native product acceptance",
+      "native execution of the product default path introduced by724ff15"
+    ],
+    "productDefaultPathChange": {
+      "commit": "724ff15f0714cb9238203bf305ad16a0259847cf",
+      "separateDevelopmentFixtureCount": 6,
+      "fixtureSource": "tests/desktop-local.test.ts",
+      "fixtureNames": [
+        "new Mac environments use a stable short namespace for absent or empty legacy roots",
+        "nonempty legacy Mac roots keep their identity and bytes without moving state to the new namespace",
+        "Windows keeps the legacy local root even when it is empty",
+        "Lima socket admission checks actual UTF-8 bytes including its longest suffix",
+        "overlong Mac preparation refuses before material caching or preparation writes",
+        "the short Mac namespace protects its canonical target from host export"
+      ],
+      "fixtureExecutionPerformedByThisAggregation": false,
+      "nativeDefaultPathAcceptanceProvenByTheseProbes": false,
+      "scope": "The new product short default root and its six development fixtures are separate evidence. These three native probes execute controller9197 with a private probe temporary root; the successful83-byte probe path is not native validation of the724ff15 product default path."
+    },
+    "failureAttribution": "39921298770 retains its generic unknown prepare cause and has no verified cleanup.39925430829 captures the exact104-byte host socket validation failure before guest creation. Its reason is not backfilled into39921298770.",
+    "materialReceiptVmStartAttemptedField": "The false field belongs only to the download/signing material stage; it must not be interpreted as the later component stage VM-start outcome.",
+    "evidenceRoles": "Raw JSON and ZIP references retain their original bytes; per-run audits and this file are derived summaries. Local paths are relative to the main workspace."
+  },
+  "aggregationActions": {
+    "preparedWorkspaceEdited": false,
+    "productSourcesEdited": false,
+    "testsRerun": false,
+    "ciDispatched": false,
+    "vmOperated": false,
+    "releaseOrPrModified": false
+  }
+}

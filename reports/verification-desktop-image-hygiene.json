@@ -370,7 +370,7 @@
     }
   },
   "appleSilicon": {
-    "newImageVerification": "A full-raw scan identified another non-public factory identity in var/lib/fwupd/pki/secret.key. The first candidate remains quarantined; a separately traced identity-cleared candidate, whole-raw scan and fresh clone are in progress.",
+    "newImageVerification": "The separately traced identity-cleared 21aa QCOW passed whole-raw four-identity scan, direct derived-file checks and independent ARM TCG clone checks. This is not native Apple VZ acceptance.",
     "publishedImageKeyAudit": "completed-known-residuals",
     "publishedImage": {
       "releaseTag": "v0.1.0-desktop.7",
@@ -620,5 +620,44 @@
       },
       "releaseModifiedByThisAudit": false
     }
-  ]
+  ],
+  "refreshedArm64Candidate": {
+    "canonicalRecord": "reports/verification-desktop-arm64-refreshed.json",
+    "recordSha256": "17aac0add83d38d6dcd84894951baf5b6979d25684079869d5c06efd768bbb39",
+    "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "sourceCommit": "7413bda4820ac3904710f59beb07237b3520669d",
+    "rawSha256": "c57528031deabda9c244c527ed25b25469cd2bc1d422ee46194113448446b7d5",
+    "scannedLogicalBytes": 17179869184,
+    "knownIdentityRoles": {
+      "sshHostKeys": 3,
+      "fwupdSigningKey": 1
+    },
+    "knownIdentityMatchesAfterDerivation": 0,
+    "clearedGeneratedIdentityPaths": [
+      "/var/lib/fwupd/pki/secret.key",
+      "/var/lib/fwupd/pki/client.pem"
+    ],
+    "imageSha256": "21aa45d1dc1ba3d7bf17256828cc2816c6d27801aca8a20f6af1e6ca02d19d9a",
+    "imageBytes": 1352007680,
+    "rawQcowLogicalComparePassed": true,
+    "sourceFilesCheckedFromDerivedExt4": 531,
+    "packagePayloadFilesCheckedFromDerivedExt4": 8,
+    "independentCloneReceiptSha256": "206ff1ca6db9e58595f6ea2a1eb133be10c2185bad8961906dc9f8b6daf1ab64",
+    "cloneAutoServicesAndHttpUiAndStrictNinePassed": true,
+    "cloneCleanGuestShutdownVerified": true,
+    "cloneFwupdIdentityState": "both paths absent; regeneration supported by pinned source only, not dynamically exercised",
+    "keyCandidateAttribution": {
+      "mathematicallyValidPackageKeys": 18,
+      "structurallyEncryptedUnvalidatedPackageCandidates": 3,
+      "gnutlsPublicSelfTests": 5,
+      "cloudInitDocumentationExamples": 1,
+      "twistedPublicTestFixtures": 15,
+      "otherUnattributedCandidates": 0
+    },
+    "materialAssetId": 668511023,
+    "kitSha256": "a74e271ca1f68799858bdee1ea57b84f0c11dcb8a01ee534234877b7e1ff5649",
+    "kitBytes": 1392302080,
+    "materialReviewComplete": true,
+    "nativeAppleVzAcceptancePassed": false
+  }
 }
