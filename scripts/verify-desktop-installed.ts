@@ -99,11 +99,19 @@ try {
   })()`
   const first = await verifyNativeApplication(executable, {
     profile,
-    probe: async inspector => await inspector.evaluate(expression('encrypt')) as Record<string, unknown>
+    probe: async inspector => {
+      const result = await inspector.evaluate(expression('encrypt')) as Record<string, unknown>
+      writeFileSync(values.output! + '.encrypt.json', JSON.stringify(result, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
+      return result
+    }
   })
   const second = await verifyNativeApplication(executable, {
     profile,
-    probe: async inspector => await inspector.evaluate(expression('reopen')) as Record<string, unknown>
+    probe: async inspector => {
+      const result = await inspector.evaluate(expression('reopen')) as Record<string, unknown>
+      writeFileSync(values.output! + '.reopen.json', JSON.stringify(result, null, 2) + '\n', { flag: 'wx', mode: 0o600 })
+      return result
+    }
   })
   if (
     !first.probe || !second.probe ||

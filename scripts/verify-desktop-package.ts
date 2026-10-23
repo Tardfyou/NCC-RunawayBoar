@@ -695,11 +695,20 @@ export async function verifyNativeApplication(
         const {app}=process.getBuiltinModule('module').createRequire(process.execPath)('electron');
         setTimeout(()=>app.quit(),100);return true;
       })()`)
+      // Node's inspector may keep a process waiting for its debugger to detach.
+      // Release both observers before waiting for the application's normal exit.
+      inspectorCdp.close()
+      inspectorCdp = undefined
+      rendererCdp.close()
+      rendererCdp = undefined
       const quitDeadline = Date.now() + 15_000
       while (child.exitCode === null && child.signalCode === null && Date.now() < quitDeadline)
         await delay(100)
       if (child.exitCode !== 0 || child.signalCode !== null)
-        throw new Error('Native application did not complete its normal quit path')
+        throw new Error(
+          'Native application did not complete its normal quit path: ' +
+          JSON.stringify({ exitCode: child.exitCode, signal: child.signalCode, diagnostics: diagnostics.slice(-2048) })
+        )
     }
     return {
       renderer: checkedRenderer,
