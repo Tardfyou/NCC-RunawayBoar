@@ -14,7 +14,7 @@
 
 Windows 为未正式签名的开发构建；Mac 使用已验证的 ad-hoc 签名，未做 Developer ID 签名或公证。Mac 本机组件要求 macOS 26.0.0。附件含 `SHA256SUMS`、第三方通知与逐包原始验证记录；安装器没有自动更新通道。
 
-[三平台原生 CI 39932945031](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39932945031) 一次通过：Windows 49 项中 34 通过、15 项 POSIX/Mac 跳过；两种 Mac 各 48 通过、1 项 Windows 文件锁跳过，均无失败。Windows 自身的真实 FileShare.None 回归已通过。三包回读实际 `app.asar`、410 项源码输入和完整离线材料，原生打开应用并核验 renderer sandbox/contextIsolation、无 Node、CSP、有限 IPC 和私有检查配置隔离；Windows renderer 为 untrusted。安装器只完成包格式/摘要核验，未实际执行安装。
+[三平台原生 CI 39932945031](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39932945031) 一次通过：Windows 49 项中 34 通过、15 项 POSIX/Mac 跳过；两种 Mac 各 48 通过、1 项 Windows 文件锁跳过，均无失败。Windows 自身的真实 FileShare.None 回归已通过。三包回读实际 `app.asar`、410 项源码输入和完整离线材料，原生打开应用并核验 renderer sandbox/contextIsolation、无 Node、CSP、有限 IPC 和私有检查配置隔离；Windows renderer 为 untrusted。该冻结包装记录只检查安装器格式/摘要；后续安装实测见下文。
 
 同版完整开发检查为 623 项中 622 通过、0 失败、1 项 Windows-only 跳过；410 项源码摘要与不可变标签逐项一致、检查期间稳定。归档 12 项、发布守卫 18 项、WSL tar 5 项、密钥扫描 1 项、ext4 空闲块 1 项、fwupd 身份 2 项检查通过；83 项浏览器交互、32 次策略运行及 15 个分支完整，错误和漏跑均为 0。首轮开发检查的 ASAR 夹具写流等待问题保留为原失败，修复后对新源码完整复验，见[首轮记录](../reports/verification-a-runtime-desktop8-attempt1.json)。
 
@@ -22,7 +22,9 @@ Windows 最终根文件系统的[原生 WSL 组件](../reports/verification-desk
 
 同版冻结开发结果以 Release 附件 `verification-a-runtime.json`（SHA-256 `14f971ce2125f9557320424c42090b54409b71db5d8ec7ce140da738f09a16b3`）与[综合回执](../reports/verification-desktop-preview.json)为准；主线记录另以 `sourceCommit` 和源码摘要判断归属。逐平台回执见 [Windows](../reports/verification-desktop-package-win32-x64.json)、[Apple Silicon](../reports/verification-desktop-package-darwin-arm64.json)、[Intel](../reports/verification-desktop-package-darwin-x64.json)。
 
-真实模型按用户要求暂缓，模型和真人审批次数均为 0。干净安装、升级/卸载、实际 DPAPI/Keychain、原生备份恢复、休眠/恢复、真实任务效果及完整应用验收仍待单独验证；当前 Linux 开发宿主 strict 为 partial。安装后可先查看内嵌示例，连接 SSH 不初始化 WSL/VM；未配置模型或缺少实际 full strict 条件时任务拒绝。
+真实模型按用户要求暂缓，模型和真人审批次数均为 0。交互安装、升级、生产凭据生命周期、原生备份恢复、休眠/恢复、真实任务效果及完整应用验收仍待单独验证；当前 Linux 开发宿主 strict 为 partial。安装后可先查看内嵌示例，连接 SSH 不初始化 WSL/VM；未配置模型或缺少实际 full strict 条件时任务拒绝。
+
+补充的[原生安装 CI 39940792821](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39940792821)使用同一批 `.8` 附件：Windows 实际 per-user NSIS 安装/普通卸载及产品/无关哨兵保留通过，两种 Mac 实际 DMG 复制、验签和卸载挂载后启动通过；三平台均完成两进程正常退出及 same-user safeStorage API 密文重读。验证器 `8bd8612` 与发布源码 `40cd` 分开绑定，原调试器退出失败及 Windows 未归因 helper 非零状态保留；不计 Finder/Gatekeeper、升级或生产凭据生命周期通过，见[完整记录](../reports/verification-desktop-installed.json)。
 
 已确认 `.8` 的备份路径边界会把环境内部名为 `..backup` 等子目录误判为外部。使用本版时，请将备份保存在环境目录之外的独立目录。后续主线 `6895778` 已修复并补回归；本版标签及附件字节保持原样，尚未包含此项修复。
 

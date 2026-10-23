@@ -133,3 +133,5 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 后续镜像来源刷新与空闲块修复见[实现台账](desktop-delivery-progress.md)、[镜像卫生记录](../reports/verification-desktop-image-hygiene.json)。新 x64 的 Linux clone 531/531、HTTP 与 strict 9/9 通过；Windows/macOS 新安装包验证继续按实际材料摘要记录，旧镜像通过数不自动继承。A 验证入口现包含 WSL tar、完整密钥块扫描和真实 ext4 删除块清理回归；模型调用仍按用户要求暂缓。
 
 `.8` 代码冻结于 `40cd2df4`，三平台完整安装包与 410 输入/ASAR/材料/原生 renderer 通过；同版 A2 为 623/622/0/1，A1 原失败保留。真实模型与真人审批仍为 0，原生 Apple VZ、安装器执行与完整维护验收仍待补，统一见[发布说明](desktop-release.md)。后续只改元数据的主线提交不改 `.8` 标签或附件字节。
+
+后续源码 `6895778` 修复环境内 `..backup` 备份边界，并新增真实 SIGKILL 后 unknown/不重放回归；完整 e73 开发验证为 625/624/0/1、415 输入。`.8` 另由 `8bd8612` 验证器完成三平台实际安装/重开和 same-user OS 存储 API 组件检查；Windows 普通卸载保留两类数据哨兵。源码、原失败、未归因 helper 状态及完整交付缺口见[实现台账](desktop-delivery-progress.md)与[安装记录](../reports/verification-desktop-installed.json)。

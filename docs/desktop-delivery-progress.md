@@ -29,10 +29,10 @@
 | Linux 常驻服务、独立 strict 任务、SSH | `deploy/service/README.md`；`scripts/verify-desktop-target.ts`；`reports/verification-desktop-target.json` | 同版真实模型和真人一次审批；服务恢复、配额/备份及长任务场景的进一步实测 |
 | 用户、实例、审批、幂等与事件恢复 | `tests/desktop-service.test.ts`；`tests/profile.test.ts` 的 desktop pipe 回归；Linux 目标已验证服务 SIGKILL 后 unknown 且不重放 | 跨实例/用户的完整产品操作验证 |
 | Agent 多轮、工具、材料、报告 | `web/components/AgentWorkspace.tsx`；`src/runtime/profile.ts` | 已接入模型设置和文件工作流，继续补跨平台目标验证；原生交互工具的迁移核对；配置了本地 MCP 代理时的跨进程恢复验证 |
-| Windows 本机执行 | `src/desktop/local.ts`；`deploy/desktop/guest/`；`scripts/make-wsl-rootfs.py` | 已生成 x64 工厂材料候选，仍需实际 WSL2 导入、系统授权/重启、修复与全部 strict 检查；不达标时实现可控内核 VM 路线 |
+| Windows 本机执行 | 最终镜像已实际 WSL2 导入，531/HTTP UI 与 full strict 9/9，见 `reports/verification-desktop-wsl-refreshed.json` | 系统授权/重启、完整 GUI 生命周期、合法/违规效果与资源测量、原生备份恢复仍待验证 |
 | Apple Silicon 与 Intel 本机执行 | `src/desktop/local.ts`；固定 Lima 下载器与签名钩子；两架构完整 DMG 已由同架构原生 CI 构建并验证 ad-hoc 签名、材料摘要和应用启动 | 较旧 Mac 兼容组件、Developer ID 签名/公证及两类 VZ 合法/违规效果与资源测量仍待验证；ARM TCG 与原生壳验证不计完整 VZ 验收 |
-| 连接与系统凭据 | `src/desktop/main.ts`、`ssh.ts` | Windows DPAPI/macOS Keychain 实测；已接入持续退避和本机退出流程；仍需睡眠/重启、任务提示、凭据与实际平台操作验证 |
-| 安装、离线材料与卸载 | `deploy/desktop/`；`scripts/build-desktop.ts` | 干净 Windows/macOS 的安装/首次配置；离线镜像包；升级/恢复和仅影响本产品的卸载、证据备份/密钥处理 |
+| 连接与系统凭据 | 三平台未修改安装应用的 same-user `safeStorage` API 双进程/正常退出实测通过，见 `reports/verification-desktop-installed.json` | 生产配对凭据生命周期、跨用户与跨版本 Keychain、睡眠/重启及完整平台操作仍待验证；API 通过不关闭这些项 |
+| 安装、离线材料与卸载 | `.8` 实际 per-user NSIS 安装/普通卸载、数据哨兵保留；两种 Mac 实际 DMG 复制/验签/卸载挂载后双次启动，见原生安装记录 | 交互首次配置、授权/重启、升级、Finder/Gatekeeper、Mac 移除和完整客体/证据恢复仍待验证 |
 | 签名、许可与正式发布 | `deploy/desktop/NOTICE.md`；构建清单 | 项目分发授权；Windows 签名、Mac 签名/公证；逐架构摘要、第三方通知、干净目标验收 |
 
 上述缺口全部保持开放；生成壳、安装器或绿色单元测试不会关闭对应平台的发布判据。原四人计划中的正式攻防验收也不因桌面接入而改变。
@@ -165,3 +165,10 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 新增只读发布物验证入口 `.github/workflows/desktop-installed.yml`，使用不可变标签的独立源码 checkout 与原始逐包回执，从已发布附件下载、核对服务器 SHA-256，再安装原包，验证实际安装内容及正常退出后的重开。Windows 执行 per-user NSIS 安装/普通卸载，校验 HKCU 归属及产品/无关数据哨兵保留；Mac 从实际只读 DMG 复制应用，验签并卸载挂载卷后再启动。Windows 的 silent 路径不计交互三选项验收，Mac 的目录复制不计 Finder 拖拽或 Gatekeeper 验收。
 
 同一未修改安装应用中，另以专属私有 profile 做两进程 `safeStorage` 异步加解密及正常退出后的密文重读。仅使用随机测试字符串，不访问用户凭据，不生成产品配对，不调用模型；不以此代替生产凭据生命周期、跨用户或跨版本 Keychain 验收。实际 CI 结果另行记录，新增入口本身不计通过。
+
+
+补充实测 [39940792821](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39940792821) 三平台全部成功，详见[安装记录](../reports/verification-desktop-installed.json)。发布物仍为 `40cd`/410 输入，验证器为 `8bd8612`/415 输入。Windows 的真实安装和普通卸载父进程均为 0，安装目录与注册项已移除，产品及无关数据哨兵保留；各阶段 3 个未归因 helper exit 1 原样保留，不写所有子进程为 0。三平台均为两个不同 PID、两次正常退出、相同密文在重开后正确解密。当前原生回归各 51 项：Windows 35 通过/16 平台跳过，两种 Mac 各 50 通过/1 跳过。
+
+此前 `39940205100` 三个平台均在首次正常退出观察处失败；验证器在等待退出时仍连接主进程 inspector。断开观察器后使用相同发布字节另次验证通过，首轮失败与所有 ZIP 原件继续保留。最初 `e73` 的 workflow 调度在创建 job 前以 HTTP 422 拒绝，运行号不存在；修复 job env 中不可用的 runner context 后才进入原生调度。
+
+源码 `e73afdf4` 的完整开发验证已通过：625 项中 624 通过、0 失败、1 跳过，415 源码摘要稳定、83 浏览器检查、32 次策略运行；原报告保存在[独立记录](../reports/verification-a-runtime-e73afdf4.json)。其后 workflow 和验证器退出修复按各自源码/CI 记录，不冒充这轮 A 已测试。真实 SIGKILL 与备份路径回归见[维护记录](../reports/verification-desktop-maintenance-crash.json)，不代替原生 WSL/VZ 维护往返。

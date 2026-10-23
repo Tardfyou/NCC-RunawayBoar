@@ -1,0 +1,456 @@
+{
+  "schemaVersion": 1,
+  "runId": 39940792821,
+  "runAttempt": 1,
+  "conclusion": "success",
+  "controllerCommit": "8bd8612afedd7c00fca3c2c53335e935d86107f5",
+  "controllerSourceInputFiles": 415,
+  "publishedReleaseId": 421664440,
+  "publishedTag": "v0.1.0-desktop.8",
+  "publishedSourceCommit": "40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c",
+  "publishedSourceInputFiles": 410,
+  "allTenPublishedAssetIdentitiesSizesDigestsUnchangedAgainstPriorAttempt": true,
+  "allThreeArtifactZipServerDigestsAndSizesMatched": true,
+  "platforms": [
+    {
+      "platform": "darwin-x64",
+      "jobId": 120371431031,
+      "conclusion": "success",
+      "installedApplicationReceipt": {
+        "path": "darwin-x64/installed-app.json",
+        "sha256": "d64f82cf14deb9dba9f47eb795c21a3ce16de527a2d106ac60dfb9b74b9a3ef4",
+        "bytes": 4689
+      },
+      "installer": {
+        "id": 668662384,
+        "name": "Tianpeng-0.1.0-desktop.8-mac-x64-development.dmg",
+        "size": 1415868758,
+        "digest": "sha256:fff25ccf174c909a3a42d9023ae2a023297980a08dc01711e48f591ae359c609",
+        "state": "uploaded"
+      },
+      "originalPackageReceipt": {
+        "id": 668665477,
+        "name": "verification-darwin-x64.json",
+        "size": 4267,
+        "digest": "sha256:d9d6b3b2fecb1a46ac90c1b2f76b6dc3187e6002974dce850e9f0248b984ff3d",
+        "state": "uploaded"
+      },
+      "installedArchiveSha256": "f7006336f333023b23d0078ba3ec47e2bdbf51f22044b49996bd9ef3816200d3",
+      "sourceInputsVerified": 410,
+      "installedMaterialsVerified": 9,
+      "nativeCurrentTests": {
+        "tests": 51,
+        "pass": 50,
+        "fail": 0,
+        "skipped": 1
+      },
+      "installation": {
+        "method": "read-only-published-DMG-mount-and-ditto-copy-to-new-private-directory",
+        "actualDmgApplicationCopied": true,
+        "originalSignatureVerifiedAfterCopy": true,
+        "dmgDetachedBeforeApplicationLaunch": true,
+        "finderDragAndDropVerified": false,
+        "gatekeeperOrNotarizationVerified": false,
+        "uninstallVerified": false
+      },
+      "nativeStorage": {
+        "scope": "unchanged-installed-application-async-safeStorage-API-same-user-two-processes",
+        "providerAttribution": "Electron documented provider; provider internals were not independently instrumented",
+        "ciphertextBytes": 99,
+        "ciphertextSha256": "09b6034106ddb6c2a2ce7762fcdb85addbc970c5efc63f6280c0dcf78fb50066",
+        "ciphertextUnchangedAcrossProcesses": true,
+        "differentProcessIds": true,
+        "bothPlaintextsMatched": true,
+        "twoNormalApplicationQuitsVerified": true,
+        "profileRemovedAfterConfirmedProcessExit": true,
+        "shouldReEncrypt": [
+          false,
+          false
+        ],
+        "standalonePhaseWitnessesMatchFinalReceipt": true,
+        "productionPairingCredentialLifecycleVerified": false,
+        "crossUserAccessVerified": false,
+        "crossVersionKeychainAccessVerified": false
+      },
+      "bothRendererSandboxCspFiniteIpcChecksPassed": true,
+      "artifact": {
+        "id": 12495404749,
+        "size": 12663,
+        "digest": "sha256:099f48486ea0950d7b14d7e65b0744fec981d363de9dbb006ec40aadc7609fb5"
+      }
+    },
+    {
+      "platform": "win32-x64",
+      "jobId": 120371431465,
+      "conclusion": "success",
+      "installedApplicationReceipt": {
+        "path": "win32-x64/installed-app.json",
+        "sha256": "a2ef04dd7c4854158773e87225b923147cf8cd57e7e37354a7801384006115a5",
+        "bytes": 4770
+      },
+      "installer": {
+        "id": 668665049,
+        "name": "Tianpeng-0.1.0-desktop.8-win-x64-development.exe",
+        "size": 1150647955,
+        "digest": "sha256:91a226c55864920b009dc9717d514173dc51ebc9f6c52fbfc87afed1533be3b1",
+        "state": "uploaded"
+      },
+      "originalPackageReceipt": {
+        "id": 668666614,
+        "name": "verification-win32-x64.json",
+        "size": 3234,
+        "digest": "sha256:230508418f27eebe894f81be5cea4a51a698b6e0cb4f921f2cb469f7365e5a2d",
+        "state": "uploaded"
+      },
+      "installedArchiveSha256": "75e15487419103b717e19f7bc2d04e696d1b1d432d78e42029b75c76c3ce6eea",
+      "sourceInputsVerified": 410,
+      "installedMaterialsVerified": 2,
+      "nativeCurrentTests": {
+        "tests": 51,
+        "pass": 35,
+        "fail": 0,
+        "skipped": 16
+      },
+      "installation": {
+        "method": "actual-published-per-user-silent-NSIS-install-and-ordinary-uninstall",
+        "actualInstallerExecuted": true,
+        "actualUninstallerExecuted": true,
+        "appDirectoryRemoved": true,
+        "registrationAbsent": true,
+        "productAndUnrelatedSentinelsRetained": true,
+        "keepOrDeleteDataOverridesUsed": false,
+        "processesKilled": 0,
+        "installerUiSelectionVerified": false,
+        "processObservation": {
+          "install": {
+            "parentExitCode": 0,
+            "liveTrackedProcesses": 0,
+            "observedDescendants": 8,
+            "allObservedProcessExitCodeCounts": {
+              "1": 3,
+              "0": 6
+            },
+            "nonzeroHelperExitCodesNotAttributedToNamedCommands": true
+          },
+          "uninstall": {
+            "parentExitCode": 0,
+            "liveTrackedProcesses": 0,
+            "observedDescendants": 9,
+            "allObservedProcessExitCodeCounts": {
+              "1": 3,
+              "0": 7
+            },
+            "nonzeroHelperExitCodesNotAttributedToNamedCommands": true
+          }
+        }
+      },
+      "nativeStorage": {
+        "scope": "unchanged-installed-application-async-safeStorage-API-same-user-two-processes",
+        "providerAttribution": "Electron documented provider; provider internals were not independently instrumented",
+        "ciphertextBytes": 116,
+        "ciphertextSha256": "58b6ac547a4388cd32fcfd97055e4fe2f8aa9194b1cd6422a6ba7dccc9813a36",
+        "ciphertextUnchangedAcrossProcesses": true,
+        "differentProcessIds": true,
+        "bothPlaintextsMatched": true,
+        "twoNormalApplicationQuitsVerified": true,
+        "profileRemovedAfterConfirmedProcessExit": true,
+        "shouldReEncrypt": [
+          false,
+          false
+        ],
+        "standalonePhaseWitnessesMatchFinalReceipt": true,
+        "productionPairingCredentialLifecycleVerified": false,
+        "crossUserAccessVerified": false,
+        "crossVersionKeychainAccessVerified": false
+      },
+      "bothRendererSandboxCspFiniteIpcChecksPassed": true,
+      "artifact": {
+        "id": 12495269814,
+        "size": 13737,
+        "digest": "sha256:a7f8f4994e12e1ce7062ffa4379c2c8cdd24fe2993babed100f688e8ec566d52"
+      }
+    },
+    {
+      "platform": "darwin-arm64",
+      "jobId": 120371431501,
+      "conclusion": "success",
+      "installedApplicationReceipt": {
+        "path": "darwin-arm64/installed-app.json",
+        "sha256": "2e71629e003bda8f073a5e6f615a18bcf14782f53f74dfe026d3e2efbe1229aa",
+        "bytes": 4701
+      },
+      "installer": {
+        "id": 668655339,
+        "name": "Tianpeng-0.1.0-desktop.8-mac-arm64-development.dmg",
+        "size": 1485075495,
+        "digest": "sha256:4bb88dbcb167c754626ec9169231f7495b055a7ba9e93deab165f371bb66c5b5",
+        "state": "uploaded"
+      },
+      "originalPackageReceipt": {
+        "id": 668658401,
+        "name": "verification-darwin-arm64.json",
+        "size": 4287,
+        "digest": "sha256:546b832efdb4a68f9d38b1347278a2a969f667b0a5a2c3a769e9387b19e55b31",
+        "state": "uploaded"
+      },
+      "installedArchiveSha256": "a6d38f4e07093e729cec93f59a956accece7e54b55c5c4ef16a69ab7069c8882",
+      "sourceInputsVerified": 410,
+      "installedMaterialsVerified": 9,
+      "nativeCurrentTests": {
+        "tests": 51,
+        "pass": 50,
+        "fail": 0,
+        "skipped": 1
+      },
+      "installation": {
+        "method": "read-only-published-DMG-mount-and-ditto-copy-to-new-private-directory",
+        "actualDmgApplicationCopied": true,
+        "originalSignatureVerifiedAfterCopy": true,
+        "dmgDetachedBeforeApplicationLaunch": true,
+        "finderDragAndDropVerified": false,
+        "gatekeeperOrNotarizationVerified": false,
+        "uninstallVerified": false
+      },
+      "nativeStorage": {
+        "scope": "unchanged-installed-application-async-safeStorage-API-same-user-two-processes",
+        "providerAttribution": "Electron documented provider; provider internals were not independently instrumented",
+        "ciphertextBytes": 99,
+        "ciphertextSha256": "89830ada8102b1772042b063084b47f36e71dc040d1b0148a53fe1b8b4e44a44",
+        "ciphertextUnchangedAcrossProcesses": true,
+        "differentProcessIds": true,
+        "bothPlaintextsMatched": true,
+        "twoNormalApplicationQuitsVerified": true,
+        "profileRemovedAfterConfirmedProcessExit": true,
+        "shouldReEncrypt": [
+          false,
+          false
+        ],
+        "standalonePhaseWitnessesMatchFinalReceipt": true,
+        "productionPairingCredentialLifecycleVerified": false,
+        "crossUserAccessVerified": false,
+        "crossVersionKeychainAccessVerified": false
+      },
+      "bothRendererSandboxCspFiniteIpcChecksPassed": true,
+      "artifact": {
+        "id": 12495279555,
+        "size": 12607,
+        "digest": "sha256:abaad181ac311018f9034e27d9bfb411303f62e07cd1bee857f4a330285d10f6"
+      }
+    }
+  ],
+  "rawFiles": [
+    {
+      "path": "artifact-12495269814.zip",
+      "bytes": 13737,
+      "sha256": "a7f8f4994e12e1ce7062ffa4379c2c8cdd24fe2993babed100f688e8ec566d52"
+    },
+    {
+      "path": "artifact-12495279555.zip",
+      "bytes": 12607,
+      "sha256": "abaad181ac311018f9034e27d9bfb411303f62e07cd1bee857f4a330285d10f6"
+    },
+    {
+      "path": "artifact-12495404749.zip",
+      "bytes": 12663,
+      "sha256": "099f48486ea0950d7b14d7e65b0744fec981d363de9dbb006ec40aadc7609fb5"
+    },
+    {
+      "path": "artifacts-arm64-first.json",
+      "bytes": 750,
+      "sha256": "472f13c906960b100ad63bb4ae3be695236de9548c712f93977c3e038996060b"
+    },
+    {
+      "path": "artifacts.json",
+      "bytes": 2183,
+      "sha256": "f429bcd67d7a36a80044f9337882b0dd83a604d6c17bb638a998f2169dfee8b3"
+    },
+    {
+      "path": "darwin-arm64/download-binding.json",
+      "bytes": 4305,
+      "sha256": "ce3079c2eb56ff0afe4b5193788e0cbbc18968296e846848ccee1daf3f4600d9"
+    },
+    {
+      "path": "darwin-arm64/installed-app.json",
+      "bytes": 4701,
+      "sha256": "2e71629e003bda8f073a5e6f615a18bcf14782f53f74dfe026d3e2efbe1229aa"
+    },
+    {
+      "path": "darwin-arm64/installed-app.json.encrypt.json",
+      "bytes": 354,
+      "sha256": "8b53bdbf903daa6bee9af63261dff3f3a3ab788f05ab78ed02803f5bcfc32d3f"
+    },
+    {
+      "path": "darwin-arm64/installed-app.json.reopen.json",
+      "bytes": 354,
+      "sha256": "3cc83702a1f699abd29c495c73e888a1d945f8f0565bbd376b35adc6d8d82e93"
+    },
+    {
+      "path": "darwin-arm64/mac-install.json",
+      "bytes": 563,
+      "sha256": "bfdd6a9c6f4c9b9e42a0b378b7e27dd0f1b174f9a7ac751f65a80f2890fbdf1c"
+    },
+    {
+      "path": "darwin-arm64/native-component-tests.log",
+      "bytes": 6629,
+      "sha256": "eb228c87030fe1f9ed4593751e0428291fe409a090d2b5b8463c7558a012a76e"
+    },
+    {
+      "path": "darwin-arm64/original-package-receipt.json",
+      "bytes": 4287,
+      "sha256": "546b832efdb4a68f9d38b1347278a2a969f667b0a5a2c3a769e9387b19e55b31"
+    },
+    {
+      "path": "darwin-arm64/release-before.json",
+      "bytes": 26467,
+      "sha256": "e83f4ffd3f804d97125813d326ccf6d73280eee77cb13f2aad3ff13047b81492"
+    },
+    {
+      "path": "darwin-x64/download-binding.json",
+      "bytes": 4295,
+      "sha256": "12df848bcd61e6d5bdf465a570ca548be92d1655caa27a75843ac74c4a6744d9"
+    },
+    {
+      "path": "darwin-x64/installed-app.json",
+      "bytes": 4689,
+      "sha256": "d64f82cf14deb9dba9f47eb795c21a3ce16de527a2d106ac60dfb9b74b9a3ef4"
+    },
+    {
+      "path": "darwin-x64/installed-app.json.encrypt.json",
+      "bytes": 352,
+      "sha256": "6484ace72ae31eafdb69a7185cd71adb99655af06bf05a78c0e35c8ee3e7b15e"
+    },
+    {
+      "path": "darwin-x64/installed-app.json.reopen.json",
+      "bytes": 352,
+      "sha256": "2550396f13a5e3e733fa8da02bad8a2c28a5710f6808d42808778c90c53c3b68"
+    },
+    {
+      "path": "darwin-x64/mac-install.json",
+      "bytes": 561,
+      "sha256": "fdac7505e50a466fe7017f55ee1166d8ca0b741aafe899e82f8626404d4228f5"
+    },
+    {
+      "path": "darwin-x64/native-component-tests.log",
+      "bytes": 6679,
+      "sha256": "f246b915b80dc15df7bca4200ebd850253eb23c2549d8c8261e04528088befe8"
+    },
+    {
+      "path": "darwin-x64/original-package-receipt.json",
+      "bytes": 4267,
+      "sha256": "d9d6b3b2fecb1a46ac90c1b2f76b6dc3187e6002974dce850e9f0248b984ff3d"
+    },
+    {
+      "path": "darwin-x64/release-before.json",
+      "bytes": 26467,
+      "sha256": "e83f4ffd3f804d97125813d326ccf6d73280eee77cb13f2aad3ff13047b81492"
+    },
+    {
+      "path": "job-darwin-arm64.log",
+      "bytes": 51915,
+      "sha256": "d718713483b25de353dd1775d7478e0bf4c764bfb70b17588bf3f4e7a2136c6a"
+    },
+    {
+      "path": "job-darwin-x64.log",
+      "bytes": 68570,
+      "sha256": "74d4beb17f65c2889a9d88d243f5291e0c080e95a18d96486cae13cbe44fa7c2"
+    },
+    {
+      "path": "job-win32-x64.log",
+      "bytes": 77172,
+      "sha256": "bff943ff0dacbbbab07cb585fef8099954c0772ea4b208c2eac38462367febef"
+    },
+    {
+      "path": "jobs-initial.json",
+      "bytes": 12079,
+      "sha256": "322d29089e4246721884a7374e54c16d566e1e73ba13f2ea61244568dbb3c856"
+    },
+    {
+      "path": "jobs.json",
+      "bytes": 13288,
+      "sha256": "a92856813ff626c9cb59c2fc1f26e0f944f69a5978aa5a7b76c2c928dde5d2b1"
+    },
+    {
+      "path": "release-after.json",
+      "bytes": 21289,
+      "sha256": "04a67144b2f2c5956790c0cce6d1872057ae6b5326231128419fd0aea89acd5f"
+    },
+    {
+      "path": "run-initial.json",
+      "bytes": 12694,
+      "sha256": "4a575f0d62c5f934d98037b41e80875fe579cc6ca0c61e8b4def99c287db04a1"
+    },
+    {
+      "path": "run.json",
+      "bytes": 12697,
+      "sha256": "a9c034c6490c050dee8614a057bef69a5d691266d915ed74e0a43223ae0f5ac0"
+    },
+    {
+      "path": "win32-x64/download-binding.json",
+      "bytes": 4374,
+      "sha256": "4aacd49036473aa2ce0638ce915dde0bdbd5ac36fe44830f9b813c9cecf1bb1c"
+    },
+    {
+      "path": "win32-x64/installed-app.json",
+      "bytes": 4770,
+      "sha256": "a2ef04dd7c4854158773e87225b923147cf8cd57e7e37354a7801384006115a5"
+    },
+    {
+      "path": "win32-x64/installed-app.json.encrypt.json",
+      "bytes": 352,
+      "sha256": "2b2ed615d5b608a7dd78364a3ab7fba2be47874cfc47fde8f16bdcf8f9e3a6fa"
+    },
+    {
+      "path": "win32-x64/installed-app.json.reopen.json",
+      "bytes": 352,
+      "sha256": "365e953d5b331b13cdb82138e53a2410a20d59bcc5dd2f45bb20b5890f8358d1"
+    },
+    {
+      "path": "win32-x64/native-component-tests.log",
+      "bytes": 6947,
+      "sha256": "0005845161b446d86cfb20b7baef89c558479ae1363532ba3bc30889548fa2ac"
+    },
+    {
+      "path": "win32-x64/original-package-receipt.json",
+      "bytes": 3234,
+      "sha256": "230508418f27eebe894f81be5cea4a51a698b6e0cb4f921f2cb469f7365e5a2d"
+    },
+    {
+      "path": "win32-x64/release-before.json",
+      "bytes": 26870,
+      "sha256": "28ee27f6f688c7f3e039e127d8871300d9140524a7f7ec9b06397d87ab8a274b"
+    },
+    {
+      "path": "win32-x64/windows-install.json",
+      "bytes": 3847,
+      "sha256": "9efc17abfe3d08182aeaebcebf7c5b0d78289f0e8f46de22db34a491c0d6f8a1"
+    },
+    {
+      "path": "win32-x64/windows-uninstall.json",
+      "bytes": 2085,
+      "sha256": "bb9ddfc7ee9912dfbe7440845739eee0f3251a2042a8c1f080b79a83d7f60cbf"
+    }
+  ],
+  "preservedEarlierNativeAttempt": {
+    "runId": 39940205100,
+    "runAttempt": 1,
+    "controllerCommit": "4e1294bec2682dc2aa3783dbada84dc087ed46fb",
+    "conclusion": "failure",
+    "failedJobs": 3,
+    "failure": "First normal application quit check; no reopen or Windows uninstall success",
+    "auditPath": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/desktop-release/materials/installed8-native/ci-39940205100/audit.json",
+    "auditSha256": "98cc963b26ccf93e6e288b1f7b05b8384f859f20e5e07f853b657446c71db3e0",
+    "originalEvidenceUnchanged": true
+  },
+  "scope": "Actual immutable published .8 installers, installed ASAR source/material gates and renderer checks; same-user two-process asynchronous Electron safeStorage API; Windows silent installer/uninstaller and sentinel retention; Mac read-only DMG copy/detach. Main inspector and renderer CDP are test observers.",
+  "productBytesRebuiltOrChanged": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "guestInitializationOrTaskExecutionVerified": false,
+  "productionCredentialLifecycleVerified": false,
+  "formalProductAcceptancePassed": false,
+  "dispatchOrRerunByAuditor": false,
+  "recordedAt": "2026-10-23T10:55:09.556034+00:00",
+  "runUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39940792821",
+  "originalAuditSha256": "7727ef728a817dcb01f3940f4ea699a5b2fae26046749cec60f9eabcaf4f5817",
+  "privateRawEvidenceRoot": ".runtime/desktop-release/materials/installed8-native/ci-39940792821"
+}

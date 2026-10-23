@@ -6,6 +6,8 @@
 
 当前开发预览为 `v0.1.0-desktop.8`，Windows x64、Apple Silicon Mac、Intel Mac 各一个包含 SSH 与本机运行的完整包。从[发布说明](desktop-release.md)中的下载入口选择对应平台和 CPU 架构的安装包。Windows x64 运行 `.exe` 安装器；macOS 打开对应架构的 `.dmg`，将应用拖入 Applications。源码构建方法及本地 `.runtime/desktop-release/` 输出目录见[桌面开发说明](../deploy/desktop/README.md)。
 
+开发预览的 Windows 包尚未正式签名，Mac 包尚未公证。Mac 若提示无法验证开发者，请先核对本仓库 Release 来源及附件 `SHA256SUMS`，再按[Apple 的单个应用授权说明](https://support.apple.com/zh-cn/102445)，在“系统设置 → 隐私与安全性”中选择“仍要打开”。由组织管理的设备可能需要管理员授权。
+
 `.8` 已刷新三种客体材料并修复已核定的 Windows 首启、Mac 端口及工厂身份问题。旧 `.7` 的对应问题保留原工件归属，详见[发布说明](desktop-release.md)及[镜像记录](../reports/verification-desktop-image-hygiene.json)。
 
 Windows 安装向导提供“通过 SSH 连接 Linux 服务”“在本机运行”和“稍后设置，先查看示例”。安装后均可在应用的“运行环境”中继续设置。选择 SSH 时，本机无需准备 WSL2 或 Linux VM。
