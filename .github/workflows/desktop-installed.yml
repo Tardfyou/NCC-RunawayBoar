@@ -31,7 +31,7 @@ jobs:
     env:
       TIANPENG_RELEASE_TAG: ${{ inputs.release_tag }}
       BUILD_PLATFORM: ${{ matrix.platform }}
-      PROBE_ROOT: ${{ runner.temp }}/tianpeng-installed-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
+      PROBE_SUFFIX: tianpeng-installed-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
     steps:
       - name: Preserve exact committed source bytes
         run: git config --global core.autocrlf false
@@ -49,6 +49,14 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.18.0
+      - name: Resolve the native owned probe path
+        run: |
+          python3 - <<'PY'
+          import os
+          path = os.path.join(os.environ['RUNNER_TEMP'], os.environ['PROBE_SUFFIX'])
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as output:
+              output.write('PROBE_ROOT=' + path + '\n')
+          PY
       - name: Install the frozen verification toolchain
         working-directory: controller
         run: |
