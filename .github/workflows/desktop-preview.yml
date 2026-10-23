@@ -25,14 +25,14 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 4
       - name: Confirm the immutable product baseline and probe-only changes
         run: |
           @'
           import os,pathlib,subprocess
           expected='8be2297dc74fdd4518711882d04b0e60f46293ff'
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
-          assert subprocess.check_output(['git','rev-parse','HEAD~2'],text=True).strip()==expected
+          assert subprocess.check_output(['git','rev-parse','HEAD~3'],text=True).strip()==expected
           changed=set(subprocess.check_output(['git','diff','--name-only',expected,'HEAD'],text=True).splitlines())
           assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py'}
           compile(pathlib.Path('scripts/probe-wsl-full.py').read_text(),'probe-wsl-full.py','exec')

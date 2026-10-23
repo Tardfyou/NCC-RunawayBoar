@@ -137,6 +137,30 @@ else:
  except Exception:print(json.dumps({'status':'counts-unavailable'}))
 '''
 
+DIAGNOSTICS = r'''
+import json,os,re,stat,subprocess
+from pathlib import Path
+result={'uid':os.getuid(),'euid':os.geteuid(),'gid':os.getgid(),'SUDO_USER':os.environ.get('SUDO_USER'),'pid1':Path('/proc/1/comm').read_text().strip(),'paths':{},'queries':{}}
+assert result['SUDO_USER'] is None or re.fullmatch(r'[A-Za-z0-9_-]{1,48}',result['SUDO_USER'])
+for value in ['/run','/run/systemd','/run/systemd/private','/run/dbus','/run/dbus/system_bus_socket','/run/user/1000']:
+ try:
+  info=Path(value).lstat();result['paths'][value]={'present':True,'uid':info.st_uid,'gid':info.st_gid,'mode':oct(stat.S_IMODE(info.st_mode)),'directory':stat.S_ISDIR(info.st_mode),'socket':stat.S_ISSOCK(info.st_mode),'symlink':stat.S_ISLNK(info.st_mode)}
+ except FileNotFoundError:result['paths'][value]={'present':False}
+commands={
+ 'system-state':['/usr/bin/systemctl','is-system-running'],
+ 'fixed-unit-status':['/usr/bin/systemctl','--no-pager','--full','--lines=0','status','dbus.service','ncc-local-init.service','ncc-access.service'],
+ 'fixed-unit-state':['/usr/bin/systemctl','show','--property=LoadState,ActiveState,SubState,Result,ExecMainCode,ExecMainStatus','dbus.service','ncc-local-init.service','ncc-access.service']
+}
+def safe(value):
+ return '\n'.join('[redacted credential-related line]' if re.search(r'(?i)authorization|bearer\s|api[_ -]?key|password|passphrase|secret|token[=:]',line) else line for line in value.splitlines())[:8192]
+for name,args in commands.items():
+ try:
+  done=subprocess.run(args,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,timeout=12,check=False,env={'PATH':'/usr/bin:/bin','LANG':'C.UTF-8'})
+  result['queries'][name]={'exitCode':done.returncode,'stdout':safe(done.stdout),'stderr':safe(done.stderr)}
+ except subprocess.TimeoutExpired:result['queries'][name]={'exitCode':None,'timedOut':True}
+print(json.dumps(result))
+'''
+
 
 class Probe:
     def __init__(self, kit):
@@ -278,8 +302,12 @@ class Probe:
         self.guest_owned = True
         if facts['initializationNeeded']:
             self.guest('initialize-product-credential-without-reading-it', ['/usr/local/libexec/ncc-local-control', 'init'], root=True)
+        self.report['diagnosticsBeforeProductStart'] = json.loads(self.guest('fixed-diagnostics-before-start', ['/usr/bin/python3', '-c', DIAGNOSTICS], root=True, timeout=50))
+        start, unused = self.run('product-local-control-start-once', [self.wsl, '--distribution', self.name, '--user', 'root', '--exec', '/usr/local/libexec/ncc-local-control', 'start'], 120, True)
+        self.report['productServiceStartConfirmed'] = start['exitCode'] == 0 and not start['timedOut']
+        self.report['diagnosticsAfterProductStart'] = json.loads(self.guest('fixed-diagnostics-after-start', ['/usr/bin/python3', '-c', DIAGNOSTICS], root=True, timeout=50))
         self.report['effectsBefore'] = json.loads(self.guest('read-counts-before', ['/usr/bin/python3', '-c', COUNTS], root=True))
-        result, output = self.run('actual-full-preflight', [self.wsl, '--distribution', self.name, '--user', 'root', '--exec', '/opt/ncc/app/deploy/service/task-control', 'probe', 'default', 'default'], 75)
+        result, output = self.run('actual-full-preflight', [self.wsl, '--distribution', self.name, '--user', 'root', '--exec', '/opt/ncc/app/deploy/service/task-control', 'probe', 'default', 'default'], 75, True)
         require(not result['timedOut'] and result['exitCode'] in (0, 2), 'Full preflight failed or outcome unknown')
         receipt = json.loads(output)
         required = {'node', 'linux-identity', 'landlock', 'namespace-isolation', 'cgroup', 'resource-helper', 'profile', 'task-roots', 'scratch-tmpfs'}
