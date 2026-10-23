@@ -16,6 +16,13 @@ import { WorkbenchHero } from './WorkbenchHero.js'
 import { ModelSettings } from './ModelSettings.js'
 import { WorkspaceFiles } from './WorkspaceFiles.js'
 import { LocalMaintenance } from './LocalMaintenance.js'
+import {
+  runtimeViews,
+  sameRuntimeView,
+  onRuntimeReportDismissed,
+  onRuntimeNavigation,
+  type RuntimeViewIdentity
+} from '../runtime-view.js'
 
 interface Instance {
   instanceId: string
@@ -27,6 +34,11 @@ interface Instance {
   }[]
 }
 type SelectedTask = TaskView & { connectionId: string }
+interface ViewContext {
+  identity: RuntimeViewIdentity
+  binding: string
+  generation: number
+}
 interface OtherEnvironment {
   connectionId: string
   instanceId: string
@@ -57,12 +69,14 @@ export function AgentWorkspace({
   page,
   reportSource,
   onInspect,
+  onClearReport,
   onExample,
   onConfigure
 }: {
   page: string
   reportSource: string
   onInspect(report: SecurityReport, source: string): void
+  onClearReport?(): void
   onExample(): void
   onConfigure(): void
 }) {
@@ -76,7 +90,9 @@ export function AgentWorkspace({
     [otherEnvironments, setOtherEnvironments] = useState<OtherEnvironment[]>(
       []
     ),
-    [taskToOpen, setTaskToOpen] = useState<SelectedTask | null>(null)
+    [taskToOpen, setTaskToOpen] = useState<
+      (SelectedTask & { viewIdentity: RuntimeViewIdentity }) | null
+    >(null)
   const [workspaceId, setWorkspaceId] = useState(''),
     [modelId, setModelId] = useState(''),
     [capabilities, setCapabilities] = useState<{
@@ -116,6 +132,23 @@ export function AgentWorkspace({
     cursors = useRef(new Map<string, number>()),
     request = useRef<{ id: string; key: string } | null>(null)
   const taskEpoch = useRef(0)
+  const shownReport = useRef<{
+    identity: RuntimeViewIdentity
+    taskId: string
+  } | null>(null)
+  const viewGeneration = useRef(0),
+    reportGeneration = useRef(0),
+    stateRequest = useRef(0),
+    taskListRequest = useRef(0),
+    taskDetailRequest = useRef(0)
+  const viewContext = useRef<ViewContext | null>(null),
+    lastIdentity = useRef<RuntimeViewIdentity | null>(null)
+  const pendingBlank = useRef<string | null>(null),
+    pendingReportDismissal = useRef<string | null>(null),
+    navigationPending = useRef(false)
+  const callbacks = useRef({ onInspect, onClearReport })
+  callbacks.current = { onInspect, onClearReport }
+  const [authenticationRevision, setAuthenticationRevision] = useState(0)
   const latestEnvironment = useRef<DesktopState | null>(null)
   const otherRefreshes = useRef(
     new Map<
@@ -126,7 +159,13 @@ export function AgentWorkspace({
   const lastRestoration = useRef<string | undefined>(undefined)
   const [materialIds, setMaterialIds] = useState<string[]>([])
   const refreshState = useCallback(async () => {
+    const requestId = ++stateRequest.current,
+      generation = ++viewGeneration.current
+    viewContext.current = null
+    reportGeneration.current++
     const next = await runtimeClient.state()
+    if (requestId !== stateRequest.current) return
+    runtimeViews.prune(next)
     if (
       next.local.restorationId &&
       next.local.restorationId !== lastRestoration.current
@@ -162,34 +201,87 @@ export function AgentWorkspace({
       next.connections.find((item) => item.id === next.currentId)?.instanceId ??
       null
     setEnvironment(next)
+    setAuthenticationRevision(generation)
     setConnectId(
       (value) => value || next.defaultId || next.connections[0]?.id || ''
     )
   }, [])
+  const contextCurrent = useCallback((context: ViewContext) => {
+    const state = latestEnvironment.current,
+      connection = state?.connections.find(
+        (item) => item.id === context.identity.connectionId
+      )
+    return Boolean(
+      state &&
+        connection?.state === 'connected' &&
+        state.currentId === connection.id &&
+        environmentBinding(state, connection) === context.binding &&
+        viewContext.current === context &&
+        viewGeneration.current === context.generation
+    )
+  }, [])
+  const dismissReport = useCallback(() => {
+    reportGeneration.current++
+    shownReport.current = null
+    const context = viewContext.current,
+      identity = context?.identity ?? lastIdentity.current
+    pendingReportDismissal.current =
+      context && contextCurrent(context) ? null : (current.current ?? '*')
+    if (identity?.connectionId === current.current)
+      runtimeViews.clearReport(identity)
+  }, [contextCurrent])
+  useEffect(() => onRuntimeReportDismissed(dismissReport), [dismissReport])
+  const cancelPendingReport = useCallback(() => {
+    if (shownReport.current) reportGeneration.current++
+    else dismissReport()
+  }, [dismissReport])
+  useEffect(
+    () => onRuntimeNavigation(cancelPendingReport),
+    [cancelPendingReport]
+  )
   useEffect(() => {
     void refreshState().catch((error) => setError(String(error)))
     return runtimeClient.onState(() => {
       void refreshState().catch(() => {})
     })
   }, [refreshState])
-  const refreshTasks = useCallback(async (connectionId: string) => {
-    const expectedInstance = currentInstance.current
-    const result = (await runtimeClient.api(connectionId, {
-      operation: 'tasks'
-    })) as { tasks: TaskView[] }
-    if (
-      current.current === connectionId &&
-      currentInstance.current === expectedInstance &&
-      result.tasks.every((task) => task.instanceId === expectedInstance)
-    ) {
-      setTasks(result.tasks)
-      setLastUpdate(new Date().toLocaleTimeString('zh-CN'))
-    }
-  }, [])
+  const refreshTasks = useCallback(
+    async (connectionId: string) => {
+      const context = viewContext.current,
+        requestId = ++taskListRequest.current
+      if (
+        !context ||
+        context.identity.connectionId !== connectionId ||
+        !contextCurrent(context)
+      )
+        return
+      const result = (await runtimeClient.api(connectionId, {
+        operation: 'tasks'
+      })) as { tasks: TaskView[] }
+      if (
+        contextCurrent(context) &&
+        requestId === taskListRequest.current &&
+        result.tasks.every(
+          (task) => task.instanceId === context.identity.instanceId
+        )
+      ) {
+        setTasks(result.tasks)
+        setLastUpdate(new Date().toLocaleTimeString('zh-CN'))
+      }
+    },
+    [contextCurrent]
+  )
   const refreshTask = useCallback(
     async (connectionId: string, taskId: string) => {
-      const epoch = taskEpoch.current
-      const expectedInstance = currentInstance.current
+      const epoch = taskEpoch.current,
+        requestId = ++taskDetailRequest.current
+      const context = viewContext.current
+      if (
+        !context ||
+        context.identity.connectionId !== connectionId ||
+        !contextCurrent(context)
+      )
+        return
       const [value, pending] = await Promise.all([
         runtimeClient.api(connectionId, {
           operation: 'task',
@@ -201,19 +293,19 @@ export function AgentWorkspace({
         }) as Promise<{ approvals: ApprovalRequest[] }>
       ])
       if (
-        current.current === connectionId &&
+        contextCurrent(context) &&
+        requestId === taskDetailRequest.current &&
         selectedId.current === taskId &&
         epoch === taskEpoch.current &&
         value.task.id === taskId &&
-        value.task.instanceId === expectedInstance &&
-        currentInstance.current === expectedInstance
+        value.task.instanceId === context.identity.instanceId
       ) {
         setSelected({ ...value.task, connectionId })
         setMessages(value.messages)
         setApprovals(pending.approvals)
       }
     },
-    []
+    [contextCurrent]
   )
   const refreshOtherEnvironment = useCallback((connectionId: string) => {
     const state = latestEnvironment.current,
@@ -310,9 +402,10 @@ export function AgentWorkspace({
     })
     return entry.promise
   }, [])
-  useEffect(() => {
-    const connectionId = environment?.currentId
+  const clearSelection = useCallback(() => {
+    shownReport.current = null
     taskEpoch.current++
+    reportGeneration.current++
     selectedId.current = null
     setSelected(null)
     setMessages([])
@@ -324,55 +417,225 @@ export function AgentWorkspace({
     setScanSession(undefined)
     setScanResult(null)
     setMaterialIds([])
+    setText('')
     request.current = null
-    if (!connectionId) return
-    let active = true
-    void runtimeClient
-      .api(connectionId, { operation: 'instance' })
-      .then((result) => {
-        if (!active) return
-        const instance = result as Instance
-        setInstance(instance)
-        const workspace = instance.workspaces[0]
-        if (!selectedId.current) {
-          setWorkspaceId(workspace?.id ?? '')
-          setModelId(workspace?.models[0]?.id ?? '')
+    callbacks.current.onClearReport?.()
+  }, [])
+  const readReport = useCallback(
+    async (context: ViewContext, taskId: string) => {
+      const reportRequest = ++reportGeneration.current,
+        selection = taskEpoch.current
+      const valid = () =>
+        contextCurrent(context) &&
+        reportRequest === reportGeneration.current &&
+        selection === taskEpoch.current &&
+        selectedId.current === taskId
+      const verifyIdentity = async () => {
+        const identity = (await runtimeClient.api(
+          context.identity.connectionId,
+          { operation: 'instance' }
+        )) as Instance
+        if (!valid()) return false
+        if (
+          identity.instanceId !== context.identity.instanceId ||
+          identity.identity.userId !== context.identity.userId
+        ) {
+          runtimeViews.forget(context.identity.connectionId)
+          clearSelection()
+          void refreshState().catch(() => {})
+          throw new Error('服务用户或实例已变化，未加载原报告。')
         }
-        return refreshTasks(connectionId)
+        return true
+      }
+      if (!valid() || !(await verifyIdentity())) return
+      const value = await runtimeClient.api(context.identity.connectionId, {
+        operation: 'report',
+        taskId
       })
-      .catch((error) => {
-        if (active) setError(error.message)
+      if (!valid() || !(await verifyIdentity())) return
+      const report = validateReport(value)
+      if (!valid()) return
+      runtimeViews.select(context.identity, taskId, true)
+      shownReport.current = { identity: context.identity, taskId }
+      const name =
+        latestEnvironment.current?.connections.find(
+          (connection) => connection.id === context.identity.connectionId
+        )?.name ?? '当前环境'
+      callbacks.current.onInspect(
+        report,
+        name + ' · ' + context.identity.instanceId.slice(0, 8)
+      )
+    },
+    [clearSelection, contextCurrent, refreshState]
+  )
+  useEffect(() => {
+    const state = latestEnvironment.current,
+      connectionId = state?.currentId,
+      connection = state?.connections.find((item) => item.id === connectionId),
+      generation = authenticationRevision
+    if (!state || !connectionId || !connection) {
+      clearSelection()
+      return
+    }
+    const binding = environmentBinding(state, connection),
+      prior = lastIdentity.current
+    if (
+      prior &&
+      JSON.stringify([
+        prior.connectionId,
+        prior.instanceId,
+        prior.restorationId
+      ]) !== binding
+    )
+      clearSelection()
+    if (connection.state !== 'connected' || !connection.instanceId) return
+    let reportIntent = reportGeneration.current
+    let active = true
+    const valid = () => {
+      const latest = latestEnvironment.current,
+        source = latest?.connections.find((item) => item.id === connectionId)
+      return (
+        active &&
+        viewGeneration.current === generation &&
+        latest?.currentId === connectionId &&
+        source?.state === 'connected' &&
+        environmentBinding(latest, source) === binding
+      )
+    }
+    void (async () => {
+      const authenticated = (await runtimeClient.api(connectionId, {
+        operation: 'instance'
+      })) as Instance
+      if (!valid()) return
+      if (authenticated.instanceId !== connection.instanceId)
+        throw new Error('服务实例已变化，请重新核验连接。')
+      const identity = runtimeViews.identity({
+        connectionId,
+        instanceId: authenticated.instanceId,
+        userId: authenticated.identity.userId,
+        restorationId:
+          connection.kind === 'local'
+            ? (state.local.restorationId ?? null)
+            : null
       })
+      const different =
+        lastIdentity.current && !sameRuntimeView(lastIdentity.current, identity)
+      if (different) {
+        const unchanged = reportIntent === reportGeneration.current
+        clearSelection()
+        if (unchanged) reportIntent = reportGeneration.current
+      }
+      const context: ViewContext = { identity, binding, generation }
+      viewContext.current = context
+      lastIdentity.current = identity
+      setInstance(authenticated)
+      if (!selectedId.current) {
+        const workspace = authenticated.workspaces[0]
+        setWorkspaceId(workspace?.id ?? '')
+        setModelId(workspace?.models[0]?.id ?? '')
+      }
+      if (pendingBlank.current) {
+        if (pendingBlank.current === connectionId)
+          runtimeViews.select(identity, null)
+        pendingBlank.current = null
+      }
+      if (pendingReportDismissal.current) {
+        if (
+          pendingReportDismissal.current === connectionId ||
+          pendingReportDismissal.current === '*'
+        )
+          runtimeViews.clearReport(identity)
+        pendingReportDismissal.current = null
+      }
+      const saved = runtimeViews.get(identity)
+      void refreshTasks(connectionId).catch(() => {})
+      // Explicit navigation and blank-view choices win over saved references.
+      if (navigationPending.current) return
+      if (saved?.taskId && selectedId.current !== saved.taskId) {
+        const epoch = taskEpoch.current
+        const [value, pending] = await Promise.all([
+          runtimeClient.api(connectionId, {
+            operation: 'task',
+            taskId: saved.taskId
+          }) as Promise<{ task: TaskView; messages: ServiceEvent[] }>,
+          runtimeClient.api(connectionId, {
+            operation: 'approvals',
+            taskId: saved.taskId
+          }) as Promise<{ approvals: ApprovalRequest[] }>
+        ])
+        if (!valid() || !contextCurrent(context) || epoch !== taskEpoch.current)
+          return
+        if (
+          value.task.id !== saved.taskId ||
+          value.task.instanceId !== identity.instanceId
+        ) {
+          runtimeViews.forget(connectionId)
+          throw new Error('上次任务不属于当前服务实例，未恢复此引用。')
+        }
+        selectedId.current = value.task.id
+        taskEpoch.current++
+        setSelected({ ...value.task, connectionId })
+        setMessages(value.messages)
+        setApprovals(pending.approvals)
+        setWorkspaceId(value.task.workspaceId)
+        setModelId(value.task.modelId)
+      } else if (selectedId.current) {
+        await refreshTask(connectionId, selectedId.current)
+      }
+      if (
+        saved?.reportTaskId &&
+        selectedId.current === saved.reportTaskId &&
+        reportIntent === reportGeneration.current &&
+        (!shownReport.current ||
+          shownReport.current.taskId !== saved.reportTaskId ||
+          !sameRuntimeView(shownReport.current.identity, identity))
+      )
+        await readReport(context, saved.reportTaskId)
+    })().catch((cause) => {
+      if (valid())
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : '上次视图暂不可用，请重新选择当前环境的任务。'
+        )
+    })
     return () => {
       active = false
     }
   }, [
-    environment?.currentId,
-    environment?.connections.find((item) => item.id === environment.currentId)
-      ?.instanceId,
-    environment?.connections.find((item) => item.id === environment.currentId)
-      ?.kind === 'local'
-      ? environment.local.restorationId
-      : undefined,
+    authenticationRevision,
+    clearSelection,
+    contextCurrent,
+    readReport,
+    refreshTask,
     refreshTasks
   ])
   useEffect(() => {
-    const connectionId = environment?.currentId
+    const connectionId = environment?.currentId,
+      context = viewContext.current
     setCapabilities(null)
-    if (!connectionId || !workspaceId || !modelId) return
+    if (
+      !connectionId ||
+      !context ||
+      !contextCurrent(context) ||
+      !workspaceId ||
+      !modelId
+    )
+      return
     let active = true
     void runtimeClient
       .api(connectionId, { operation: 'capabilities', workspaceId, modelId })
       .then((value) => {
-        if (active) setCapabilities(value as typeof capabilities)
+        if (active && contextCurrent(context))
+          setCapabilities(value as typeof capabilities)
       })
       .catch((error) => {
-        if (active) setError(error.message)
+        if (active && contextCurrent(context)) setError(error.message)
       })
     return () => {
       active = false
     }
-  }, [environment?.currentId, workspaceId, modelId])
+  }, [environment?.currentId, workspaceId, modelId, instance, contextCurrent])
   useEffect(() => {
     const connected =
       environment?.connections.filter(
@@ -517,13 +780,20 @@ export function AgentWorkspace({
     }
   }
   const chooseTask = (task: TaskView) => {
-    const connectionId = environment?.currentId
+    const connectionId = environment?.currentId,
+      context = viewContext.current
     if (
       !connectionId ||
+      !context ||
+      !contextCurrent(context) ||
       current.current !== connectionId ||
       currentInstance.current !== task.instanceId
     )
       return
+    runtimeViews.select(context.identity, task.id)
+    shownReport.current = null
+    reportGeneration.current++
+    callbacks.current.onClearReport?.()
     selectedId.current = task.id
     taskEpoch.current++
     setSelected({ ...task, connectionId })
@@ -534,63 +804,111 @@ export function AgentWorkspace({
     if (environment?.currentId)
       void act(() => refreshTask(environment.currentId!, task.id))
   }
+  const changeText = (next: string) => {
+    if (!selectedId.current) {
+      const context = viewContext.current,
+        identity = context?.identity ?? lastIdentity.current
+      if (!context || !contextCurrent(context))
+        pendingBlank.current = current.current
+      if (identity && identity.connectionId === current.current)
+        runtimeViews.select(identity, null)
+      else pendingBlank.current = current.current
+      taskEpoch.current++
+    }
+    cancelPendingReport()
+    setText(next)
+  }
   const returnToTask = (snapshot: OtherEnvironment, task: TaskView) =>
     act(async () => {
-      const before = latestEnvironment.current,
-        original = before?.connections.find(
-          (connection) => connection.id === snapshot.connectionId
+      navigationPending.current = true
+      reportGeneration.current++
+      let handedOff = false
+      try {
+        const before = latestEnvironment.current,
+          original = before?.connections.find(
+            (connection) => connection.id === snapshot.connectionId
+          )
+        if (
+          !before ||
+          !original ||
+          environmentBinding(before, original) !== snapshot.binding
         )
-      if (
-        !before ||
-        !original ||
-        environmentBinding(before, original) !== snapshot.binding
-      )
-        throw new Error('原环境或实例已变化，请重新核验连接。')
-      const next = await runtimeClient.connect(snapshot.connectionId),
-        connected = next.connections.find(
-          (connection) => connection.id === snapshot.connectionId
-        )
-      if (
-        next.currentId !== snapshot.connectionId ||
-        connected?.state !== 'connected' ||
-        environmentBinding(next, connected) !== snapshot.binding
-      ) {
+          throw new Error('原环境或实例已变化，请重新核验连接。')
+        const next = await runtimeClient.connect(snapshot.connectionId),
+          connected = next.connections.find(
+            (connection) => connection.id === snapshot.connectionId
+          )
+        if (
+          next.currentId !== snapshot.connectionId ||
+          connected?.state !== 'connected' ||
+          environmentBinding(next, connected) !== snapshot.binding
+        ) {
+          await refreshState()
+          throw new Error('连接后的服务实例已变化，未打开原任务。')
+        }
+        const authenticated = (await runtimeClient.api(snapshot.connectionId, {
+          operation: 'instance'
+        })) as Instance
+        if (authenticated.instanceId !== snapshot.instanceId)
+          throw new Error('服务实例已变化，未打开原任务。')
+        const value = (await runtimeClient.api(snapshot.connectionId, {
+          operation: 'task',
+          taskId: task.id
+        })) as { task: TaskView }
         await refreshState()
-        throw new Error('连接后的服务实例已变化，未打开原任务。')
-      }
-      const authenticated = (await runtimeClient.api(snapshot.connectionId, {
-        operation: 'instance'
-      })) as Instance
-      if (authenticated.instanceId !== snapshot.instanceId)
-        throw new Error('服务实例已变化，未打开原任务。')
-      const value = (await runtimeClient.api(snapshot.connectionId, {
-        operation: 'task',
-        taskId: task.id
-      })) as { task: TaskView }
-      await refreshState()
-      const latest = latestEnvironment.current,
-        source = latest?.connections.find(
-          (connection) => connection.id === snapshot.connectionId
+        const latest = latestEnvironment.current,
+          source = latest?.connections.find(
+            (connection) => connection.id === snapshot.connectionId
+          )
+        if (
+          !latest ||
+          latest.currentId !== snapshot.connectionId ||
+          source?.state !== 'connected' ||
+          environmentBinding(latest, source) !== snapshot.binding ||
+          value.task.id !== task.id ||
+          value.task.instanceId !== snapshot.instanceId
         )
-      if (
-        !latest ||
-        latest.currentId !== snapshot.connectionId ||
-        source?.state !== 'connected' ||
-        environmentBinding(latest, source) !== snapshot.binding ||
-        value.task.id !== task.id ||
-        value.task.instanceId !== snapshot.instanceId
-      )
-        throw new Error('任务或环境归属已变化，未打开原任务。')
-      setTaskToOpen({ ...value.task, connectionId: snapshot.connectionId })
+          throw new Error('任务或环境归属已变化，未打开原任务。')
+        setTaskToOpen({
+          ...value.task,
+          connectionId: snapshot.connectionId,
+          viewIdentity: runtimeViews.identity({
+            connectionId: snapshot.connectionId,
+            instanceId: snapshot.instanceId,
+            userId: authenticated.identity.userId,
+            restorationId:
+              source.kind === 'local'
+                ? (latest.local.restorationId ?? null)
+                : null
+          })
+        })
+        handedOff = true
+      } finally {
+        if (!handedOff) navigationPending.current = false
+      }
     })
   useEffect(() => {
     if (!taskToOpen) return
-    setTaskToOpen(null)
+    const context = viewContext.current
     if (
       current.current !== taskToOpen.connectionId ||
       currentInstance.current !== taskToOpen.instanceId
-    )
+    ) {
+      navigationPending.current = false
+      setTaskToOpen(null)
       return
+    }
+    if (!context || !contextCurrent(context)) return
+    navigationPending.current = false
+    setTaskToOpen(null)
+    if (!sameRuntimeView(context.identity, taskToOpen.viewIdentity)) {
+      setError('服务用户或实例已变化，未打开原任务。')
+      return
+    }
+    runtimeViews.select(context.identity, taskToOpen.id)
+    shownReport.current = null
+    reportGeneration.current++
+    callbacks.current.onClearReport?.()
     selectedId.current = taskToOpen.id
     taskEpoch.current++
     setSelected(taskToOpen)
@@ -601,11 +919,19 @@ export function AgentWorkspace({
     void refreshTask(taskToOpen.connectionId, taskToOpen.id).catch((cause) =>
       setError(cause instanceof Error ? cause.message : '原任务暂不可用。')
     )
-  }, [taskToOpen, refreshTask])
+  }, [
+    taskToOpen,
+    authenticationRevision,
+    instance,
+    contextCurrent,
+    refreshTask
+  ])
   const submit = () =>
     act(async () => {
-      const connectionId = environment?.currentId
-      if (!connectionId || !text.trim())
+      const connectionId = environment?.currentId,
+        context = viewContext.current,
+        epoch = taskEpoch.current
+      if (!connectionId || !context || !contextCurrent(context) || !text.trim())
         throw new Error('请先连接环境并输入任务。')
       if (
         selected &&
@@ -637,38 +963,36 @@ export function AgentWorkspace({
             }
       )) as TaskView
       request.current = null
-      if (current.current !== connectionId) return
+      if (
+        !contextCurrent(context) ||
+        epoch !== taskEpoch.current ||
+        task.instanceId !== context.identity.instanceId
+      )
+        return
+      runtimeViews.select(context.identity, task.id)
+      shownReport.current = null
+      reportGeneration.current++
+      callbacks.current.onClearReport?.()
       setText('')
       selectedId.current = task.id
+      taskEpoch.current++
       setSelected({ ...task, connectionId })
       await refreshTasks(connectionId)
       await refreshTask(connectionId, task.id)
     })
   const inspect = () =>
     act(async () => {
-      const connectionId = environment?.currentId,
+      const context = viewContext.current,
         taskId = selectedId.current
-      if (!connectionId || !taskId) return
+      if (!context || !taskId || !contextCurrent(context)) return
       if (
-        selected &&
-        (selected.connectionId !== connectionId ||
-          selected.instanceId !== currentInstance.current)
+        !selected ||
+        selected.id !== taskId ||
+        selected.instanceId !== context.identity.instanceId ||
+        selected.connectionId !== context.identity.connectionId
       )
         throw new Error('请在原环境查看此任务。')
-      const report = validateReport(
-        await runtimeClient.api(connectionId, { operation: 'report', taskId })
-      )
-      if (current.current === connectionId)
-        onInspect(
-          report,
-          (environment!.connections.find(
-            (connection) => connection.id === connectionId
-          )?.name ?? '当前环境') +
-            ' · ' +
-            (selected?.instanceId.slice(0, 8) ??
-              instance?.instanceId.slice(0, 8) ??
-              '')
-        )
+      await readReport(context, taskId)
     })
   const connection = environment?.connections.find(
     (item) => item.id === environment.currentId
@@ -827,11 +1151,23 @@ export function AgentWorkspace({
               <aside className="policy-card runtime-task-list">
                 <button
                   onClick={() => {
+                    const context = viewContext.current,
+                      identity = context?.identity ?? lastIdentity.current
+                    if (!context || !contextCurrent(context))
+                      pendingBlank.current = current.current
+                    if (identity && identity.connectionId === current.current)
+                      runtimeViews.select(identity, null)
+                    else pendingBlank.current = current.current
+                    shownReport.current = null
+                    reportGeneration.current++
+                    callbacks.current.onClearReport?.()
                     selectedId.current = null
                     taskEpoch.current++
                     setSelected(null)
                     setMessages([])
                     setApprovals([])
+                    setMaterialIds([])
+                    setText('')
                   }}
                 >
                   新建对话
@@ -898,7 +1234,19 @@ export function AgentWorkspace({
                 {environment?.currentId && workspaceId && modelId && (
                   <ModelSettings
                     key={
-                      environment.currentId + ':' + workspaceId + ':' + modelId
+                      environment.currentId +
+                      ':' +
+                      instance?.instanceId +
+                      ':' +
+                      instance?.identity.userId +
+                      ':' +
+                      (connection?.kind === 'local'
+                        ? environment.local.restorationId
+                        : '') +
+                      ':' +
+                      workspaceId +
+                      ':' +
+                      modelId
                     }
                     connectionId={environment.currentId}
                     workspaceId={workspaceId}
@@ -921,6 +1269,14 @@ export function AgentWorkspace({
                     key={
                       'files:' +
                       environment.currentId +
+                      ':' +
+                      instance?.instanceId +
+                      ':' +
+                      instance?.identity.userId +
+                      ':' +
+                      (connection?.kind === 'local'
+                        ? environment.local.restorationId
+                        : '') +
                       ':' +
                       workspaceId +
                       ':' +
@@ -1031,7 +1387,7 @@ export function AgentWorkspace({
                   <textarea
                     id="agent-task"
                     value={text}
-                    onChange={(event) => setText(event.target.value)}
+                    onChange={(event) => changeText(event.target.value)}
                     rows={4}
                     maxLength={32768}
                     placeholder="例如：读取工作区中的 README，说明当前项目结构。"

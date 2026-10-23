@@ -58,6 +58,7 @@ import { useHydratedFlag } from './vendor/aihot/hydration.js'
 import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
 import { AgentWorkspace } from './components/AgentWorkspace.js'
+import { dismissRuntimeReport, notifyRuntimeNavigation } from './runtime-view.js'
 
 interface Context {
   online?: boolean
@@ -328,6 +329,7 @@ function App() {
   const [compact, setCompact] = useState(() => matchMedia('(max-width: 640px)').matches)
   const [detailOpen, setDetailOpen] = useState(false)
   const [reportInfoOpen, setReportInfoOpen] = useState(false)
+  const serviceReport = useRef(false)
   const [reportSource, setReportSource] = useState(runtimeEnabled ? initial.nodes.length ? '示例归档' : '尚未选择任务证据' : '本地报告 · 离线可用')
   const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null)
   const [report, setReport] = useState(initial),
@@ -439,8 +441,9 @@ function App() {
   const [activeNav, setActiveNav] = useState(() =>
     nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : runtimeEnabled ? 'agent' : 'home'
   )
-  const go = useCallback((id: string) => {
+  const go = useCallback((id: string, fromRuntimeReport = false) => {
     if (!nav.some((item) => item.id === id)) return
+    if (!fromRuntimeReport) notifyRuntimeNavigation()
     setActiveNav(id)
     setReportInfoOpen(false)
     history.replaceState(history.state, '', '#' + id)
@@ -449,6 +452,7 @@ function App() {
   useEffect(() => {
     const route = () => {
       const id = location.hash.slice(1)
+      notifyRuntimeNavigation()
       setActiveNav(nav.some((item) => item.id === id) ? id : 'home')
       window.scrollTo({ top: 0, behavior: 'instant' })
     }
@@ -664,6 +668,8 @@ function App() {
     try {
       if (f.size > 24 * 1024 * 1024) throw new Error('报告超过 24 MiB 限额')
       const next = validateReport(JSON.parse(await f.text()))
+      serviceReport.current = false
+      dismissRuntimeReport()
       setReport(next)
       setReportSource('导入的脱敏报告')
       setSelected(next.nodes[0]?.id ?? null)
@@ -1058,8 +1064,9 @@ function App() {
         </div>
         {runtimeEnabled && <AgentWorkspace page={activeNav} reportSource={reportSource}
           onConfigure={() => go('environments')}
-          onExample={() => { reset(); setReport(initial); setReportSource(initial.nodes.length ? '示例归档' : '空白归档'); go('home') }}
-          onInspect={(next, source) => { reset(); setReport(next); setReportSource(source + ' · 任务证据'); go('overview') }} />}
+          onClearReport={() => { if (serviceReport.current) { serviceReport.current = false; reset(); setReport(initial); setReportSource(initial.nodes.length ? '示例归档' : '尚未选择任务证据'); setImported(false) } }}
+          onExample={() => { serviceReport.current = false; dismissRuntimeReport(); reset(); setReport(initial); setReportSource(initial.nodes.length ? '示例归档' : '空白归档'); go('home') }}
+          onInspect={(next, source) => { serviceReport.current = true; reset(); setImported(false); setReport(next); setReportSource(source + ' · 任务证据'); go('overview', true) }} />}
         {activeNav === 'home' && (
           <Home
             key={report.generatedAt}
