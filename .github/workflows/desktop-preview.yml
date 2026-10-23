@@ -25,34 +25,57 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 3
       - name: Confirm the immutable product baseline and probe-only changes
         run: |
           @'
           import os,pathlib,subprocess
           expected='8be2297dc74fdd4518711882d04b0e60f46293ff'
           assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==os.environ['GITHUB_SHA']
-          assert subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()==expected
-          changed=set(subprocess.check_output(['git','diff-tree','--no-commit-id','--name-only','-r','HEAD'],text=True).splitlines())
+          assert subprocess.check_output(['git','rev-parse','HEAD~2'],text=True).strip()==expected
+          changed=set(subprocess.check_output(['git','diff','--name-only',expected,'HEAD'],text=True).splitlines())
           assert changed=={'.github/workflows/desktop-preview.yml','scripts/probe-wsl-full.py'}
           compile(pathlib.Path('scripts/probe-wsl-full.py').read_text(),'probe-wsl-full.py','exec')
           print('Immutable product baseline and probe-only input checked')
           '@ | python -B -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Fetch and authenticate the existing sealed Windows kit
-        timeout-minutes: 8
+      - name: Fetch the published installer and extract its authenticated local kit
+        timeout-minutes: 10
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -B scripts/fetch-preview-material.py win32-x64 .runtime/ci-local-kit.tar
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          New-Item -ItemType Directory -Path .runtime/ci-local-kit -ErrorAction Stop | Out-Null
-          tar -xf .runtime/ci-local-kit.tar -C .runtime/ci-local-kit
+          @'
+          import hashlib,json,os,pathlib,subprocess
+          release_id=421130919;asset_id=666951777
+          digest='9a65349fd0ab559b9cee839408e7b9285f7bb6a629d67b9e137ce23157d11362'
+          size=1147072104
+          repository=os.environ['GITHUB_REPOSITORY']
+          release=json.loads(subprocess.check_output(['gh','api',f'repos/{repository}/releases/{release_id}']))
+          assert release['id']==release_id and release['tag_name']=='v0.1.0-desktop.7' and release['draft'] is False
+          assets=[a for a in release['assets'] if a['id']==asset_id]
+          assert len(assets)==1
+          a=assets[0]
+          assert a['name']=='Tianpeng-0.1.0-desktop.7-win-x64-development.exe' and a['size']==size and a['digest']=='sha256:'+digest and a['state']=='uploaded'
+          output=pathlib.Path('.runtime/ci-published-installer.exe');output.parent.mkdir(exist_ok=True)
+          with output.open('xb') as target:
+              subprocess.run(['gh','api',f'repos/{repository}/releases/assets/{asset_id}','-H','Accept: application/octet-stream'],stdout=target,check=True)
+          assert output.stat().st_size==size
+          with output.open('rb') as source:assert hashlib.file_digest(source,'sha256').hexdigest()==digest
+          seven=pathlib.Path(os.environ['ProgramFiles'])/'7-Zip/7z.exe'
+          assert seven.is_file()
+          payload=pathlib.Path('.runtime/ci-nsis-payload');payload.mkdir()
+          app=pathlib.Path('.runtime/ci-published-app');app.mkdir()
+          subprocess.run([str(seven),'e','-y','-o'+str(payload),str(output),'$PLUGINSDIR/app-64.7z'],check=True,stdout=subprocess.DEVNULL)
+          packed=payload/'app-64.7z';assert packed.is_file()
+          subprocess.run([str(seven),'x','-y','-o'+str(app),str(packed),'resources/local/*'],check=True,stdout=subprocess.DEVNULL)
+          kit=app/'resources/local';assert (kit/'manifest.json').is_file() and (kit/'image-provenance.json').is_file()
+          print('Published installer ID, size and digest verified; extracted only bundled local inputs')
+          '@ | python -B -
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Import once and probe only the owned product guest
         timeout-minutes: 25
         run: |
-          python -B scripts/probe-wsl-full.py --kit .runtime/ci-local-kit --output .runtime/wsl-probe-receipt.json
+          python -B scripts/probe-wsl-full.py --kit .runtime/ci-published-app/resources/local --output .runtime/wsl-probe-receipt.json
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Retain structured receipt even when the probe refuses
         if: always()

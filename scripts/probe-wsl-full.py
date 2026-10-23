@@ -148,7 +148,7 @@ class Probe:
         self.root = self.directory = self.marker = None
         self.guid = self.disk = self.disk_id = None
         self.guest_owned = False
-        self.report = {'schemaVersion': 1, 'workflowRun': os.environ['GITHUB_RUN_ID'], 'probeSourceCommit': os.environ['GITHUB_SHA'], 'productSourceCommit': '8be2297dc74fdd4518711882d04b0e60f46293ff', 'runnerImageVersion': os.environ.get('ImageVersion'), 'scope': 'ephemeral-product-only-wsl-full-preflight-without-model-or-human-approval', 'distribution': self.name, 'installationId': self.installation, 'importAttempts': 0, 'modelInferenceAttempted': False, 'humanApprovalPerformed': False, 'taskScenarioAcceptancePerformed': False, 'commands': [], 'fullStrictPassed': False, 'cleanup': {'status': 'not-needed'}}
+        self.report = {'schemaVersion': 1, 'workflowRun': os.environ['GITHUB_RUN_ID'], 'probeSourceCommit': os.environ['GITHUB_SHA'], 'productSourceCommit': '8be2297dc74fdd4518711882d04b0e60f46293ff', 'runnerImageVersion': os.environ.get('ImageVersion'), 'scope': 'ephemeral-product-only-wsl-full-preflight-without-model-or-human-approval', 'distribution': self.name, 'installationId': self.installation, 'importAttempts': 0, 'modelInferenceAttempted': False, 'humanApprovalPerformed': False, 'taskScenarioAcceptancePerformed': False, 'inputSource': {'publishedReleaseId': 421130919, 'installerAssetId': 666951777, 'installerBytes': 1147072104, 'installerSha256': '9a65349fd0ab559b9cee839408e7b9285f7bb6a629d67b9e137ce23157d11362'}, 'commands': [], 'fullStrictPassed': False, 'cleanup': {'status': 'not-needed'}}
 
     def run(self, label, args, timeout, expose=False):
         entry = {'operation': label, 'timeoutSeconds': timeout, 'timedOut': False, 'exitCode': None}
