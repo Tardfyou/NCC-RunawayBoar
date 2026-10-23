@@ -52,6 +52,8 @@ def main():
       ('archive-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_submission_archive.py']),
       ('desktop-release-guards',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_release.py']),
       ('wsl-rootfs-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_wsl_rootfs.py']),
+      ('desktop-image-key-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_image_keys.py']),
+      ('desktop-free-block-tests',['python3','-B','-m','unittest','discover','-s','tests','-p','test_desktop_zero_free_blocks.py']),
       ('production-build',['pnpm','build']),('observatory-demo',['pnpm','ui:demo']),('browser-interactions',['node','--import','tsx','scripts/verify-ui.ts']),
       ('policy-branches',['node','--import','tsx','scripts/eval-replay.ts','run','--manifest','eval/development-policy-branches.json','--output',str(out/'branches'),'--history',str(out/'history')]),
       ('cli-help',['node','dist/src/production-launcher.js','--help']),('whitespace',['git','diff','--check'])]
