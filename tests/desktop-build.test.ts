@@ -201,3 +201,75 @@ try {
     }
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
+
+for (const phase of ['tunnel-readiness', 'credential-encryption', 'credential-encryption-before-quit'])
+test(`quitting the actual main bundle cancels ${phase} without an orphan child or a credential commit`, { timeout: 30000 }, async () => {
+  const root = mkdtempSync(resolve(tmpdir(), 'ncc-pending-quit-')),
+    id = '21f84e09-a712-4e42-bb16-11e8ec803e25', instance = '812a93d8-d657-4d90-9312-797e5d7b592d',
+    ciphertext = Buffer.from('original synthetic encrypted credentials'), file = resolve(root, 'credentials.enc'),
+    oldCredential = { token: 'o'.repeat(43), instanceId: instance }, entry = resolve(root, 'main.mjs')
+  writeFileSync(file, ciphertext)
+  const before = lstatSync(file, { bigint: true })
+  writeFileSync(resolve(root, 'connections.json'), JSON.stringify({ schemaVersion: 1,
+    connections: [{ id, name: 'fixture', kind: 'ssh', host: '127.0.0.1', port: 22, user: 'fixture', remotePort: 4180 }],
+    defaultId: id, autoConnect: false, background: false }))
+  mkdirSync(resolve(root, 'resources'))
+  try {
+    // Keep the real main, SSH, client and credential code. Only Electron, HTTP
+    // responses and the owned SSH executable are fixtures; TCP readiness is real.
+    await build({ entryPoints: ['src/desktop/main.ts'], outfile: entry, bundle: true,
+      platform: 'node', format: 'esm', target: 'node24', external: ['electron'],
+      banner: { js: "import {createRequire} from 'node:module';const require=createRequire(import.meta.url);" } })
+    const electron = `
+const g=globalThis.__quitGate={handlers:new Map(),events:new Map(),errorBoxes:0,encrypts:0,quits:0};
+export const app={isPackaged:false,on(n,f){g.events.set(n,f);return this},requestSingleInstanceLock(){return true},whenReady(){return Promise.resolve()},getPath(){return ${JSON.stringify(root)}},getName(){return 'fixture'},getAppPath(){return ${JSON.stringify(root)}},quit(){g.quits++;if(${phase === 'credential-encryption-before-quit'}&&g.quits===2){g.finishQuit=()=>{g.events.get('before-quit')?.({preventDefault(){throw new Error('Quit was already accepted')}});g.quitCommitted=true};return}let prevented=false;g.events.get('before-quit')?.({preventDefault(){prevented=true}});if(!prevented)g.quitCommitted=true}};
+export const protocol={registerSchemesAsPrivileged(){},handle(){}};
+export class BrowserWindow{constructor(){g.window=this;this.webContents={mainFrame:{url:'tianpeng://app/index.html'},setWindowOpenHandler(){},on(){},send(){}}}on(){}isDestroyed(){return false}show(){}loadURL(){g.opened=true;return Promise.resolve()}}
+export const ipcMain={handle(n,f){g.handlers.set(n,f)}},dialog={showErrorBox(){g.errorBoxes++}},Menu={buildFromTemplate(){return{}},setApplicationMenu(){}},nativeImage={createFromPath(){return{isEmpty(){return true}}}},powerMonitor={on(){}},session={defaultSession:{setPermissionRequestHandler(){},setPermissionCheckHandler(){}}};
+export const safeStorage={getSelectedStorageBackend(){return 'gnome_libsecret'},async isAsyncEncryptionAvailable(){return true},async decryptStringAsync(){return{result:${JSON.stringify(JSON.stringify([[id, oldCredential]]))},shouldReEncrypt:false}},async encryptStringAsync(value){g.encrypts++;g.encryptionEntered=true;return new Promise(resolve=>{g.finishEncryption=()=>resolve(Buffer.from('new synthetic candidate ciphertext'))})}};
+export class Tray{}
+`
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', `
+import assert from 'node:assert/strict';import {registerHooks,syncBuiltinESMExports} from 'node:module';import {pathToFileURL} from 'node:url';import {Readable} from 'node:stream';import fs from 'node:fs';import http from 'node:http';import cp from 'node:child_process';
+const nativeSpawn=cp.spawn;let owned,closed=false,sshStarts=0,fixtureAlive=false;
+const wait=async(predicate,label)=>{const deadline=Date.now()+3000;while(!predicate()&&Date.now()<deadline)await new Promise(r=>setTimeout(r,5));assert(predicate(),label)};
+cp.spawn=(executable,args,options)=>{
+ assert.match(executable,/ssh(?:\\.exe)?$/);sshStarts++;
+ const port=Number(args[args.indexOf('-L')+1].split(':')[1]);
+ const script="const net=require('node:net');const hold=setInterval(()=>{},1000);if(process.argv[2]!=='tunnel-readiness')net.createServer(s=>s.end()).listen(Number(process.argv[1]),'127.0.0.1');process.stdout.write('fixture-alive');setTimeout(()=>process.exit(0),10000)";
+ owned=nativeSpawn(process.execPath,['-e',script,String(port),${JSON.stringify(phase)}],options);owned.stdout.on('data',()=>{fixtureAlive=true});owned.once('close',()=>{closed=true});return owned;
+};cp.spawnSync=()=>{throw new Error('No other external command is allowed')};
+http.request=(options,callback)=>({on(){return this},end(){queueMicrotask(()=>callback(Object.assign(Readable.from([Buffer.from(JSON.stringify(options.path.endsWith('/pair')?{token:'n'.repeat(43),instanceId:${JSON.stringify(instance)}}:{protocolVersion:1,instanceId:${JSON.stringify(instance)}}))]),{statusCode:200,headers:{}})))}});
+syncBuiltinESMExports();Object.defineProperty(process,'resourcesPath',{value:${JSON.stringify(resolve(root, 'resources'))}});
+const hooks=registerHooks({resolve(s,c,next){return s==='electron'?{url:${JSON.stringify('data:text/javascript;base64,' + Buffer.from(electron).toString('base64'))},shortCircuit:true}:next(s,c)}});
+try {
+ await import(pathToFileURL(${JSON.stringify(entry)}).href);await wait(()=>globalThis.__quitGate.opened,'main must open');
+ const g=globalThis.__quitGate,event={sender:g.window.webContents,senderFrame:g.window.webContents.mainFrame},invoke=(operation,input)=>g.handlers.get('tianpeng:'+operation)(event,input);
+ const pending=invoke('connect',{id:${JSON.stringify(id)},code:'synthetic-pairing-code-long-enough'}),outcome=pending.then(value=>({value}),error=>({error}));
+ await wait(()=>${phase !== 'tunnel-readiness' ? 'g.encryptionEntered' : 'fixtureAlive'},'connection must reach the interrupted phase');
+ const {app}=await import('electron');app.quit();await wait(()=>g.quitCommitted||g.finishQuit,'quit must be accepted');
+ if(g.finishQuit){
+   // The application has set quitting, while the fixture holds delivery of the
+   // second before-quit event. No generation/disconnect guard can mask this gap.
+   assert.equal(closed,false);g.finishEncryption();
+   const early=await outcome;assert.match(String(early.error),/取消/);
+   assert.equal(fs.readFileSync(${JSON.stringify(file)}).toString(),'original synthetic encrypted credentials');g.finishQuit();
+ }
+ await wait(()=>closed,'pending owned SSH child must close on quit');
+ if(g.finishEncryption)g.finishEncryption();
+ const result=await Promise.race([outcome,new Promise(resolve=>setTimeout(()=>resolve('timeout'),3000))]);
+ assert.notEqual(result,'timeout');assert.match(String(result.error),/取消/);
+ const state=await invoke('state');assert.equal(state.currentId,null);assert.notEqual(state.connections[0].state,'connected');
+ if(${phase !== 'credential-encryption-before-quit'})assert.equal(state.connections[0].state,'disconnected');
+ await assert.rejects(invoke('connect',{id:${JSON.stringify(id)},code:'synthetic-pairing-code-long-enough'}),/退出|取消/);assert.equal(sshStarts,1);assert.equal(g.errorBoxes,0);
+ assert.equal(fs.readFileSync(${JSON.stringify(file)}).toString(),'original synthetic encrypted credentials');
+ console.log('Quit canceled the actual pending connection, preserved credentials and reaped its owned process');
+} finally {hooks.deregister();if(owned&&!closed){owned.kill('SIGKILL');await new Promise(resolve=>owned.once('close',resolve))}}
+`], { cwd: process.cwd(), encoding: 'utf8', timeout: 15000 })
+    assert.equal(result.status, 0, result.stderr)
+    assert.match(result.stdout, /Quit canceled the actual pending connection/u)
+    assert.deepEqual(readFileSync(file), ciphertext)
+    const after = lstatSync(file, { bigint: true })
+    assert.equal(after.dev, before.dev); assert.equal(after.ino, before.ino)
+  } finally { rmSync(root, { recursive: true, force: true }) }
+})

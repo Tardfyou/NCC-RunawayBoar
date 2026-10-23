@@ -3,8 +3,18 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { createServer, connect } from 'node:net'
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { setTimeout as delay } from 'node:timers/promises'
 import type { SshConnection } from './contracts.js'
 import { sshConnection } from './contracts.js'
+
+const ownedTunnels = new Set<ChildProcessWithoutNullStreams>()
+// Normal parent exit must not outpace the asynchronous TERM grace period.
+// This one hook targets only children created here, including pending tunnels.
+process.once('exit', () => {
+  for (const child of ownedTunnels)
+    if (child.pid && child.exitCode === null && child.signalCode === null)
+      child.kill('SIGKILL')
+})
 
 export interface HostKey {
   algorithm: string
@@ -175,71 +185,108 @@ export function trustHost(
 }
 export async function openTunnel(
   spec: SshConnection,
-  directory: string
+  directory: string,
+  signal?: AbortSignal
 ): Promise<{
   port: number
   child: ChildProcessWithoutNullStreams
   close(): void
 }> {
+  signal?.throwIfAborted()
   const reserve = createServer()
-  reserve.listen(0, '127.0.0.1')
-  await new Promise<void>((resolve, reject) => {
-    reserve.once('listening', resolve)
-    reserve.once('error', reject)
-  })
-  const port = (reserve.address() as { port: number }).port
-  await new Promise<void>((resolve) => reserve.close(() => resolve()))
+  let port: number, abortReserve: (() => void) | undefined
+  try {
+    await new Promise<void>((resolve, reject) => {
+      abortReserve = () => reject(signal?.reason ?? new Error('连接已取消。'))
+      signal?.addEventListener('abort', abortReserve, { once: true })
+      reserve.once('listening', resolve)
+      reserve.once('error', reject)
+      reserve.listen(0, '127.0.0.1')
+    })
+    signal?.throwIfAborted()
+    port = (reserve.address() as { port: number }).port
+  } finally {
+    if (abortReserve) signal?.removeEventListener('abort', abortReserve)
+    await new Promise<void>((resolve) => reserve.close(() => resolve()))
+  }
+  signal?.throwIfAborted()
   const child = spawn(
     sshExecutable('ssh'),
     sshArguments(spec, port, join(directory, spec.id + '.known_hosts')),
-    { stdio: 'pipe', windowsHide: true }
+    { stdio: 'pipe', windowsHide: true, signal }
   )
+  ownedTunnels.add(child)
   child.stdout.resume()
   let diagnostics = ''
   child.stderr.on('data', (bytes: Buffer) => {
     if (diagnostics.length < 8192)
       diagnostics += bytes.toString().slice(0, 8192 - diagnostics.length)
   })
-  let exited = false
+  let exited = false, closed = false,
+    forceKill: ReturnType<typeof setTimeout> | undefined
+  const childClosed = new Promise<void>((resolve) => child.once('close', () => {
+    closed = true
+    ownedTunnels.delete(child)
+    if (forceKill) clearTimeout(forceKill)
+    resolve()
+  }))
+  const close = () => {
+    if (closed) return
+    child.kill()
+    forceKill ??= setTimeout(() => { if (!closed) child.kill('SIGKILL') }, 500)
+    forceKill.unref()
+  }
   child.once('exit', () => {
     exited = true
   })
   child.on('error', () => {
     exited = true
   })
-  for (let tries = 0; tries < 100; tries++) {
-    if (
-      exited &&
-      /REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/iu.test(
-        diagnostics
+  try {
+    for (let tries = 0; tries < 100; tries++) {
+      signal?.throwIfAborted()
+      if (
+        exited &&
+        /REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/iu.test(
+          diagnostics
+        )
       )
-    )
-      throw new SshIdentityError(
-        'SSH 主机密钥不符，已停止自动连接。请与管理员重新核验。'
-      )
-    if (exited)
-      throw new Error('SSH 连接失败。请核验主机密钥、账号与 SSH agent/密钥。')
-    const ready = await new Promise<boolean>((resolve) => {
-      const socket = connect(port, '127.0.0.1'),
-        finish = (result: boolean) => {
-          socket.destroy()
-          resolve(result)
+        throw new SshIdentityError(
+          'SSH 主机密钥不符，已停止自动连接。请与管理员重新核验。'
+        )
+      if (exited)
+        throw new Error('SSH 连接失败。请核验主机密钥、账号与 SSH agent/密钥。')
+      const ready = await new Promise<boolean>((resolve) => {
+        const socket = connect({ port, host: '127.0.0.1', signal }),
+          finish = (result: boolean) => {
+            socket.destroy()
+            resolve(result)
+          }
+        socket.setTimeout(100)
+        socket.once('connect', () => finish(true))
+        socket.once('error', () => finish(false))
+        socket.once('timeout', () => finish(false))
+      })
+      signal?.throwIfAborted()
+      if (ready)
+        return {
+          port,
+          child,
+          close
         }
-      socket.setTimeout(100)
-      socket.once('connect', () => finish(true))
-      socket.once('error', () => finish(false))
-      socket.once('timeout', () => finish(false))
-    })
-    if (ready)
-      return {
-        port,
-        child,
-        close: () => {
-          child.kill()
-        }
-      }
-    await new Promise((resolve) => setTimeout(resolve, 100))
+      await delay(100, undefined, { signal })
+    }
+    throw new Error('SSH 隧道启动超时。')
+  } catch (error) {
+    const failure = signal?.aborted ? signal.reason : error
+    close()
+    try {
+      await Promise.race([childClosed, delay(1500, undefined, { ref: false }).then(() => {
+        throw new Error('SSH 子进程尚未确认退出。')
+      })])
+    } catch (cleanupError) {
+      throw new AggregateError([failure, cleanupError], 'SSH 连接取消后尚未确认子进程退出。')
+    }
+    throw failure
   }
-  child.kill()
-  throw new Error('SSH 隧道启动超时。')
 }

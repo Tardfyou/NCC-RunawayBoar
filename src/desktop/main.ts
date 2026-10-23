@@ -90,6 +90,7 @@ const approvedKeys = new Set<string>(),
 const clients = new Map<string, { client: ServiceClient; close(): void }>(),
   credentials = new Map<string, { token: string; instanceId: string }>()
 const streams = new Map<string, AbortController>(),
+  pendingConnections = new Map<string, AbortController>(),
   reconnects = new Map<string, ReturnType<typeof setTimeout>>()
 const desired = new Set<string>(),
   attempts = new Map<string, number>(),
@@ -161,6 +162,7 @@ async function saveCredentials(
 ) {
   const check = () => {
     if (
+      quitting ||
       generations.get(id) !== generation ||
       !desired.has(id) ||
       (id === local.id && (localMaintenancePending || local.isMaintaining))
@@ -188,6 +190,8 @@ function disconnect(id: string, reconnect = false) {
   const retry = reconnects.get(id)
   if (retry) clearTimeout(retry)
   reconnects.delete(id)
+  pendingConnections.get(id)?.abort(new Error('连接已取消。'))
+  pendingConnections.delete(id)
   streams.get(id)?.abort()
   streams.delete(id)
   const connection = clients.get(id)
@@ -244,6 +248,7 @@ async function connectEnvironment(
   code?: string,
   { select = true, interactive = true } = {}
 ): Promise<DesktopState> {
+  if (quitting) throw new Error('应用正在退出。')
   if (id === local.id && (localMaintenancePending || local.isMaintaining))
     throw new Error('请先等待本机维护完成。')
   if (select) desired.add(id)
@@ -261,6 +266,8 @@ async function connectEnvironment(
     credentials.get(id)?.instanceId ??
     (id === local.id ? local.expectedInstanceId : undefined)
   generations.set(id, generation)
+  const pending = new AbortController()
+  pendingConnections.set(id, pending)
   const checkCurrent = () => {
     if (quitting || generations.get(id) !== generation || !desired.has(id))
       throw new Error('连接已取消。')
@@ -274,8 +281,10 @@ async function connectEnvironment(
   })
   changed()
   let transport: { port: number; close(): void } | undefined
+  const closePending = () => transport?.close()
+  pending.signal.addEventListener('abort', closePending, { once: true })
   try {
-    if (spec) transport = await openTunnel(spec, privatePath('hosts'))
+    if (spec) transport = await openTunnel(spec, privatePath('hosts'), pending.signal)
     else {
       if (!interactive && !credentials.has(id))
         throw new ServiceIdentityError(
@@ -381,6 +390,9 @@ async function connectEnvironment(
     )
       scheduleReconnect(id)
     throw new Error(message)
+  } finally {
+    pending.signal.removeEventListener('abort', closePending)
+    if (pendingConnections.get(id) === pending) pendingConnections.delete(id)
   }
 }
 function trusted(event: IpcMainInvokeEvent) {
@@ -1113,7 +1125,7 @@ app.on('before-quit', (event) => {
     })
     return
   }
-  for (const id of clients.keys()) disconnect(id)
+  for (const id of new Set([...clients.keys(), ...pendingConnections.keys()])) disconnect(id)
   for (const retry of reconnects.values()) clearTimeout(retry)
   for (const stream of streams.values()) stream.abort()
   local?.closeRelay()
