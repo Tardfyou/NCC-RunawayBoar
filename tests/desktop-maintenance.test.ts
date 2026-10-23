@@ -114,7 +114,15 @@ if (args[0] === 'start') {
       mounts: [],
       ssh: { forwardAgent: false, forwardX11: false },
       containerd: { system: false, user: false },
-      portForwards: [{ guestPortRange: [1, 65535], ignore: true }]
+      portForwards: [
+        {
+          guestIP: '0.0.0.0',
+          guestIPMustBeZero: false,
+          proto: 'any',
+          guestPortRange: [1, 65535],
+          ignore: true
+        }
+      ]
     })
   const initial = new Map<string, Buffer>([
     ['owned.json', Buffer.from(JSON.stringify(owned))],
@@ -207,6 +215,69 @@ function noExecution(
     'maintenance may query a stopped guest, but must not boot it, pair or start its task queue'
   )
 }
+
+test(
+  'legacy port-policy environments reject execution but preserve owned stop, encrypted backup, removal and byte-exact restore',
+  { timeout: 30_000, skip: unsupportedFixture },
+  async () => {
+    const item = fixture()
+    try {
+      await item.stopped()
+      const configurationPath = join(item.guest, 'lima.yaml'),
+        configuration = JSON.parse(readFileSync(configurationPath, 'utf8')),
+        legacy = Buffer.from(
+          JSON.stringify({
+            ...configuration,
+            portForwards: [{ guestPortRange: [1, 65535], ignore: true }]
+          })
+        ),
+        originalDisk = readFileSync(item.disk)
+      writeFileSync(configurationPath, legacy)
+      writeFileSync(join(item.directory, 'tianpeng.yaml'), legacy)
+      writeFileSync(item.running, 'already-running legacy fixture')
+      const beforeRefusal = item.operations().length
+      await assert.rejects(item.local.start(false), /旧版端口隔离/u)
+      assert.deepEqual(
+        item.operations().slice(beforeRefusal),
+        [],
+        'legacy admission must not launch, pair, start a service or mutate the old configuration'
+      )
+      await item.local.stop()
+      assert.equal(existsSync(item.running), false)
+      assert.deepEqual(
+        item
+          .operations()
+          .slice(beforeRefusal)
+          .map((entry) => entry.operation),
+        ['vm.status', 'guest.identify', 'guest.stop', 'vm.stop']
+      )
+      const beforeBackup = item.operations().length,
+        backup = await item.local.backup(
+          item.backups,
+          password,
+          true,
+          async () => true
+        )
+      assert.equal(backup.removed, true)
+      await item.local.restore(backup.receipt.directory, password)
+      assert.deepEqual(readFileSync(item.disk), originalDisk)
+      assert.deepEqual(readFileSync(configurationPath), legacy)
+      assert.deepEqual(
+        readFileSync(join(item.directory, 'tianpeng.yaml')),
+        legacy
+      )
+      await assert.rejects(item.local.start(false), /旧版端口隔离/u)
+      await item.local.stop()
+      noExecution(item.operations().slice(beforeBackup))
+      assert.equal(
+        existsSync(join(backup.receipt.directory, 'backup.json')),
+        true
+      )
+    } finally {
+      item.close()
+    }
+  }
+)
 
 test(
   'stopped local backup copies complete persistent state without booting a guest or asking to remove it',

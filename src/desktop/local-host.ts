@@ -161,6 +161,15 @@ const wslRegistrationQuery = [
   'ConvertTo-Json -InputObject $items -Compress'
 ].join(';')
 
+const legacyPortIgnore = z.strictObject({
+  guestPortRange: z.tuple([z.literal(1), z.literal(65535)]),
+  ignore: z.literal(true)
+})
+const isolatedPortIgnore = legacyPortIgnore.extend({
+  guestIP: z.literal('0.0.0.0'),
+  guestIPMustBeZero: z.literal(false),
+  proto: z.literal('any')
+})
 const productConfiguration = z.strictObject({
   vmType: z.literal('vz'),
   arch: z.enum(['aarch64', 'x86_64']),
@@ -192,17 +201,17 @@ const productConfiguration = z.strictObject({
     system: z.literal(false),
     user: z.literal(false)
   }),
+  // The old exact rule remains readable for ownership-bound maintenance only.
   portForwards: z
-    .array(
-      z.strictObject({
-        guestPortRange: z.tuple([z.literal(1), z.literal(65535)]),
-        ignore: z.literal(true)
-      })
-    )
+    .array(z.union([isolatedPortIgnore, legacyPortIgnore]))
     .length(1)
 })
 
-function inspectMacConfiguration(root: string, directory: string) {
+function inspectMacConfiguration(
+  root: string,
+  directory: string,
+  execution = false
+) {
   for (const name of ['basedisk', 'diffdisk', 'iso', 'image'])
     if (present(join(directory, name))) throw refused()
   const configDirectory = join(root, 'lima', '_config')
@@ -215,6 +224,13 @@ function inspectMacConfiguration(root: string, directory: string) {
   })
   if (document.errors.length || document.warnings.length) throw refused()
   const config = productConfiguration.parse(document.toJS({ maxAliasCount: 0 }))
+  if (
+    execution &&
+    !isolatedPortIgnore.safeParse(config.portForwards[0]).success
+  )
+    throw new Error(
+      '本机环境仍使用旧版端口隔离配置，已拒绝启动和新任务。请先停止并备份原环境；原数据会保留，配置不会自动改写。'
+    )
   const image = config.images[0]!,
     digest = image.digest.slice('sha256:'.length)
   if (
@@ -248,6 +264,14 @@ function inspectMacConfiguration(root: string, directory: string) {
   } finally {
     closeSync(fd)
   }
+}
+
+/** Execution needs the current network boundary; old owned files stay maintainable. */
+export function assertLocalExecutionConfiguration(directory: string) {
+  if (process.platform !== 'darwin') return
+  const root = assertHostDirectory(directory).directory,
+    host = assertHostDirectory(join(root, 'lima', 'tianpeng'))
+  inspectMacConfiguration(root, host.directory, true)
 }
 
 export async function inspectLocalHost(
