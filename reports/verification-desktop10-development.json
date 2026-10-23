@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "recordedAt": "2026-10-23T15:36:50.432767+00:00",
-  "status": "source and all three local kits independently verified; publication and final integrated A in progress",
+  "status": "functional fixes, matching published guest materials and scoped complete development checks passed; native packaging pending",
   "sourceCommit": "c432fdfa472000ac645e357da9b948bb959b045c",
   "guest": {
     "producer": "e4fcf62dd490f7dd205ed604923dca770357533c",
@@ -56,7 +56,35 @@
       "fail": 0,
       "logSha256": "c9a9a64592de7d628a17b9adf38ad24f5ca7089a9939c7fb8ad49e49d4983b1d"
     },
-    "fullIntegratedA": "pending until final material catalog is frozen",
+    "fullIntegratedA": {
+      "sourceCommit": "943e741cea58d3246748f11d84f8fc6f50fa6361",
+      "reportSha256": "8c766d6c8807b3e58abdb491a704a538f88dc62fc0be01bd64849874df8db383",
+      "logSha256": "354f9d14d05a85395d957878f662bce07c630cddffec86d7625ab97bdc93a34f",
+      "inputCount": 430,
+      "sourceStableDuringChecks": true,
+      "allCapturedInputHashesMatchCurrentSource": true,
+      "typescript": {
+        "tests": 659,
+        "passed": 658,
+        "failed": 0,
+        "skipped": 1
+      },
+      "browserChecks": 83,
+      "policy": {
+        "cases": 16,
+        "runs": 32,
+        "sourceStable": true,
+        "observedBranches": 15,
+        "observedComplete": true,
+        "errors": 0,
+        "notRun": 0,
+        "formalFrozenBranchGatePassed": false
+      },
+      "realModelRequests": 0,
+      "humanApprovalRuns": 0,
+      "hostStrictReady": false,
+      "strictTargetVerified": false
+    },
     "independentReview": "No further source blocker found; source/fixture review is not native platform execution"
   },
   "limits": {

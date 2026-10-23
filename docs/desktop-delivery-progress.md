@@ -2,7 +2,7 @@
 
 目标仍为 [桌面交付设计](desktop-delivery-design.md) 的完整可用版本。本文件记录当前实现和缺口，不替代设计中的交付判据。当前开发预览为 `v0.1.0-desktop.8`（固定源码 `40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c`），完整交付仍在开发中；Linux KVM 的证据、自动测试、真实模型、真人操作以及 Windows/macOS 发布验证分别记录。
 
-后续 `.10` 源码正在整合连接目标、断线操作、应用用户隔离、退出次序和设置持久化修复，并重新生成匹配的客体材料；尚无 `.10` 安装包。`.9` 原生打包仍为启动前受限、0 步骤的独立记录，不移动其标签或复用旧材料证明新版本。
+后续 `.10` 源码已整合连接目标、断线操作、应用用户隔离、退出次序和设置持久化修复，对应客体材料已发布，无真实模型的完整开发检查已通过；尚无 `.10` 安装包。`.9` 原生打包仍为启动前受限、0 步骤的独立记录，不移动其标签或复用旧材料证明新版本。
 
 ## 已进入代码的链路
 
@@ -214,7 +214,11 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 
 退出应用先等待已经排队的本机生命周期操作，再提供保留运行、停止或取消选择；退出确认期间不接受新连接/启动，之前打开的准备、修复和停止确认晚返回也不能追加操作。取消退出后恢复原有只读重连。偏好先写入并原子替换文件，成功后才发布内存状态，保存失败保留原设置。
 
-这些问题已用实际构建主进程、HTTP 服务、Chromium 和文件系统故障复现并加入回归。[本轮源码记录](../reports/verification-desktop10-development.json)分别绑定整合回归、最终身份比较和浏览器分支验证，不合并为未实际执行的总数；完整 A 将在新的材料清单冻结后统一执行。新 guest 归档实际 producer 为 `e4fcf62dd490f7dd205ed604923dca770357533c`，SHA-256 `50781266b741ac95f67f75bfab174a515c407ef7d4cb2dd90a0ab17ff5e690d3`，531 个源码及编译成员已逐项核验；本轮 x64 KVM 与 ARM TCG 镜像已分别完成 531 项源码/新界面、strict 9 项、独立首启自动服务、新身份与正常关机；对应最终磁盘和回执均已独立核对。三平台材料发布及完整整合检查继续按实际结果更新，原生 Windows WSL2、Apple VZ 和新安装器仍待验证，不能继承 `materials.9` 或 `.8` 的验收。真实模型继续按用户要求暂缓。
+这些问题已用实际构建主进程、HTTP 服务、Chromium 和文件系统故障复现并加入回归。[本轮源码记录](../reports/verification-desktop10-development.json)分别绑定整合回归、最终身份比较和浏览器分支验证，不合并为未实际执行的总数；随后已在冻结源码 `943e741` 完成统一完整开发检查。新 guest 归档实际 producer 为 `e4fcf62dd490f7dd205ed604923dca770357533c`，SHA-256 `50781266b741ac95f67f75bfab174a515c407ef7d4cb2dd90a0ab17ff5e690d3`，531 个源码及编译成员已逐项核验；本轮 x64 KVM 与 ARM TCG 镜像已分别完成 531 项源码/新界面、strict 9 项、独立首启自动服务、新身份与正常关机；对应最终磁盘和回执均已独立核对。三平台材料与完整整合检查的实际结果见后文，原生 Windows WSL2、Apple VZ 和新安装器仍待验证，不能继承 `materials.9` 或 `.8` 的验收。真实模型继续按用户要求暂缓。
 
 
-三平台 `.10` 本地材料现已生成并独立核对，统一绑定 e4/507/531；x64 为 2 CPU/4 GiB，ARM 为实际 4 CPU/4 GiB，均为 16 GiB 试验配置。冻结清单指向 `desktop-materials.10` / Release `422018331`，发布正在完成；实际资产状态与逐架构摘要见[本轮材料记录](../reports/verification-desktop10-materials.json)。新原生 EXE/DMG 尚未生成，Windows/macOS 原生执行不由 Linux 组件结果代替。接下来在本清单的冻结源码上统一执行无真实模型的完整 A。
+2026-10-24：三平台 `.10` 材料已发布为 [desktop-materials.10](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop-materials.10)，七个资产的服务器 ID、大小和 SHA-256 在发布前后均匹配，下载校验和与本地字节相同。统一绑定 e4/507/531；x64 为实际 2 CPU/4 GiB，ARM 为实际 4 CPU/4 GiB，均为 16 GiB 试验配置。逐架构摘要、21/8 个普通文件及实际目录头计数见[材料记录](../reports/verification-desktop10-materials.json)。旧 `.8`、`materials.9` 和 `.9` 草稿的资产、正文和标签均回读保持原样。
+
+冻结源码 `943e741cea58d3246748f11d84f8fc6f50fa6361` 的 `pnpm a:verify --without-model-inference` 退出 0：659 项测试中 658 通过、0 失败、1 项 Windows 专属跳过，83 浏览器检查和 32 次策略运行通过，430 项输入摘要在检查期间稳定且逐项匹配。当前宿主 strict 预检仍为 partial/exit2、正式门槛未通过；模型和真人为 0，见[源码绑定记录](../reports/verification-a-runtime.json)。检查后的文档及发布状态更新不修改这些被测输入；Windows 外层归档目录头由报告中的 0 更正为实际 2，分卷字节及摘要未变。
+
+新原生 EXE/DMG 尚未生成；最近一次原生打包的 GitHub 付款/支出限制及 0 步骤记录保留，不重复调度或更改计费。源码、Linux 镜像和静态封包通过不替代本轮 Windows WSL2、Apple VZ、安装器或完整应用验收。

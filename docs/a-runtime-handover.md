@@ -4,7 +4,7 @@
 
 此前桌面源码完整检查固定于 [`f51fa8ce`](../reports/verification-a-runtime-f51fa8ce.json)：647/646/0/1、83 浏览器检查、32 次策略运行和 426 项源码摘要稳定。三平台新构建材料已发布为 `desktop-materials.9`，运行源码/UI 统一绑定 f830/d90 的 531 个文件；源码修复、实际材料及仍待原生打包的范围见[当前台账](desktop-delivery-progress.md)与[材料记录](../reports/verification-desktop9-materials.json)。`.8` 安装包的含空格路径和凭据读取问题保留原版归属，当前源代码通过不等于新安装器已发布。 新 `.9` 打包 run `39967393937` 因 GitHub 账号付款/支出限制在启动前被拦截，实际 0 步骤，草稿无资产；见[打包记录](../reports/verification-desktop9-packaging.json)。
 
-后续 `.10` 连接/用户视图与退出修复、对应新客体构建状态见[当前增量](desktop-delivery-progress.md#后续源码连接目标用户隔离与退出次序)。该增量不使用前述 `f51fa8ce` 完整检查冒充同版通过；最终整合后另跑一次完整 A。
+当前 `.10` 修复及材料已完成无真实模型的完整开发检查，实际源码固定 `943e741`：659/658/0/1、83 浏览器检查、32 次策略运行及 430 项源码摘要稳定。两架构新 Linux 镜像和独立首启已核验，七个构建资产已发布；见[当前增量](desktop-delivery-progress.md#后续源码连接目标用户隔离与退出次序)与[材料记录](../reports/verification-desktop10-materials.json)。新 EXE/DMG、原生平台和正式签名等仍待验证；后续发布状态文档更新不改写本轮实际测试源码。
 
 桌面交付正在按 [交付设计](desktop-delivery-design.md) 实现，当前代码、验证入口和未完成项统一记录于 [实现台账](desktop-delivery-progress.md)。新增常驻接入与固定 strict 任务启动器，并通过有界管道接入一次审批和持久投影；`runProfile` 的默认单任务接口保留，新增服务回调只在加密事件提交后触发。跨模块依赖为复用现有 dsh 会话恢复、来源/意图、证据和报告投影，不改变检测负例、unknown 或严格隔离的含义。
 

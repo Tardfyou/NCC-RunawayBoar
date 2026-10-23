@@ -1,17 +1,20 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-23T17:31:57.567362+00:00",
-  "status": "all three local kits independently verified; final uploads and publication in progress",
+  "recordedAt": "2026-10-23T17:51:27.240758+00:00",
+  "status": "all three kits published and server readback verified; scoped complete development checks passed",
   "scope": "Offline build inputs, not EXE/DMG installers. Linux component evidence does not establish Windows WSL2 or Apple VZ acceptance.",
   "release": {
     "repository": "Tardfyou/NCC-RunawayBoar",
     "id": 422018331,
     "tag": "v0.1.0-desktop-materials.10",
     "tagCommit": "08c82026023eef97a00d8ed72d94ad6c526dfe12",
-    "draft": true,
+    "draft": false,
     "prerelease": true,
     "expectedAssetCount": 7,
-    "publicationVerified": false
+    "publicationVerified": true,
+    "all7AssetIdsSizesDigestsMatched": true,
+    "downloadedChecksumBytesMatched": true,
+    "publicationReceiptSha256": "fbe8393e26215f2664177bc1e26e5e802cef3f39d4f22c0fe61444663e587dc2"
   },
   "guest": {
     "producer": "e4fcf62dd490f7dd205ed604923dca770357533c",
@@ -44,7 +47,7 @@
       "rootReviewSha256": "96dd96644b6c4479e8969890cf309d89f3bac4b9d48a5b39396bdca8c493cdc4",
       "rootReviewed": true,
       "regularKitFiles": 8,
-      "explicitDirectoryHeaders": 0,
+      "explicitDirectoryHeaders": 2,
       "declaredToolAndMaterialFiles": 6,
       "additionalLimaNoticeFiles": 0,
       "resources": {
@@ -214,7 +217,35 @@
       "sha256": "e858dfc2138a3bd6eb1d301de56c60ff216e4e119c3cacf164452831fcc3cd49"
     }
   ],
-  "fullIntegratedA": "pending on frozen catalog source; f51fa8ce history archived separately",
+  "fullIntegratedA": {
+    "sourceCommit": "943e741cea58d3246748f11d84f8fc6f50fa6361",
+    "reportSha256": "8c766d6c8807b3e58abdb491a704a538f88dc62fc0be01bd64849874df8db383",
+    "logSha256": "354f9d14d05a85395d957878f662bce07c630cddffec86d7625ab97bdc93a34f",
+    "inputCount": 430,
+    "sourceStableDuringChecks": true,
+    "allCapturedInputHashesMatchCurrentSource": true,
+    "typescript": {
+      "tests": 659,
+      "passed": 658,
+      "failed": 0,
+      "skipped": 1
+    },
+    "browserChecks": 83,
+    "policy": {
+      "cases": 16,
+      "runs": 32,
+      "sourceStable": true,
+      "observedBranches": 15,
+      "observedComplete": true,
+      "errors": 0,
+      "notRun": 0,
+      "formalFrozenBranchGatePassed": false
+    },
+    "realModelRequests": 0,
+    "humanApprovalRuns": 0,
+    "hostStrictReady": false,
+    "strictTargetVerified": false
+  },
   "limits": {
     "newExeOrDmgInstallersProduced": 0,
     "nativePlatformExecutionVerifiedForTheseKits": false,
@@ -223,5 +254,87 @@
     "signingAndNotarizationAccepted": false,
     "minimumResourceRequirementsAccepted": false,
     "old8And9AssetsOrTagsModified": false
-  }
+  },
+  "assets": [
+    {
+      "name": "darwin-arm64-kit.part-000",
+      "id": 669871695,
+      "bytes": 1389025280,
+      "sha256": "958650ae169ca1b3b7637ace5258f18c315322dcc683b35e5040390b5b59638e"
+    },
+    {
+      "name": "darwin-x64-kit.part-000",
+      "id": 669669073,
+      "bytes": 1318635520,
+      "sha256": "d2b37d341cf541e0d96127e8ff4d43fbfd80989666d71f1bdc346b892531e2fa"
+    },
+    {
+      "name": "guest-source.json",
+      "id": 669580479,
+      "bytes": 58287,
+      "sha256": "5bf70d81d0b98a3cb24a88cd9bafa419015c4dc0d08fb014f2a8fe272808351c"
+    },
+    {
+      "name": "README.md",
+      "id": 669879260,
+      "bytes": 2664,
+      "sha256": "0807307783232d59caac90d6f59eada77d5a39088e6d2bb7bc317c595530ab6c"
+    },
+    {
+      "name": "SHA256SUMS",
+      "id": 669879892,
+      "bytes": 511,
+      "sha256": "e858dfc2138a3bd6eb1d301de56c60ff216e4e119c3cacf164452831fcc3cd49"
+    },
+    {
+      "name": "source.tar.gz",
+      "id": 669579588,
+      "bytes": 4998900,
+      "sha256": "50781266b741ac95f67f75bfab174a515c407ef7d4cb2dd90a0ab17ff5e690d3"
+    },
+    {
+      "name": "win32-x64-kit.part-000",
+      "id": 669686556,
+      "bytes": 1045585920,
+      "sha256": "97754eaaec9d12e58240499b83f2675b35c82793a8d96c9f3a9c3e27aca87a10"
+    }
+  ],
+  "metadataCorrections": [
+    {
+      "frozenSource": "943e741cea58d3246748f11d84f8fc6f50fa6361",
+      "field": "platforms.win32-x64.explicitDirectoryHeaders",
+      "before": 0,
+      "after": 2,
+      "evidenceRootReviewSha256": "96dd96644b6c4479e8969890cf309d89f3bac4b9d48a5b39396bdca8c493cdc4",
+      "coveredSourceFilesChanged": false
+    }
+  ],
+  "oldReleaseReadback": [
+    {
+      "releaseId": 421664440,
+      "tag": "v0.1.0-desktop.8",
+      "assets": 10,
+      "allAssetIdsSizesDigestsUnchanged": true,
+      "bodyUnchanged": true,
+      "peeledCommitUnchanged": "40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c"
+    },
+    {
+      "releaseId": 421850163,
+      "tag": "v0.1.0-desktop-materials.9",
+      "assets": 7,
+      "allAssetIdsSizesDigestsUnchanged": true,
+      "bodyUnchanged": true,
+      "peeledCommitUnchanged": "59ed94f9077c0e4c49b3e00ee45887debebf2ac1"
+    },
+    {
+      "releaseId": 421920005,
+      "tag": "v0.1.0-desktop.9",
+      "assets": 0,
+      "allAssetIdsSizesDigestsUnchanged": true,
+      "bodyUnchanged": true,
+      "peeledCommitUnchanged": "ca485f41071d256fd4c89803cbe0c0d0719244ea"
+    }
+  ],
+  "oldReleaseReadbackSha256": "35ce2d781f77f495435c613d33831bc952cefc8b53cec04b3cf058d797167d83",
+  "armFixturePayloadIndependentReadbackSha256": "59bbaea6c16865d5ab4b2ecd990d07dd26a981dc663b9250d7e8ee2881db45cc"
 }
