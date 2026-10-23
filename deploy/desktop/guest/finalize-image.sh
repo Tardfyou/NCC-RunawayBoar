@@ -39,6 +39,9 @@ PasswordAuthentication no
 SSH
 chmod 644 /etc/ssh/sshd_config.d/90-ncc-image.conf
 cloud-init clean --logs --seed --machine-id
+# The configured appliance needs a new identity, without an interactive firstboot prompt.
+truncate -s 0 /etc/machine-id
+chmod 444 /etc/machine-id
 # Keep no builder identity or entropy state in the reusable factory image.
 printf 'tianpeng\n' > /etc/hostname
 sed -i 's/ncc-desktop-image-builder/tianpeng/g' /etc/hosts
