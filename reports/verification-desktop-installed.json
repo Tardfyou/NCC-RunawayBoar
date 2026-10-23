@@ -452,5 +452,32 @@
   "recordedAt": "2026-10-23T10:55:09.556034+00:00",
   "runUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39940792821",
   "originalAuditSha256": "7727ef728a817dcb01f3940f4ea699a5b2fae26046749cec60f9eabcaf4f5817",
-  "privateRawEvidenceRoot": ".runtime/desktop-release/materials/installed8-native/ci-39940792821"
+  "privateRawEvidenceRoot": ".runtime/desktop-release/materials/installed8-native/ci-39940792821",
+  "initialPushWorkflowParseFailures": {
+    "scope": "Separate automatic push events at e73; not the manually rejected HTTP422 dispatch and not native runtime attempts.",
+    "runs": [
+      {
+        "runId": 39939902177,
+        "event": "push",
+        "sourceCommit": "e73afdf4524b6da3d3363b020ab4eb3ae1405a17",
+        "conclusion": "failure",
+        "jobs": 0,
+        "actualRuntimeSteps": 0,
+        "runFileSha256": "ba51db6de0042fd451fc2e6557ced69a2afb38c01d1fec66b1ffdd2452729e90",
+        "jobsFileSha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6"
+      },
+      {
+        "runId": 39939975175,
+        "event": "push",
+        "sourceCommit": "e73afdf4524b6da3d3363b020ab4eb3ae1405a17",
+        "conclusion": "failure",
+        "jobs": 0,
+        "actualRuntimeSteps": 0,
+        "runFileSha256": "d4f03a70c57203b1664d3c355f2767992b141e098a43c7db54154fcebc4f2cb4",
+        "jobsFileSha256": "b3dab5870ff3a8209160335de7c1077b89e461d875d9041ac9d8b8ed7c1666f6"
+      }
+    ],
+    "privateEvidenceRoot": ".runtime/desktop-release/materials/installed8-native/initial-parser-runs",
+    "originalRuntimeAttemptsReclassified": false
+  }
 }

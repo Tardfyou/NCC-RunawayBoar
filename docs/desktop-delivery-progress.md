@@ -169,7 +169,7 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 
 补充实测 [39940792821](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39940792821) 三平台全部成功，详见[安装记录](../reports/verification-desktop-installed.json)。发布物仍为 `40cd`/410 输入，验证器为 `8bd8612`/415 输入。Windows 的真实安装和普通卸载父进程均为 0，安装目录与注册项已移除，产品及无关数据哨兵保留；各阶段 3 个未归因 helper exit 1 原样保留，不写所有子进程为 0。三平台均为两个不同 PID、两次正常退出、相同密文在重开后正确解密。当前原生回归各 51 项：Windows 35 通过/16 平台跳过，两种 Mac 各 50 通过/1 跳过。
 
-此前 `39940205100` 三个平台均在首次正常退出观察处失败；验证器在等待退出时仍连接主进程 inspector。断开观察器后使用相同发布字节另次验证通过，首轮失败与所有 ZIP 原件继续保留。最初 `e73` 的 workflow 调度在创建 job 前以 HTTP 422 拒绝，运行号不存在；修复 job env 中不可用的 runner context 后才进入原生调度。
+此前 `39940205100` 三个平台均在首次正常退出观察处失败；验证器在等待退出时仍连接主进程 inspector。断开观察器后使用相同发布字节另次验证通过，首轮失败与所有 ZIP 原件继续保留。最初 `e73` 的手动 workflow dispatch 在创建 job 前以 HTTP 422 拒绝，未返回运行号；另有两条 `push` 自动解析失败记录 `39939902177`、`39939975175`，各为 0 个 job、0 个实际执行步骤，分别保留。修复 job env 中不可用的 runner context 后才进入原生调度。
 
 源码 `e73afdf4` 的完整开发验证已通过：625 项中 624 通过、0 失败、1 跳过，415 源码摘要稳定、83 浏览器检查、32 次策略运行；原报告保存在[独立记录](../reports/verification-a-runtime-e73afdf4.json)。其后 workflow 和验证器退出修复按各自源码/CI 记录，不冒充这轮 A 已测试。真实 SIGKILL 与备份路径回归见[维护记录](../reports/verification-desktop-maintenance-crash.json)，不代替原生 WSL/VZ 维护往返。
 
@@ -192,3 +192,12 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 后续源码同时取消断开或退出期间尚未完成的 SSH 连接和凭据保存；退出清理只作用于本应用创建的隧道子进程。真实子进程夹具覆盖取消预留端口、取消未就绪连接，以及忽略 TERM 的隧道在父进程正常退出时不能残留；该 POSIX 夹具不代表 Windows 原生进程树验收。
 
 另用真实 OpenSSH 9.6p1 回环服务复现应用用户目录含空格时 `UserKnownHostsFile` 被拆分的问题；修复在 `-o` 自身配置语法内引用完整路径、保留反斜线/引号/百分号字面值，并拒绝 NUL、CR、LF 和 `${…}` 环境替换。实际特殊字符目录的主机指纹核验通过，更换主机密钥仍拒绝；7 项 SSH 开发回归与类型检查通过。Windows/Mac 原生验证仍待补，不将 Linux 回环结果计为平台验收。此修复也未进入 `.8` 安装包。
+
+
+## 后续源码与 desktop-materials.9
+
+候选源码已加入凭据读取失败恢复、取消/退出期间的连接与保存清理、含空格用户目录的 SSH 路径修复，以及 Electron/Chromium 与 Lima 依赖通知的资源检查。通知事实和仍未核定的范围见[许可记录](../reports/verification-desktop-notices.json)。这些变更尚未进入 `.8` 安装包；Mac 默认 Application Support 路径也含空格，属于旧 SSH 路径问题的影响范围。
+
+三份新材料统一绑定实际 guest 源码 `f830c7849f2dc65142141c205ab5beed30b2756b`、归档 `d90cbc9fdff0916132101643f9eef584d08398c65fa2e89388b6640e0860f8d9`，531 个源码及编译文件、实际 HTTP 界面、Linux full strict 9 项检查和独立 clone 首启均已核对。x64 使用 KVM，ARM 使用 TCG；两类客体均正常关机，分发基础镜像在 clone 后未变。原生 Windows WSL2/两类 Mac VZ 的新材料验证仍未执行，不能继承 `.8` 的结果。
+
+新材料清单指向 `v0.1.0-desktop-materials.9`（固定宿主构建源 `59ed94f9077c0e4c49b3e00ee45887debebf2ac1`），包含 Windows、Apple Silicon、Intel 各一个离线构建分卷；它们不是新的 EXE/DMG 安装器。两类 x64 材料为 2 CPU/4 GiB，ARM 为实际验证的 4 CPU/4 GiB，磁盘均为 16 GiB；这些是本轮配置，不是已核定最低要求。新安装器仍受原生 CI 账号付款/支出限制阻塞，完整开发检查将在当前清单冻结后运行。模型和真人审批次数仍为 0，扫描拒绝候选和超长候选来源未知项继续保留。

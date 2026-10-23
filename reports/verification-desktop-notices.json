@@ -1,0 +1,358 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T13:19:00.576024+00:00",
+  "verificationScope": "Bounded old ARM package notice observation, selected next-source repair and existing Linux resource-copy validation; no legal compliance or complete notice audit.",
+  "sourceCommit": "59ed94f9077c0e4c49b3e00ee45887debebf2ac1",
+  "sourceSha256": "9cba8c017af3c097fd9045f2761797427cedd67b050c71f6b8dfb42405dd7c71",
+  "sourceSha256Algorithm": "SHA-256 of UTF-8 JSON sourceFiles, sorted keys, compact separators (comma, colon). Selected files only; not a full candidate/A snapshot.",
+  "sourceFiles": {
+    "package.json": "ef52f6c29f14b33039b3d3028710dc5d031cf5bd07b3f378e901848a2610a8f1",
+    "pnpm-lock.yaml": "aa3a00ae7a0cae7749249a97757f41e0101e5bc6950bb5761104d74af5189299",
+    "deploy/desktop/NOTICE.md": "7d84dcecbf05ec654bc17fc2319a3c8b811d192915cc1ca57ae61a6ba931776f",
+    "deploy/desktop/electron-builder.yml": "9d2eb9db6d34e73dd967677169144c88cd1569e9b581f66eaa798cda5e17a5af",
+    "scripts/build-desktop.ts": "347366dd28ad513ff40781299da04850b137ecd1f8d4326eda1967b5438d1bef",
+    "scripts/verify-desktop-package.ts": "8b6fcd6b6d304eb92b963b9d29932f3fcc11c0a2e1a0fcfecdb950b90b51fbf2",
+    "tests/desktop-package.test.ts": "0a5af74400fc5fdc95c61caf670bc6618486ae8f63bf7ee831ae2a2b0e0aa210",
+    "tests/desktop-build.test.ts": "10de789775e86a9b685f49fe5d684988ea6efbecbfa40a7f06afc9dc0eae42c9",
+    "scripts/fetch-lima-materials.py": "cd0e76291753e6f0b213025bc31d8a155799a16c311d28ce0a4d904e27b6c84a",
+    "deploy/desktop/lima-notices/DISTRIBUTION-MANIFEST.json": "677a90de6f39bf719273fc2291409719960881ae29e839d6eaea32c5d7936f29",
+    "deploy/desktop/lima-notices/GO1.27.1-LICENSE.txt": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+    "deploy/desktop/lima-notices/GO1.27.1-PATENTS.txt": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+    "deploy/desktop/lima-notices/LIMA-THIRD-PARTY-NOTICES.md": "7ec3b678eba2ca6029df7b58d8cd79d8c99885aad572edac55e88b432dc03f0a",
+    "deploy/desktop/lima-notices/LIMA2.2.1-ATTRIBUTION.md": "3b715c94452baccc1e030907e8035e370947414d46f1e358c7e5203436593576",
+    "deploy/desktop/lima-notices/LIMA2.2.1-LICENSE.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "deploy/desktop/lima-notices/LIMA2.2.1-NOTICE.txt": "a7e0caed1395c49dfa6ce7dc8aa6362e4daa8369917f56fbe80084c1ae8c765c"
+  },
+  "selectedFilesMatchSourceCommit": true,
+  "publishedDesktop8ArmObservation": {
+    "releaseId": 421664440,
+    "tag": "v0.1.0-desktop.8",
+    "applicationSourceCommit": "40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c",
+    "assetId": 668655339,
+    "assetName": "Tianpeng-0.1.0-desktop.8-mac-arm64-development.dmg",
+    "bytes": 1485075495,
+    "sha256": "4bb88dbcb167c754626ec9169231f7495b055a7ba9e93deab165f371bb66c5b5",
+    "dmgAndExtractedDataForkHashesRechecked": true,
+    "appAsarSha256": "a6d38f4e07093e729cec93f59a956accece7e54b55c5c4ef16a69ab7069c8882",
+    "standaloneElectronOrChromiumNoticeFilesOutsideAsarFound": false,
+    "standaloneElectronOrChromiumNoticeFilesInAsarFound": false,
+    "completeElectronMitAndYamlTextNormalizedSearchInAsarCodeAndHtmlFound": false,
+    "retainedExtractionPostconditionFailures": 2,
+    "dataForkHandling": "Exact HFS-listed data-fork prefix matching independent original ASAR receipt; 201 trailing CodeDirectory bytes and both initial failures preserved in original audit.",
+    "inferenceToIntelOrWindows": false,
+    "intelAndWindowsFinalStandaloneNoticePlacement": "not inspected by this audit",
+    "oldPublishedBytesModified": false
+  },
+  "nextSourceRepair": {
+    "electronVersion": "45.0.0",
+    "resourceRulesAndGate": "Copy full platform-installed Electron dist LICENSE and LICENSES.chromium.html to licenses/electron/. Gate checks frozen/installed/builder/dist versions, ordinary-file identity and full byte equality, and records size/SHA.",
+    "copiedLinuxResources": {
+      "licenses/electron/LICENSE": {
+        "bytes": 1096,
+        "sha256": "5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d"
+      },
+      "licenses/electron/LICENSES.chromium.html": {
+        "bytes": 5598206,
+        "sha256": "214152f78cc0b611f63ff8faefcc6670c4605ffbff05f092bb671e6df80ce741"
+      }
+    },
+    "actualCopierValidation": {
+      "platform": "linux-x64",
+      "installedElectronBuilderCopierUsed": true,
+      "officialCachedElectronZip": {
+        "name": "electron-v45.0.0-linux-x64.zip",
+        "bytes": 123909792,
+        "sha256": "22f6a10bd3f7fef987ddbb379d3375ce664ad0c98a9a50f80c89f1718a0c3e3a"
+      },
+      "frozenElectronPackageChecksumMatched": true,
+      "actualCopiedFilesByteEqualToZipMembers": true,
+      "nativeApplicationExecuted": false,
+      "completeNativePackageBuilt": false,
+      "linuxResourceDigestsNotAssumedForMacOrWindows": true
+    },
+    "targetedValidation": {
+      "originalBaseCommit": "2643f70fa3adbbe79165621711cc9611c0cb0820",
+      "tests": {
+        "tests": 13,
+        "pass": 12,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0
+      },
+      "exitCode": 0,
+      "skipReason": "Windows FileShare.None fixture requires Windows",
+      "testLogHashMatched": true,
+      "currentImplementationFilesIdenticalToValidatedHashes": [
+        "deploy/desktop/electron-builder.yml",
+        "scripts/verify-desktop-package.ts",
+        "tests/desktop-package.test.ts"
+      ],
+      "noticeTextHasSubsequentLimaInventoryUpdate": true,
+      "originalTypecheckExitCode": 0,
+      "rerunDuringThisReport": false
+    },
+    "yaml": {
+      "version": "2.9.1",
+      "license": "ISC",
+      "completeLicenseBytes": 738,
+      "sha256": "5bba27375d93e9119f76c1015f7672cf9ad5f70952296e0842fb2243d6376869",
+      "fullOriginalTextPresentInCurrentDesktopNotice": true
+    },
+    "zod": {
+      "version": "4.6.7",
+      "license": "MIT",
+      "currentVersionWordingCorrected": true,
+      "webLicenseMatchesInstalledPackageBytes": true,
+      "licenseSha256": "3f1189b28e3866e0d979968d466b78f813f76827cfdca1fbb124cc0a5c8841f8"
+    }
+  },
+  "limaSourceNoticeCollection": {
+    "status": "draft",
+    "limaVersion": "2.2.1",
+    "limaSourceCommit": "27bc4c4b101e27994e01e36566a0f2091bbca507",
+    "goCompilerVersion": "go1.27.1",
+    "uniqueModuleVersionPairs": 94,
+    "all94SourceH1MatchPinnedGoSumAndCapturedBinaryBuildInfo": true,
+    "sourceZipH1NotRecomputedDuringThisReport": true,
+    "moduleVersionsByRole": {
+      "limactl-darwin-amd64": 90,
+      "lima-guestagent-linux-amd64": 41,
+      "limactl-darwin-arm64": 90,
+      "lima-guestagent-linux-arm64": 41
+    },
+    "dependencyNoticeFileRecords": 126,
+    "goAndLimaOriginalSourceFileRecords": 4,
+    "combinedOriginalSourceTextRecords": 130,
+    "additionalAttributionDocumentCountedSeparately": true,
+    "aggregateBodyChecks": {
+      "directOriginalByteHashMatches": 129,
+      "declaredLfRenderingNormalizedSourceFiles": [
+        {
+          "module": "github.com/AlecAivazis/survey/v2",
+          "path": "terminal/LICENSE.txt",
+          "sourceBytes": 1094,
+          "renderedBytes": 1072,
+          "normalization": "CRLF to LF",
+          "sourceSha256": "ab09cc880fe030b021587f3142c6a2d51d1df0f75182d9c45871a37c84ffb676"
+        }
+      ]
+    },
+    "recordedOfficialTagSources": [
+      {
+        "project": "go-runtime",
+        "repository": "golang/go",
+        "tag": "go1.27.1",
+        "commit": "862c888e612ac346c7c4d99c9392bdfd265f33b0",
+        "originalFiles": [
+          {
+            "name": "LICENSE",
+            "bytes": 1453,
+            "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+            "sourceGitBlobSha1": "2a7cf70da6e498df9c11ab6a5eaa2ddd7af34da4"
+          },
+          {
+            "name": "PATENTS",
+            "bytes": 1303,
+            "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc",
+            "sourceGitBlobSha1": "733099041f84fa1e58611ab2e11af51c1f26d1d2"
+          }
+        ]
+      },
+      {
+        "project": "lima",
+        "repository": "lima-vm/lima",
+        "tag": "v2.2.1",
+        "commit": "27bc4c4b101e27994e01e36566a0f2091bbca507",
+        "originalFiles": [
+          {
+            "name": "LICENSE",
+            "bytes": 11358,
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            "sourceGitBlobSha1": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+          },
+          {
+            "name": "NOTICE",
+            "bytes": 963,
+            "sha256": "a7e0caed1395c49dfa6ce7dc8aa6362e4daa8369917f56fbe80084c1ae8c765c",
+            "sourceGitBlobSha1": "3709ce1aecd405a9dd6de917ec8bc81343743dee"
+          }
+        ]
+      }
+    ],
+    "standaloneOriginalFilesAndGitBlobHashesMatched": true,
+    "noticeFiles": {
+      "DISTRIBUTION-MANIFEST.json": {
+        "bytes": 86822,
+        "sha256": "677a90de6f39bf719273fc2291409719960881ae29e839d6eaea32c5d7936f29"
+      },
+      "GO1.27.1-LICENSE.txt": {
+        "bytes": 1453,
+        "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+      },
+      "GO1.27.1-PATENTS.txt": {
+        "bytes": 1303,
+        "sha256": "96f408bfae65bf137fc2525d3ecb030271c50c1e90799f87abf8846d8dd505cc"
+      },
+      "LIMA-THIRD-PARTY-NOTICES.md": {
+        "bytes": 466171,
+        "sha256": "7ec3b678eba2ca6029df7b58d8cd79d8c99885aad572edac55e88b432dc03f0a"
+      },
+      "LIMA2.2.1-ATTRIBUTION.md": {
+        "bytes": 308,
+        "sha256": "3b715c94452baccc1e030907e8035e370947414d46f1e358c7e5203436593576"
+      },
+      "LIMA2.2.1-LICENSE.txt": {
+        "bytes": 11358,
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "LIMA2.2.1-NOTICE.txt": {
+        "bytes": 963,
+        "sha256": "a7e0caed1395c49dfa6ce7dc8aa6362e4daa8369917f56fbe80084c1ae8c765c"
+      }
+    },
+    "canonicalLoadNoticesPassed": true,
+    "rawUpstreamArchives": [
+      {
+        "architecture": "amd64",
+        "bytes": 24958659,
+        "sha256": "6b776e4bc41f358e6ee01fefcc78e2eb26f11635a0fcff632234af77a566c6c4"
+      },
+      {
+        "architecture": "arm64",
+        "bytes": 38328082,
+        "sha256": "9e9eacce88f37e185c346bad73aa6136f738d8cdf8c3bb23cd42b071824bc66e"
+      }
+    ],
+    "rawBinaryInputs": [
+      {
+        "role": "limactl-darwin-amd64",
+        "bytes": 35175712,
+        "sha256": "216450fc8e3eeb7f50e3030de216c32efeef505b111ed3fb24912a36feebea49"
+      },
+      {
+        "role": "lima-guestagent-linux-amd64",
+        "bytes": 8257812,
+        "sha256": "4aa75eacc151cbf2b7aec1b9ebe3886a0fc3268977c108308c802ce267c76959"
+      },
+      {
+        "role": "limactl-darwin-arm64",
+        "bytes": 32685200,
+        "sha256": "6d32fb0f880c0ea750434f2ac855a3f2129126752a301ce4d88adbd2fa599e1e"
+      },
+      {
+        "role": "lima-guestagent-linux-arm64",
+        "bytes": 7421099,
+        "sha256": "ed41b146a0aa9fb5e75d4b42d7af40c9ffb2cafadf4d8685762599e1960a72d7"
+      }
+    ],
+    "allFourRawArchiveBinaryHashesMatched": true,
+    "scope": "Recorded upstream Lima 2.2.1/Go1.27.1 binaries only; rebuilt tools need new inventory. Post-codesign host bytes require their own derivation binding. Module-level notices do not exhaustively establish compiled package/file inclusion or nested Go standard-library notice coverage."
+  },
+  "openItems": {
+    "oldGuestNpmStandaloneFilenameFlags": {
+      "count": 18,
+      "packages": [
+        "proxy-agent-negotiate@1.1.0",
+        "brotli@1.3.3",
+        "standardwebhooks@1.1.1",
+        "sherpa-onnx-node@1.13.8",
+        "@aws-sdk/credential-provider-login@3.972.81",
+        "sherpa-onnx-linux-x64@1.13.8",
+        "data-uri-to-buffer@4.0.1",
+        "dfa@1.2.0",
+        "@aws-sdk/nested-clients@3.997.48",
+        "@koromix/koffi-linux-x64@3.1.1",
+        "@earendil-works/pi-telemetry@1.2.0",
+        "@img/sharp-libvips-linux-x64@1.3.4",
+        "@earendil-works/pi-ai@1.2.0",
+        "@aws-sdk/credential-provider-http@3.972.76",
+        "@xterm/addon-serialize@0.14.0",
+        "fontkit@2.0.4",
+        "saxes@6.0.0",
+        "@xterm/headless@6.0.0"
+      ],
+      "resolved": false,
+      "scope": "Filename inventory only: absence of a standalone matching filename does not establish absence of all attribution in source comments, README, parent package, or other locations. Nested examples and subpackage manifests were excluded from package-root denominator."
+    },
+    "projectWideRedistributionAuthorization": null,
+    "frontendReferenceAuthorization": [
+      {
+        "path": "web/vendor/academic/NOTICE.md",
+        "status": "Source notice states no standalone license declaration found; this inventory does not replace that statement."
+      },
+      {
+        "path": "web/vendor/aisafety-overview/NOTICE.md",
+        "status": "Deployed-asset provenance is separated from AIHOT MIT code; notice states no standalone license declaration found."
+      }
+    ],
+    "completeBinaryToSourceArchiveCatalogueVerified": false,
+    "completeThirdPartyNoticeCoverageClaimed": false
+  },
+  "evidence": {
+    "desktop8Inventory": {
+      "path": ".runtime/desktop-release/materials/desktop8-notices-audit/inventory.json",
+      "bytes": 33062,
+      "sha256": "c483b64d4a5018ca013d8d832b3a91ae1acb00af349c56843f6738033d6ccb58"
+    },
+    "publishedArmAsarAudit": {
+      "path": ".runtime/desktop-release/materials/desktop8-notices-audit/published-arm64-asar-notices.json",
+      "bytes": 7019,
+      "sha256": "7568c093ffb622147547bc9226e40c7c0f13c815d471607664212fb325ffa982"
+    },
+    "publishedArmDataForkBinding": {
+      "path": ".runtime/desktop-release/materials/desktop8-notices-audit/asar-data-fork-binding.json",
+      "bytes": 764,
+      "sha256": "beb4dac062d15383db45ffbfa71d9949d00e394761a5f235758472934aac1e5c"
+    },
+    "originalGoBinaryModuleInventory": {
+      "path": ".runtime/desktop-release/materials/desktop8-notices-audit/lima-go-module-inventory.json",
+      "bytes": 91808,
+      "sha256": "793400e9042674116698eeb317ca08341f5c7e9b40bb0cd35cd3a23fafd2d419"
+    },
+    "guestFilenameInventory": {
+      "path": ".runtime/desktop-release/materials/desktop8-notices-audit/guest-package-license-inventory.json",
+      "bytes": 412852,
+      "sha256": "a06448d5492586915dd03ada8c192a2e0d1914d7b9757a115feb3f1f8c75b3e7"
+    },
+    "resourceValidationSummary": {
+      "path": ".runtime/desktop-license-resources-8p26_dov/verification-summary.json",
+      "bytes": 2253,
+      "sha256": "def16f016108bbc15e2903fc7c43ed586ab3ece96bd77a4dd614832957ba7113"
+    },
+    "actualResourceCopy": {
+      "path": ".runtime/desktop-license-resources-8p26_dov/actual-resource-copy.json",
+      "bytes": 696,
+      "sha256": "b4f4edabdc1bb8c75dd7abcfee29b0500e6f8ad8ddb32752dc5c5bfb894b8b71"
+    },
+    "linuxElectronSourceDist": {
+      "path": ".runtime/desktop-license-resources-8p26_dov/source-dist.json",
+      "bytes": 384,
+      "sha256": "ab3957283ea0dd323f89ef7a6a677a66762b7cd3cb6a16e7e671183b044444bd"
+    },
+    "targetedTestLog": {
+      "path": ".runtime/desktop-license-resources-8p26_dov/package-and-raw-esm-tests.log",
+      "bytes": 1670,
+      "sha256": "914ab445b2c1a033b4aa955a745eec2de85eea411770bfdb0236ab4afb9bc952"
+    }
+  },
+  "remainingVerification": {
+    "fullCandidateARunPerformed": false,
+    "nativeDesktop9PackageBuildPerformed": false,
+    "nativeNextWindowsMacPackageNoticePlacementVerified": false,
+    "oldDesktop8AssetsModified": false
+  },
+  "reportWork": {
+    "filesAdded": 1,
+    "sourceOrOtherReportEdits": 0,
+    "downloads": 0,
+    "apiCalls": 0,
+    "vmOrWslOperations": 0,
+    "nativeAppLaunches": 0,
+    "ciDispatches": 0,
+    "commitsOrPushes": 0
+  },
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "legalComplianceConclusion": null
+}
