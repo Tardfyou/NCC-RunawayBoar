@@ -25,3 +25,7 @@ Windows 为未签名开发构建。Mac 使用 ad-hoc 开发签名，尚无 Devel
 本轮未正式验收干净安装及安装器执行、WSL2/VZ 受保护执行、原生备份恢复、DPAPI/Keychain、文件导出、休眠/恢复、升级/卸载；原生壳和沙箱通过不关闭这些判据。封存 guest 的后端、策略和锁定运行依赖与构建输入核验一致，guest 内浏览器 UI 仍为较早封存基线。后续主线的浏览器连接和视图恢复增量未包含在本轮安装包中。
 
 `.7` 的冻结开发记录随本 Release 附件保存；主线的 [开发记录](../reports/verification-a-runtime.json) 可能对应较新源码，以其中 `sourceCommit` 为准。Linux 工具/效果及镜像分别见 [strict 目标记录](../reports/verification-desktop-target.json) 和 [镜像记录](../reports/verification-desktop-images.json)。按用户要求，真实模型请求和真人审批次数均为 0，宿主 strict 仍未就绪。完整目标和剩余项见 [交付设计](desktop-delivery-design.md) 与 [实现台账](desktop-delivery-progress.md)。
+
+### `.7` 本机镜像已知问题补充（2026-10-23）
+
+旧 Mac 端口配置存在监听地址匹配缺口；Intel 原生日志记录过 UDP 转发尝试。修复后的控制器已通过独立 TCP/UDP 对照，但尚未包含在 `.7`。此外，旧 Intel 镜像的完整 raw 扫描实证三把可恢复的工厂主机私钥，原始镜像摘要在扫描前后不变。现阶段请等待新预览版再初始化本机环境；源码、扫描范围和新镜像修复见[镜像记录](../reports/verification-desktop-image-hygiene.json)及[端口记录](../reports/verification-desktop-port-isolation.json)。这不是对安装后用户密钥的验证；Apple Silicon 旧镜像仍待独立扫描。原有 `.7` 标签和十个附件没有替换。

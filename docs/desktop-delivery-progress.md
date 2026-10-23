@@ -144,3 +144,5 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 端口规则的原生候选 [39912503791](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39912503791) 已正确记为失败：九项 strict 及 wildcard UDP 回归通过，但全局日志仍有 loopback UDP/TCP 转发尝试。此前将问题归因于“只忽略 TCP”不准确；固定模板注释与 matcher 的协议默认值并不一致。已确认的机制是监听地址匹配范围：`0.0.0.0` 会默认启用 `guestIPMustBeZero`，只覆盖 wildcard；下一候选显式关闭该限制，并保留全局转发检查。该失败候选未合入主线或发布。
 
 最终控制器修复已在 Intel Mac 原生 [39914690623](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39914690623) 通过：一次准备、九项 strict；日志发现 TCP 4180 和 IPv4/IPv6 UDP 测试监听后，所有 TCP/UDP 转发尝试均为空，客体回环正对照、宿主无回包和目标端口可独占绑定均通过。固定来源、原失败候选与回执摘要见 [端口隔离记录](../reports/verification-desktop-port-isolation.json)。这次使用 `.7` 的原镜像和新控制器，仅证明该组件修复；新镜像及下一版安装包仍须单独验证，`.7` 字节没有改变。
+
+镜像封存补充：仅删除工厂密钥路径不足以清理磁盘空闲块。旧 `.7` Intel 镜像的独立完整 raw 扫描确认三把对应旧工厂的有效主机私钥残留；旧附件保持不变并已补 Release 已知问题。新 x64 候选先离线清零根分区空闲块，再整盘扫描、核对 raw→QCOW 逻辑等价，并从新摘要独立 clone 首启通过 531/531、HTTP UI、九项 strict、空用户状态和身份更新。来源和扫描范围见[镜像卫生记录](../reports/verification-desktop-image-hygiene.json)，复现入口见[构建工具说明](../deploy/desktop/README.md)。ARM 新镜像及 Windows/Intel 新材料的原生组件验证仍在进行；不复用旧镜像的 35 项测试作为新镜像结果。

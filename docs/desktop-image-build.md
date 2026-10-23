@@ -21,3 +21,7 @@
 | Apple Silicon qcow2 与 Lima 候选 | `.runtime/local-kit-darwin-arm64/` | 原生 ARM64 Linux 在全系统 TCG 下的 35 项组件测试、九项 strict、工厂封存、官方摘要与许可；尚未在 Apple VZ 启动 |
 
 Lima 2.2.1 官方两架构 Mach-O 均标记最低 macOS 26.0.0，清单和准备入口检查这个实际限制；较旧 Mac 的兼容构建仍待原生 CI。本次构建曾修正源文件读取权限和 ARM 暴露的运行时问题，保留 `recipeOneShotVerified=false`；最终两架构源码档案摘要一致，客体重新编译各自原生 helper 后通过组件测试和 strict，再封存。旧 x64 版本的封存副本首启结果只作历史记录，不计为最终镜像的首启验证。Windows/Mac 安装、授权/重启、凭据存储、实际工具、宿主导出、升级/修复/卸载、签名/公证，以及正式分发许可继续保持待验。
+
+## 空闲块清理与来源刷新（2026-10-23）
+
+旧封存流程删除密钥文件仍会在 QCOW 空闲块留下数据，不能直接用于新发布。新镜像须按[离线清零与整盘扫描入口](../deploy/desktop/README.md)创建全新副本，并将实际 raw 摘要、整盘扫描和新 QCOW 的逻辑等价回执绑定。保留原盘和失败候选，重新验证全部来源文件及新独立 clone 的首启，不能把旧 clone 的通过记录配给新镜像。当前新来源为 `7413bda4820ac3904710f59beb07237b3520669d` / `9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40`，绑定 531 个运行源码和编译产物，包括当前浏览器界面。具体事实及尚未执行的平台项见[镜像记录](../reports/verification-desktop-image-hygiene.json)。

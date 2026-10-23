@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T07:45:17.644619+00:00",
+  "verificationScope": "factory-host-private-key-residuals-in-complete-logical-disk-images",
+  "publishedIntelImage": {
+    "releaseTag": "v0.1.0-desktop.7",
+    "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+    "audit": {
+      "sha256": "6c377d7d3712be5578bc0941e046caea73b612703b9732988173f0a2d6ff521b",
+      "record": {
+        "sourceCopySha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+        "imageVirtualBytes": 17179869184,
+        "sourceFactoryFingerprintEvidence": "cloud-init selected public host fingerprint sections of old factory serial.log",
+        "validMatchingFactoryHostKeys": 3,
+        "originalImageModified": false,
+        "originalImageHashRecheckedAfterScan": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e"
+      }
+    },
+    "scan": {
+      "sha256": "069ec811daa69b6caf73f283479ba0bb477cc4506160f50da4e2eb88515c9029",
+      "record": {
+        "schemaVersion": 1,
+        "sourceImageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+        "scannedLogicalBytes": 17179869184,
+        "scanCompleted": true,
+        "scope": "contiguous complete OpenSSH/PEM blocks up to 64 KiB; mathematical private operation verification; no claim about other secret formats or fragmented/encrypted material",
+        "maximumBlockBytes": 65536,
+        "maximumHeaderCandidates": 10000,
+        "knownFactoryHostKeyFingerprints": 3,
+        "counts": {
+          "validatedUniqueKeys": 25,
+          "rejected": 7,
+          "encrypted-unvalidated": 5,
+          "oversizedOrUnclosed": 1,
+          "headers": 59,
+          "completeBlocks": 59,
+          "unclosedAtEof": 0
+        },
+        "validatedKeyTypes": {
+          "RSA": 7,
+          "EC": 9,
+          "Ed25519": 4,
+          "Ed448": 1,
+          "DSA": 4
+        },
+        "validatedMatchingFactoryHostKeys": 3,
+        "matchingFactoryKeyTypes": {
+          "RSA": 1,
+          "EC": 1,
+          "Ed25519": 1
+        },
+        "originalImageModified": false,
+        "uploadAllowedByThisAudit": false
+      }
+    },
+    "releaseNoticeUpdated": true,
+    "releaseAssetsChanged": false,
+    "rawImageBinding": {
+      "sha256": "8e76a53f9e334f690ce04678133a1e5d96fcb23f4ffbf2a167a82fece2522b19",
+      "record": {
+        "schemaVersion": 1,
+        "recordedAt": "2026-10-23T07:48:08.580453+00:00",
+        "originalImagePath": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/local-kit-darwin-x64/images/tianpeng-linux-x64-f11f7cef.qcow2",
+        "originalImageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
+        "originalBytes": 1535651328,
+        "originalHashRecheckedAfterScan": true,
+        "originalImageModified": false,
+        "scanRawPath": "/home/zouxingtao/huawei/NCC-RunawayBoar/.runtime/guest-old7-key-audit-5aede5e7-5eb/image.raw",
+        "scanRawSha256": "16edf04f30fa0f22ae8d9c558d8823d593c55157cc2c1d1ba2be95747ef4fda1",
+        "scannedLogicalBytes": 17179869184,
+        "scanCompleted": true,
+        "qemuCompareLogicalEquality": true,
+        "qemuCompareExitCode": 0,
+        "scanReceiptSha256": "13073414482aad5e025d70b84f0aff3a74244d4acf218fe9676760d4e740b408",
+        "knownFactoryFingerprints": 3,
+        "fingerprintSource": "old factory cloud-init public fingerprints, independently selected before scanning; never new factory fingerprints",
+        "validatedMatchingOldFactoryHostKeys": 3,
+        "matchingFactoryKeyTypes": {
+          "RSA": 1,
+          "EC": 1,
+          "Ed25519": 1
+        },
+        "otherCandidates": "22 other mathematically valid private keys and 3 structurally encrypted unvalidated blocks remain unclassified in this bounded old-image audit; no non-secret claim",
+        "scope": "Contiguous complete PEM/OpenSSH blocks <=64KiB only; real private-key operation verified in bounded subprocesses. Encrypted, fragmented, oversized or other secret formats are not excluded. Attribute all other candidates before review.",
+        "oldPublishedAssetsOrMetadataModified": false
+      }
+    }
+  },
+  "refreshedX64Candidate": {
+    "imageSha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe",
+    "imageBytes": 1273057792,
+    "parentImageSha256": "a292dcf42e4f9c21831de874a7700b583e373fc5a69795b49165317adf5957a7",
+    "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "sanitization": {
+      "sha256": "497483cec65415dcc59d1807696b19f69cab7e53b06125de44ddeebba28e0207",
+      "record": {
+        "sourceRawBytes": 17179869184,
+        "rootPartition": {
+          "index": 1,
+          "offset": 1190133760,
+          "bytes": 15989718528,
+          "ext4": true,
+          "rootVolumeLabelMatched": true
+        },
+        "zeroOverwriteMode": "full root partition overwrite; zero chunks are written, never skipped",
+        "filesystem-beforeExitCode": 0,
+        "zerofree-dryExitCode": 0,
+        "zerofreeExitCode": 0,
+        "filesystem-afterExitCode": 0,
+        "fullRootPartitionWrittenBytes": 15989718528,
+        "rootPartitionExactCleanCopy": true,
+        "allNonRootBytesUnchanged": true,
+        "originalImageModified": false
+      }
+    },
+    "scan": {
+      "sha256": "31fdced81f168bc957a09815bec9ace6c82ff0ea5aa3662dd7b4fd03d7420f63",
+      "record": {
+        "schemaVersion": 1,
+        "sourceImageSha256": "a292dcf42e4f9c21831de874a7700b583e373fc5a69795b49165317adf5957a7",
+        "scannedLogicalBytes": 17179869184,
+        "scanCompleted": true,
+        "scope": "contiguous complete OpenSSH/PEM blocks up to 64 KiB; mathematical private operation verification; no claim about other secret formats or fragmented/encrypted material",
+        "maximumBlockBytes": 65536,
+        "maximumHeaderCandidates": 10000,
+        "knownFactoryHostKeyFingerprints": 3,
+        "counts": {
+          "rejected": 7,
+          "validatedUniqueKeys": 18,
+          "encrypted-unvalidated": 5,
+          "oversizedOrUnclosed": 1,
+          "headers": 52,
+          "completeBlocks": 52,
+          "unclosedAtEof": 0
+        },
+        "validatedKeyTypes": {
+          "Ed448": 1,
+          "Ed25519": 2,
+          "EC": 7,
+          "DSA": 4,
+          "RSA": 4
+        },
+        "validatedMatchingFactoryHostKeys": 0,
+        "matchingFactoryKeyTypes": {},
+        "originalImageModified": false,
+        "uploadAllowedByThisAudit": true
+      }
+    },
+    "scanSourceLabelMeaning": "The retained original scan labels the parent QCOW a292; scanBinding separately records the actual sanitized raw digest, direct whole-raw scan, and verified logical equality to new QCOW0017.",
+    "clone": {
+      "sha256": "01f552ddaa48928a242f661c072f344b78eac3b92e37ac0ce326dc73d3b055f5",
+      "record": {
+        "emptyDirectories": [
+          {
+            "path": "proc",
+            "mode": 365,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "sys",
+            "mode": 365,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "dev",
+            "mode": 493,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "run",
+            "mode": 493,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "tmp",
+            "mode": 1023,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "var/log",
+            "mode": 509,
+            "uid": 0,
+            "gid": 101
+          },
+          {
+            "path": "var/cache",
+            "mode": 493,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "mnt",
+            "mode": 493,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "media",
+            "mode": 493,
+            "uid": 0,
+            "gid": 0
+          },
+          {
+            "path": "lost+found",
+            "mode": 448,
+            "uid": 0,
+            "gid": 0
+          }
+        ],
+        "schemaVersion": 1,
+        "stage": "sanitized-sealed-clone",
+        "sourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+        "installedFilesChecked": 531,
+        "allInstalledFilesMatched": true,
+        "httpUiSha256": {
+          "script": "a49bb69dc47c0b99f84263b184125646721f4e8302382f5aa0c2fb6fd145cdd5",
+          "style": "f5cad3f753a4c57f12a7e29a079c0c80f37f618e0ca9752289ad25dcec08cb78"
+        },
+        "httpUiMatchesCompiled": true,
+        "htmlBytes": 1501711,
+        "unconfiguredModelTaskRefused": true,
+        "userStateCounts": {
+          "tasks": 0,
+          "materials": 0,
+          "detections": 0,
+          "model_settings": 0
+        },
+        "strict": {
+          "schemaVersion": 1,
+          "generatedAt": "2026-10-23T07:33:59.480Z",
+          "kernel": "7.0.0-38-generic",
+          "node": "v24.18.0",
+          "ready": true,
+          "checks": [
+            {
+              "id": "node",
+              "status": "pass",
+              "detail": "v24.18.0"
+            },
+            {
+              "id": "linux-identity",
+              "status": "pass",
+              "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+            },
+            {
+              "id": "landlock",
+              "status": "pass",
+              "detail": "full"
+            },
+            {
+              "id": "namespace-isolation",
+              "status": "pass",
+              "detail": "User, mount, PID and network namespace probe succeeded"
+            },
+            {
+              "id": "cgroup",
+              "status": "pass",
+              "detail": "Actual process-tree resource limits are installed"
+            },
+            {
+              "id": "resource-helper",
+              "status": "pass",
+              "detail": "/usr/bin/prlimit"
+            },
+            {
+              "id": "profile",
+              "status": "pass",
+              "detail": "Strict profile; control paths checked by loadProfile"
+            },
+            {
+              "id": "task-roots",
+              "status": "pass",
+              "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+            },
+            {
+              "id": "scratch-tmpfs",
+              "status": "pass",
+              "detail": "Private runtime tmpfs verified: /run/ncc-task-probe-default-default"
+            }
+          ]
+        },
+        "firstboot": {
+          "ActiveState": "inactive",
+          "ConditionResult": "no",
+          "MainPID": "0"
+        },
+        "machineIdFormatValid": true,
+        "serviceIdFormatValid": true,
+        "installationIdFormatValid": true,
+        "realModelRequests": 0,
+        "humanApprovalRuns": 0,
+        "platformAcceptancePassed": false,
+        "identityChangedFromFactory": {
+          "machineId": true,
+          "serviceId": true,
+          "installationId": true
+        },
+        "osState": {
+          "state": "running",
+          "failedUnits": 0
+        }
+      }
+    },
+    "otherKeyCandidateAttribution": {
+      "sha256": "9d99ed24f24b846cb1dc6ca3c783d13d8e6ec634dfe22a4641005aa989facbe5",
+      "record": {
+        "scope": "exact complete key blocks recovered from raw, mapped across every logical tar regular file; package list and Python AST test evidence; package payload MD5 checked against installed dpkg database; GnuTLS public upstream constants matched byte-for-byte. Public fixtures are not a general proof that all possible secrets are absent.",
+        "counts": {
+          "known-factory-hostkey-residual": 3,
+          "upstream-self-test-vector": 5,
+          "packaged-documentation-example": 3,
+          "packaged-test-fixture": 15
+        },
+        "logicalTarSha256": "20c61c8428186c4022305d7336125e98d4f642b55b96e991a67d7f0efbfd73e1",
+        "sourceRawBytesRead": 17179869184
+      }
+    },
+    "materialReviewComplete": true,
+    "nativeVzAcceptancePassed": false,
+    "scanBinding": {
+      "sha256": "8acd36e0e66d09ac4a6b82d04dd2a96cfa0ba488fbe85e093c0749ac00e7fd66",
+      "record": {
+        "schemaVersion": 1,
+        "createdAt": "2026-10-23T07:42:19.889499+00:00",
+        "parentQcowSha256": "a292dcf42e4f9c21831de874a7700b583e373fc5a69795b49165317adf5957a7",
+        "scanInputRawSha256": "aa220f50d44c3f31112f99f4d3965e3e29d4db7353f23c090e6ff0e3fadeadad",
+        "scanInputLogicalBytes": 17179869184,
+        "scanCompleted": true,
+        "scanReceiptSha256": "31fdced81f168bc957a09815bec9ace6c82ff0ea5aa3662dd7b4fd03d7420f63",
+        "scanReceiptParentFieldClarification": "sourceImageSha256 in original key-scan records the parent QCOW a292, not the scanned raw digest; this receipt adds the actual raw binding without altering original scan evidence.",
+        "validatedMatchingFactoryHostKeys": 0,
+        "conversionInputRawSha256": "aa220f50d44c3f31112f99f4d3965e3e29d4db7353f23c090e6ff0e3fadeadad",
+        "conversionOutputQcowSha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe",
+        "conversionOutputBytes": 1273057792,
+        "qemuCompareLogicalEquality": true,
+        "qemuCompareExitCode": 0,
+        "qemuCompareArguments": [
+          "compare",
+          "-f",
+          "raw",
+          "-F",
+          "qcow2",
+          "image.raw",
+          "tianpeng-linux-x64-a191c9eb-sanitized.qcow2"
+        ],
+        "compareLogSha256": "45c4d472e996560294f5829abf4e511b3f3d3a7a319e0f4f0fb8c7f2dea8fc26",
+        "rawDigestStableAfterCompare": true,
+        "sourceManifestFilesMatched": 531,
+        "cloneVerificationSha256": "01f552ddaa48928a242f661c072f344b78eac3b92e37ac0ce326dc73d3b055f5",
+        "distributionApproved": false,
+        "directRawScanReceiptSha256": "41ffed7b9b005e6a227e9f5b31019751c85acc88cbfb292486f3afb7ca706cf6",
+        "directRawScanToolSha256": "4fbdbd706da06be851671f53502f68be564c9396bbf54483d399f57e8fece8c9",
+        "directRawScanMatchesConversionInput": true,
+        "directRawScanCounts": {
+          "rejected": 9,
+          "validatedUniqueKeys": 18,
+          "encrypted-unvalidated": 3,
+          "oversizedOrUnclosed": 1,
+          "headers": 52,
+          "unclosedAtEof": 0
+        },
+        "directRawScanNote": "The reusable scanner distinguishes structural encryption markers from generic malformed-key errors; earlier broad error-text categories are preserved in the original evidence. This does not change the 18 mathematically validated package keys or 0 factory matches."
+      }
+    }
+  },
+  "appleSilicon": {
+    "newImageVerification": "in-progress",
+    "publishedImageKeyAudit": "not-run"
+  },
+  "limitations": [
+    "Only complete contiguous OpenSSH/PEM blocks up to 64 KiB were scanned and mathematically checked; fragmented blocks, other formats and encrypted material are not proven absent.",
+    "Published Intel findings match fingerprints from that old factory, independently of the new factory. No claim is made about user-generated keys after installation.",
+    "Public package test vectors and examples are attributed for the new x64 image only; unresolved old-image candidates are not relabeled as fixtures.",
+    "Linux clone strict and UI checks do not constitute Windows or Mac native acceptance."
+  ],
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0
+}
