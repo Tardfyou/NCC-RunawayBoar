@@ -1,16 +1,16 @@
-name: Desktop Intel VZ single owned component probe
+name: Desktop Intel VZ system PATH single owned probe
 on:
   workflow_dispatch:
     inputs:
       confirmation:
-        description: One product-owned Intel VZ guest; no models or pairing
+        description: One new Intel VZ guest with system-and-bundle PATH; no models or pairing
         required: true
         type: string
 permissions:
   contents: read
 jobs:
   intel-vz:
-    if: github.event.inputs.confirmation == 'single-owned-intel-vz'
+    if: github.event.inputs.confirmation == 'system-path-owned-intel-vz'
     runs-on: macos-26-intel
     timeout-minutes: 35
     defaults:
@@ -29,15 +29,22 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse 'v0.1.0-desktop.7^{}')" = 8be2297dc74fdd4518711882d04b0e60f46293ff
           git diff --exit-code 8be2297dc74fdd4518711882d04b0e60f46293ff -- src deploy package.json pnpm-lock.yaml pnpm-workspace.yaml
-          npm install --prefix .runtime/ci-pnpm pnpm@12.10.1
+          ncc_node_bin="$(node -p 'process.execPath')"
+          ncc_npm_bin="$(command -v npm)"
+          ncc_python_bin="$(command -v python3)"
+          ncc_gh_bin="$(command -v gh)"
+          echo "NCC_PROBE_NODE=$ncc_node_bin" >> "$GITHUB_ENV"
+          echo "NCC_PROBE_PYTHON=$ncc_python_bin" >> "$GITHUB_ENV"
+          echo "NCC_PROBE_GH=$ncc_gh_bin" >> "$GITHUB_ENV"
+          "$ncc_node_bin" "$ncc_npm_bin" install --prefix .runtime/ci-pnpm pnpm@12.10.1
           echo "$PWD/.runtime/ci-pnpm/node_modules/.bin" >> "$GITHUB_PATH"
-          .runtime/ci-pnpm/node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts
+          "$ncc_node_bin" .runtime/ci-pnpm/node_modules/pnpm/bin/pnpm.cjs install --frozen-lockfile --ignore-scripts
       - name: Copy verified materials from the published Intel package
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/probes/intel-vz-material.py
+        run: '"$NCC_PROBE_PYTHON" .github/probes/intel-vz-material.py'
       - name: Start once using production preparation and probe the owned guest
-        run: node --import tsx .github/probes/intel-vz-full.ts
+        run: '"$NCC_PROBE_NODE" --import tsx .github/probes/intel-vz-full.ts'
       - name: Preserve bounded component receipts without guest keys or private state
         if: always() && env.NCC_INTEL_VZ_ROOT != ''
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

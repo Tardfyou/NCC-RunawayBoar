@@ -60,7 +60,9 @@ const report: Record<string, any> = {
   osVersion: process.getSystemVersion?.(),
   hostOsVersionAdapter: 'native-sw_vers-for-standard-Node-component-harness',
   nodeVersion: process.version,
-  scope: 'native-product-owned-intel-vz-component-without-models-or-pairing',
+  scope:
+    'native-product-owned-intel-vz-system-path-component-without-models-or-pairing',
+  bootstrapAbsoluteNode: process.execPath,
   prepareInvocations: 0,
   pairInvocations: 0,
   realModelRequests: 0,
@@ -70,12 +72,62 @@ const report: Record<string, any> = {
   cleanup: 'not-started',
   materialReceipt: 'intel-vz-material.json'
 }
+const removedOverrideNames: string[] = []
 for (const name of Object.keys(process.env))
   if (
     /TOKEN|SECRET|PASSWORD|API_KEY/u.test(name) ||
+    name.startsWith('LIMA_') ||
+    name.startsWith('DYLD_') ||
     ['SSH_AUTH_SOCK', 'SSH_AGENT_PID', 'NODE_OPTIONS'].includes(name)
-  )
+  ) {
+    removedOverrideNames.push(name)
     delete process.env[name]
+  }
+process.env.PATH = [
+  '/usr/bin',
+  '/bin',
+  '/usr/sbin',
+  '/sbin',
+  join(materials, 'lima/bin')
+].join(':')
+report.hostPath = process.env.PATH
+report.guiSystemAndBundlePathOnly = true
+report.removedInheritedOverrideNames = removedOverrideNames
+report.hostExecutables = Object.fromEntries(
+  [
+    'qemu-img',
+    'qemu-system-x86_64',
+    'ssh',
+    'ssh-keygen',
+    'scp',
+    'rsync',
+    'gzip',
+    'gunzip',
+    'tar',
+    'curl',
+    'hdiutil',
+    'sw_vers',
+    'uname',
+    'mkisofs',
+    'genisoimage',
+    'xorriso',
+    'limactl'
+  ].map((name) => {
+    try {
+      const path = execFileSync('/usr/bin/which', [name], {
+        encoding: 'utf8',
+        timeout: 5000,
+        stdio: ['ignore', 'pipe', 'pipe']
+      }).trim()
+      return [
+        name,
+        { available: true, path, canonicalPath: realpathSync.native(path) }
+      ]
+    } catch {
+      return [name, { available: false }]
+    }
+  })
+)
 const manifest = JSON.parse(
     readFileSync(join(materials, 'manifest.json'), 'utf8')
   ),
@@ -105,6 +157,35 @@ function redact(text: string) {
     )
     .replace(/Bearer\s+\S+/giu, 'Bearer [redacted]')
     .replace(/-----BEGIN[\s\S]*?-----END[^\n]*/gu, '[key-block-redacted]')
+}
+function collectDiagnostics() {
+  const directory = join(localRoot, 'lima', 'tianpeng')
+  if (!existsSync(directory)) return
+  const parent = lstatSync(directory)
+  if (
+    !parent.isDirectory() ||
+    parent.isSymbolicLink() ||
+    realpathSync.native(directory) !== directory
+  )
+    return
+  const diagnostics: Record<string, string> = {}
+  for (const name of ['ha.stderr.log', 'ha.stdout.log']) {
+    const path = join(directory, name)
+    if (!existsSync(path)) continue
+    const status = lstatSync(path)
+    if (
+      status.isFile() &&
+      !status.isSymbolicLink() &&
+      status.nlink === 1 &&
+      status.size < 4 * 1024 * 1024
+    )
+      diagnostics[name] = redact(readFileSync(path, 'utf8').slice(-8192))
+        .split('\n')
+        .filter((line) => !/key|token|secret|password|credential/iu.test(line))
+        .join('\n')
+  }
+  report.preCleanupLimaDiagnostics = diagnostics
+  report.diagnosticsCapturedBeforeCleanup = true
 }
 function command(executable: string, args: string[], timeout = 120_000) {
   return new Promise<string>((accept, reject) => {
@@ -262,6 +343,15 @@ try {
     message: redact(String(error)).slice(-16384)
   }
 } finally {
+  try {
+    collectDiagnostics()
+  } catch (error) {
+    report.diagnosticCaptureError = {
+      type: error instanceof Error ? error.name : typeof error,
+      message: redact(String(error)).slice(-4096)
+    }
+    failure ??= error
+  }
   if (host && disk) {
     try {
       await assertOwner()
@@ -282,18 +372,6 @@ try {
         message: redact(String(error)).slice(-16384)
       }
       failure ??= error
-    }
-  }
-  for (const name of ['ha.stderr.log', 'ha.stdout.log']) {
-    const path = join(localRoot, 'lima', 'tianpeng', name)
-    if (existsSync(path)) {
-      const status = lstatSync(path)
-      if (
-        status.isFile() &&
-        !status.isSymbolicLink() &&
-        status.size < 4 * 1024 * 1024
-      )
-        report[name] = redact(readFileSync(path, 'utf8').slice(-8192))
     }
   }
   report.componentProbePassed =

@@ -13,6 +13,9 @@ import tempfile
 import uuid
 
 SOURCE = '8be2297dc74fdd4518711882d04b0e60f46293ff'
+GH = os.environ['NCC_PROBE_GH']
+if not Path(GH).is_absolute():
+    raise SystemExit('The bootstrap GitHub client must have an absolute path')
 REPOSITORY = 'Tardfyou/NCC-RunawayBoar'
 ASSET = 666929524
 SIZE = 1677141554
@@ -62,11 +65,11 @@ def owned_mount():
 
 failure = None
 try:
-    asset = json.loads(command(['gh', 'api', f'repos/{REPOSITORY}/releases/assets/{ASSET}']))
+    asset = json.loads(command([GH, 'api', f'repos/{REPOSITORY}/releases/assets/{ASSET}']))
     if (asset['id'], asset['size'], asset['digest'], asset['state']) != (ASSET, SIZE, 'sha256:' + DIGEST, 'uploaded'):
         raise RuntimeError('Published asset identity changed')
     with image.open('xb') as output:
-        subprocess.run(['gh', 'api', f'repos/{REPOSITORY}/releases/assets/{ASSET}', '-H', 'Accept: application/octet-stream'], stdout=output, check=True, timeout=1200)
+        subprocess.run([GH, 'api', f'repos/{REPOSITORY}/releases/assets/{ASSET}', '-H', 'Accept: application/octet-stream'], stdout=output, check=True, timeout=1200)
     if image.stat().st_size != SIZE or sha(image) != DIGEST:
         raise RuntimeError('Downloaded published DMG bytes do not match fixed receipt')
     record['downloadVerified'] = True
