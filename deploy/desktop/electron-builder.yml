@@ -16,6 +16,10 @@ files:
   - build-manifest.json
 asar: true
 extraResources:
+  - from: node_modules/electron/dist/LICENSE
+    to: licenses/electron/LICENSE
+  - from: node_modules/electron/dist/LICENSES.chromium.html
+    to: licenses/electron/LICENSES.chromium.html
   - from: .runtime/desktop-local
     to: local
     filter: ["**/*", "!**/.ncc-local-kit"]

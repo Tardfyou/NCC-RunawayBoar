@@ -11,6 +11,7 @@ import {
   lstatSync,
   realpathSync,
   symlinkSync,
+  linkSync,
   renameSync,
   rmSync,
   writeFileSync
@@ -18,20 +19,128 @@ import {
 import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { setTimeout as delay } from 'node:timers/promises'
 import { finished } from 'node:stream/promises'
 import { createPackage, createPackageWithOptions } from '@electron/asar'
+import { parse as parseYaml } from 'yaml'
 import { LocalEnvironment } from '../src/desktop/local.js'
 import { localEnvironmentPaths } from '../src/desktop/local-paths.js'
 import {
   inspectPe,
   verifyEmbeddedBuild,
+  verifyLicenseResources,
   createNativePackageProfile
 } from '../scripts/verify-desktop-package.js'
 
 const releaseTag = 'v0.1.0-desktop.17'
 const sha256 = (bytes: Buffer) =>
   createHash('sha256').update(bytes).digest('hex')
+
+async function noticeFixture() {
+  const root = temporaryRoot('ncc-package-notices-'),
+    checkout = join(root, 'checkout'), resources = join(root, 'resources'),
+    electron = join(checkout, 'installed-electron'), dist = join(electron, 'dist'),
+    builderFile = join(checkout, 'deploy/desktop/electron-builder.yml'),
+    builderBytes = readFileSync(fileURLToPath(new URL('../deploy/desktop/electron-builder.yml', import.meta.url))),
+    notices = { LICENSE: 'Synthetic Electron MIT notice\n', 'LICENSES.chromium.html': '<!doctype html><p>Synthetic Chromium third-party notice</p>\n' }
+  mkdirSync(dist, { recursive: true })
+  mkdirSync(join(checkout, 'node_modules'))
+  mkdirSync(dirname(builderFile), { recursive: true })
+  writeFileSync(builderFile, builderBytes)
+  writeFileSync(join(checkout, 'package.json'), JSON.stringify({ devDependencies: { electron: '45.0.0' } }))
+  writeFileSync(join(electron, 'package.json'), JSON.stringify({ version: '45.0.0' }))
+  writeFileSync(join(dist, 'version'), '45.0.0')
+  // The actual pnpm installation has a package-directory symlink too.
+  symlinkSync(electron, join(checkout, 'node_modules/electron'), process.platform === 'win32' ? 'junction' : 'dir')
+  for (const [name, body] of Object.entries(notices)) writeFileSync(join(dist, name), body)
+  const configuration = parseYaml(builderBytes.toString('utf8')),
+    extraResources = configuration.extraResources.filter((entry: { to?: string }) => entry.to?.startsWith('licenses/electron/'))
+  assert.equal(extraResources.length, 2, 'both external notices must be explicitly copied by the real builder configuration')
+  const require = createRequire(import.meta.url),
+    copier = require(require.resolve('app-builder-lib/out/fileMatcher.js', {
+      paths: [dirname(require.resolve('electron-builder'))]
+    })) as {
+      getFileMatchers(config: unknown, name: string, destination: string, options: unknown): unknown
+      copyFiles(matchers: unknown, transformer: null, useHardLinks: boolean): Promise<void>
+    }
+  // Exercise the installed electron-builder copier with the checked-in rules,
+  // without inventing a Linux local-image platform or launching an application.
+  await copier.copyFiles(copier.getFileMatchers({ extraResources }, 'extraResources', resources, {
+    defaultSrc: checkout, globalOutDir: join(checkout, 'output'), customBuildOptions: {}, macroExpander: (path: string) => path
+  }), null, false)
+  return { root, checkout, resources, electron, dist, builderFile, notices,
+    cleanup: () => rmSync(root, { recursive: true, force: true }) }
+}
+
+test('the real builder resource rules copy both complete notices and the gate records their exact digests', async () => {
+  const f = await noticeFixture()
+  try {
+    const result = verifyLicenseResources(f.resources, f.checkout)
+    assert.equal(result.electronVersion, '45.0.0')
+    assert.deepEqual(Object.keys(result.files).sort(), ['licenses/electron/LICENSE', 'licenses/electron/LICENSES.chromium.html'])
+    for (const [name, body] of Object.entries(f.notices)) {
+      assert.equal(readFileSync(join(f.resources, 'licenses/electron', name), 'utf8'), body)
+      assert.deepEqual(result.files['licenses/electron/' + name], { bytes: Buffer.byteLength(body), sha256: sha256(Buffer.from(body)) })
+    }
+  } finally { f.cleanup() }
+})
+
+test('current package notice verification rejects missing, empty or altered source and output notices', async () => {
+  const f = await noticeFixture()
+  try {
+    for (const directory of [f.dist, join(f.resources, 'licenses/electron')]) {
+      for (const [name, body] of Object.entries(f.notices)) {
+        const path = join(directory, name)
+        rmSync(path)
+        assert.throws(() => verifyLicenseResources(f.resources, f.checkout), /ENOENT/u)
+        writeFileSync(path, '')
+        assert.throws(() => verifyLicenseResources(f.resources, f.checkout), /resource digest mismatch/u)
+        writeFileSync(path, body + ' altered')
+        assert.throws(() => verifyLicenseResources(f.resources, f.checkout), /resource digest mismatch/u)
+        writeFileSync(path, body)
+      }
+    }
+    assert.equal(verifyLicenseResources(f.resources, f.checkout).electronVersion, '45.0.0')
+  } finally { f.cleanup() }
+})
+
+test('notice sources must match the frozen dependency, installed package, dist and builder versions', async () => {
+  const f = await noticeFixture()
+  try {
+    for (const [path, body] of [
+      [join(f.checkout, 'package.json'), JSON.stringify({ devDependencies: { electron: '44.0.0' } })],
+      [join(f.electron, 'package.json'), JSON.stringify({ version: '44.0.0' })],
+      [join(f.dist, 'version'), '44.0.0'],
+      [f.builderFile, readFileSync(f.builderFile, 'utf8').replace('electronVersion: 45.0.0', 'electronVersion: 44.0.0')]
+    ]) {
+      const previous = readFileSync(path!)
+      writeFileSync(path!, body!)
+      assert.throws(() => verifyLicenseResources(f.resources, f.checkout), /source version/u)
+      writeFileSync(path!, previous)
+    }
+  } finally { f.cleanup() }
+})
+
+test('notice verification rejects hard links and aliased resource or dist directories', async () => {
+  for (const kind of ['source-hardlink', 'output-hardlink', 'resource-alias', 'dist-alias']) {
+    const f = await noticeFixture()
+    try {
+      if (kind.endsWith('hardlink')) {
+        const path = join(kind === 'source-hardlink' ? f.dist : join(f.resources, 'licenses/electron'), 'LICENSE')
+        linkSync(path, join(f.root, 'notice-hardlink'))
+      } else {
+        const path = kind === 'dist-alias' ? f.dist : join(f.resources, 'licenses/electron'),
+          moved = join(f.root, 'moved-notices')
+        renameSync(path, moved)
+        symlinkSync(moved, path, process.platform === 'win32' ? 'junction' : 'dir')
+      }
+      assert.throws(() => verifyLicenseResources(f.resources, f.checkout), /ordinary file without aliases/u)
+    } finally { f.cleanup() }
+  }
+})
+
 function temporaryRoot(prefix: string) {
   const parent = process.env.RUNNER_TEMP ?? tmpdir()
   mkdirSync(parent, { recursive: true, mode: 0o700 })
