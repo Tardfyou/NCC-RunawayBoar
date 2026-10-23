@@ -88,7 +88,8 @@ test('client timeout and output limit are bounded and leave an unrelated real pr
 test('actual native CLI rejects unsupported host or invalid published inputs without any guest command', { timeout: 15000 }, () => {
   const parent = temporary(), probe = join(parent, 'probe'), witnesses = join(probe, 'witnesses')
   mkdirSync(witnesses, { recursive: true, mode: 0o700 })
-  const output = join(witnesses, 'refused.json'), env: NodeJS.ProcessEnv = { ...process.env, GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', RUNNER_TEMP: parent, PROBE_ROOT: probe }
+  const output = join(witnesses, 'refused.json'), env: NodeJS.ProcessEnv = { ...process.env, RUNNER_TEMP: parent, PROBE_ROOT: probe }
+  delete env.GITHUB_ACTIONS; delete env.RUNNER_ENVIRONMENT
   for (const key of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']) delete env[key]
   try {
     const result = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), 'scripts/verify-desktop-native-mac-maintenance.ts', '--app', join(probe, 'missing.app'), '--installer', join(probe, 'missing.dmg'), '--source-checkout', process.cwd(), '--original-receipt', join(probe, 'missing.json'), '--release-tag', 'v0.1.0-desktop.8', '--output', output], { cwd: resolve('.'), env, encoding: 'utf8', timeout: 12000 })
@@ -96,6 +97,8 @@ test('actual native CLI rejects unsupported host or invalid published inputs wit
     const receipt = JSON.parse(readFileSync(output, 'utf8'))
     assert.equal(receipt.passed, false); assert.equal(receipt.productPrepareCalls, 0); assert.equal(receipt.productRestoreCalls, 0)
     assert.deepEqual(receipt.commands, []); assert.equal(receipt.cleanup.status, 'not-needed')
+    assert.deepEqual(receipt.runnerContext, { githubActions: null, runnerEnvironment: null })
+    if (process.platform === 'darwin') assert.equal(receipt.failedPhase, 'bind-published-mac-app-and-download-receipt')
     assert.equal(receipt.realModelRequests, 0); assert.equal(receipt.humanApprovalRuns, 0)
     assert(!JSON.stringify(receipt).includes('AssertionError ['))
   } finally { rmSync(parent, { recursive: true }) }

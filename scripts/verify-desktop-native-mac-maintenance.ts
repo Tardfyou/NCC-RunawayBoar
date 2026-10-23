@@ -1,4 +1,4 @@
-/** One product-owned Mac VZ backup/restore round trip on a fresh hosted runner.
+/** One product-owned Mac VZ backup/restore round trip on a dedicated native Mac.
  * Published .8 app/material bytes and current controller are bound separately.
  * No model, system configuration, repair, existing Lima home or unknown replay.
  */
@@ -27,7 +27,7 @@ const pins = {
 }
 const { values } = parseArgs({ options: Object.fromEntries(['app', 'installer', 'source-checkout', 'original-receipt', 'release-tag', 'output'].map(name => [name, { type: 'string' as const }])) })
 const commands: ProbeCommandRecord[] = [], spaceSamples: Array<Record<string, unknown>> = []
-const report: Record<string, unknown> = { schemaVersion: 1, scope: 'native-mac-product-controller-encrypted-backup-remove-restore-component', workflowRun: process.env.GITHUB_RUN_ID ?? null, passed: false, phases: [], commands, spaceSamples, productPrepareCalls: 0, productRestoreCalls: 0, realModelRequests: 0, humanApprovalRuns: 0, taskRequests: 0, installerUiVerified: false, productionCredentialInvalidationVerified: false, formalProductAcceptancePassed: false, cleanup: { status: 'not-needed' } }
+const report: Record<string, unknown> = { schemaVersion: 1, scope: 'native-mac-product-controller-encrypted-backup-remove-restore-component', workflowRun: process.env.GITHUB_RUN_ID ?? null, runnerContext: { githubActions: process.env.GITHUB_ACTIONS ?? null, runnerEnvironment: process.env.RUNNER_ENVIRONMENT ?? null }, passed: false, phases: [], commands, spaceSamples, productPrepareCalls: 0, productRestoreCalls: 0, realModelRequests: 0, humanApprovalRuns: 0, taskRequests: 0, installerUiVerified: false, productionCredentialInvalidationVerified: false, formalProductAcceptancePassed: false, cleanup: { status: 'not-needed' } }
 const sha = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex'), margin = 1024 ** 3
 let output: string | undefined, local: LocalEnvironment | undefined, root: ReturnType<typeof createMacProbeRoot> | undefined
 let hostPin: { host: HostIdentity; dev: string; ino: string } | undefined
@@ -178,7 +178,7 @@ try {
   const candidateOutput = resolve(values.output as string)
   assert(insideMacProbe(candidateOutput, join(probe, 'witnesses'))); assertHostDirectory(dirname(candidateOutput)); assert(!existsSync(candidateOutput)); output = candidateOutput
   assert.equal(process.platform, 'darwin', 'Native Mac required')
-  assert(['x64', 'arm64'].includes(process.arch)); assert.equal(process.env.GITHUB_ACTIONS, 'true'); assert.equal(process.env.RUNNER_ENVIRONMENT, 'github-hosted')
+  assert(['x64', 'arm64'].includes(process.arch))
   for (const name of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']) assert(!process.env[name], 'Download credentials must not enter this step')
   // Match a GUI-like system PATH. Do not hide missing bundle dependencies with Homebrew.
   process.env.PATH = '/usr/bin:/bin:/usr/sbin:/sbin'
@@ -296,13 +296,13 @@ try {
   // Only the independently pinned, stopped guest in our new LIMA_HOME is deleted.
   await checked('delete-only-owned-stopped-product', local.lima, ['delete', '--force', local.name], 120000)
   noGuestDirectory(); assert.equal((await checked('final-private-lima-inventory', local.lima, ['list', '--json'])).trim(), '')
-  report.cleanup = { status: 'confirmed-private-guest-deleted', backupsAndPrivateFilesRetainedForRunnerExpiry: true, globalStopDeleteOrDefaultChangePerformed: false }
+  report.cleanup = { status: 'confirmed-private-guest-deleted', backupsAndPrivateFilesRetained: true, automaticHostFileCleanup: false, globalStopDeleteOrDefaultChangePerformed: false }
   report.passed = true; phase('complete')
 } catch (error) {
   report.failedPhase = activePhase
   // No raw OS/guest diagnostics, assert operands, tokens, codes or passphrases.
   report.failure = { kind: error instanceof Error ? error.name : 'UnknownFailure', detail: 'Check failed; inspect bounded phase/command/space observations.' }
-  if (report.productPrepareCalls !== 0) report.cleanup = { status: 'unknown-retained', automaticRetry: false, actualGuestPresenceUnconfirmed: true, guestAndPartialStateRetainedForRunnerExpiry: true }
+  if (report.productPrepareCalls !== 0) report.cleanup = { status: 'unknown-retained', automaticRetry: false, actualGuestPresenceUnconfirmed: true, guestAndPartialStateRetained: true, automaticHostFileCleanup: false }
   process.exitCode = 1
 } finally {
   local?.closeRelay(); report.recordedAt = new Date().toISOString()
