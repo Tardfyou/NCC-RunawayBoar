@@ -202,10 +202,10 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 
 三份新材料统一绑定实际 guest 源码 `f830c7849f2dc65142141c205ab5beed30b2756b`、归档 `d90cbc9fdff0916132101643f9eef584d08398c65fa2e89388b6640e0860f8d9`，531 个源码及编译文件、实际 HTTP 界面、Linux full strict 9 项检查和独立 clone 首启均已核对。x64 使用 KVM，ARM 使用 TCG；两类客体均正常关机，分发基础镜像在 clone 后未变。原生 Windows WSL2/两类 Mac VZ 的新材料验证仍未执行，不能继承 `.8` 的结果。
 
-新材料清单指向 `v0.1.0-desktop-materials.9`（固定宿主构建源 `59ed94f9077c0e4c49b3e00ee45887debebf2ac1`），包含 Windows、Apple Silicon、Intel 各一个离线构建分卷；它们不是新的 EXE/DMG 安装器。两类 x64 材料为 2 CPU/4 GiB，ARM 为实际验证的 4 CPU/4 GiB，磁盘均为 16 GiB；这些是本轮配置，不是已核定最低要求。当前完整开发检查已通过：647 项中 646 通过、0 失败、1 跳过，83 浏览器检查、32 次策略运行，426 项源码摘要稳定且逐项匹配，见[当前记录](../reports/verification-a-runtime.json)。三分卷与源码、README、校验和共七个资产已实际发布并回读核验，见[材料记录](../reports/verification-desktop9-materials.json)。新安装器将使用本次修复源码发起独立原生打包；此前维护任务的账号付款/支出限制及 0 步骤记录原样保留。模型和真人审批次数仍为 0，扫描拒绝候选和超长候选来源未知项继续保留。
+新材料清单指向 `v0.1.0-desktop-materials.9`（固定宿主构建源 `59ed94f9077c0e4c49b3e00ee45887debebf2ac1`），包含 Windows、Apple Silicon、Intel 各一个离线构建分卷；它们不是新的 EXE/DMG 安装器。两类 x64 材料为 2 CPU/4 GiB，ARM 为实际验证的 4 CPU/4 GiB，磁盘均为 16 GiB；这些是本轮配置，不是已核定最低要求。`f51fa8ce` 的完整开发检查已通过：647 项中 646 通过、0 失败、1 跳过，83 浏览器检查、32 次策略运行，426 项源码摘要稳定且逐项匹配，见[该版记录](../reports/verification-a-runtime-f51fa8ce.json)。三分卷与源码、README、校验和共七个资产已实际发布并回读核验，见[材料记录](../reports/verification-desktop9-materials.json)。新安装器将使用本次修复源码发起独立原生打包；此前维护任务的账号付款/支出限制及 0 步骤记录原样保留。模型和真人审批次数仍为 0，扫描拒绝候选和超长候选来源未知项继续保留。
 
 
-上述新候选已实际发起一次 `.9` 三平台原生打包，固定 `ca485f41071d256fd4c89803cbe0c0d0719244ea`，run `39967393937`。GitHub 仍在 runner 启动前报告账号付款/支出限制：来源 job 失败、依赖 job 跳过，实际步骤均为 0，三平台矩阵未展开；不计软件执行失败或原生验证通过。Release `421920005` 保持 draft，资产为 0，尚无 `.9` 安装包。已有 `.8` 和 `materials.9` 的资产/标签保持各自归属；未重试旧维护任务或更改计费设置。恢复可用 CI/原生测试机后继续此草稿，实际原始状态和摘要见[打包记录](../reports/verification-desktop9-packaging.json)。
+上述新候选已实际发起一次 `.9` 三平台原生打包，固定 `ca485f41071d256fd4c89803cbe0c0d0719244ea`，run `39967393937`。GitHub 仍在 runner 启动前报告账号付款/支出限制：来源 job 失败、依赖 job 跳过，实际步骤均为 0，三平台矩阵未展开；不计软件执行失败或原生验证通过。Release `421920005` 保持 draft，资产为 0，尚无 `.9` 安装包。已有 `.8` 和 `materials.9` 的资产/标签保持各自归属；未重试旧维护任务或更改计费设置。后续已在 `.10` 整合额外修复；恢复可用 CI/原生测试机后应使用匹配的新候选继续打包，保留本标签及草稿的历史归属。实际原始状态和摘要见[打包记录](../reports/verification-desktop9-packaging.json)。
 
 
 ## 后续源码：连接目标、用户隔离与退出次序
