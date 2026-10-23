@@ -36,7 +36,7 @@ def sha(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
-root = Path(tempfile.mkdtemp(prefix='tianpeng-refreshed-intel-', dir=Path(os.environ['RUNNER_TEMP']).resolve())).resolve()
+root = Path(tempfile.mkdtemp(prefix='tiv-', dir=Path(os.environ['RUNNER_TEMP']).resolve())).resolve()
 root.chmod(0o700)
 with Path(os.environ['GITHUB_ENV']).open('a') as output:
     output.write('NCC_INTEL_VZ_ROOT=' + str(root) + '\n')
