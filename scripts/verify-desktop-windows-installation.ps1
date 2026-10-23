@@ -131,7 +131,10 @@ function RunBounded([string]$Executable, [string]$Arguments, [scriptblock]$Postc
       if ($settled -ge 2) {
         Require ($rootProcess.ExitCode -eq 0) 'Native installer/uninstaller returned a failure'
         $script:Receipt.processObservation.parentExitCode = $rootProcess.ExitCode
-        $script:Receipt.processObservation.observedProcessExitCodes = @($tracked.Values | ForEach-Object { @{ pid = $_.Id; exitCode = $_.ExitCode } })
+        $script:Receipt.processObservation.observedProcessExitCodes = @($tracked.Values | ForEach-Object {
+          $processName = if ($_.Id -eq $rootProcess.Id) { [IO.Path]::GetFileName($Executable) } else { $observed[$_.Id] }
+          @{ pid = $_.Id; name = $processName; exitCode = $_.ExitCode }
+        })
         return
       }
       Start-Sleep -Milliseconds 250
