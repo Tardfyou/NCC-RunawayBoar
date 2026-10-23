@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   mkdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -21,7 +22,9 @@ const unsupportedFixture =
     : false
 
 function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'ncc-local-lifecycle-')),
+  const root = realpathSync.native(
+      mkdtempSync(join(tmpdir(), 'ncc-local-lifecycle-'))
+    ),
     directory = join(root, 'owned'),
     materials = join(root, 'materials'),
     executable = join(materials, 'lima', 'bin', 'limactl'),
@@ -35,6 +38,42 @@ function fixture() {
     code = 'lifecycle-fixture-pairing-code'
   mkdirSync(join(materials, 'lima', 'bin'), { recursive: true })
   mkdirSync(directory)
+  const guest = join(directory, 'lima', 'tianpeng'),
+    configuration = {
+      vmType: 'vz',
+      arch: process.arch === 'arm64' ? 'aarch64' : 'x86_64',
+      cpus: 2,
+      memory: '2GiB',
+      disk: '8GiB',
+      images: [
+        {
+          location: join(directory, 'image-' + 'a'.repeat(64)),
+          arch: process.arch === 'arm64' ? 'aarch64' : 'x86_64',
+          digest: 'sha256:' + 'a'.repeat(64)
+        }
+      ],
+      user: {
+        name: 'ncc-desktop',
+        uid: 1000,
+        home: '/home/ncc-desktop',
+        shell: '/bin/bash'
+      },
+      mounts: [],
+      ssh: { forwardAgent: false, forwardX11: false },
+      containerd: { system: false, user: false },
+      portForwards: [
+        {
+          guestIP: '0.0.0.0',
+          proto: 'any',
+          guestPortRange: [1, 65535],
+          ignore: true
+        }
+      ]
+    }
+  mkdirSync(guest, { recursive: true, mode: 0o700 })
+  mkdirSync(join(directory, 'lima', '_config'), { mode: 0o700 })
+  writeFileSync(join(guest, 'lima.yaml'), JSON.stringify(configuration))
+  writeFileSync(join(guest, 'disk'), 'RAW0 synthetic lifecycle disk')
   // An actual child executable records observable lifecycle effects. It does not
   // invoke Lima, virtualization, SSH, a service or a model.
   const script = String.raw`#!${process.execPath}

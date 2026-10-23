@@ -45,4 +45,6 @@ Mac 的 VZ 工具固定为 [Lima v2.2.1](https://github.com/lima-vm/lima/release
 
 下载器固定的 Lima 2.2.1 两种 Mach-O 二进制均实测标记最低 macOS 26.0.0（LC_BUILD_VERSION）。清单必须记录 `minimumMacOS`，准备入口显示并检查它；这个材料版本不能用于声称较旧 Mac 的本机环境已经可用。较旧系统需要在原生 CI 从同一固定源码构建兼容组件并另行验证，继续列入交付缺口；应用的 SSH 功能与本机组件要求分别检查。
 
+后续源码的 Mac 新环境使用单条 `guestIP: 0.0.0.0`、`proto: any`、全端口 `ignore: true` 规则，禁用 TCP 和 UDP 的自动转发。Lima 未写 `proto` 时默认为 TCP；原 `.7` 配置仍可能尝试 UDP 转发。旧配置仅保留已归属环境的停止、加密备份和原样恢复能力，启动/接入在任何 VM start 或任务请求前拒绝；检查不会自动改写旧配置、删除客体或重放任务。原有宿主目录、磁盘、服务实例及材料身份绑定继续执行。
+
 Windows DPAPI、Mac Keychain、WSL full Landlock/cgroup、VZ 两类架构、系统授权/重启、安装/升级/卸载以及签名/公证都须在真实目标上验证。Linux KVM 的通过记录不能关闭这些项目。开发检查可在用户要求暂缓真实推理时使用 `pnpm a:verify --without-model-inference`；记录会明确列出暂缓测试，不冒称完整推理检查。
