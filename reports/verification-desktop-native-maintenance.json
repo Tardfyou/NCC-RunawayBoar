@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T11:05:09.465947+00:00",
+  "controllerCommit": "8373e95829a42eb3beb3da843c0e2abaccd86800",
+  "publishedProductSourceCommit": "40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c",
+  "releaseTag": "v0.1.0-desktop.8",
+  "workflowRun": 39942924925,
+  "workflowRunUrl": "https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39942924925",
+  "workflowAttempt": 1,
+  "githubConclusion": "failure",
+  "verificationStatus": "not-started",
+  "jobStepsExecuted": 0,
+  "nativeBackupRestoreExecuted": false,
+  "blocker": {
+    "scope": "GitHub-hosted runner allocation",
+    "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+    "accountPaymentOrSpendingLimitWhichOneUnknown": true
+  },
+  "sourceSha256": {
+    "scripts/verify-desktop-native-maintenance.ts": "489e3ec2023fe16eee2aa82620e59853f7cb1cd645b4ce66c18f46371a600f20",
+    ".github/workflows/desktop-installed.yml": "c14ee45ac1fb559716cbd81c4cf30c53db28e71ac6db5cbaa98a930faaae9db8",
+    "scripts/verify-desktop-windows-installation.ps1": "a5bd3b499542ab8ba3ea82202fdf94ce0afe628eea132ce87f5c5350e7a1d231"
+  },
+  "resourceGate": {
+    "beforeInitialImport": "planning estimate only",
+    "beforeEachBackup": "one uncompressed backup estimate plus margin; keep prior backups",
+    "beforeDestructiveConfirmation": "actual free >= 2 * actual VHD logical file length + retained materials + 1 GiB",
+    "spaceCreditForUnregisterBytes": 0,
+    "logicalSizeDoesNotProveAllocatedOrReclaimedBytes": true
+  },
+  "noAutomaticStartProofDesign": "After public restore, only host registry/disk/isRunning checks precede explicit start and fresh pairing; this design has not run natively in this attempt.",
+  "postStartOraclesOnly": true,
+  "formalNativeMaintenanceAcceptancePassed": false,
+  "formalProductAcceptancePassed": false,
+  "realModelRequests": 0,
+  "humanApprovalRuns": 0,
+  "rerunPerformed": false,
+  "rawEvidence": [
+    {
+      "path": ".runtime/desktop-release/materials/native-maintenance8-39942924925/run.json",
+      "sha256": "8a950ddcc7c8e8d95e2d95fb09827c32abc008713b17cb587fa6def1a8457535"
+    },
+    {
+      "path": ".runtime/desktop-release/materials/native-maintenance8-39942924925/jobs.json",
+      "sha256": "4df11594d006401901190dca554fddf9be4e832259c8f53c957f60b2fe428e89"
+    },
+    {
+      "path": ".runtime/desktop-release/materials/native-maintenance8-39942924925/annotations.json",
+      "sha256": "58e38a58a4f73f9abb880351db11c712197e01f37c62b12cc93a878641e66bf0"
+    }
+  ]
+}

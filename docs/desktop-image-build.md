@@ -12,15 +12,15 @@
 6. 从只读工厂创建一次性写入层，以新 cloud-init instance-id/公钥启动。独立核对串口与 SSH 指纹，检查安装标识为空、占位密钥自动生成且权限正确，再验证 strict、未配置模型拒绝和启停。该写入层不回写工厂。
 7. 逐平台生成 `localManifest`，记录 buildId、镜像路径/格式/大小/SHA-256、工具/许可/来源材料摘要及资源。Mac `minimumMacOS` 必须与实际二进制相符。用 `pnpm desktop:stage-local --manifest <清单> --source <材料目录> --platform <平台>` 核验，再构建对应安装器；x64 客体不能用于声称 arm64 已完成。
 
-当前材料位置及证据见 [镜像验证记录](../reports/verification-desktop-images.json)：
+当前 `.8` 材料绑定于内部 `v0.1.0-desktop-materials.8` 固定附件；主应用的完整包和逐平台原始回执见[发布说明](desktop-release.md)。旧 `.runtime/local-kit-*` 仅作历史原件保留，不能作为当前材料。实际镜像和组件证据如下：
 
 | 材料 | 本地位置 | 验证范围 |
 | --- | --- | --- |
-| Windows x64 rootfs 候选 | `.runtime/local-kit-win32-x64/` | 摘要、配置派生、来源；尚未在 WSL2 导入 |
-| Intel Mac qcow2 与 Lima 候选 | `.runtime/local-kit-darwin-x64/` | x64 Linux KVM 的 35 项组件测试、九项 strict、工厂封存、来源和摘要；尚未在 VZ 启动 |
-| Apple Silicon qcow2 与 Lima 候选 | `.runtime/local-kit-darwin-arm64/` | 原生 ARM64 Linux 在全系统 TCG 下的 35 项组件测试、九项 strict、工厂封存、官方摘要与许可；尚未在 Apple VZ 启动 |
+| Windows x64 rootfs | `4df27ac5…`，材料附件 `668364330` | 实际 WSL2 导入、531/HTTP UI 与 full strict 9/9，见[原生记录](../reports/verification-desktop-wsl-refreshed.json)；GUI/维护往返未验 |
+| Intel Mac qcow2 与 Lima | `0017bddb…`，材料附件 `668385158` | 独立 Linux clone 与短根原生 VZ 的 531/HTTP UI、strict 9/9、端口隔离及归属清理，见[原生记录](../reports/verification-desktop-intel-vz-refreshed.json)；完整默认路径/维护未验 |
+| Apple Silicon qcow2 与 Lima | `21aa45d1…`，材料附件 `668511023` | 派生文件系统源码/身份清理、逻辑比较和独立 TCG clone 通过，见[组件记录](../reports/verification-desktop-arm64-refreshed.json)；原生 Apple VZ 仍未验 |
 
-Lima 2.2.1 官方两架构 Mach-O 均标记最低 macOS 26.0.0，清单和准备入口检查这个实际限制；较旧 Mac 的兼容构建仍待原生 CI。本次构建曾修正源文件读取权限和 ARM 暴露的运行时问题，保留 `recipeOneShotVerified=false`；最终两架构源码档案摘要一致，客体重新编译各自原生 helper 后通过组件测试和 strict，再封存。旧 x64 版本的封存副本首启结果只作历史记录，不计为最终镜像的首启验证。Windows/Mac 安装、授权/重启、凭据存储、实际工具、宿主导出、升级/修复/卸载、签名/公证，以及正式分发许可继续保持待验。
+Lima 2.2.1 官方两架构 Mach-O 均标记最低 macOS 26.0.0，清单和准备入口检查这个实际限制；较旧 Mac 的兼容构建仍待原生 CI。本次构建曾修正源文件读取权限和 ARM 暴露的运行时问题，保留 `recipeOneShotVerified=false`；最终两架构源码档案摘要一致，客体重新编译各自原生 helper 后通过组件测试和 strict，再封存。旧 x64 版本的封存副本首启结果只作历史记录，不计为最终镜像的首启验证。后续[原生安装记录](../reports/verification-desktop-installed.json)补充了实际 NSIS 安装/普通卸载、两种 DMG 复制及 same-user OS 存储 API；授权/重启、生产凭据生命周期、实际任务、宿主导出、升级、完整维护、正式签名/公证和分发许可仍未关闭。
 
 ## 空闲块清理与来源刷新（2026-10-23）
 

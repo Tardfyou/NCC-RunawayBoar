@@ -172,3 +172,17 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 此前 `39940205100` 三个平台均在首次正常退出观察处失败；验证器在等待退出时仍连接主进程 inspector。断开观察器后使用相同发布字节另次验证通过，首轮失败与所有 ZIP 原件继续保留。最初 `e73` 的 workflow 调度在创建 job 前以 HTTP 422 拒绝，运行号不存在；修复 job env 中不可用的 runner context 后才进入原生调度。
 
 源码 `e73afdf4` 的完整开发验证已通过：625 项中 624 通过、0 失败、1 跳过，415 源码摘要稳定、83 浏览器检查、32 次策略运行；原报告保存在[独立记录](../reports/verification-a-runtime-e73afdf4.json)。其后 workflow 和验证器退出修复按各自源码/CI 记录，不冒充这轮 A 已测试。真实 SIGKILL 与备份路径回归见[维护记录](../reports/verification-desktop-maintenance-crash.json)，不代替原生 WSL/VZ 维护往返。
+
+
+## 原生本机维护往返入口与调度限制
+
+`8373e958` 增加 `scripts/verify-desktop-native-maintenance.ts`，只在全新、当前测试账号无任何已注册发行版的 Windows GitHub runner 中，复用实际安装 `.8` 的固定材料，调用公开 `LocalEnvironment`：准备/认证绑定 → 停止 → 验证备份后拒绝移除 → 第二份验证备份后确认移除 → 原位置恢复 → 宿主侧核验未自动启动 → 显式启动/重新配对 → 源码/UI/strict 与合成工作区文件验证 → 再次核验新宿主归属后仅注销己方客体。测试密码仅在进程内存，原始发布源码与验证器分别绑定；未知结果保留，不修复或重放。显式启动后的服务状态只记为该时点状态，不能证明准备阶段自动启动。
+
+删除前检查实际剩余空间至少能容纳 `2 × 实际 VHD 文件长度 + 保留材料 + 1 GiB`，不预支注销可能回收的空间，避免稀疏/压缩文件逻辑长度与实际分配不等。两个已验证的密文备份全程保留。未进入删除前若资源不足，应保留客体和备份。
+
+原生任务 [39942924925](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39942924925) 在 runner 启动前被 GitHub 账号付款/支出限制拦截，job 的 `steps=[]`，实际测试步骤为 0；未重跑，未更改计费设置。此结果为 **未执行**，不计备份/恢复通过或产品执行失败，详见[原始状态记录](../reports/verification-desktop-native-maintenance.json)。新 Windows 进程回执会同时保存子进程名称，以便保留并判断既有 NSIS helper 非零状态。
+
+恢复可用测试环境后，使用 `desktop-installed.yml` 的 `platform=win32-x64` 和显式 `verify_local_backup=true` 运行；默认仍关闭本机初始化。实际生产凭据失效、GUI 双重确认、Mac 整磁盘往返、用户数据负载及断电耐久性继续独立验证。
+
+
+最终 `8373e958` 完整开发检查退出 0：625/624/0/1、83 浏览器检查、32 次策略运行、416 项源码摘要全部匹配且检查期间稳定。模型/真人为 0，当前宿主 partial strict 及 formal gate 未通过原样保留。权威结果见[源码绑定记录](../reports/verification-a-runtime.json)，源码包含已修复的安装观察器与原生维护入口；原生维护的计费拦截不因本地检查通过而改记执行成功。后续凭据恢复开发另用隔离源码，不回填此轮结果。
