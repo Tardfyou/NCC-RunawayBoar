@@ -116,6 +116,11 @@ export function sshArguments(
   sshConnection.parse(spec)
   if (!Number.isSafeInteger(localPort) || localPort < 1024 || localPort > 65535)
     throw new Error('Invalid local port')
+  // -o has its own config parser even when spawn receives a single argv item.
+  // Keep the pinned file one literal path, including spaces and percent signs.
+  if (/[\0\r\n]/u.test(knownHosts) || knownHosts.includes('${'))
+    throw new Error('SSH 主机密钥保存路径包含不支持的字符。')
+  const pinnedFile = '"' + knownHosts.replace(/%/gu, '%%').replace(/[\\"]/gu, '\\$&') + '"'
   return [
     '-F',
     'none',
@@ -130,7 +135,7 @@ export function sshArguments(
     '-o',
     'StrictHostKeyChecking=yes',
     '-o',
-    'UserKnownHostsFile=' + knownHosts,
+    'UserKnownHostsFile=' + pinnedFile,
     '-o',
     'GlobalKnownHostsFile=' +
       (process.platform === 'win32' ? 'NUL' : '/dev/null'),

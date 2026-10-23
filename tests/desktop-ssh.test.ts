@@ -1,12 +1,89 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { randomUUID, generateKeyPairSync } from 'node:crypto'
-import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer, connect } from 'node:net'
+import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseHostKeys, sshArguments, trustHost } from '../src/desktop/ssh.js'
 import { sshConnection, apiCall, apiRoute } from '../src/desktop/contracts.js'
+
+test('real OpenSSH reads exactly the pinned file in a user directory with spaces and config metacharacters', {
+  skip: process.platform !== 'linux' || !existsSync('/usr/sbin/sshd')
+    ? 'This loopback sshd fixture requires the Linux OpenSSH server.' : false,
+  timeout: 15000
+}, async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-ssh-literal-path-')),
+    key = join(directory, 'server-key'),
+    config = join(directory, 'sshd_config'),
+    reserved = createServer()
+  let server: ReturnType<typeof spawn> | undefined
+  try {
+    const generated = spawnSync('/usr/bin/ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', key], { encoding: 'utf8', timeout: 5000 })
+    assert.equal(generated.status, 0, generated.stderr)
+    reserved.listen(0, '127.0.0.1')
+    await once(reserved, 'listening')
+    const port = (reserved.address() as { port: number }).port
+    await new Promise<void>((resolve) => reserved.close(() => resolve()))
+    writeFileSync(config, [
+      'ListenAddress 127.0.0.1', 'Port ' + port, 'HostKey ' + key,
+      'PidFile ' + join(directory, 'sshd.pid'), 'UsePAM no',
+      'PasswordAuthentication no', 'KbdInteractiveAuthentication no',
+      'PubkeyAuthentication no', 'LogLevel ERROR', ''
+    ].join('\n'), { mode: 0o600 })
+    server = spawn('/usr/sbin/sshd', ['-D', '-e', '-f', config], { stdio: ['ignore', 'ignore', 'pipe'] })
+    let diagnostics = ''
+    server.stderr?.on('data', (chunk: Buffer) => { diagnostics += chunk.toString().slice(0, 4096 - diagnostics.length) })
+    server.on('error', () => {})
+    const deadline = Date.now() + 3000
+    let ready = false
+    while (!ready && Date.now() < deadline && server.exitCode === null) {
+      ready = await new Promise<boolean>((resolve) => {
+        const socket = connect({ host: '127.0.0.1', port }),
+          finish = (value: boolean) => { socket.destroy(); resolve(value) }
+        socket.once('connect', () => finish(true))
+        socket.once('error', () => finish(false))
+        socket.setTimeout(100, () => finish(false))
+      })
+      if (!ready) await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    assert.equal(ready, true, diagnostics)
+    const spec = sshConnection.parse({ id: randomUUID(), kind: 'ssh', name: 'loopback fixture', host: '127.0.0.1', port, user: 'fixture' }),
+      publicKey = readFileSync(key + '.pub', 'utf8').trim().split(/\s+/u),
+      pinned = parseHostKeys(`[127.0.0.1]:${port} ${publicKey[0]} ${publicKey[1]}`)[0]!,
+      userDirectory = join(directory, 'User Name %d "quoted" \\backslash')
+    trustHost(spec, pinned, userDirectory)
+    const known = join(userDirectory, spec.id + '.known_hosts'),
+      client = spawnSync('/usr/bin/ssh', [
+        '-vv', '-o', 'PreferredAuthentications=none', '-o', 'IdentityAgent=none',
+        '-o', 'IdentityFile=none', ...sshArguments(spec, 44180, known)
+      ], { encoding: 'utf8', timeout: 5000 })
+    assert.equal(client.status, 255, client.stderr)
+    assert.match(client.stderr, /is known and matches the ED25519 host key/u)
+    assert.ok(client.stderr.includes(spec.id + '.known_hosts:1'), client.stderr)
+    assert.doesNotMatch(client.stderr, /Host key verification failed|Bad configuration option|invalid format/u)
+    // Host identity passes; this server deliberately accepts no authentication.
+    assert.match(client.stderr, /Permission denied/u)
+    writeFileSync(known, hostKey().line.replace('example.invalid', `[127.0.0.1]:${port}`) + '\n')
+    const changed = spawnSync('/usr/bin/ssh', [
+      '-o', 'PreferredAuthentications=none', '-o', 'IdentityAgent=none',
+      '-o', 'IdentityFile=none', ...sshArguments(spec, 44180, known)
+    ], { encoding: 'utf8', timeout: 5000 })
+    assert.equal(changed.status, 255)
+    assert.match(changed.stderr, /REMOTE HOST IDENTIFICATION HAS CHANGED|Host key verification failed/u)
+    assert.doesNotMatch(changed.stderr, /Permission denied/u)
+  } finally {
+    if (reserved.listening) await new Promise<void>((resolve) => reserved.close(() => resolve()))
+    if (server && server.exitCode === null && server.signalCode === null) {
+      const closed = once(server, 'close')
+      server.kill('SIGKILL')
+      await closed
+    }
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
 
 test('tunnel cancellation releases a real reserved port and never spawns after cancellation', { timeout: 15000 }, () => {
   const result = spawnSync(process.execPath, ['--import', import.meta.resolve('tsx'), '--input-type=module', '-e', `
@@ -125,6 +202,11 @@ test('SSH connections reject option/command injection and always pin host keys w
     false
   )
   const args = sshArguments(spec, 44180, '/private/known_hosts')
+  for (const unsupported of ['\0', '\r', '\n', '${HOME}'])
+    assert.throws(
+      () => sshArguments(spec, 44180, '/private/' + unsupported + '/known_hosts'),
+      /不支持/u
+    )
   for (const option of [
     'StrictHostKeyChecking=yes',
     'ForwardAgent=no',
