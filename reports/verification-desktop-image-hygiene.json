@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-23T08:20:49.569747+00:00",
+  "recordedAt": "2026-10-23T08:34:43.472116+00:00",
   "verificationScope": "factory-host-private-key-residuals-in-complete-logical-disk-images",
   "publishedIntelImage": {
     "releaseTag": "v0.1.0-desktop.7",
@@ -371,13 +371,151 @@
   },
   "appleSilicon": {
     "newImageVerification": "A full-raw scan identified another non-public factory identity in var/lib/fwupd/pki/secret.key. The first candidate remains quarantined; a separately traced identity-cleared candidate, whole-raw scan and fresh clone are in progress.",
-    "publishedImageKeyAudit": "in-progress-independent-old-factory"
+    "publishedImageKeyAudit": "completed-known-residuals",
+    "publishedImage": {
+      "releaseTag": "v0.1.0-desktop.7",
+      "releaseId": 421130919,
+      "originalInstallerAssetId": 666906995,
+      "imageSha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+      "imageBytes": 1530003456,
+      "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+      "guestSourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
+      "auditSummary": {
+        "sha256": "435e7338ec0784dd00ed538e68c78c8a5ec9ea22c9121a7444336aea05a63396",
+        "bytes": 6162,
+        "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/audit-summary.json"
+      },
+      "rawImageBinding": {
+        "actualRawSha256": "2025458fa0feb543a4664a652edee90347ea15f9c95e2792c659f5504dfbd375",
+        "scannedLogicalBytes": 17179869184,
+        "scanCompleted": true,
+        "sourceCopySha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+        "qemuImgCompareLogicalEquality": true,
+        "qemuImgCompareExitCode": 0,
+        "originalImageHashRecheckedAfterScan": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+        "originalImageHashAndIdentityUnchanged": true,
+        "originalManifestAndProvenanceUnchanged": true,
+        "readOnlyPrivateCopiesOnly": true,
+        "guestBootAttempted": false,
+        "mountOrLoopDeviceUsed": false
+      },
+      "independentlyAttributedResiduals": {
+        "oldFactorySshHostKeys": {
+          "validatedMatchingUniqueKeys": 3,
+          "matchingKeyTypes": {
+            "RSA": 1,
+            "EC": 1,
+            "Ed25519": 1
+          },
+          "independentOldSerialFingerprintCount": 3,
+          "knownHostsCrossCheckedFingerprintCount": 1,
+          "source": "Only the corresponding old ARM cloud-init serial public fingerprint block; old ARM metadata and serial architecture are bound independently. No fingerprints were borrowed from new ARM or x64.",
+          "oldArmSerialSha256": "3adc4ebf31e0380697eed04882a78698a6a94e76fe5f09e9b97cb53f40b8d3dc",
+          "oldArmKnownHostsSha256": "1648f995def90a9be0076dd7fab20228a02e673b31b198a7c27d6094c12ff0a0"
+        },
+        "oldFactoryFwupdIdentity": {
+          "validatedMatchingUniqueKeys": 1,
+          "matchingKeyType": "RSA",
+          "logicalFilesystemFiles": {
+            "fwupd-key": {
+              "logicalPath": "/var/lib/fwupd/pki/secret.key",
+              "present": true,
+              "uid": 0,
+              "gid": 0,
+              "mode": "0o600",
+              "bytes": 2459
+            },
+            "fwupd-certificate": {
+              "logicalPath": "/var/lib/fwupd/pki/client.pem",
+              "present": true,
+              "uid": 0,
+              "gid": 0,
+              "mode": "0o644",
+              "bytes": 1383
+            }
+          },
+          "mathematicalPrivateOperationVerified": true,
+          "certificatePublicKeyMatchesPrivateKey": true,
+          "publicFingerprintIndependentlyDerivedFromThisOldImage": true,
+          "distinctFromOldSshKeys": true,
+          "fingerprintBorrowedFromNewArm": false
+        }
+      },
+      "scan": {
+        "sha256": "1c9d9eb45b9a6b94444f6ab1378eb78696fcfa2337f5d611d8dc681e9bece4a0",
+        "rawSha256": "2025458fa0feb543a4664a652edee90347ea15f9c95e2792c659f5504dfbd375",
+        "scannedLogicalBytes": 17179869184,
+        "scanCompleted": true,
+        "maximumBlockBytes": 65536,
+        "counts": {
+          "validatedUniqueKeys": 22,
+          "rejected": 9,
+          "encrypted-unvalidated": 3,
+          "oversizedOrUnclosed": 1,
+          "headers": 56,
+          "unclosedAtEof": 0
+        },
+        "validatedKeyTypes": {
+          "RSA": 6,
+          "EC": 8,
+          "Ed25519": 3,
+          "DSA": 4,
+          "Ed448": 1
+        },
+        "knownFactoryFingerprintUnionCount": 4,
+        "validatedMatchingKnownFactoryPrivateKeys": 4,
+        "matchingKnownCategories": {
+          "oldFactorySshHostKeys": 3,
+          "oldFactoryFwupdIdentity": 1
+        },
+        "originalGenericScannerFieldMeaning": "validatedMatchingFactoryHostKeys counts the supplied known set; this ARM known set includes three SSH identities plus one independently collected fwupd identity, not four SSH host keys.",
+        "scope": "Contiguous complete PEM/OpenSSH blocks <=64KiB only; real private-key operation verified in bounded subprocesses. Encrypted, fragmented, oversized or other secret formats are not excluded. Attribute all other candidates before review."
+      },
+      "otherCandidates": {
+        "mathematicallyValidUniqueKeysUnattributed": 18,
+        "structurallyEncryptedUnvalidated": 3,
+        "oversizedOrUnclosed": 1,
+        "classifiedAsFixtures": false,
+        "interpretation": "These candidates remain unclassified or unvalidated; this audit makes no non-secret or exclusion claim for them."
+      },
+      "evidence": {
+        "binding.json": {
+          "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/binding.json",
+          "sha256": "d5e9e38c2942ee98d4641bbf16c3b620e5bc503f023ee1af643e12c806d6254d",
+          "bytes": 2980
+        },
+        "raw-compare.stdout": {
+          "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/raw-compare.stdout",
+          "sha256": "45c4d472e996560294f5829abf4e511b3f3d3a7a319e0f4f0fb8c7f2dea8fc26",
+          "bytes": 22
+        },
+        "partition.json": {
+          "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/partition.json",
+          "sha256": "aa29302b17602de6cba410007521d7cb62044cc8fab2b4352dc0456178a63288",
+          "bytes": 1507
+        },
+        "fwupd-logical-inspection.json": {
+          "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/fwupd-logical-inspection.json",
+          "sha256": "d24987f82d0965602c7615d534c73063a001184df535d3a7a079596b66f59d61",
+          "bytes": 1310
+        },
+        "scan/key-scan.json": {
+          "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/scan/key-scan.json",
+          "sha256": "1c9d9eb45b9a6b94444f6ab1378eb78696fcfa2337f5d611d8dc681e9bece4a0",
+          "bytes": 918
+        }
+      },
+      "distributionApproved": false,
+      "releaseAssetsModifiedByThisAudit": false,
+      "releaseMetadataModifiedByThisAudit": false
+    }
   },
   "limitations": [
     "Only complete contiguous OpenSSH/PEM blocks up to 64 KiB were scanned and mathematically checked; fragmented blocks, other formats and encrypted material are not proven absent.",
     "Published Intel findings match fingerprints from that old factory, independently of the new factory. No claim is made about user-generated keys after installation.",
     "Public package test vectors and examples are attributed for the new x64 image only; unresolved old-image candidates are not relabeled as fixtures.",
-    "Linux clone strict and UI checks do not constitute Windows or Mac native acceptance."
+    "Linux clone strict and UI checks do not constitute Windows or Mac native acceptance.",
+    "Published ARM findings are independently bound to that old ARM factory: three SSH host private keys and one live fwupd RSA identity match the complete raw scan. Eighteen other valid keys and three encrypted blocks remain unresolved; new ARM or x64 fingerprints and fixture attributions are not substituted."
   ],
   "realModelRequests": 0,
   "humanApprovalRuns": 0,
@@ -428,6 +566,59 @@
       "interpretation": "The retained .2 platform receipt binds the identical audited c7b3 Intel image. This is image identity evidence, not a new independent installation test.",
       "releaseNoticeUpdated": true,
       "assetIdentitiesAndDigestsPreserved": 12
+    },
+    {
+      "releaseTag": "v0.1.0-desktop.2",
+      "releaseId": 420902393,
+      "platformVerificationAssetId": 666422818,
+      "platformVerificationSha256": "d1d19d4504085aec01067bc76b821cfebab6f9e38fd3b4408e26927d85042991",
+      "platformVerificationBytes": 1264,
+      "record": {
+        "schemaVersion": 1,
+        "recordedAt": "2026-10-22T16:30:25.357Z",
+        "sourceCommit": "d1e56bff76c6cd301a8246d0dc058696cb390914",
+        "workflowRun": "39814210681",
+        "platform": "darwin-arm64",
+        "macOS": "26.6.2",
+        "asset": "Tianpeng-0.1.0-desktop.2-mac-arm64-development.dmg",
+        "bytes": 1661903610,
+        "sha256": "af2c5bb568456c24dd8d58cc2f2d566e184770206318b539c59dcaa3ebd7c01e",
+        "adHocSignatureVerified": true,
+        "adHocEntitlementsVerified": true,
+        "developerIdSigned": false,
+        "notarized": false,
+        "dmgVerified": true,
+        "bundledMaterialDigestsVerified": true,
+        "image": {
+          "path": "images/tianpeng-linux-arm64-c0064c6f.qcow2",
+          "sha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+          "size": 1530003456,
+          "format": "qcow2"
+        },
+        "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+        "limaVersion": "limactl version 2.2.1",
+        "limaVirtualizationEntitlementVerified": true,
+        "nativeFileSshLifecycleTestsPassed": true,
+        "nativeApplicationOpened": true,
+        "renderer": {
+          "url": "tianpeng://app/index.html#environments",
+          "nodeGlobalsAbsent": true,
+          "finiteIpcRejected": true
+        },
+        "remoteDebuggingUsedForTestOnly": true,
+        "nativeVzAcceptancePassed": false,
+        "realModelRequests": 0,
+        "humanApprovalRuns": 0
+      },
+      "auditedImageSha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
+      "sameImageReference": true,
+      "interpretation": "The SHA-256-verified retained .2 ARM platform receipt binds the identical audited 772941 ARM image. This extends the same-image reference only; it is not a separate raw scan, installation test or complete native acceptance.",
+      "referenceEvidence": {
+        "privateArtifact": ".runtime/old-arm-image-key-audit-sq1xx3k6/desktop2-reference-binding.json",
+        "sha256": "dca288a8cc7df95b142430bd6cffbf85210f5d87a106af602e36f1cda69ecaa9",
+        "bytes": 723
+      },
+      "releaseModifiedByThisAudit": false
     }
   ]
 }

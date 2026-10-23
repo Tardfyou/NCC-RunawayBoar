@@ -148,3 +148,5 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 镜像封存补充：仅删除工厂密钥路径不足以清理磁盘空闲块。旧 `.7` Intel 镜像的独立完整 raw 扫描确认三把对应旧工厂的有效主机私钥残留；旧附件保持不变并已补 Release 已知问题。新 x64 候选先离线清零根分区空闲块，再整盘扫描、核对 raw→QCOW 逻辑等价，并从新摘要独立 clone 首启通过 531/531、HTTP UI、九项 strict、空用户状态和身份更新。来源和扫描范围见[镜像卫生记录](../reports/verification-desktop-image-hygiene.json)，复现入口见[构建工具说明](../deploy/desktop/README.md)。ARM 新镜像及 Windows/Intel 新材料的原生组件验证仍在进行；不复用旧镜像的 35 项测试作为新镜像结果。
 
 刷新后的 Windows 根文件系统 `4df27ac5…`（来源 `9d0c46e7…`）已在 [39921924563](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39921924563) 完成实际 WSL 组件验证：一次导入、自动 init/access/dbus、有效机器身份与跳过交互 firstboot，531 个源/编译文件及 HTTP JS/CSS 匹配，full strict 9/9，归属核验后终止与注销各一次、剩余发行版 0。原始回执和首次 bootstrap 拒绝记录绑定于[新镜像 WSL 记录](../reports/verification-desktop-wsl-refreshed.json)。实际 systemd 状态仍为 degraded；完整 GUI 生命周期、安装器执行、原生备份恢复及任务场景均没有因此记为完成。材料/provenance 的上传字节保持不变。
+
+旧 Apple Silicon 镜像 `772941ba…` 已完成独立整盘审计：三把旧 SSH 主机私钥与一把仍在 fwupd/pki 路径的 RSA 签名私钥均得到该旧工厂的独立指纹、真实私钥运算与镜像摘要绑定；其余候选继续保留未决。`.2` 两种 Mac 的小型平台回执分别绑定相同旧镜像，已补对应 Release 说明；`.7` 十个与 `.2` 十二个附件的 ID、大小、摘要及标签均保持不变。新 ARM 候选另行删除已核定的 fwupd key/cert，再清零并完整扫描，不能将旧 tar 或旧 clone 的结果配给派生磁盘。

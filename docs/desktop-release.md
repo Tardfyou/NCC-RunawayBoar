@@ -28,4 +28,4 @@ Windows 为未签名开发构建。Mac 使用 ad-hoc 开发签名，尚无 Devel
 
 ### `.7` 本机镜像已知问题补充（2026-10-23）
 
-旧 Mac 端口配置存在监听地址匹配缺口；Intel 原生日志记录过 UDP 转发尝试。修复后的控制器已通过独立 TCP/UDP 对照，但尚未包含在 `.7`。此外，旧 Intel 镜像的完整 raw 扫描实证三把可恢复的工厂主机私钥，原始镜像摘要在扫描前后不变。现阶段请等待新预览版再初始化本机环境；源码、扫描范围和新镜像修复见[镜像记录](../reports/verification-desktop-image-hygiene.json)及[端口记录](../reports/verification-desktop-port-isolation.json)。这不是对安装后用户密钥的验证；Apple Silicon 旧镜像仍待独立扫描。原有 `.7` 标签和十个附件没有替换。
+旧 Mac 端口配置存在监听地址匹配缺口；Intel 原生日志记录过 UDP 转发尝试。修复后的控制器已通过独立 TCP/UDP 对照，但尚未包含在 `.7`。此外，旧 Intel 镜像的完整 raw 扫描实证三把可恢复的工厂主机私钥，原始镜像摘要在扫描前后不变。现阶段请等待新预览版再初始化本机环境；源码、扫描范围和新镜像修复见[镜像记录](../reports/verification-desktop-image-hygiene.json)及[端口记录](../reports/verification-desktop-port-isolation.json)。这不是对安装后用户密钥的验证；Apple Silicon 旧镜像也已独立确认三把工厂 SSH 主机私钥及一把 fwupd RSA 签名私钥，另有未决候选保留在同一记录。原有 `.7` 标签和十个附件没有替换。
