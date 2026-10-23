@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T15:36:50.432767+00:00",
+  "status": "source changes integrated; matching guest image production in progress; no new native installers",
+  "sourceCommit": "c432fdfa472000ac645e357da9b948bb959b045c",
+  "guest": {
+    "producer": "e4fcf62dd490f7dd205ed604923dca770357533c",
+    "archiveSha256": "50781266b741ac95f67f75bfab174a515c407ef7d4cb2dd90a0ab17ff5e690d3",
+    "archiveBytes": 4998900,
+    "manifestSha256": "5bf70d81d0b98a3cb24a88cd9bafa419015c4dc0d08fb014f2a8fe272808351c",
+    "filesIndependentlyHashed": 531,
+    "uiSourceSha256": "5e8bd95fb5d2fb7800383030bbb181c96ce5b55a82d358db4fe51ec7da80ccab",
+    "uiCompiledSha256": "a506b7901034fa4898102b84fa33e57980ac18f45fe490998655177977414761",
+    "declarationMatchesFrozenManifest": true
+  },
+  "changes": [
+    "SSH card selection sends the displayed SSH connection ID even when the default is local",
+    "Disconnected current environments retain history with timestamps and disable live operations",
+    "Other-environment snapshots, late responses, return actions and subscriptions bind instance and authenticated user",
+    "Browser and desktop credential recovery reject a changed authenticated user; explicit pairing may establish a new user",
+    "Quit waits queued local lifecycle work and rejects late preparation, repair or stop confirmations",
+    "Preferences update in-memory state only after atomic persistence succeeds",
+    "A separate native Mac maintenance probe accepts the actual published desktop8 inputs and dedicated private Lima roots"
+  ],
+  "checks": {
+    "integratedNativeBeforeFinalHostPrincipalComparison": {
+      "sourceCommit": "e4fcf62dd490f7dd205ed604923dca770357533c",
+      "tests": 80,
+      "pass": 79,
+      "fail": 0,
+      "skip": 1,
+      "skipReason": "Windows exclusive file lock fixture requires Windows",
+      "logSha256": "dcd087c21bfbfe72d673dc7bfb2ec0a2d9da94d985cedd0982485a3d047d5762",
+      "executionHost": "linux-x64; repository test:desktop:native suite with fixtures, not Windows or macOS execution"
+    },
+    "finalHostPrincipalFollowup": {
+      "branchCommit": "2d4ce9a98b69197135ac7eb815977ec3aae27b7b",
+      "tests": 11,
+      "pass": 11,
+      "fail": 0,
+      "typecheckExitCode": 0,
+      "receiptSha256": "39d1519355b9641477d1172869feaf56c437e7478eefb53f7b541efa21704fde",
+      "sourceAndTestMatchIntegration": true
+    },
+    "browserBranch": {
+      "branchCommit": "81ee6bffee15c43e1742e5bedda2262cd7582caa",
+      "tests": 20,
+      "pass": 20,
+      "fail": 0,
+      "receiptSha256": "465e95283cd18df08723e76bf43d5a7ff5626b0f21c8cb7026109cae35bbcfc3",
+      "generatedUiMatchesFrozenGuest": true
+    },
+    "sourceBundleGuards": {
+      "tests": 2,
+      "pass": 2,
+      "fail": 0,
+      "logSha256": "c9a9a64592de7d628a17b9adf38ad24f5ca7089a9939c7fb8ad49e49d4983b1d"
+    },
+    "fullIntegratedA": "pending until final material catalog is frozen",
+    "independentReview": "No further source blocker found; source/fixture review is not native platform execution"
+  },
+  "limits": {
+    "newNativeInstallersProduced": 0,
+    "nativeMacMaintenanceExecuted": false,
+    "windowsWslOrMacVzAcceptancePassed": false,
+    "realModelRequests": 0,
+    "humanApprovalRuns": 0,
+    "existingNativeCiBlock": "GitHub payment or spending restriction before any job step; no rerun or billing change performed",
+    "historicalDesktop8AndMaterials9AssetsAndTagsModified": false
+  },
+  "privateEvidence": [
+    {
+      "path": ".runtime/desktop-release/materials/desktop10/source-root-review.json",
+      "sha256": "f5217ecb3265453f77d30e33c2c2fbd5626030d37bb62ae03bf5779580f03eba"
+    },
+    {
+      "path": ".runtime/desktop-release/materials/desktop10/branch-evidence-readback.json",
+      "sha256": "2a609b1f295abb2ec80cb82b0f1b8fa866985cc55d03a3b37a43eca12d590632"
+    },
+    {
+      "path": ".runtime/desktop-quit-pending-start-worktree/.runtime/quit-start-verification/verification-principal-recovery.json",
+      "sha256": "39d1519355b9641477d1172869feaf56c437e7478eefb53f7b541efa21704fde"
+    }
+  ]
+}
