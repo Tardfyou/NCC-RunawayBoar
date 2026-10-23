@@ -39,6 +39,8 @@ SSH 配置只保存主机和密钥引用；主机指纹须在原生对话框独�
 
 Windows 的专用 WSL 导入不主动更改已有默认发行版、不修改全局 .wslconfig，也不调用全局 shutdown。空白 WSL 平台会自动将第一次导入设为默认；原生探针仅在确认发行版与有效默认均为空的临时 runner 上允许这一平台行为。准备过程可在系统授权后调用 `wsl --install --no-distribution --web-download`，可能需要 Windows 重启；依据 [Microsoft WSL commands](https://learn.microsoft.com/en-us/windows/wsl/basic-commands)。Mac 使用 VZ、当前架构镜像及独立 LIMA_HOME，框架要求 macOS 13+，当前所带工具的实际最低版本见下文；依据 [Lima VZ](https://lima-vm.io/docs/config/vmtype/vz/)。退出时明确选择保留本机运行或先停止本产品服务/客体，远端服务继续由管理员管理。
 
+Mac 新环境默认位于 `~/Library/org.ncc.tianpeng`，使 Lima 的最长 SSH 套接字路径保持在其限制内；准备前按包含 16 字节临时后缀的实际 UTF-8 路径检查，达到 104 字节即拒绝。旧应用数据目录中的 `local-environment` 只要非空或状态无法确认，仍使用原位置和归属，保留停止、备份、恢复等维护入口；不会自动搬移或复制磁盘、任务或凭据。空旧根可使用新默认位置。Windows 继续使用应用数据目录中的 `local-environment`。两个本机根均纳入宿主文件导出保护。
+
 准备过程支持取消和修复，导入前持久记录版本/摘要/安装标识。已有同名环境只有在准备记录和客体 root 管理的安装标识一致时才可继续；不覆盖未登记的发行版或 VM。镜像与实际使用的工具缓存到本产品数据目录，应用更新后保留原环境、工具版本和证据。停止时先停服务并把从未启动的排队项记为停止，再停本产品客体；未知任务不重放。客体归属不变但服务数据库被重建时，连接新实例仍须原生对话框确认，旧任务/审批不迁移。
 
 `guest/install-image.sh` 仅用于有明确标记的全新隔离构建客体，核对输入档案摘要、安装 strict 服务和有限控制器、运行九项实际预检。`guest/finalize-image.sh` 拒绝含任务、材料、检测或模型配置的镜像，清除工厂配对、密钥和机器身份；只能在已认证的同一导出连接中封存。`scripts/make-wsl-rootfs.py` 从封存 tar 派生 WSL 专用变体，移除云磁盘挂载并关闭 cloud-init，不修改 Mac 镜像。输入的 GNU sparse 成员按逻辑文件展开，移除对应 sparse 编码头，保留文件内容与文件系统元数据；输出须由 Python 与原生 tar 完整读取核验。镜像材料和 Linux KVM 通过都不表示 WSL/VZ 已验证。
@@ -57,6 +59,17 @@ qemu-img check /private/new-sealed.qcow2
 清理脚本校验 GPT 校验和、分区边界及唯一 `cloudimg-rootfs` ext4 标签；不把 BOOT 分区当根分区。它提取新分区副本，依次运行 `e2fsck -fn`、`zerofree -n -v`、`zerofree -v`、`e2fsck -fn`，任一非零退出即保留现场并拒绝。随后将整个根分区完整写入新 raw，零块也实际覆盖，逐字节确认根分区与清理副本相等、所有非根区域与原盘相等，复核原 raw 摘要不变。禁止用跳过零块的 sparse 写入覆盖旧非零块。脚本不会挂载、启动或批准发布镜像；其他磁盘格式或标签须另行审阅，不自动猜测。
 
 扫描覆盖整个实际 raw 并记录其 SHA-256，只识别最多 64 KiB 的连续完整 OpenSSH/PEM 块，以受 CPU、内存和时间限制的子进程完成真实私钥运算；报告只含计数、类型和是否匹配对应工厂，候选内容与指纹留在 0700/0600 私有目录。加密、碎片化、超长块和其他秘密格式不能据此排除。其他有效或加密候选逐一对应逻辑 tar 文件、包版本/载荷摘要及明确的公开测试或示例来源，否则保留 unknown。须保留扫描 raw 的实际摘要、原 QCOW 摘要、新 QCOW 摘要及 `qemu-img compare` 的逻辑等价回执，不能将 parent QCOW 摘要冒充扫描 raw 的摘要。
+
+ARM 工厂镜像还可能包含 fwupd 在运行时生成的 `/var/lib/fwupd/pki/secret.key` 与 `client.pem`；它们不是公开测试向量。确认这是自有、全新工厂的生成身份后，可运行下列 **宿主侧** 派生步骤；已有用户环境、已登记的企业证书或归属不明的盘不得使用。`scripts/desktop-clear-fwupd-identity.py` 不更改 guest finalizer 或来源清单：它只在新离线副本上核验两个固定路径均为单链接 root 普通文件、权限分别为 0600/0644、RSA 私钥与证书公钥配对，再删除这两个路径。它直接读取派生 ext4 的 `/opt/ncc/app` 文件核对传入来源清单，随后调用现有 `desktop-zero-free-blocks.py` 清除空闲块并完整回写，复核所有非根字节和原 raw 摘要。错配、加密/其他类型密钥、异常权限、重复输出或检查失败均拒绝并保留现场。
+
+```bash
+python3 scripts/desktop-clear-fwupd-identity.py --raw /private/original.raw --sha256 <raw-sha256> --known-fingerprints /private/ssh-fingerprints.json --source-manifest /private/guest-source.json --output-directory /private/fwupd-derived
+python3 scripts/audit-desktop-image-keys.py --raw /private/fwupd-derived/clean/image.raw --known-fingerprints /private/fwupd-derived/private/factory-fingerprints.json --output-directory /private/fwupd-after-scan
+```
+
+此入口另需 `debugfs` 和宿主 Python `cryptography`，不需要挂载或启动客体。输入指纹文件必须是对应工厂三个已认证 SSH 主机指纹；脚本内部加入实际 fwupd RSA 公钥指纹，四个值只写入 0700/0600 私有输出，不进入 stdout 或公开回执。输出 `identity-derivation.json` 记录输入/输出摘要、被清路径和实际核对文件数；待扫描对象只有 `clean/image.raw`。`private/` 的密钥转储、中间 raw/ext4 和原盘均保留私有，不能打包分发。该流程需要两份临时 raw/根分区空间；零块须实际回写，不能用稀疏跳写替代。
+
+[fwupd 2.1.1](https://github.com/fwupd/fwupd/blob/2.1.1/src/fu-engine.c) 的 `fu_engine_ensure_client_certificate` 会请求建立客户端证书，[libjcat 0.2.5](https://github.com/hughsie/libjcat/blob/0.2.5/libjcat/jcat-gnutls-pkcs7-engine.c) 在签名身份文件缺失时生成对应私钥与证书。此次 ARM 的安装版本分别为 `2.1.1-1ubuntu3.1`、`0.2.5-1build1`；源码依据只说明按需再生成行为，不能据此声称克隆已经实际生成 fwupd 身份。派生后仍须按上面的整 raw 扫描、四指纹匹配、QCOW 逻辑等价比对和新独立 clone 流程验收；删除前的 logical tar 只证明原封存状态，不能冒充新 QCOW 的文件系统证明。该主机步骤不改来源档案，未来修改 guest finalizer 应另建新来源包与镜像，不能给旧镜像换清单。
 
 清理后再次核对来源清单全部 531 项（包括生成 TS 和编译 JS），从新 QCOW 的新独立 clone 首启复验自动服务、不同机器/服务/安装身份、实际 HTTP JS/CSS 与编译产物、九项 strict、空用户状态及未配置模型拒绝，再正常关机。旧盘验证不能替代新摘要的 clone 验证。此次 x64 原 QCOW `a292dcf4…` 保留且拒绝分发；清理 raw `aa220f50…` 整盘匹配工厂私钥为 0，新 QCOW `0017bddb…` 与该 raw 逻辑等价，独立 clone 的 531/531、HTTP 和 9/9 已通过。这些是 Linux KVM 构建事实，Mac VZ 原生验收仍单独记录。
 
