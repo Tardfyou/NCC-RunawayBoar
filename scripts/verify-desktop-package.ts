@@ -45,7 +45,8 @@ const sourceInputs = [
   'configs',
   'web',
   'deploy',
-  '.github/workflows/desktop-preview.yml'
+  '.github/workflows/desktop-preview.yml',
+  '.github/workflows/desktop-installed.yml'
 ]
 const packagedFiles = [
   'main.mjs',
@@ -315,7 +316,7 @@ export function inspectPe(path: string, requireX64 = false) {
   }
 }
 
-class Cdp {
+export class Cdp {
   #id = 0
   #pending = new Map<
     number,
@@ -446,7 +447,7 @@ async function freePort() {
 }
 const run = (executable: string, args: string[]) =>
   execFileSync(executable, args, { encoding: 'utf8' }).trim()
-async function hashFile(path: string) {
+export async function hashFile(path: string) {
   const before = ordinaryPath(path),
     hash = createHash('sha256')
   for await (const block of createReadStream(path)) hash.update(block)
@@ -468,7 +469,8 @@ export function createNativePackageProfile() {
     userData,
     async cleanup(
       stopOwnedChild: () => Promise<void>,
-      validationFailure?: { error: unknown }
+      validationFailure?: { error: unknown },
+      preserve = false
     ) {
       try {
         await stopOwnedChild()
@@ -485,6 +487,7 @@ export function createNativePackageProfile() {
               throw new Error(
                 'Native test profile identity changed; directory was retained'
               )
+            if (preserve) return
             await rm(directory, { recursive: true, force: false, maxRetries: 0 })
             return
           } catch (error) {
@@ -507,8 +510,14 @@ export function createNativePackageProfile() {
   }
 }
 
-async function verifyNativeApplication(executable: string) {
-  const profile = createNativePackageProfile(),
+export async function verifyNativeApplication(
+  executable: string,
+  options?: {
+    profile?: ReturnType<typeof createNativePackageProfile>
+    probe?: (inspector: Cdp) => Promise<Record<string, unknown>>
+  }
+) {
+  const profile = options?.profile ?? createNativePackageProfile(),
     userData = profile.userData,
     rendererPort = await freePort()
   let inspectorPort = await freePort()
@@ -676,6 +685,22 @@ async function verifyNativeApplication(executable: string) {
       throw new Error(
         'Native application profile or renderer process binding mismatch'
       )
+    const probe = options?.probe
+      ? await options.probe(inspectorCdp)
+      : undefined
+    if (options?.profile) {
+      // Persist OS encryption state through the application's actual quit path
+      // before a second process reopens this explicitly retained test profile.
+      await inspectorCdp.evaluate(`(()=>{
+        const {app}=process.getBuiltinModule('module').createRequire(process.execPath)('electron');
+        setTimeout(()=>app.quit(),100);return true;
+      })()`)
+      const quitDeadline = Date.now() + 15_000
+      while (child.exitCode === null && child.signalCode === null && Date.now() < quitDeadline)
+        await delay(100)
+      if (child.exitCode !== 0 || child.signalCode !== null)
+        throw new Error('Native application did not complete its normal quit path')
+    }
     return {
       renderer: checkedRenderer,
       rendererContextRetries,
@@ -684,7 +709,9 @@ async function verifyNativeApplication(executable: string) {
         sandboxDisableSwitchAbsent: true,
         windows: native.windows,
         renderers: native.renderers
-      }
+      },
+      ...(probe ? { probe } : {}),
+      ...(options?.profile ? { normalApplicationQuitVerified: true } : {})
     }
   } catch (error) {
     validationFailure = { error }
@@ -735,7 +762,7 @@ async function verifyNativeApplication(executable: string) {
         throw new Error(
           'Native test application is still running; isolated profile was retained'
         )
-    }, validationFailure)
+    }, validationFailure, options?.profile !== undefined)
   }
 }
 

@@ -35,7 +35,8 @@ const sourceInputs = [
   'configs',
   'web',
   'deploy',
-  '.github/workflows/desktop-preview.yml'
+  '.github/workflows/desktop-preview.yml',
+  '.github/workflows/desktop-installed.yml'
 ]
 const git = (args: string[]) =>
   execFileSync('git', args, { encoding: 'utf8' }).trim()

@@ -1,0 +1,105 @@
+name: Published desktop installation verification
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing published development preview to install without rebuilding
+        required: true
+        type: string
+        default: v0.1.0-desktop.8
+      platform:
+        description: Native platform to verify
+        type: choice
+        options: [all, win32-x64, darwin-arm64, darwin-x64]
+        default: all
+permissions:
+  contents: read
+concurrency:
+  group: desktop-installed-${{ inputs.release_tag }}-${{ inputs.platform }}
+  cancel-in-progress: false
+jobs:
+  native-installation:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'win32-x64' && '["win32-x64"]' || inputs.platform == 'darwin-arm64' && '["darwin-arm64"]' || inputs.platform == 'darwin-x64' && '["darwin-x64"]' || '["win32-x64","darwin-arm64","darwin-x64"]') }}
+    runs-on: ${{ matrix.platform == 'win32-x64' && 'windows-2025' || matrix.platform == 'darwin-arm64' && 'macos-26' || 'macos-26-intel' }}
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      TIANPENG_RELEASE_TAG: ${{ inputs.release_tag }}
+      BUILD_PLATFORM: ${{ matrix.platform }}
+      PROBE_ROOT: ${{ runner.temp }}/tianpeng-installed-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.platform }}
+    steps:
+      - name: Preserve exact committed source bytes
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: controller
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ inputs.release_tag }}
+          path: product
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.18.0
+      - name: Install the frozen verification toolchain
+        working-directory: controller
+        run: |
+          set -euo pipefail
+          npm install --prefix .runtime/ci-pnpm pnpm@12.10.1
+          pnpm_path="$PWD/.runtime/ci-pnpm/node_modules/.bin"
+          if [[ "$RUNNER_OS" == Windows ]]; then pnpm_path="$(cygpath -w "$pnpm_path")"; fi
+          echo "$pnpm_path" >> "$GITHUB_PATH"
+          .runtime/ci-pnpm/node_modules/.bin/pnpm install --frozen-lockfile --ignore-scripts
+      - name: Download and bind the actual published installer and original receipt
+        id: fetch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 controller/scripts/fetch-published-desktop.py product
+      - name: Run current native lifecycle and backup boundary regressions
+        working-directory: controller
+        run: pnpm test:desktop:native > "$PROBE_ROOT/witnesses/native-component-tests.log" 2>&1
+      - name: Execute the actual Windows NSIS installer
+        if: runner.os == 'Windows'
+        env:
+          INSTALLER: ${{ steps.fetch.outputs.installer }}
+          APP_DIRECTORY: ${{ steps.fetch.outputs.app_directory }}
+          INSTALLER_SHA256: ${{ steps.fetch.outputs.installer_sha256 }}
+        run: pwsh -NoProfile -File controller/scripts/verify-desktop-windows-installation.ps1 -Phase install -Installer "$INSTALLER" -AppDirectory "$APP_DIRECTORY" -ExpectedInstallerSha256 "$INSTALLER_SHA256" -Output "$PROBE_ROOT/witnesses/windows-install.json"
+      - name: Install the actual Mac application from its DMG
+        if: runner.os == 'macOS'
+        env:
+          INSTALLER: ${{ steps.fetch.outputs.installer }}
+          APP_DIRECTORY: ${{ steps.fetch.outputs.app_directory }}
+        run: python3 controller/scripts/verify-desktop-mac-installation.py "$INSTALLER" "$APP_DIRECTORY" "$PROBE_ROOT/witnesses/mac-install.json"
+      - name: Open the installed app twice and verify native OS encryption
+        working-directory: controller
+        env:
+          INSTALLER: ${{ steps.fetch.outputs.installer }}
+          APP_DIRECTORY: ${{ steps.fetch.outputs.app_directory }}
+          ORIGINAL_RECEIPT: ${{ steps.fetch.outputs.original_receipt }}
+        run: |
+          set -euo pipefail
+          pnpm exec tsx scripts/verify-desktop-installed.ts --app "$APP_DIRECTORY" --installer "$INSTALLER" --source-checkout ../product --original-receipt "$ORIGINAL_RECEIPT" --release-tag "$TIANPENG_RELEASE_TAG" --output "$PROBE_ROOT/witnesses/installed-app.json"
+      - name: Execute the Windows uninstaller and verify data retention
+        if: runner.os == 'Windows'
+        env:
+          INSTALLER: ${{ steps.fetch.outputs.installer }}
+          APP_DIRECTORY: ${{ steps.fetch.outputs.app_directory }}
+          INSTALLER_SHA256: ${{ steps.fetch.outputs.installer_sha256 }}
+        run: pwsh -NoProfile -File controller/scripts/verify-desktop-windows-installation.ps1 -Phase uninstall -Installer "$INSTALLER" -AppDirectory "$APP_DIRECTORY" -ExpectedInstallerSha256 "$INSTALLER_SHA256" -Output "$PROBE_ROOT/witnesses/windows-uninstall.json"
+      - name: Preserve original receipts and bounded native probe evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: published-desktop-installation-${{ matrix.platform }}
+          path: ${{ env.PROBE_ROOT }}/witnesses/
+          if-no-files-found: error
+          retention-days: 14

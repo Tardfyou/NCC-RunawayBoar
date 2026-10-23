@@ -156,3 +156,12 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 新 Intel 材料 `0017bddb…` 已在 [39927245321](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39927245321) 的短私有根下通过原生 VZ：531/HTTP/CSP、strict 9/9、IPv4/IPv6 对照、全局 TCP/UDP 零转发及归属清理。前次通用准备错误仍为 unknown；诊断后另次明确是 104 字节宿主 socket 校验失败，未进入客体。三次原始回执及 83 字节短根的验证边界见[Intel 新材料记录](../reports/verification-desktop-intel-vz-refreshed.json)。此组件记录不能替代产品新默认目录、配对或完整 GUI 验收。
 
 `.8` 已完成三平台原生包装与同版开发验证：623/622 pass/0 fail/1 skip、410 项源码与标签一致；原生包装 CI39932945031 的三包及三原始回执均已核对服务器摘要。Windows 原生组件为 34 pass/15 平台 skip，两种 Mac 各 48 pass/1 Windows skip；首轮 A1 的写流竞态和各客体失败历史保留。Mac 主默认配置使用短根，自定义/检查配置保持隔离，非空旧根不迁移。冻结开发记录随 `.8` Release 保存，下载和剩余验收边界统一见[发布说明](desktop-release.md)。
+
+
+## 发布包的安装与系统存储补充验证
+
+后续源码修复备份目的目录的路径段判断：环境内名为 `..backup` 的子目录必须在控制器、备份写入和删除确认前拒绝，外部目录继续通过归属检查。原有符号链接、别名和源身份检查保留；`.8` 的原安装包不包含此项修复。
+
+新增只读发布物验证入口 `.github/workflows/desktop-installed.yml`，使用不可变标签的独立源码 checkout 与原始逐包回执，从已发布附件下载、核对服务器 SHA-256，再安装原包，验证实际安装内容及正常退出后的重开。Windows 执行 per-user NSIS 安装/普通卸载，校验 HKCU 归属及产品/无关数据哨兵保留；Mac 从实际只读 DMG 复制应用，验签并卸载挂载卷后再启动。Windows 的 silent 路径不计交互三选项验收，Mac 的目录复制不计 Finder 拖拽或 Gatekeeper 验收。
+
+同一未修改安装应用中，另以专属私有 profile 做两进程 `safeStorage` 异步加解密及正常退出后的密文重读。仅使用随机测试字符串，不访问用户凭据，不生成产品配对，不调用模型；不以此代替生产凭据生命周期、跨用户或跨版本 Keychain 验收。实际 CI 结果另行记录，新增入口本身不计通过。
