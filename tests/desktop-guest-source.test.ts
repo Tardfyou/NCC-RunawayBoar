@@ -170,6 +170,22 @@ test(
         /runtime dependencies or toolchain metadata changed/u
       )
       writeFileSync(packageFile, originalPackage)
+      for (const change of [
+        { type: 'commonjs' },
+        { name: '@ncc/guest-fixture' },
+        { exports: { '.': './dist/src/service/main.js' } }
+      ]) {
+        writeFileSync(
+          packageFile,
+          JSON.stringify({ ...JSON.parse(originalPackage), ...change })
+        )
+        assert.throws(
+          () => verifyGuestSource(checkout, manifest),
+          /runtime dependencies or toolchain metadata changed/u,
+          'Changed guest package runtime field: ' + Object.keys(change)[0]
+        )
+        writeFileSync(packageFile, originalPackage)
+      }
 
       const existing = run([
         'python3',

@@ -23,7 +23,7 @@ Windows 上传工具使用 Python 3.12+ 提供的创建时间进行首次路径/
 
 `desktop:stage-local` 要求镜像实际存在并匹配清单，声明下载 URL 不能代替完整包。版本化材料按固定 release/asset ID 下载并核验分块和整体摘要。新来源记录使用 `guest-source.json` schema 2，绑定运行源码、Web/字体/许可、UI 生成器、生成的 `src/report/ui-assets.ts` 和实际生产 `dist/src` 文件；桌面代码只保留 Web 依赖的 contracts 输入，架构相关的 native helper 仍在客体安装时编译。仅根开发依赖引用可变化，所有已解析包、快照及其他 lockfile 文档保持严格绑定。Mac 签名前的输入清单与签名后包内清单分别记录。旧 schema 1 和现有镜像保持历史归属，不能继续用于新的发布构建。
 
-在 Node 24 / pnpm 12.10.1 可用的 Linux 构建机，先提交匹配的 Web 与生成 UI，再运行 `python3 scripts/build-desktop-guest-source.py --output-directory <私有父目录下的新目录>`。脚本拒绝覆盖、链接和未提交输入，在新临时 Git checkout 中执行冻结依赖安装（不运行安装脚本）及一次 `pnpm build`，不会复制调用方旧 `dist`、`node_modules` 或私有状态。输出仅为 `source.tar.gz` 和来源清单；`--verify <输出目录>` 逐成员回读摘要。生成 UI 若与提交不同则拒绝。脚本不创建镜像或平台验收证明；须在全新隔离 builder 安装、封存、克隆首启复验后，才能更新对应 guest-source、镜像 provenance 和材料摘要，禁止将新来源清单配给旧镜像。
+在 Node 24 / pnpm 12.10.1 可用的 Linux 构建机，先提交匹配的 Web 与生成 UI，再运行 `python3 scripts/build-desktop-guest-source.py --output-directory <私有父目录下的新目录>`。这是本仓库的构建 CLI，固定使用自身 checkout 的来源校验器与 tsx loader；`--checkout` 只选择待构建的已提交源码。脚本拒绝覆盖、链接和未提交输入，在新临时 Git checkout 中执行冻结依赖安装（不运行安装脚本）及一次 `pnpm build`，不会复制调用方旧 `dist`、`node_modules` 或私有状态。输出仅为 `source.tar.gz` 和来源清单；`--verify <输出目录>` 逐成员回读摘要。生成 UI 若与提交不同则拒绝。包名、module type 和 exports 与运行依赖一起绑定，避免改变安装根定位、Node 解析或原生 helper 自引用路径。脚本不创建镜像或平台验收证明；须在全新隔离 builder 安装、封存、克隆首启复验后，才能更新对应 guest-source、镜像 provenance 和材料摘要，禁止将新来源清单配给旧镜像。
 
 基础包读取 `example-report.json.gz` 的冻结脱敏脚本示例，构建前核对压缩包及解压 JSON 的摘要。更新示例须在 Linux 显式运行 `pnpm desktop:freeze-example`，同时记录生成源码和零真人/真实模型的来源；普通桌面构建不运行示例工具。当前示例不承担目标平台验收。
 
