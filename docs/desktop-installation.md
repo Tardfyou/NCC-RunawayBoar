@@ -4,15 +4,15 @@
 
 ## 安装与运行方式
 
-当前开发预览为 `v0.1.0-desktop.7`，Windows x64、Apple Silicon Mac、Intel Mac 各一个包含 SSH 与本机运行的完整包。从[发布说明](desktop-release.md)中的下载入口选择对应平台和 CPU 架构的安装包。Windows x64 运行 `.exe` 安装器；macOS 打开对应架构的 `.dmg`，将应用拖入 Applications。源码构建方法及本地 `.runtime/desktop-release/` 输出目录见[桌面开发说明](../deploy/desktop/README.md)。
+当前开发预览为 `v0.1.0-desktop.8`，Windows x64、Apple Silicon Mac、Intel Mac 各一个包含 SSH 与本机运行的完整包。从[发布说明](desktop-release.md)中的下载入口选择对应平台和 CPU 架构的安装包。Windows x64 运行 `.exe` 安装器；macOS 打开对应架构的 `.dmg`，将应用拖入 Applications。源码构建方法及本地 `.runtime/desktop-release/` 输出目录见[桌面开发说明](../deploy/desktop/README.md)。
 
-当前 `.7` 的 Windows 本机初始化存在启动阻塞，Mac 旧端口配置存在地址匹配缺口，两种 Mac 镜像还实测残留工厂身份密钥。请等待修复后的新预览版再初始化本机环境；SSH 接入可使用。已知问题与修复进度见[发布说明](desktop-release.md)及[镜像记录](../reports/verification-desktop-image-hygiene.json)。
+`.8` 已刷新三种客体材料并修复已核定的 Windows 首启、Mac 端口及工厂身份问题。旧 `.7` 的对应问题保留原工件归属，详见[发布说明](desktop-release.md)及[镜像记录](../reports/verification-desktop-image-hygiene.json)。
 
 Windows 安装向导提供“通过 SSH 连接 Linux 服务”“在本机运行”和“稍后设置，先查看示例”。安装后均可在应用的“运行环境”中继续设置。选择 SSH 时，本机无需准备 WSL2 或 Linux VM。
 
 如选择本机运行，在“运行环境”点击“准备本机环境”，按提示完成系统授权；Windows 可能需要重启，再回到应用继续。准备完成后再连接本机环境。当前 Mac 本机组件要求 macOS 26.0.0；原生壳启动和沙箱已验证，安装器执行、完整 WSL2/VZ、本机备份恢复和系统凭据仍待正式验收，详见[发布说明](desktop-release.md)。下文说明 SSH 接入。
 
-后续源码的 Mac 新环境保存在 `~/Library/org.ncc.tianpeng`。已存在的非空旧 `local-environment` 目录继续原位使用，身份和维护入口保留；应用不会自动迁移磁盘、任务或凭据。Windows 的本机目录位置不变。若提示 Mac 本机环境目录过长，准备会在导入前停止，请保留原目录并先备份、核验路径；SSH 仍可使用。此目录修复尚未包含在 `.7` 安装包中。
+`.8` 的 Mac 主默认配置中新环境保存在 `~/Library/org.ncc.tianpeng`。已存在的非空旧 `local-environment` 目录继续原位使用，身份和维护入口保留；应用不会自动迁移磁盘、任务或凭据。Windows 的本机目录位置不变。若提示 Mac 本机环境目录过长，准备会在导入前停止，请保留原目录并先备份、核验路径；SSH 仍可使用。独立的自定义/检查配置继续使用自己的数据目录，不读取主配置的本机状态。
 
 ## 连接前准备
 
@@ -117,7 +117,7 @@ sudo systemctl status ncc-access.service --no-pager
 
 ## 备份、恢复与移除本机环境
 
-后续源码如提示 Mac 环境仍使用旧版端口隔离配置，请先停止并备份原环境。已完成归属核验的旧环境仍可使用下述维护功能，原样恢复会保留旧配置并继续拒绝启动；应用不会自动改写配置或迁移、重放任务。此项源码修复尚未包含在 `.7` 安装包中。
+如提示 Mac 环境仍使用旧版端口隔离配置，请先停止并备份原环境。已完成归属核验的旧环境仍可使用下述维护功能，原样恢复会保留旧配置并继续拒绝启动；应用不会自动改写配置或迁移、重放任务。此项拒绝旧配置的准入规则已包含在 `.8`。
 
 本节入口已包含在 `v0.1.0-desktop.7`，实际 Windows/Apple Silicon/Intel 备份恢复仍待正式验收。
 

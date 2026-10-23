@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T19:58:41.939Z",
-  "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
-  "embeddedManifestSha256": "0c096afc1aa84100cb00de96d03c1ed4ad629057e33a8f6d72b18fad9d9428dc",
-  "sourceInputsVerified": 396,
-  "releaseTag": "v0.1.0-desktop.7",
-  "workflowRun": "39842917791",
+  "recordedAt": "2026-10-23T09:41:43.915Z",
+  "sourceCommit": "40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c",
+  "embeddedManifestSha256": "5c029bd09116315002c9fd462d3bb1093a6095d6cd602d66ac5a50810843adac",
+  "sourceInputsVerified": 410,
+  "releaseTag": "v0.1.0-desktop.8",
+  "workflowRun": "39932945031",
   "platform": "darwin-x64",
   "system": {
     "platform": "darwin",
@@ -13,11 +13,11 @@
     "release": "25.6.0",
     "node": "v24.18.0"
   },
-  "version": "0.1.0-desktop.7",
-  "asset": "Tianpeng-0.1.0-desktop.7-mac-x64-development.dmg",
-  "bytes": 1677141554,
-  "sha256": "3aa5a4303bb62b06cf8279642d1834a9d2007ec5999edf331f1a1693dce1782b",
-  "appAsarSha256": "94047d3e39e11a35cb2e6ab1da2d83ce9bdf088cce185c6e1c8dbfd52c58160b",
+  "version": "0.1.0-desktop.8",
+  "asset": "Tianpeng-0.1.0-desktop.8-mac-x64-development.dmg",
+  "bytes": 1415868758,
+  "sha256": "fff25ccf174c909a3a42d9023ae2a023297980a08dc01711e48f591ae359c609",
+  "appAsarSha256": "f7006336f333023b23d0078ba3ec47e2bdbf51f22044b49996bd9ef3816200d3",
   "macOS": "26.6.1",
   "architecture": "x86_64",
   "codeSignatureVerified": true,
@@ -35,16 +35,16 @@
   "bundledMaterialDigestsVerified": true,
   "localMaterials": {
     "platform": "darwin-x64",
-    "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
-    "inputManifestSha256": "e846d105e141f073546c3af2d8a253f77dfdbd771fa4dbfb41c6b92b3c1fd47c",
-    "imageSha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
-    "guestSourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
-    "bundledManifestSha256": "d705d6623c642e53c025d6272441ba20d8058e81f433e4dd32782b71838b20c4"
+    "buildId": "a191c9eb-1c13-4852-8794-b5ef5bd0c310",
+    "inputManifestSha256": "7abb3ca830e884aff40713fbd85f68bbbb7056d5b312f1602b542e9b70c70a0c",
+    "imageSha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe",
+    "guestSourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "bundledManifestSha256": "20da957a01b3978b31762f278f33c2580bd83e0bc3036f2f2054f60ae783d972"
   },
   "image": {
-    "path": "images/tianpeng-linux-x64-f11f7cef.qcow2",
-    "sha256": "c7b3d0bf40db79164141f3cd0113cea6b954373ca71d7bbc17b51af202c4351e",
-    "size": 1535651328,
+    "path": "images/tianpeng-linux-x64-a191c9eb-sanitized.qcow2",
+    "sha256": "0017bddb1f7b10d72d6e5729d4f1a0ed1dd6274c8b8641a5a89eea6674d1f6fe",
+    "size": 1273057792,
     "format": "qcow2"
   },
   "tools": [
@@ -73,11 +73,15 @@
       "sha256": "29c3c72a011873ffac623c54a3ad3ade5ec186e4195ad726c91b9407933b0130"
     },
     {
+      "path": "guest-source.json",
+      "sha256": "30693a97e2519474abe171d698fb0b66378429700273cb8be3f4fad8ae9ef00a"
+    },
+    {
       "path": "image-provenance.json",
-      "sha256": "c072d8d6ce95790a9fdd091eb9ed9f7a09f5aabe799281390a558e6d4849efba"
+      "sha256": "61a4028e0bc6b04e27dcf98e95ff843f081af5e3d48bfe8b0fb41c54c6ca0fc2"
     }
   ],
-  "buildId": "f11f7cef-35e5-45e3-a23c-0f2c89649205",
+  "buildId": "a191c9eb-1c13-4852-8794-b5ef5bd0c310",
   "minimumMacOS": "26.0.0",
   "nativeApplicationOpened": true,
   "renderer": {
@@ -87,13 +91,13 @@
     "cspBlocked": true,
     "freshProfileDisconnected": true
   },
-  "rendererContextRetries": 0,
+  "rendererContextRetries": 1,
   "nativeSandbox": {
     "userDataIsolated": true,
     "sandboxDisableSwitchAbsent": true,
     "windows": [
       {
-        "pid": 26616,
+        "pid": 29773,
         "url": "tianpeng://app/index.html#environments",
         "sandbox": true,
         "contextIsolation": true,
@@ -102,7 +106,7 @@
     ],
     "renderers": [
       {
-        "pid": 26616,
+        "pid": 29773,
         "type": "Tab",
         "sandboxed": true
       }

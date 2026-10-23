@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "recordedAt": "2026-10-22T19:49:25.091Z",
-  "sourceCommit": "8be2297dc74fdd4518711882d04b0e60f46293ff",
-  "embeddedManifestSha256": "3a9cda6f12b2577d06408c9509792000e565793bf5be911718617b5a3c5e8197",
-  "sourceInputsVerified": 396,
-  "releaseTag": "v0.1.0-desktop.7",
-  "workflowRun": "39842917791",
+  "recordedAt": "2026-10-23T09:39:08.361Z",
+  "sourceCommit": "40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c",
+  "embeddedManifestSha256": "ac16996e39b75b3c1e13de248e56863107a0742dc7016988815b1f690b6e894a",
+  "sourceInputsVerified": 410,
+  "releaseTag": "v0.1.0-desktop.8",
+  "workflowRun": "39932945031",
   "platform": "darwin-arm64",
   "system": {
     "platform": "darwin",
@@ -13,11 +13,11 @@
     "release": "25.6.0",
     "node": "v24.18.0"
   },
-  "version": "0.1.0-desktop.7",
-  "asset": "Tianpeng-0.1.0-desktop.7-mac-arm64-development.dmg",
-  "bytes": 1662150235,
-  "sha256": "13d2250d9e4243c6d9f6856cd82b0cb48b9a1b20c29f314ff320c2e98f670db6",
-  "appAsarSha256": "d5e7db37cda864b6818df77eabfdf9febc32befc78e4c66a87a9561276f1af90",
+  "version": "0.1.0-desktop.8",
+  "asset": "Tianpeng-0.1.0-desktop.8-mac-arm64-development.dmg",
+  "bytes": 1485075495,
+  "sha256": "4bb88dbcb167c754626ec9169231f7495b055a7ba9e93deab165f371bb66c5b5",
+  "appAsarSha256": "a6d38f4e07093e729cec93f59a956accece7e54b55c5c4ef16a69ab7069c8882",
   "macOS": "26.6.2",
   "architecture": "arm64",
   "codeSignatureVerified": true,
@@ -35,16 +35,16 @@
   "bundledMaterialDigestsVerified": true,
   "localMaterials": {
     "platform": "darwin-arm64",
-    "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
-    "inputManifestSha256": "f025e99524f6f2d064e886b876aea15ec3abf9f39dc1c6ba10e0e7fb3ce85728",
-    "imageSha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
-    "guestSourceArchiveSha256": "a2d43fc7767f46f85bded60689f880ca44e13449b33a0091ce75c8efcf7abfc1",
-    "bundledManifestSha256": "94ac7a5488f2a0609befaed1f90b896df1242bf40edb1795f47a551495701619"
+    "buildId": "3138ce92-53ae-404c-86e0-53ac254020bd",
+    "inputManifestSha256": "b91d65aadbd21d651843fcca9f1f4736631b17e0c08a0f1ddbaf68a8b094eb7a",
+    "imageSha256": "21aa45d1dc1ba3d7bf17256828cc2816c6d27801aca8a20f6af1e6ca02d19d9a",
+    "guestSourceArchiveSha256": "9d0c46e738f0f9eaa2119bf10b7b0b1e78a996acf7229752ee1d6efc7662ef40",
+    "bundledManifestSha256": "6a6a01a627bb336216431ed29c6846996e667c803043ddb82a63b1fc8700d4e3"
   },
   "image": {
-    "path": "images/tianpeng-linux-arm64-c0064c6f.qcow2",
-    "sha256": "772941bae5b09e03dccb6e21bba52ce7310e96ad6f1ddeb4ff6486c8dc9092f5",
-    "size": 1530003456,
+    "path": "images/tianpeng-linux-arm64-3138ce92-identity-neutralized.qcow2",
+    "sha256": "21aa45d1dc1ba3d7bf17256828cc2816c6d27801aca8a20f6af1e6ca02d19d9a",
+    "size": 1352007680,
     "format": "qcow2"
   },
   "tools": [
@@ -73,11 +73,15 @@
       "sha256": "c8c545865f1009e5e63818ceb57ba6c5f34b26550a0ef424877a30455409ad56"
     },
     {
+      "path": "guest-source.json",
+      "sha256": "30693a97e2519474abe171d698fb0b66378429700273cb8be3f4fad8ae9ef00a"
+    },
+    {
       "path": "image-provenance.json",
-      "sha256": "22286c228eb2655c97c1bc860c484c7164d279b3d0fdd0002d15bd9ca63f0565"
+      "sha256": "89c020945a508f39a9caeec52933f3a6b4ab980cd436c5a523915b50b4e5ae53"
     }
   ],
-  "buildId": "c0064c6f-6b73-4aff-9bc5-48fbb3dd64e1",
+  "buildId": "3138ce92-53ae-404c-86e0-53ac254020bd",
   "minimumMacOS": "26.0.0",
   "nativeApplicationOpened": true,
   "renderer": {
@@ -93,7 +97,7 @@
     "sandboxDisableSwitchAbsent": true,
     "windows": [
       {
-        "pid": 19137,
+        "pid": 25126,
         "url": "tianpeng://app/index.html#environments",
         "sandbox": true,
         "contextIsolation": true,
@@ -102,7 +106,7 @@
     ],
     "renderers": [
       {
-        "pid": 19137,
+        "pid": 25126,
         "type": "Tab",
         "sandboxed": true
       }

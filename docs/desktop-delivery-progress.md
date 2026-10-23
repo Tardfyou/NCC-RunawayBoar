@@ -1,6 +1,6 @@
 # 桌面交付实现台账
 
-目标仍为 [桌面交付设计](desktop-delivery-design.md) 的完整可用版本。本文件记录当前实现和缺口，不替代设计中的交付判据。当前开发预览为已发布的 `v0.1.0-desktop.7`（固定源码 `8be2297dc74fdd4518711882d04b0e60f46293ff`），完整交付仍在开发中；Linux KVM 的证据、自动测试、真实模型、真人操作以及 Windows/macOS 发布验证分别记录。
+目标仍为 [桌面交付设计](desktop-delivery-design.md) 的完整可用版本。本文件记录当前实现和缺口，不替代设计中的交付判据。当前开发预览为 `v0.1.0-desktop.8`（固定源码 `40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c`），完整交付仍在开发中；Linux KVM 的证据、自动测试、真实模型、真人操作以及 Windows/macOS 发布验证分别记录。
 
 ## 已进入代码的链路
 
@@ -154,3 +154,5 @@ Windows 首轮 [下载探针](https://github.com/Tardfyou/NCC-RunawayBoar/action
 新 ARM 材料 `21aa45d1…` 已完成独立 OS 身份派生、完整 raw 四身份零匹配、直接派生 ext4 的 531/8 包载荷核对、QCOW 逻辑比较和新 TCG clone 首启；实际 fwupd key/cert 均缺失，再生成只依据固定上游源码，未动态触发。材料与审计见[ARM 新材料记录](../reports/verification-desktop-arm64-refreshed.json)。
 
 新 Intel 材料 `0017bddb…` 已在 [39927245321](https://github.com/Tardfyou/NCC-RunawayBoar/actions/runs/39927245321) 的短私有根下通过原生 VZ：531/HTTP/CSP、strict 9/9、IPv4/IPv6 对照、全局 TCP/UDP 零转发及归属清理。前次通用准备错误仍为 unknown；诊断后另次明确是 104 字节宿主 socket 校验失败，未进入客体。三次原始回执及 83 字节短根的验证边界见[Intel 新材料记录](../reports/verification-desktop-intel-vz-refreshed.json)。此组件记录不能替代产品新默认目录、配对或完整 GUI 验收。
+
+`.8` 已完成三平台原生包装与同版开发验证：623/622 pass/0 fail/1 skip、410 项源码与标签一致；原生包装 CI39932945031 的三包及三原始回执均已核对服务器摘要。Windows 原生组件为 34 pass/15 平台 skip，两种 Mac 各 48 pass/1 Windows skip；首轮 A1 的写流竞态和各客体失败历史保留。Mac 主默认配置使用短根，自定义/检查配置保持隔离，非空旧根不迁移。冻结开发记录随 `.8` Release 保存，下载和剩余验收边界统一见[发布说明](desktop-release.md)。

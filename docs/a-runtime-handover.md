@@ -131,3 +131,5 @@ A 继续整合 `src/runtime/host.ts`、profile、文件/网络/Git 执行器、�
 后续主线 `51d55cb` 已合入浏览器只读重连和认证后任务视图恢复；新的输入、示例/导入与明确导航优先，旧代次响应不能切回原任务或报告。持久化只含归属与 UUID 引用，服务端再次鉴权后读取原内容。该源码冻结验证为 612 项中 611 通过、1 项 Windows 专属测试在 Linux 跳过，另有 83 项浏览器检查、32 次策略运行、17 项发布守卫，399 个源码摘要匹配；当前 `verification-a-runtime.json` 对应此提交。`.7` 原回执以其 Release 附件为准；完整平台和真人验收继续保留，详见[后续源码台账](desktop-delivery-progress.md#后续源码浏览器连接与重开视图)。
 
 后续镜像来源刷新与空闲块修复见[实现台账](desktop-delivery-progress.md)、[镜像卫生记录](../reports/verification-desktop-image-hygiene.json)。新 x64 的 Linux clone 531/531、HTTP 与 strict 9/9 通过；Windows/macOS 新安装包验证继续按实际材料摘要记录，旧镜像通过数不自动继承。A 验证入口现包含 WSL tar、完整密钥块扫描和真实 ext4 删除块清理回归；模型调用仍按用户要求暂缓。
+
+`.8` 代码冻结于 `40cd2df4`，三平台完整安装包与 410 输入/ASAR/材料/原生 renderer 通过；同版 A2 为 623/622/0/1，A1 原失败保留。真实模型与真人审批仍为 0，原生 Apple VZ、安装器执行与完整维护验收仍待补，统一见[发布说明](desktop-release.md)。后续只改元数据的主线提交不改 `.8` 标签或附件字节。
