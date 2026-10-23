@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-23T14:02:26.406576+00:00",
+  "status": "materials published as prerelease",
+  "scope": "Three local-environment build kits, not EXE/DMG installers. Existing receipt summary; no new audits.",
+  "release": {
+    "repository": "Tardfyou/NCC-RunawayBoar",
+    "tag": "v0.1.0-desktop-materials.9",
+    "commit": "59ed94f9077c0e4c49b3e00ee45887debebf2ac1",
+    "id": 421850163,
+    "draft": false,
+    "prerelease": true,
+    "publicationVerifiedAt": "2026-10-23T13:55:46.864416+00:00",
+    "all7ServerIdsSizesDigestsMatched": true,
+    "downloadedChecksumBytesMatched": true,
+    "tagUnchanged": true,
+    "oldInstallerAssetsModified": false
+  },
+  "guest": {
+    "commit": "f830c7849f2dc65142141c205ab5beed30b2756b",
+    "archiveSha256": "d90cbc9fdff0916132101643f9eef584d08398c65fa2e89388b6640e0860f8d9",
+    "files": 531,
+    "manifestSha256": "96e903733ca116df11d851a098eb6edf9ef0336cd9bff643ac84806c97cee441",
+    "bindingAppliesToAll3Platforms": true
+  },
+  "platforms": {
+    "win32-x64": {
+      "buildId": "86fd009c-0603-461e-ab05-0a15441e4a6b",
+      "image": {
+        "format": "wsl-rootfs-tar-gz",
+        "size": 1044165163,
+        "sha256": "5c85c460711c22413ca4b1a4f2e09102a0be7810c701512759d5ce18e167982c"
+      },
+      "manifestSha256": "75f608360239fbc1aa754bc82892d15e010bc4324074ac7afefee5fd2cdee8a7",
+      "provenanceSha256": "3f3b71658f3e984337fecb0291e25eb044233f4ba3a305f0c988f043b83f9d9c",
+      "rootReviewed": true,
+      "parts": 1,
+      "partAssetId": 669153852,
+      "guestCommit": "f830c7849f2dc65142141c205ab5beed30b2756b",
+      "resources": {
+        "cpus": 2,
+        "memoryGiB": 4,
+        "diskGiB": 16
+      }
+    },
+    "darwin-x64": {
+      "buildId": "86fd009c-0603-461e-ab05-0a15441e4a6b",
+      "image": {
+        "format": "qcow2",
+        "size": 1273008640,
+        "sha256": "2fa718e8ca46964d4e5eab8de509a87e9ee677e79f1038e8754d94efafeb72a0"
+      },
+      "manifestSha256": "4cdf99a7f9e9836def515887083c203b23aa58f15d05db4faa97f80984738faa",
+      "provenanceSha256": "8ef5332ac8249dc100bf2d42c1cf8462c5108fb4917938eef3dd7107e6b1aebf",
+      "rootReviewed": true,
+      "parts": 1,
+      "partAssetId": 669159805,
+      "guestCommit": "f830c7849f2dc65142141c205ab5beed30b2756b",
+      "resources": {
+        "cpus": 2,
+        "memoryGiB": 4,
+        "diskGiB": 16
+      }
+    },
+    "darwin-arm64": {
+      "buildId": "df3ee8da-7080-4a42-ba35-1e08cf023d64",
+      "partAssetId": 669267990,
+      "parts": 1,
+      "image": {
+        "format": "qcow2",
+        "size": 1347092480,
+        "sha256": "13306aed2e08f5c7885f049220707477d45bc8231caa70033554c33ebee6728c"
+      },
+      "manifestSha256": "562aff4b30572a872ba5c419fa6ccf1d647da3f838d2b78b4b90892f0c2be343",
+      "provenanceSha256": "b72371e3f6dc9b98517ab524cd3fd37237c3aa540f591c5a3a600e8e9395de1c",
+      "rootReviewed": true,
+      "guestCommit": "f830c7849f2dc65142141c205ab5beed30b2756b",
+      "resources": {
+        "cpus": 4,
+        "memoryGiB": 4,
+        "diskGiB": 16
+      }
+    }
+  },
+  "linuxX64": {
+    "factory": {
+      "sourceFiles": 531,
+      "compiledHttpUi": true,
+      "strictPassed": 9,
+      "smokeAfterExplicitServiceStart": true
+    },
+    "independentClone": {
+      "sourceFiles": 531,
+      "compiledHttpUi": true,
+      "strictPassed": 9,
+      "actualKvm": true,
+      "automaticInitBeforeManualActions": true,
+      "manualServiceStart": false,
+      "identityChanged": true,
+      "cleanShutdown": true
+    },
+    "unconfiguredModelTaskRefused": true,
+    "userStateCounts": {
+      "tasks": 0,
+      "materials": 0,
+      "detections": 0,
+      "model_settings": 0
+    },
+    "knownFactorySshRawMatches": {
+      "before": 3,
+      "after": 0
+    },
+    "fwupdPairAbsent": true,
+    "publicFixtureAttribution": {
+      "valid": 18,
+      "encrypted": 3,
+      "attributed": 21
+    },
+    "wslFullMemberAuditPassed": true,
+    "wslOutputMembers": 141475
+  },
+  "limaNotices": {
+    "count": 7,
+    "version": "2.2.1",
+    "compiler": "go1.27.1",
+    "sourceCommit": "27bc4c4b101e27994e01e36566a0f2091bbca507",
+    "distributionManifestSha256": "677a90de6f39bf719273fc2291409719960881ae29e839d6eaea32c5d7936f29",
+    "scope": "Pinned raw upstream binaries; rebuilt/signed bytes need separate binding.",
+    "macOS": "26.0.0"
+  },
+  "retainedFailures": [
+    "x64 producer0600 read refusal before conversion; Intel stale-review/mode harness refusals retained.",
+    "WSL GNU tar exit0 with3 hdrcharset warnings retained.",
+    "ARM QMP permission/read-timeout diagnostics corrected without repeating guest boot/install.",
+    "Upload parent-traversal argv refusal retained;0 uploaded by rejected call; guard unchanged."
+  ],
+  "unknowns": {
+    "eachArchitectureRawScan": {
+      "rejected": 9,
+      "oversized": 1,
+      "oversizedOrigin": "unknown",
+      "unclosedAtEof": 0
+    },
+    "completeSecretExclusionClaimed": false,
+    "oldGuestNpmFilenameFlagsUnresolved": 18,
+    "projectAuthorization": "unresolved",
+    "legalCompliance": "not assessed"
+  },
+  "verificationBounds": {
+    "nativeWindowsWsl2": false,
+    "nativeMacVz": false,
+    "nativeDesktop9Built": false,
+    "fullApplicationAcceptance": false,
+    "realModelRequests": 0,
+    "humanApprovalRuns": 0
+  },
+  "evidenceSha256": {
+    "upload-x64.json": "9d23eb2127326ac5611a59661324fa3f3d59c8fb98156d1bedad78684a4a3226",
+    "upload-source.json": "83833ad18d082d97f6f4e447a87773989c8096b1f12f84dc0a2be140aa797dc4",
+    "winFinal": "90300c90fe532df928a37356cccc3e3d421df2d6495862442b0b7d2c754b7515",
+    "winRootReview": "5839736b1f9fbfbfd7afa6bd0fc109d65988a96a01b3499a813c588a62f859fa",
+    "intelFinal": "da4d085ea122d47f50c44cc32ed225f654863fb6368ada852907af46667104d9",
+    "intelRootReview": "4973dba3ce59e7d443b053844797271ad1dcbcda36670523500812047222b440",
+    "x64Pipeline": "ff0bf8714d99d78ea595ffdb94fdf4804ee3d5b1ce011cd0cf7c21538a17cd23",
+    "x64Clone": "3c0c9865c2d9ec82d833a70b365d98cf40b0f8b9c36dc68e11213afc554dc5ec",
+    "upload-arm64.json": "c0811b9e23b843065afd71b7da2fd51fefce75efcadc188b6a87ac4892f6c5bf",
+    "upload-final-metadata.json": "b91f49cb1303712a01e26b85b164bb05a6acbef3810726c667017946818b4cc6",
+    "publication-verification.json": "d63864676edf92073f81e0c7ac976dca6e3fee8af967767789ddc86f6844512a",
+    "armFinal": "1d75d11078d29441ab6d24b3b09eaa3d42dac450f37637c7c3acc687a442e21a",
+    "armKitRootReview": "0de0bcf648222f028ace22452912562cd58cf82af801ab0e40f76f5dbc9ac696",
+    "armPipeline": "eac65aeda620fc66a19fac2a944886926a34e592ec57b5378e30c5db6a7907cf",
+    "armPipelineRootReview": "62d266afbd0e5c34b3e4f80673026b14c0314a605e931f1162abd9e3fbb2a489",
+    "armClone": "a4885f718dfbfe8fc08172eb9411229dae073a73fe4d57f16e82c1194deb4b1b",
+    "fullCandidateA": "526ebbee4c5a2f0cfc8585abc371c6c1e9898141e04ab95f74028aee7472a21b"
+  },
+  "reportWork": {
+    "newCanonicalFiles": 1,
+    "otherFilesModified": false,
+    "apiVmOrCiOperations": 0,
+    "auditsRerun": false,
+    "commitsOrHeadChanges": false
+  },
+  "remoteAssets": [
+    {
+      "id": 669153852,
+      "name": "win32-x64-kit.part-000",
+      "size": 1044439040,
+      "sha256": "f5f203d43df63fd95f3e183f0e72848253b3911c1d0863381d98da397ea29f4f"
+    },
+    {
+      "id": 669159805,
+      "name": "darwin-x64-kit.part-000",
+      "size": 1317335040,
+      "sha256": "2e89778f5c699e815b1c878f56ca3d72fdcfb35570631563275b634688f9cfad"
+    },
+    {
+      "id": 669267990,
+      "name": "darwin-arm64-kit.part-000",
+      "size": 1388103680,
+      "sha256": "126781f4cddec6b6b1f70d2103b3eab8c4f51096a5dcd61d52db9c7a60294438"
+    },
+    {
+      "id": 669171226,
+      "name": "source.tar.gz",
+      "size": 4997528,
+      "sha256": "d90cbc9fdff0916132101643f9eef584d08398c65fa2e89388b6640e0860f8d9"
+    },
+    {
+      "id": 669172075,
+      "name": "guest-source.json",
+      "size": 58287,
+      "sha256": "96e903733ca116df11d851a098eb6edf9ef0336cd9bff643ac84806c97cee441"
+    },
+    {
+      "id": 669283324,
+      "name": "README.md",
+      "size": 2759,
+      "sha256": "009fb92d27e3e21158a14dcfb06ac473b0cbdc12a1fc09c84b44f865753da520"
+    },
+    {
+      "id": 669283922,
+      "name": "SHA256SUMS",
+      "size": 511,
+      "sha256": "4e3cd725acbe3deb8d5acd7b90301827872d5ef0e831016d9df9424198781656"
+    }
+  ],
+  "minimumResourceRequirementsClaimed": false,
+  "linuxArm64": {
+    "backend": "QEMU TCG; not Apple VZ",
+    "factoryAndClone": {
+      "sourceFiles": 531,
+      "compiledHttpUi": true,
+      "strictPassedEach": 9,
+      "vcpus": 4,
+      "memoryGiB": 4,
+      "emptyUserState": true,
+      "normalShutdowns": true
+    },
+    "clone": {
+      "singleBoot": true,
+      "automaticServicesBeforeManualActions": true,
+      "manualServiceStart": false,
+      "identitiesAndSshChanged": true,
+      "osState": "running",
+      "failedUnits": 0
+    },
+    "pipelineReceiptCount": 36,
+    "knownFactorySshRawMatches": {
+      "before": 3,
+      "after": 0
+    },
+    "fwupdPairAbsent": true,
+    "fixtureEvidence": {
+      "valid": 18,
+      "encrypted": 3,
+      "attributed": 21,
+      "dpkgPayloadFiles": 6,
+      "generatedPycFiles": 2,
+      "wholeBytecodePackageIntegrityClaimed": false
+    }
+  },
+  "canonicalCatalog": {
+    "candidateCommit": "f51fa8ced0a8ca8ddae85f62f091b8dab5a46cd8",
+    "sha256": "dc0683eac76f6030e298ec130e4c8c0d7ff5172572b71d27a5578c694827c198",
+    "all3PublishedPartPinsMatched": true
+  },
+  "fullCandidateA": {
+    "sourceCommit": "f51fa8ced0a8ca8ddae85f62f091b8dab5a46cd8",
+    "status": "passed",
+    "sourceInputs": 426,
+    "sourceStableDuringChecks": true,
+    "typescript": {
+      "tests": 647,
+      "passed": 646,
+      "failed": 0,
+      "skipped": 1
+    },
+    "browserChecks": 83,
+    "policyRuns": 32,
+    "observedPolicyBranches": 15,
+    "realModelRequests": 0,
+    "humanApprovalRuns": 0,
+    "formalAcceptancePassed": false,
+    "report": "reports/verification-a-runtime.json",
+    "reportSha256": "526ebbee4c5a2f0cfc8585abc371c6c1e9898141e04ab95f74028aee7472a21b"
+  }
+}

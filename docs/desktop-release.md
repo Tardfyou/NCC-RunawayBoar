@@ -2,6 +2,8 @@
 
 2026-10-23 开发预览，固定源码 `40cd2df4e44fb03c7fe2c3dc905e7547ed6dec2c`。安装及首次连接见[使用手册](desktop-installation.md)。[下载预发布](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop.8)；仓库为私有，须登录具有访问权限的 GitHub 账号。
 
+`.8` 有已确认的含空格路径解析问题；macOS 默认应用数据目录中的 `Application Support` 也属于影响范围，可能导致 SSH 或本机环境连接失败。已保存凭据解密失败也可能阻止本版打开。后续源码已修复，尚未进入本页三个安装包，详情见[连接说明](desktop-installation.md)。
+
 每个平台/CPU 架构只有一个完整包，均包含 SSH 接入、本机运行、离线示例及相应镜像和工具。应用内部版本为 `0.1.0-desktop.8`，在应用内选择运行方式。
 
 | 平台 | 完整安装包 |
@@ -31,3 +33,8 @@ Windows 最终根文件系统的[原生 WSL 组件](../reports/verification-desk
 ## 旧预览的已知问题
 
 `.7` Windows 本机镜像的交互 firstboot、Mac 端口地址匹配及两种 Mac 的工厂身份残留已有独立记录；`.2` 两种 Mac 的回执分别绑定相同旧镜像。旧 `.7` 十个、`.2` 十二个附件和原标签均保持原样，Release 说明已补已知问题。后续修复不回填为旧包通过，也不据新扫描对旧镜像的其他候选作安全判断。完整目标和剩余项见[交付设计](desktop-delivery-design.md)与[实现台账](desktop-delivery-progress.md)。
+
+
+## 后续源码与构建材料
+
+[desktop-materials.9](https://github.com/Tardfyou/NCC-RunawayBoar/releases/tag/v0.1.0-desktop-materials.9) 已发布三平台离线构建材料、对应源码及校验和；它们用于下一版打包，不能替代上面的 EXE/DMG。新源码已通过 647 项中的 646 项测试（1 项 Windows-only 跳过）、83 项浏览器检查和 32 次策略运行；按要求未调用真实模型。含空格目录、凭据读取恢复、退出期间的连接清理及通知资源修复均保留实际源码与测试归属，见[当前材料记录](../reports/verification-desktop9-materials.json)和[通知记录](../reports/verification-desktop-notices.json)。新安装包的原生构建、安装与签名状态以后续实际 CI 回执为准。
