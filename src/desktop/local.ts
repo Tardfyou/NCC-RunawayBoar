@@ -46,6 +46,7 @@ import {
   type LocalBackupReceipt
 } from './local-backup.js'
 import { z } from 'zod'
+import { assertLimaSocketPath } from './local-paths.js'
 
 const file = z.strictObject({
   path: z
@@ -613,6 +614,7 @@ export class LocalEnvironment {
     this.#assertMaintenanceResolved()
     if (this.isMaintaining) throw new Error('请先等待本机维护完成。')
     if (this.#preparing) throw new Error('本机环境正在准备。')
+    if (process.platform === 'darwin') assertLimaSocketPath(this.directory)
     let owned: Owned | undefined
     try {
       owned = this.#owned()

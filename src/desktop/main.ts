@@ -41,6 +41,7 @@ import {
 } from './ssh.js'
 import { ServiceClient, ServiceIdentityError } from './client.js'
 import { LocalEnvironment, LocalIdentityError } from './local.js'
+import { localEnvironmentPaths } from './local-paths.js'
 import { HostFileManager } from './host-files.js'
 import {
   materialName,
@@ -883,8 +884,12 @@ async function main() {
     if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
       throw new Error('连接配置损坏，已停止自动连接以保留原实例归属。')
   }
+  const localPaths = localEnvironmentPaths(
+    app.getPath('userData'),
+    app.getPath('home')
+  )
   local = new LocalEnvironment(
-    privatePath('local-environment'),
+    localPaths.directory,
     app.isPackaged
       ? join(process.resourcesPath, 'local')
       : join(bundle, '..', 'desktop-local'),
@@ -892,6 +897,7 @@ async function main() {
   )
   protectedHostPaths.push(
     app.getPath('userData'),
+    ...localPaths.protectedPaths,
     app.getAppPath(),
     process.resourcesPath,
     process.execPath,
