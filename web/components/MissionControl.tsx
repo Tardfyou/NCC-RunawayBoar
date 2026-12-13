@@ -248,7 +248,7 @@ export function MissionControl({
   return (
     <section className="mission-control" aria-label="任务研判工作台">
       {opening?.walkthrough ? <OpeningCase
-        report={report} nodes={task.nodes} title={opening.title} summary={opening.summary}
+        report={report} nodes={task.nodes} paused={paused} visible={active} title={opening.title} summary={opening.summary}
         onInspect={(node) => onInspect(task.id, node)}
       /> : <div className="mission-heading">
         <div>

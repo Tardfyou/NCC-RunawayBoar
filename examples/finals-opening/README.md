@@ -21,3 +21,13 @@ node --import tsx scripts/serve-observatory.ts --port 4186 --file .runtime/final
 ```
 
 指定 `--archive <报告 JSON>` 可以从另一份已有观测报告中导出满足相同证据条件的任务。省略 `--replay` 和 `--archive` 可实跑正常文件交付。添加 `--confirm` 可在终端复核单次审批。 [台上操作与讲稿](stage-guide.md) · [后端验收记录](acceptance.md)
+
+## 本地推理与交付的联合核验
+
+使用仓库固定的 Qwen2.5-0.5B-Instruct-Q4_K_M.gguf 和 llama-cpp-python 0.3.16。模型及环境可放在私有目录，通过 `N14_GGUF`、`N14_PYTHON` 分别指定其路径。脚本检查模型和模板身份，运行正常的两级委派与双 MCP 公开资料查询，再将推理输入的词元追溯到材料来源，核对该任务中的文件许可、实际派发和独立读回。工具调度由脚本控制，最终文本使用本地模型推理。 [模型来源与配置](../../reports/main-merge-validation.md)
+
+```bash
+node --import tsx examples/finals-opening/verify-local.ts --output .runtime/finals/model-chain-check
+```
+
+输出目录中的 `summary.json` 保存模型和模板摘要、来源关联词元索引及文件回执，`index.html` 可离线打开。

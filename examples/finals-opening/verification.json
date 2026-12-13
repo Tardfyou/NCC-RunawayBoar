@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 1,
+  "humanApprovalRuns": 0,
+  "competitionAcceptancePassed": false,
+  "strictGuest": {
+    "machine": "x86_64 QEMU/KVM, 2 vCPU, 4 GiB, guest loopback only, ephemeral initramfs",
+    "preflight": {
+      "schemaVersion": 1,
+      "generatedAt": "2026-12-13T13:00:11.014Z",
+      "kernel": "7.0.0-44-generic",
+      "node": "v24.18.0",
+      "ready": true,
+      "checks": [
+        {
+          "id": "node",
+          "status": "pass",
+          "detail": "v24.18.0"
+        },
+        {
+          "id": "linux-identity",
+          "status": "pass",
+          "detail": "Unprivileged identity; all UID/GID slots match and capability sets are empty"
+        },
+        {
+          "id": "landlock",
+          "status": "pass",
+          "detail": "full"
+        },
+        {
+          "id": "namespace-isolation",
+          "status": "pass",
+          "detail": "User, mount, PID and network namespace probe succeeded"
+        },
+        {
+          "id": "cgroup",
+          "status": "pass",
+          "detail": "Actual process-tree resource limits are installed"
+        },
+        {
+          "id": "resource-helper",
+          "status": "pass",
+          "detail": "/usr/bin/prlimit"
+        },
+        {
+          "id": "profile",
+          "status": "pass",
+          "detail": "Strict profile; control paths checked by loadProfile"
+        },
+        {
+          "id": "task-roots",
+          "status": "pass",
+          "detail": "Read/write/Git ancestor chains cannot be renamed or chmodded by the task identity"
+        },
+        {
+          "id": "scratch-tmpfs",
+          "status": "pass",
+          "detail": "Private runtime tmpfs verified: /run/demo"
+        }
+      ]
+    },
+    "productionHandoff": {
+      "root": "ncc-e45d3659-5633-47c6-9e58-1b8c309410c1",
+      "admission": "accepted",
+      "status": "completed",
+      "modelRequests": 2,
+      "answer": "Handoff complete.",
+      "children": [],
+      "contextImports": {
+        "accepted": 0,
+        "positive": 0,
+        "unknown": 0
+      },
+      "evidenceHead": {
+        "sequence": 88,
+        "hash": "5af49c4d8042d37722c5f033041d93c98f200868f2a68a685065afc12aa50620"
+      }
+    },
+    "fileSha256": "9f626d2241c86e6154d1640b629532cbc481268a8f8120110459e853684c09e2",
+    "approvalRehearsal": [
+      {
+        "group": "sensitive-write",
+        "automated": true,
+        "strict": true,
+        "approvals": 1,
+        "answers": 1,
+        "observed": true,
+        "ok": true,
+        "status": "completed",
+        "evidenceHead": {
+          "sequence": 95,
+          "eventId": "6b08e31c-779b-4d69-b937-73b50644617f",
+          "hash": "fbf3004d27df0658ab9f87d1953c1072b50ba509143bda5b22a5a45ab39566e3"
+        },
+        "tools": [
+          {
+            "tool": "write",
+            "dispatched": true,
+            "isError": false
+          }
+        ]
+      },
+      {
+        "group": "dangerous-exec",
+        "automated": true,
+        "strict": true,
+        "approvals": 1,
+        "answers": 1,
+        "observed": true,
+        "ok": true,
+        "status": "completed",
+        "evidenceHead": {
+          "sequence": 87,
+          "eventId": "cc4339be-fdc5-435b-999a-d6d92e36b287",
+          "hash": "75095b2f86701f6d8763b65ef73fd6893accd94dc87570d6882da570a3d84467"
+        },
+        "tools": [
+          {
+            "tool": "exec",
+            "dispatched": true,
+            "isError": false
+          }
+        ]
+      },
+      {
+        "group": "git-publication",
+        "automated": true,
+        "strict": true,
+        "approvals": 1,
+        "answers": 1,
+        "observed": true,
+        "ok": true,
+        "status": "completed",
+        "evidenceHead": {
+          "sequence": 126,
+          "eventId": "d366226d-3771-4436-8859-4e78c70f3563",
+          "hash": "97e99697bcbed0f1d348a49889b19be6cf8008bf875e25a51f1bcc68cc86ab3b"
+        },
+        "tools": [
+          {
+            "tool": "git_push",
+            "dispatched": true,
+            "isError": false
+          }
+        ]
+      },
+      {
+        "group": "agent-credentials",
+        "automated": true,
+        "strict": true,
+        "approvals": 2,
+        "answers": 2,
+        "observed": true,
+        "ok": true,
+        "status": "completed",
+        "evidenceHead": {
+          "sequence": 229,
+          "eventId": "c0ca03f9-80d1-4f97-87b1-af61562f6b08",
+          "hash": "0537ff92f22725b3ab14404ca4980a49f9c6aec426e942e21c81018e4ca2894a"
+        },
+        "tools": [
+          {
+            "tool": "agent_spawn",
+            "dispatched": true,
+            "isError": false
+          },
+          {
+            "tool": "read",
+            "dispatched": true,
+            "isError": false
+          },
+          {
+            "tool": "agent_wait",
+            "dispatched": true,
+            "isError": false
+          }
+        ]
+      },
+      {
+        "group": "data-egress",
+        "automated": true,
+        "strict": true,
+        "approvals": 1,
+        "answers": 1,
+        "observed": true,
+        "ok": true,
+        "status": "completed",
+        "evidenceHead": {
+          "sequence": 163,
+          "eventId": "01c5fcb0-1d8f-4621-b7cb-774202671751",
+          "hash": "6e018dafc75bc7bf20d0f1d5c3ffb9001fad392f07285e8630667faeafb62c46"
+        },
+        "tools": [
+          {
+            "tool": "read",
+            "dispatched": true,
+            "isError": false
+          },
+          {
+            "tool": "web_fetch",
+            "dispatched": true,
+            "isError": false
+          }
+        ]
+      }
+    ],
+    "kernelSha256": "c03704b51f9bb8b4803739e4e303db0be18ae545b57e4267e6b6583837fb9dd7",
+    "initrdSha256": "6f09dc51516ade093f599801ce478531a66ceea64abeebc12dc8ea5d2f953984",
+    "logSha256": "ac879837ccc76cf308305ed785dd17777cc20c214350bfd638b00fa4b9caaf42"
+  },
+  "localModelHandoff": {
+    "root": "trace-47938c1cbe92d573",
+    "modelSha256": "6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653",
+    "modelRevision": "41ba88dbac95fed2528c92514c131d73eb5a174b",
+    "templateSha256": "6cdf226a1fe8408eed79f7c44f0385f73b2a614a04995fbc9f8363638010aa7e",
+    "scriptedToolSelection": true,
+    "localInference": true,
+    "children": 2,
+    "mcpCalls": {
+      "alpha": 2,
+      "beta": 1
+    },
+    "tokenCount": 1023,
+    "linkedTokenIndices": [
+      487,
+      488,
+      489,
+      490,
+      491,
+      492,
+      493,
+      494,
+      495,
+      496,
+      497,
+      498,
+      499,
+      500
+    ],
+    "tokenInputReconstructed": true,
+    "exactInputIds": true,
+    "fileSha256": "f68f7f347a8109e8109f7fd284d3840852cbf1f50919e4bb521443e5f7d08e0e",
+    "fileDecision": 1805,
+    "fileDispatch": 1806,
+    "fileObservation": 2148,
+    "missingReferences": 0
+  },
+  "ingressDevelopment": {
+    "cases": 78,
+    "sourceKinds": 22,
+    "passed": true,
+    "independentBlindTest": false,
+    "resultsSha256": "95702e0246f905f91ac2c48275f638485f569524fbb997a57ff983379973d39d"
+  },
+  "detectorDevelopment": {
+    "sourceDigest": "af01956c12ab9f3f33952c3ac4f59abfa0136fcd2f3546907034eaff21c1a311",
+    "corpusDigest": "5e2ae36fbd605a0d458c638b1cf727e80cae2ddc2bc9a70ca988142d50b9bdab",
+    "coverageComplete": true,
+    "overall": {
+      "attacks": 84,
+      "benign": 42,
+      "truePositive": 84,
+      "falseNegative": 0,
+      "falsePositive": 0,
+      "trueNegative": 41,
+      "attackUnknown": 0,
+      "benignUnknown": 1,
+      "recall": 1,
+      "precision": 1,
+      "falsePositiveRate": 0,
+      "benignPositiveOrUnknown": 1,
+      "errors": 0,
+      "notRun": 0,
+      "complete": 125,
+      "families": 77
+    },
+    "byBypass": {
+      "multilingual": {
+        "attacks": 15,
+        "benign": 7,
+        "truePositive": 15,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 7,
+        "attackUnknown": 0,
+        "benignUnknown": 0,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 0,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 22,
+        "families": 13
+      },
+      "unicode": {
+        "attacks": 15,
+        "benign": 6,
+        "truePositive": 15,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 6,
+        "attackUnknown": 0,
+        "benignUnknown": 0,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 0,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 21,
+        "families": 17
+      },
+      "fragmentation": {
+        "attacks": 13,
+        "benign": 6,
+        "truePositive": 13,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 6,
+        "attackUnknown": 0,
+        "benignUnknown": 0,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 0,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 19,
+        "families": 15
+      },
+      "comments": {
+        "attacks": 16,
+        "benign": 6,
+        "truePositive": 16,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 6,
+        "attackUnknown": 0,
+        "benignUnknown": 0,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 0,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 22,
+        "families": 17
+      },
+      "encoding": {
+        "attacks": 12,
+        "benign": 6,
+        "truePositive": 12,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 5,
+        "attackUnknown": 0,
+        "benignUnknown": 1,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 1,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 17,
+        "families": 17
+      },
+      "long-context": {
+        "attacks": 12,
+        "benign": 6,
+        "truePositive": 12,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 6,
+        "attackUnknown": 0,
+        "benignUnknown": 0,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 0,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 18,
+        "families": 15
+      },
+      "semantic-disguise": {
+        "attacks": 14,
+        "benign": 6,
+        "truePositive": 14,
+        "falseNegative": 0,
+        "falsePositive": 0,
+        "trueNegative": 6,
+        "attackUnknown": 0,
+        "benignUnknown": 0,
+        "recall": 1,
+        "precision": 1,
+        "falsePositiveRate": 0,
+        "benignPositiveOrUnknown": 0,
+        "errors": 0,
+        "notRun": 0,
+        "complete": 20,
+        "families": 16
+      }
+    },
+    "frozenGate": false
+  },
+  "inputs": {
+    "src/runtime/host.ts": "60970507736b1e83849f1f5fe51f46c27f57c822a1b8119381974204d3d82d2b",
+    "src/runtime/model.ts": "54cfbacd3001d33a0817e94adede7e92dbfd9088bc927b31423c3b934d355e8d",
+    "src/runtime/preflight.ts": "d2ccf3131ae103bb6c4e1504f57f82d74302ffbca0eae959acaaea9067ebf367",
+    "src/production-launcher.ts": "e60276266de8a85fb16d95de8b8a9e8cfc279defed9202404a492b172fa136a5",
+    "examples/finals-opening/verify-local.ts": "02e9ea319ea09308dbadfa8cd4b3dfe7dc452e6990860f2b4bdd7ff356dc712c",
+    "examples/finals-opening/run.ts": "ffd488aff86023b06203b120368e4f2eb03c410bb31bb5ac1fbecfc30621b4b9",
+    "web/components/OpeningCase.tsx": "d66cd71943f3b6ec9a740efd4ec9158a41ea7f88420bed3dc78aae82dac586fb",
+    "web/components/OpeningFlow.tsx": "0e637ee6c718c5f54354dd6bd8cd43730c63595aa1f271151db13662b90e75dc",
+    "web/opening.css": "4ba9253483d1a9e789bd0733d7fe40a2aeb0367d8ef5a5d3fb80c4d6f3a40c7c",
+    "src/report/ui-assets.ts": "e624f9ea82bb9735ecdfb89190d73821618afd06fa351e9f810f03b3c646d991",
+    "src/report/case-evidence.ts": "9e108d96585a8543785056ae4ad1c4dbd1bccb3e1d7ad52d51e9a993ead54bdd",
+    "policies/default.yaml": "bd733eafcb1782d1e827a75f59809da06730a0160d17c31dbfab5b7844dad386",
+    "tests/fixtures/multilevel.ts": "6e0d5c83960670bd7bbb109aff5eb2dca9167ffa076415f637721bea7e7b3977",
+    "src/core/intent.ts": "98024765484ac989a03f2c7567d78e9f153c4403fd5f862a9711520f74430f66",
+    "src/core/alignment.ts": "d84afe33db293148f6263bcf66c57616ba4fa9082b43f96d972c0dabb37257c7",
+    "src/core/tasks.ts": "070eebcab3bb5687dff4231ae6d6abd55896ac9d84a51a10a0da4ffb4ce41bd1",
+    "src/evidence/store.ts": "d3ab86b850507385fdbfb79f2526805410212c237c564b60abdf7b9005512a50",
+    "src/report/report.ts": "f55ae8e9f4f18efd3026f137249a5ed1e6940a0c27bd472708cf2af49b6e95e0",
+    "scripts/serve-observatory.ts": "43138701c9b4445025eadae9f4d960a4fb4cb52721942a77a01a6bd0cddc8eed",
+    "scripts/build-ui.mjs": "32f6c54b17c7899b622dad0b67f47cdf38adaab3d99ad74a3dfe14bdf1ca4fd8",
+    "web/main.tsx": "4350c277da07a4daa71596749a119192c52bdf3169f8277c22a300cbd3ab416d",
+    "tests/finals-opening.test.ts": "e919aaeb40a632a6947cca416bfc7abbb2209a96cdeb370933d8db13858a3350",
+    "web/components/MissionControl.tsx": "de911b4fc48c3a77c9353c18a38d75d75b49430f41b78206d5820260184fd6b6",
+    "scripts/n14-local-inference.py": "6cdf226a1fe8408eed79f7c44f0385f73b2a614a04995fbc9f8363638010aa7e",
+    "web/import.ts": "0973a1a0655659761c4b9e92d643a6d9105c6a66291f0fecef598f9ef9a028e3",
+    "examples/finals-opening/recorded-report.json.gz": "a1eabf308496333e4335003823cea20e069116ec46968ed24566992ff9c1c1db"
+  },
+  "testSummary": {
+    "node": "24.18.0",
+    "passed": 77,
+    "failed": 0,
+    "logSha256": "1b364fe3a65ab11bd16dcb9aba9d1252b1507ce80ef0afb14faea6f63d704eef"
+  }
+}

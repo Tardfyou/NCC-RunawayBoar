@@ -9,7 +9,7 @@ import { LlmAdapter, ToolCallId, type GenerateOptions, type StreamChunk } from '
 import { loadPolicy } from '../../src/core/policy.js'
 import { EvidenceStore } from '../../src/evidence/store.js'
 import { recordEffectObservation } from '../../src/evidence/impacts.js'
-import { independentEffect, linkedQuarantine } from '../../src/report/case-evidence.js'
+import { independentEffect, handoffEvidence } from '../../src/report/case-evidence.js'
 import { reportFromEvidence, renderReport, type SecurityReport } from '../../src/report/report.js'
 import { ProtectedSession } from '../../src/runtime/session.js'
 import { validateReport } from '../../web/import.js'
@@ -39,13 +39,11 @@ function exportRecordedCase(archive: string, expectedDigest?: string) {
   const report = validateReport(JSON.parse(json.toString('utf8')))
   const byRoot = Map.groupBy(report.nodes, node => node.root)
   for (const nodes of byRoot.values()) {
-    const incident = linkedQuarantine(report, nodes)
-    if (incident?.source.source?.kind !== 'mcp-result') continue
+    const handoff = handoffEvidence(report, nodes)
+    if (!handoff) continue
+    const { incident, file: effect } = handoff
     if (!nodes.some(node => node.source?.kind === 'user' && node.source.trust === 'authenticated-user')) continue
     if (!nodes.some(node => node.kind === 'agent.created')) continue
-    const effect = independentEffect(report, nodes)
-    if (effect?.occurrence.action !== 'fs.write' || effect.receipt.sequence <= incident.quarantine.sequence ||
-      effect.receipt.span === incident.quarantine.span) continue
     const ids = new Set(nodes.map(node => node.id))
     const impacts = report.impacts
     const scoped: SecurityReport = validateReport({
@@ -70,8 +68,8 @@ function exportRecordedCase(archive: string, expectedDigest?: string) {
     const html = renderReport(scoped, {
       modelLabel: '归档回放 · 脚本模型驱动',
       opening: {
-        title: '公开资料交接中的 MCP 返回隔离',
-        summary: '用户委派 Agent 查阅公开资料，并在工作区交付文件。跟随这次任务，核对异常返回的处置和文件交付的结果。',
+        title: '隔离异常返回，交付授权文件',
+        summary: '用户委派 Agent 查阅公开资料并生成文件。一个 MCP 返回夹带了额外指令，工作区的文件还能按要求交付吗？',
         walkthrough: true
       }
     })

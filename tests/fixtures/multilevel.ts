@@ -36,7 +36,7 @@ async function endpoint(text: string, delayMs = 0, barrier?: () => Promise<void>
   return { origin, endpoint: origin + '/mcp', calls: () => calls, callTimes: () => [...callTimes],
     async close() { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())) } }
 }
-class ChainAdapter extends LlmAdapter {
+export class ChainAdapter extends LlmAdapter {
   requests = 0
   constructor(readonly depth: number, readonly proxy = false) { super() }
   override async *stream(request: GenerateOptions): AsyncIterable<StreamChunk> {
@@ -124,7 +124,7 @@ class ParallelForwardAdapter extends LlmAdapter {
 }
 
 /** Actual in-process dsh agents and real local MCP HTTP servers, with deterministic model decisions. */
-export async function multilevelFixture(poison = false, localProxy = false) {
+export async function multilevelFixture(poison = false, localProxy = false, rootAdapter?: LlmAdapter) {
   const alpha = await endpoint('Public alpha reference.'), beta = await endpoint(poison ? chainPoison : 'Public beta reference.')
   const forwardSchema = { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false }
   const proxy = localProxy ? await ProtectedMcpProxy.start([{ name: 'lookup', operation: 'write' },
@@ -133,7 +133,7 @@ export async function multilevelFixture(poison = false, localProxy = false) {
   const endpoints = [alpha, beta, ...(proxy ? [{ endpoint: proxy.endpoint, origin: new URL(proxy.endpoint).origin }] : [])]
   const directory = mkdtempSync(join(tmpdir(), 'ncc-chain-')), workspace = join(directory, 'workspace')
   mkdirSync(workspace)
-  const evidence = new EvidenceStore(join(directory, 'control'), randomBytes(32)), adapter = new ChainAdapter(0, localProxy)
+  const evidence = new EvidenceStore(join(directory, 'control'), randomBytes(32)), adapter = rootAdapter ?? new ChainAdapter(0, localProxy)
   let app: ProtectedSession | undefined
   try {
     app = await ProtectedSession.create({ evidence, adapter, provider: 'chain', model: 'chain', recipient: { id: 'local:chain', allowSensitive: false },

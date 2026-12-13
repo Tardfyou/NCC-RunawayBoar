@@ -1067,7 +1067,7 @@ function App() {
         {(!native || report !== initial) && <>
         <div
           className="stats"
-          hidden={['home', 'comparison', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
+          hidden={(activeNav === 'overview' && report === initial && !!context.opening?.walkthrough) || ['home', 'comparison', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
         >
           {[
             {

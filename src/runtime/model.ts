@@ -115,7 +115,7 @@ export class N14LocalAdapter extends LlmAdapter {
       signal.throwIfAborted()
       const artifact = JSON.parse(readFileSync(artifactPath, 'utf8')) as Record<string, unknown>
       const kind = artifact.outcome === 'rejected' ? 'model.local-token-rejected' : 'model.local-token-trace'
-      binding.evidence.append(evidenceEvent(kind, binding.root, 'model-local-' + randomUUID(), { ...artifact, pathKind: 'real-local-model-inference', provider: this.#provider, model: this.#model, sessionId: binding.sessionId ?? binding.root, agentId: binding.agentId ?? 'main', stderr: stderr.slice(0, 2048) }))
+      binding.evidence.append(evidenceEvent(kind, binding.root, 'model-local-' + randomUUID(), { ...artifact, modelIdentity: artifact.model, pathKind: 'real-local-model-inference', provider: this.#provider, model: this.#model, sessionId: binding.sessionId ?? binding.root, agentId: binding.agentId ?? 'main', stderr: stderr.slice(0, 2048) }))
       if (artifact.outcome === 'rejected') throw new Error('Local model context overflow')
       if (this.#probeToolCall && !this.#probeUsed) {
         this.#probeUsed = true
