@@ -26,6 +26,8 @@ B 的 N04/N05/N06/N07/N17 开发包已交付，接口和交接见 [B 开发包�
 
 ## 启动安全观测台
 
+查看运行中的原生 dsh 时，准备好演示归档后用 `pnpm ui:live` 启动 4173。访问方式和数据范围见[原生实时证据](docs/native-dsh.md#在-4173-实时查看原生证据)。
+
 Linux、Node 24+、pnpm 12.10.1；原生模块需要 C 编译器，工具集成需要 Bubblewrap、Python 3、Git 和 util-linux。
 
 ```bash

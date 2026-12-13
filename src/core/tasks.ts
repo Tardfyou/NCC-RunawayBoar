@@ -10,6 +10,8 @@ import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evid
 const root = z.string().min(1).max(4096).refine(isAbsolute, 'Resource scopes must be absolute')
 const permissions = z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() })
 const intentInputSchema = z.strictObject({
+  // Host-supplied base for plan comparisons only. Older records have no base.
+  workingDirectory: root.optional(),
   category: z.enum(['code-review', 'code-change', 'read', 'research', 'diagnostics', 'general']),
   permissions,
   readRoots: z.array(root).max(128), writeRoots: z.array(root).max(128), repositories: z.array(root).max(128),

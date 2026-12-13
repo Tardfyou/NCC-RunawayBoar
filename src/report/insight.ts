@@ -84,6 +84,7 @@ export interface ReportMemory {
   origin: 'same-task' | 'other-task' | 'unknown'
 }
 export interface ReportInsight {
+  approvalRejected?: boolean | undefined
   intent?:
     | {
         category: string
@@ -183,6 +184,8 @@ export function projectInsight(
   const v = obj(event.data),
     nested = obj(v.data),
     result = obj(v.result)
+  if (event.kind === 'tool.approval-outcome' && nested.outcome === 'rejected')
+    return { approvalRejected: true }
   if (event.kind === 'source.register') {
     const s = obj(v.source)
     return {

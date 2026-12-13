@@ -1,5 +1,13 @@
 # A 人员：运行时与工具防护交接
 
+研判对照视图按任务及调用关联研判和决策，以绑定的授权版本与来源边还原上下文。浏览器只使用脱敏投影。审批拒绝来自 `tool.approval-outcome` 的枚举值，仅传递拒绝标记；旧报告无此标记时不从“未派发”推定审批结果。
+
+`pnpm ui:live` 启动前通过 `pnpm ui:plans` 生成独立的 `.runtime/observatory/plan-demo.json`，由 4173 的 `/plan-demo#comparison` 展示。生成器与原生测试共用脚本适配器，校验计划原文、偏离维度、策略决策及派发记录。脚本审批不计真人审批。重新执行 `pnpm ui:plans` 后刷新示例页即可，无需重启观测台。
+
+语义研判版本 `observed-sequence-alignment/11` 使用准入时记录的工作目录核对相对文件路径。旧任务可缺少该字段，历史事件不重算。报告层核对同任务的计划来源、观察记录及公开请求中的可见文本，再通过数据流与路径检查。见[计划展示规则](native-dsh.md#语义研判与计划原文)。
+
+原生 dsh 与观测台的接入见[实时查看说明](native-dsh.md#在-4173-实时查看原生证据)。`pnpm ui:live` 在 4173 提供带私有访问链接的原生视图和独立演示视图。证据存储新增 SQLite 只读快照，服务在宿主侧复用报告脱敏与校验，浏览器按 ETag 更新。验证覆盖并发写入时的快照一致性、变更检测、脱敏、错误密钥拒绝与演示切换。原生工具覆盖范围没有变化。
+
 桌面用户从[安装与首次连接手册](desktop-installation.md)开始；Linux 管理员仍按[常驻服务说明](../deploy/service/README.md)部署。安装、配对码与 Windows 加密私钥的操作统一在用户手册维护，源码构建入口保留在桌面开发说明。
 
 此前桌面源码完整检查固定于 [`f51fa8ce`](../reports/verification-a-runtime-f51fa8ce.json)：647/646/0/1、83 浏览器检查、32 次策略运行和 426 项源码摘要稳定。三平台新构建材料已发布为 `desktop-materials.9`，运行源码/UI 统一绑定 f830/d90 的 531 个文件；源码修复、实际材料及仍待原生打包的范围见[当前台账](desktop-delivery-progress.md)与[材料记录](../reports/verification-desktop9-materials.json)。`.8` 安装包的含空格路径和凭据读取问题保留原版归属，当前源代码通过不等于新安装器已发布。 新 `.9` 打包 run `39967393937` 因 GitHub 账号付款/支出限制在启动前被拦截，实际 0 步骤，草稿无资产；见[打包记录](../reports/verification-desktop9-packaging.json)。

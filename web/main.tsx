@@ -58,9 +58,12 @@ import { useHydratedFlag } from './vendor/aihot/hydration.js'
 import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
 import { AgentWorkspace } from './components/AgentWorkspace.js'
+import { NativeFeed, consumeNativeLink } from './components/NativeFeed.js'
+import { AlignmentComparison } from './components/AlignmentComparison.js'
 import { dismissRuntimeReport, notifyRuntimeNavigation } from './runtime-view.js'
 
 interface Context {
+  observatory?: 'native' | 'demo' | 'plans'
   online?: boolean
   modelLabel?: string
   title?: string
@@ -68,6 +71,9 @@ interface Context {
 }
 const initial = validateReport(JSON.parse(document.getElementById('data')!.textContent!))
 const context = JSON.parse(document.getElementById('context')?.textContent ?? '{}') as Context
+const native = context.observatory === 'native'
+const planDemo = context.observatory === 'plans'
+if (native) consumeNativeLink()
 const runtimeEnabled = context.online === true || Boolean(window.tianpeng)
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   timeZone: 'Asia/Shanghai',
@@ -179,6 +185,7 @@ const nav = [
   ...(runtimeEnabled ? [{ id: 'agent', label: 'Agent 对话', icon: IconUser, group: '工作台' }] : []),
   { id: 'observatory', label: '任务观测', icon: IconChart, group: '工作台' },
   { id: 'overview', label: '任务研判', icon: IconList, group: '工作台' },
+  { id: 'comparison', label: '研判对照', icon: IconChart, group: '工作台' },
   { id: 'timeline', label: '事件记录', icon: IconBolt, group: '证据与策略' },
   { id: 'trace', label: '调用链路', icon: IconPlug, group: '证据与策略' },
   { id: 'impacts-section', label: '影响对象', icon: IconFlame, group: '证据与策略' },
@@ -334,7 +341,7 @@ function App() {
   const [detailOpen, setDetailOpen] = useState(false)
   const [reportInfoOpen, setReportInfoOpen] = useState(false)
   const serviceReport = useRef(false)
-  const [reportSource, setReportSource] = useState(runtimeEnabled ? initial.nodes.length ? '示例归档' : '尚未选择任务证据' : '本地报告 · 离线可用')
+  const [reportSource, setReportSource] = useState(native ? '原生 dsh' : planDemo ? '带计划示例 · 脚本模型' : context.observatory === 'demo' ? '演示归档' : runtimeEnabled ? initial.nodes.length ? '示例归档' : '尚未选择任务证据' : '本地报告 · 离线可用')
   const [timeWindow, setTimeWindow] = useState<TimeWindow | null>(null)
   const [report, setReport] = useState(initial),
     [selected, setSelected] = useState<string | null>(
@@ -343,6 +350,17 @@ function App() {
         null
     )
   const [eventPage, setEventPage] = useState(0)
+  const disconnectNative = useCallback(() => {
+    setReport(initial)
+    setSelected(null)
+    setDetailOpen(false)
+    setReportInfoOpen(false)
+  }, [])
+  const updateNative = useCallback((next: SecurityReport) => {
+    setReport(next)
+    setSelected(id => id && next.nodes.some(node => node.id === id) ? id :
+      next.nodes.findLast(node => node.decision === 'deny' || node.decision === 'positive')?.id ?? next.nodes.at(-1)?.id ?? null)
+  }, [])
   const [query, setQuery] = useState(''),
     [root, setRoot] = useState(''),
     [decision, setDecision] = useState(''),
@@ -443,7 +461,8 @@ function App() {
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
   const [activeNav, setActiveNav] = useState(() =>
-    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : context.opening ? 'overview' : runtimeEnabled ? 'agent' : 'home'
+    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1)
+      : native ? 'timeline' : context.opening ? 'overview' : runtimeEnabled ? 'agent' : 'home'
   )
   useEffect(() => {
     if (activeNav !== 'timeline') setDetailOpen(false)
@@ -458,6 +477,7 @@ function App() {
   }, [])
   useEffect(() => {
     const route = () => {
+      if (native && consumeNativeLink()) { location.reload(); return }
       const id = location.hash.slice(1)
       notifyRuntimeNavigation()
       setActiveNav(nav.some((item) => item.id === id) ? id : 'home')
@@ -520,7 +540,7 @@ function App() {
   )
   const items = useMemo(
     () =>
-      report.nodes.filter(
+      (native && !imported ? report.nodes.toReversed() : report.nodes).filter(
         (n) =>
           (!timeWindow ||
             (Date.parse(n.time) >= timeWindow.start && Date.parse(n.time) < timeWindow.end)) &&
@@ -533,6 +553,7 @@ function App() {
       ),
     [
       report,
+      imported,
       root,
       decision,
       eventKind,
@@ -928,6 +949,7 @@ function App() {
                   home: '天蓬巡迹 · 项目展示',
                   observatory: '证据扫描与任务全景',
                   overview: rootOptions.filter((t) => t.hasUser).length + ' 个任务',
+                  comparison: '对照意图、计划与工具行为',
                   timeline: report.nodes.length + ' 个事件',
                   trace:
                     report.edges.filter((e) => e.kind !== 'recorded-after').length + ' 条显式关联',
@@ -1017,6 +1039,15 @@ function App() {
             </button>
           </div>
         </header>
+        {context.observatory && <NativeFeed demo={!native} planDemo={planDemo} imported={imported} ready={report !== initial}
+          onChange={updateNative} onDisconnect={disconnectNative}
+          onBlocked={() => {
+            reset()
+            setDecision('deny')
+            setSelected(report.nodes.findLast(node => node.decision === 'deny')?.id ?? null)
+            setEventPage(0)
+            go('timeline')
+          }} />}
         <input
           ref={file}
           className="file-input"
@@ -1033,9 +1064,10 @@ function App() {
             {importError}
           </p>
         )}
+        {(!native || report !== initial) && <>
         <div
           className="stats"
-          hidden={['home', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
+          hidden={['home', 'comparison', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
         >
           {[
             {
@@ -1159,6 +1191,13 @@ function App() {
             onWorkspace={openWorkspace}
             onWindow={(id, window) => inspectWindow(window, id)}
           />
+        </div>
+        <div hidden={activeNav !== 'comparison'}>
+          <AlignmentComparison report={report} view={imported ? undefined : context.observatory} onInspect={node => {
+            reset()
+            setRoot(node.root)
+            selectEvent(node)
+          }} />
         </div>
         <section id="timeline" className="workbench-page" hidden={activeNav !== 'timeline'}>
           <div className="section-head">
@@ -1567,6 +1606,7 @@ function App() {
           </div>
           <WorkspaceLinks pages={['n12']} onOpen={openWorkspace} />
         </section>
+        </>}
         <footer className="footer">
           <span>
             天蓬巡迹 · NCC在逃野猪 · 揭榜挂帅 · 华为杯{' '}

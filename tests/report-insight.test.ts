@@ -6,6 +6,22 @@ import { layoutTrace } from '../web/components/trace-layout.js'
 import type { MissionScene } from '../web/components/mission-data.js'
 import { projectReport } from '../src/report/report.js'
 import { validateReport } from '../web/import.js'
+import { comparisonChoices } from '../web/components/AlignmentComparison.js'
+
+test('comparison binds by task and call, separates resource from action, and keeps approval evidence minimal', () => {
+  const events = ['resource', 'action', 'aligned'].flatMap(name => [
+    evidenceEvent('alignment.assessment', name, 'call', {result: {
+      overall: name === 'aligned' ? 'aligned' : 'deviated',
+      dimensions: { [name]: { applicable: true, state: 'deviated' } }
+    }}),
+    evidenceEvent('tool.decision', name, 'call', {data:{decision:{decision:'ask'}, actions:['fs.read']}})
+  ])
+  events.push(evidenceEvent('tool.approval-outcome', 'resource', 'call', {data:{outcome:'rejected', private:'hidden-approval-detail'}}))
+  const report = validateReport(projectReport(events))
+  assert.deepEqual(comparisonChoices(report).map(group => group.map(item => item.call.sequence)), [[6], [2], [4]])
+  assert.equal(report.nodes.at(-1)?.insight?.approvalRejected, true)
+  assert.equal(JSON.stringify(report).includes('hidden-approval-detail'), false)
+})
 test('public insight preserves semantic states and call fingerprints without leaking arbitrary payloads', () => {
   const secret = 'Synthetic_Private_Secret_3175 /home/private/.ssh/key'
   const events = [

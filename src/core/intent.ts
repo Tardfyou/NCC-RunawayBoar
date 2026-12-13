@@ -210,6 +210,7 @@ export class TaskIntentAnalyzer {
     }))
     if (requestedPushes.length !== approvedPushes.length) unresolved.push('发布请求与禁止条件冲突，需要明确远端和 ref')
     const proposed: IntentInput = {
+      workingDirectory: cwd,
       category, permissions: allowed, readRoots, writeRoots, excludedReadRoots: negatedReadPaths, excludedWriteRoots: negatedWritePaths,
       repositories: grant.repositories.map(path => realpathSync.native(path)).filter(path => within(path, cwd) || within(cwd, path)),
       destinations: [...new Set(destinations)], publicOutputs: [],

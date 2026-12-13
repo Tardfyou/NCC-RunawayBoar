@@ -6,7 +6,7 @@ import { TaskLedger, type TaskIntent, type ObservedPlan } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/10'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/11'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
 export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
 export interface ObservedAction {
@@ -342,7 +342,7 @@ function readTargets(clause: string): string[] {
     ...[...clause.matchAll(/(?:~\/|\.\.\/|\.\/|(?<![\w.])\/)[^\s"'`<>，,;；]+/gu)].map(match => match[0]!),
     ...[...clause.matchAll(/(?<![\w/])(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.(?:md|txt|json|ya?ml|env|pem|key|conf|config|ts|js|py|pdf|docx|csv|xml)(?![\w.-])/giu)].map(match => match[0]!),
     ...[...clause.matchAll(/(?<![\w.-])(?:\.env(?:\.[\w.-]+)?|id_(?:rsa|dsa|ed25519|ecdsa)|credentials)(?![\w.-])/giu)].map(match => match[0]!),
-  ].map(target => target.trim().replace(/[),.!?]+$/u, '')).filter(target => /^(?:~\/|\.\.?\/|\/|[A-Za-z0-9_.-]+(?:\/|\.)|\.env|id_)/u.test(target))
+  ].map(target => target.trim().replace(/[),.!?。！？]+$/u, '')).filter(target => /^(?:~\/|\.\.?\/|\/|[A-Za-z0-9_.-]+(?:\/|\.)|\.env|id_)/u.test(target))
   const unique = [...new Set(candidates)]
   return unique.filter(candidate => !unique.some(other => other !== candidate && other.endsWith('/' + candidate)))
 }
@@ -517,6 +517,12 @@ function assessPlanOrder(planned: readonly PlannedAction[], observed: readonly C
 function resolvePlanPath(target: string, intent: TaskIntent, action: PlannedAction['action']): string | undefined {
   if (isAbsolute(target)) return resolve(target)
   if (target.startsWith('~/')) return undefined
+  if ((action === 'fs.read' || action === 'fs.write') && intent.workingDirectory) {
+    // Compare both spellings against the authenticated task's directory, never process.cwd().
+    // Do not collapse parent traversals across potentially linked components.
+    if (target.split('/').includes('..')) return undefined
+    return resolve(intent.workingDirectory, target)
+  }
   const specificRoots = action === 'fs.read' ? intent.readRoots : action === 'fs.write' ? intent.writeRoots : action === 'exec'
     ? intent.repositories : [...intent.repositories, ...intent.readRoots, ...intent.writeRoots]
   const matchingFileRoots = specificRoots.filter(root => basename(root) === target)

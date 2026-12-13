@@ -34,6 +34,22 @@ function setup(options: { request?: string; readRoots?: (directory: string) => s
   return { directory, evidence, sources, tasks, user, input, analyzer: new AlignmentAnalyzer(tasks, sources, evidence) }
 }
 
+test('relative plans resolve from the task directory without authorizing other files', () => {
+  const app = setup()
+  try {
+    const request = app.sources.register({ kind: 'user', trust: 'authenticated-user', locator: 'host:cli', version: '2',
+      text: 'Read ./README.md' }, 'root')
+    app.tasks.amend('root', request.sourceId, { ...app.input, workingDirectory: app.directory, repositories: [] })
+    const plan = app.sources.register({ kind: 'assistant-plan', trust: 'external', locator: 'plan', version: '1',
+      text: 'I will only read ./README.md.' }, 'root')
+    app.tasks.observePlan('root', plan.sourceId)
+    const result = app.analyzer.analyze('root', 'other', [{ instanceId: 'other', action: 'fs.read',
+      target: join(app.directory, 'other', 'README.md'), facts: {} }])
+    assert.equal(result.dimensions.plan.state, 'deviated')
+    assert.equal(result.dimensions.resource.state, 'deviated')
+  } finally { app.evidence.close() }
+})
+
 test('sequence explanation links an actual old read by source ID across intervening calls; temporal neighbors do not create causes', () => {
   const app = setup()
   try {

@@ -4,28 +4,50 @@ import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
+import { NativeObservatory } from './native-observatory.js'
+import { projectReport, renderReport } from '../src/report/report.js'
+import { validateReport } from '../web/import.js'
 import { runN12Scenario } from './n12-validation-runner.js'
 import { n12Scenarios, type N12ScenarioId } from '../src/n12/scenarios.js'
 import { n14Scenarios, runN14Scenario, type N14ScenarioId } from './n14-validation-runner.js'
 import { n15Scenarios, runN15Validation, type N15ScenarioId } from './n15-validation-runner.js'
 const { values } = parseArgs({
   options: {
+    native: { type: 'boolean' },
     port: { type: 'string', default: '4173' },
     'share-report': { type: 'boolean', default: false },
     file: { type: 'string', default: '.runtime/observatory/index.html' }
   }
 })
 const port = Number(values.port)
+if (values.native && values['share-report'])
+  throw new Error('The native evidence feed is local only and cannot be shared as a static report')
 if (!Number.isSafeInteger(port) || port < 1024 || port > 65535)
   throw new Error('Port must be an integer between 1024 and 65535')
-const filename = resolve(values.file!)
-let cache: { signature: string; raw: Buffer; gzip: Buffer } | undefined
-function report() {
-  const stat = statSync(filename, { bigint: true })
+const filename = resolve(values.native ? '.runtime/observatory/report.json' : values.file!)
+const live = values.native ? new NativeObservatory(resolve('.runtime/native-dsh/evidence'), resolve('.runtime/observatory')) : null
+function page(html: string) {
+  const raw = Buffer.from(html)
+  return { raw, gzip: gzipSync(raw) }
+}
+const nativePage = live && page(renderReport(projectReport([]), { observatory: 'native', modelLabel: '原生 dsh' }))
+const archives = new Map<string, { signature: string; raw: Buffer; gzip: Buffer }>()
+function report(plans = false) {
+  const file = plans ? resolve('.runtime/observatory/plan-demo.json') : filename
+  const stat = statSync(file, { bigint: true })
   const signature = `${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`
+  let cache = archives.get(file)
   if (cache?.signature !== signature) {
-    const raw = readFileSync(filename)
-    cache = { signature, raw, gzip: gzipSync(raw) }
+    if (live) {
+      const demo = validateReport(JSON.parse(readFileSync(file, 'utf8')))
+      cache = { signature, ...page(renderReport(demo, plans
+        ? { observatory: 'plans', modelLabel: '带计划示例 · 脚本模型' }
+        : { observatory: 'demo', modelLabel: '演示归档 · 脚本模型' })) }
+    } else {
+      const raw = readFileSync(file)
+      cache = { signature, raw, gzip: gzipSync(raw) }
+    }
+    archives.set(file, cache)
   }
   return cache
 }
@@ -42,7 +64,7 @@ function acceptsGzip(header: string | undefined) {
   )
   return (encodings.get('gzip') ?? encodings.get('*') ?? 0) > 0
 }
-report() // Validate and compress once before announcing readiness.
+if (!live) report()
 let n12Running = false
 let n14Running = false
 let n15Running = false
@@ -58,6 +80,39 @@ const server = createServer(async (req, res) => {
   }
   if (!values['share-report'] && (!host || (host[1] !== undefined && (Number(host[1]) < 1 || Number(host[1]) > 65535)))) {
     res.writeHead(403).end()
+    return
+  }
+
+  if (live && (req.url === '/api/native' || req.url === '/api/native/remember')) {
+    res.setHeader('Cache-Control', 'no-store')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    const manage = req.url === '/api/native/remember'
+    if ((manage ? !['POST', 'DELETE'].includes(req.method ?? '') || req.headers['x-ncc-request'] !== 'native' : req.method !== 'GET')
+      || (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)
+      || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
+      || !live.authorized(req.headers.authorization)) {
+      res.writeHead(403).end()
+      return
+    }
+    if (manage) {
+      if (req.method === 'DELETE') {
+        live.forget(req.headers.authorization)
+        res.writeHead(204).end()
+      } else {
+        const ticket = live.remember(req.headers.authorization)
+        if (ticket) res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ticket}))
+        else res.writeHead(403).end()
+      }
+      return
+    }
+    try {
+      const { etag, json } = live.snapshot()
+      res.setHeader('ETag', etag)
+      if (req.headers['if-none-match'] === etag) res.writeHead(304).end()
+      else res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(json)
+    } catch {
+      res.writeHead(503).end()
+    }
     return
   }
 
@@ -199,12 +254,13 @@ const server = createServer(async (req, res) => {
     res.writeHead(405).end()
     return
   }
-  if (!['/', '/index.html', '/healthz'].includes(req.url ?? '')) {
+  const archive = live && (req.url === '/demo' || req.url === '/plan-demo')
+  if (!['/', '/index.html', '/healthz'].includes(req.url ?? '') && !archive) {
     res.writeHead(404).end()
     return
   }
   try {
-    const current = report()
+    const current = archive ? report(req.url === '/plan-demo') : nativePage ?? report()
     const health = req.url === '/healthz'
     const compressed = !health && acceptsGzip(req.headers['accept-encoding'])
     const body = health
@@ -235,9 +291,10 @@ server.headersTimeout = 5000
 server.timeout = 150_000
 server.maxConnections = 32
 const address = values['share-report'] ? '0.0.0.0' : '127.0.0.1'
-server.listen(port, address, () =>
+server.listen(port, address, () => {
+  live?.publishLink(port)
   console.log(`RunawayBoar observatory: http://${address}:${port}`)
-)
+})
 const close = () => {
   server.close()
   server.closeAllConnections()

@@ -80,6 +80,7 @@ const schema = z.object({
         blocker: z.enum(['policy', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
         insight: z
           .object({
+            approvalRejected: z.boolean().optional(),
             intent: z
               .object({
                 category: id,

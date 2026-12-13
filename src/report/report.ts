@@ -91,6 +91,33 @@ const string = (value: unknown): string | null => typeof value === 'string' ? va
 // Withhold an entire original preview, preserving honest byte coordinates rather than rewriting text.
 const localPath = (value: string): boolean => /(?:^|[\s"'`(=:>])\/(?!\/)[\p{L}\p{N}_.-]+(?:\/|$|[\s"'`)\\<])|\b[A-Za-z]:\\/u.test(value)
 
+// A plan preview needs both an observed-plan receipt and the exact visible assistant
+// text from a fully inspected, admitted request. Never export other message blocks.
+function publicPlanVersions(events: readonly EvidenceEvent[]): Map<string, string> {
+  const versions = new Map<string, string>()
+  for (const event of events) {
+    if (event.kind !== 'model.request-admitted') continue
+    const value = object(event.data), inspection = object(value.data), messages = object(value.snapshot).messages
+    if (inspection.complete !== true || inspection.classification !== 'public' || !Array.isArray(messages)) continue
+    for (const entry of messages) {
+      const { role, id, content } = object(entry)
+      if (role !== 'assistant' || typeof id !== 'string' || !Array.isArray(content)) continue
+      const blocks = content.map(object)
+      if (!blocks.some(block => block.type === 'tool-call')) continue
+      const text = blocks.filter(block => block.type === 'text').map(block => string(block.text) ?? '').join('\n').trim()
+      if (text && text.length <= 2048) versions.set(event.traceId + '\0' + digestJson({ messageId: id, text }), text)
+    }
+  }
+  return versions
+}
+
+function safePlanText(text: string) {
+  // Allow simple workspace-relative names, but withhold the entire plan on any
+  // ambiguous local path, credential hint, URL or non-printing control.
+  if (/[\\~@\p{Cc}\p{Cf}]|\.\.\/|(?<![.\w-])\/|:\/\/|(?:^|[^\w])\.(?!\/)[a-z]/iu.test(text)) return false
+  return !/(?:password|secret|token|credential|api[_ -]?key|bearer|private key|密钥|密码|口令|令牌|凭据|[a-z0-9_-]{28,})/iu.test(text)
+}
+
 function projectModelSummary(events: readonly EvidenceEvent[], tokenMappings: readonly ReportTokenMapping[]): ReportModelSummary | undefined {
   const started = events.findLast((event) => event.kind === 'profile.started')
   const profile = started ? object(started.data) : {}
@@ -171,6 +198,8 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const nodes: ReportNode[] = [], edges: ReportEdge[] = [], tokenMappings: ReportTokenMapping[] = [], edgeKeys = new Set<string>()
   const ranges = new Map<string, { startByte: number; endByte: number }[]>()
   const publicTexts = new Map<string, Set<string>>()
+  const admittedPlans = publicPlanVersions(events)
+  const observedPlans = new Map<string, string>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
   const agents = new Map<string, string>(), deliveries = new Map<string, string>(), messages = new Map<string, string>(), seen = new Map<string, string>()
   const rawSources = new Map<string, { sourceId: string; text: string }>()
@@ -180,6 +209,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   let restored = true
   try { data.restore(events) } catch { restored = false }
   for (const event of events) {
+    if (event.kind === 'task.observed-plan') {
+      const plan = object(object(event.data).plan)
+      if (typeof plan.sourceId === 'string' && typeof plan.text === 'string')
+        observedPlans.set(event.traceId + '\0' + plan.sourceId, plan.text)
+    }
     if (event.kind === 'http.source-link') {
       const link = object(event.data)
       if (typeof link.sourceId === 'string' && typeof link.responseEventId === 'string') origins.set(event.traceId + '\0' + link.sourceId, { eventId: link.responseEventId, serverId: string(link.serverId) })
@@ -214,7 +248,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const decision = object(nested.decision), sourceId = string(source.sourceId)
     const origin = sourceId ? origins.get(event.traceId + '\0' + sourceId) : undefined
     let preview: string | null = null, previewTruncated = false
-    if (sourceId && typeof source.text === 'string' && !localPath(source.text) && publicTexts.get(event.traceId)?.has(source.text) && restored && previewBytes < 2_097_152) {
+    if (sourceId && typeof source.text === 'string' && !localPath(source.text) && restored && previewBytes < 2_097_152 &&
+        (source.kind === 'assistant-plan'
+          ? safePlanText(source.text) && observedPlans.get(event.traceId + '\0' + sourceId) === source.text &&
+            admittedPlans.get(event.traceId + '\0' + source.version) === source.text
+          : publicTexts.get(event.traceId)?.has(source.text))) {
       try {
         const inspection = data.inspect(event.traceId, source.text)
         if (inspection.complete && inspection.classification === 'public') {
@@ -389,6 +427,7 @@ export function reportFromEvidence(store: EvidenceReader, actor: string, reason:
 }
 
 export interface ReportPresentation {
+  readonly observatory?: 'native' | 'demo' | 'plans'
   readonly online?: boolean
   readonly title?: string
   readonly modelLabel?: string

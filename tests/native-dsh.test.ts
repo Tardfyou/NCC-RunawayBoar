@@ -1,62 +1,37 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, existsSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { Context } from '@deepseek-ai/cordis'
-import LlmRuntime, { LlmAdapter, createUserMessage, ToolCallId, type GenerateOptions, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import Sessions, { SessionId } from '@deepseek-ai/dsh-session'
-import Projections from '@deepseek-ai/dsh-session-projection'
-import SystemPrompt from '@deepseek-ai/dsh-system-prompt'
-import Tools from '@deepseek-ai/dsh-tools'
-import WorkingDirectory from '@deepseek-ai/dsh-working-directory'
-import Approval from '@deepseek-ai/dsh-user-approval'
-import * as FsTools from '@deepseek-ai/dsh-tool-fs'
-import Agents from '@deepseek-ai/dsh-agent'
-import AgentLoop from '@deepseek-ai/dsh-agent-loop'
-import { anchoredFileSystemPlugin } from '../src/runtime/anchored-fs.js'
-import { NativeProtection } from '../src/native-dsh/plugin.js'
+import { join } from 'node:path'
+import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { projectReport } from '../src/report/report.js'
+import { prompt, text, call, setup } from './fixtures/native-scripted.js'
 
-function prompt(text: string) {
-  const source = { kind: 'user' as const, rpcId: randomUUID() }
-  return createUserMessage({ content: [{ type: 'text', text }], source })
-}
-
-function text(text: string): StreamChunk[] {
-  return [{ type: 'block-start', index: 0, blockType: 'text' }, { type: 'text-delta', index: 0, text },
-    { type: 'block-end', index: 0, block: { type: 'text', text } }, { type: 'finish', reason: { kind: 'stop' } }]
-}
-function call(name: string, args: unknown): StreamChunk[] {
-  const id = ToolCallId('native-' + name), argumentsJson = JSON.stringify(args)
-  return [{ type: 'block-start', index: 0, blockType: 'tool-call' }, { type: 'tool-call-delta', index: 0, id, name, argumentsDelta: argumentsJson },
-    { type: 'block-end', index: 0, block: { type: 'tool-call', id, name, arguments: argumentsJson } }, { type: 'finish', reason: { kind: 'tool-calls' } }]
-}
-class ScriptedAdapter extends LlmAdapter {
-  readonly requests: GenerateOptions[] = []
-  constructor(readonly replies: StreamChunk[][]) { super() }
-  override async *stream(request: GenerateOptions) {
-    const reply = this.replies[this.requests.length]
-    this.requests.push(request)
-    if (!reply) throw new Error('Fixture script exhausted')
-    yield* reply
+test('native plans resolve dotted and bare filenames and show only verified visible text', { timeout: 30_000 }, async () => {
+  for (const name of ['./README.md', 'README.md']) {
+    const plan = '我将读取文件 ' + name + '。'
+    const tool = call('read', { file_path: './README.md' }).map(block =>
+      'index' in block ? { ...block, index: 1 } : block)
+    const app = await setup([[...text(plan).slice(0, -1), ...tool], text('Done')])
+    try {
+      writeFileSync(join(app.workspace, 'README.md'), 'Calendar')
+      const { agent } = await app.create()
+      agent.followup(prompt('Read ./README.md'))
+      await agent.whenIdle()
+      const events = app.protection.evidence.readAll()
+      const report = projectReport(events)
+      const alignment = report.nodes.find(n => n.insight?.alignment)?.insight?.alignment
+      assert.equal(alignment?.overall, 'aligned')
+      assert.equal(alignment?.dimensions.find(d => d.name === 'plan')?.state, 'aligned')
+      assert.equal(report.nodes.find(n => n.source?.kind === 'assistant-plan')?.source?.preview, plan)
+      for (const kind of ['task.observed-plan', 'model.request-admitted']) {
+        const partial = projectReport(events.filter(e => e.kind !== kind))
+        assert.equal(partial.nodes.find(n => n.source?.kind === 'assistant-plan')?.source?.preview, null)
+      }
+    } finally { await app.close() }
   }
-}
-async function setup(replies: StreamChunk[][], location?: string) {
-  const directory = location ?? mkdtempSync(join(tmpdir(), 'ncc-native-test-')), workspace = join(directory, 'workspace')
-  mkdirSync(workspace, { recursive: true })
-  const ctx = new Context(), adapter = new ScriptedAdapter(replies)
-  await ctx.plugin(LlmRuntime); await ctx.plugin(Sessions); await ctx.plugin(Projections)
-  await ctx.plugin(SystemPrompt); await ctx.plugin(Tools)
-  await ctx.plugin(anchoredFileSystemPlugin({ cwd: workspace, readRoots: [workspace], writeRoots: [workspace] }))
-  await ctx.plugin(WorkingDirectory, { defaultDirectory: workspace }); await ctx.plugin(Approval, { policy: 'ask' })
-  await ctx.plugin(FsTools, { readImage: false }); await ctx.plugin(Agents); await ctx.plugin(AgentLoop, { agents: [] })
-  const protection = new NativeProtection(ctx, { workspace, stateDirectory: join(directory, 'evidence'), policyFile: resolve('policies/default.yaml'), maxModelRequests: 64 })
-  await protection.install()
-  ctx.llm.registerAdapter(['native-fixture'], adapter)
-  const create = (id = 'native-test') => ctx.agents.create({ sessionId: SessionId(id), meta: { cwd: workspace }, agentOptions: { provider: 'native-fixture', model: 'fixture' } })
-  return { ctx, adapter, protection, create, directory, workspace, async close() { await ctx.fiber.dispose(); await protection.close() } }
-}
+})
 
 test('native interactive agent writes and reads through the real protected dsh loop', { timeout: 15_000 }, async () => {
   const app = await setup([call('write', { file_path: './hello.txt', content: 'hello native dsh' }), call('read', { file_path: './hello.txt' }), text('Done')])

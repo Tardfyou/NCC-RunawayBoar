@@ -60,6 +60,8 @@
     "ui:build": "node scripts/build-ui.mjs",
     "ui:demo": "tsx scripts/demo-observatory.ts",
     "ui:serve": "tsx scripts/serve-observatory.ts",
+    "ui:plans": "tsx scripts/demo-plan-comparison.ts",
+    "ui:live": "pnpm ui:build && pnpm ui:plans && tsx scripts/serve-observatory.ts --native",
     "ui": "pnpm ui:demo && pnpm ui:serve",
     "a:preflight": "tsx scripts/a-preflight.ts",
     "a:verify": "python3 scripts/verify-a.py"

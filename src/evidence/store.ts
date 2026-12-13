@@ -95,25 +95,31 @@ export class EvidenceStore {
   readonly #failedRoots = new Set<string>()
   #failed = false
 
-  constructor(directory: string, key: Uint8Array, limits: EvidenceLimits = {}) {
+  constructor(directory: string, key: Uint8Array, limits: EvidenceLimits = {}, mode: 'writer' | 'snapshot' = 'writer') {
     this.limits = Object.freeze({ maxEvents: limits.maxEvents ?? 100_000, maxPayloadBytes: limits.maxPayloadBytes ?? 67_108_864,
       maxRootBytes: limits.maxRootBytes ?? 16_777_216, maxRoots: limits.maxRoots ?? 4096, maxDiskBytes: limits.maxDiskBytes ?? 268_435_456 })
     if (Object.values(this.limits).some(value => !Number.isSafeInteger(value) || value < 1) || this.limits.maxDiskBytes < 2_097_152) throw new Error('Invalid evidence limits')
     if (key.byteLength !== 32) throw new Error('Evidence key must contain exactly 32 bytes')
     this.#key = Buffer.from(key)
     const dir = resolve(directory)
-    mkdirSync(dir, { recursive: true, mode: 0o700 })
+    if (mode === 'writer') mkdirSync(dir, { recursive: true, mode: 0o700 })
     privateDirectory(dir)
     this.path = resolve(dir, 'evidence.sqlite')
-    try { closeSync(openSync(this.path, constants.O_CREAT | constants.O_EXCL | constants.O_RDWR | constants.O_NOFOLLOW, 0o600)) }
+    if (mode === 'writer') try { closeSync(openSync(this.path, constants.O_CREAT | constants.O_EXCL | constants.O_RDWR | constants.O_NOFOLLOW, 0o600)) }
     catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error }
     const file = lstatSync(this.path)
     if (!file.isFile() || file.isSymbolicLink() || file.nlink !== 1 || (file.mode & 0o077) !== 0 || file.uid !== process.getuid?.()) {
       throw new Error('Evidence database must be a private regular file')
     }
     this.#diskUsage()
-    this.#db = new DatabaseSync(this.path)
+    this.#db = new DatabaseSync(this.path, { readOnly: mode === 'snapshot' })
     try {
+      if (mode === 'snapshot') {
+        // Pin the committed WAL view through verification and projection. Close promptly.
+        this.#db.exec('PRAGMA trusted_schema=OFF; PRAGMA query_only=ON; BEGIN')
+        this.verify()
+        return
+      }
       this.#db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF; PRAGMA busy_timeout=2000;')
       const pageSize = Number((this.#db.prepare('PRAGMA page_size').get() as { page_size: number }).page_size)
       // Reserve space for both the database and its WAL. Disk reservations below additionally

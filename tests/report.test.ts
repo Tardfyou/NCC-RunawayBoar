@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, mkdtempSync, rmSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,6 +18,36 @@ import { projectReport, renderReport, reportFromEvidence } from '../src/report/r
 import { projectInsight } from '../src/report/insight.js'
 import { PersistentMemory } from '../src/ingress/memory.js'
 import { browser } from './fixtures/browser.js'
+import { digestJson } from '../src/core/identity.js'
+
+test('plan previews require the same observed plan and inspected public tool message', () => {
+  const plan = '我将读取 ./README.md。'
+  function preview(text: string, options: { trace?: string; complete?: boolean; observed?: string; role?: string } = {}) {
+    const version = digestJson({ messageId: 'msg', text }), sourceId = randomUUID()
+    const events = [
+      evidenceEvent('source.register', 'a', sourceId, { source: { kind: 'assistant-plan', sourceId, version, text, parents: [] } }),
+      evidenceEvent('task.observed-plan', 'a', sourceId, { plan: { sourceId, text: options.observed ?? text } }),
+      evidenceEvent('model.request-admitted', options.trace ?? 'a', 'model', {
+        data: { complete: options.complete ?? true, classification: 'public' },
+        snapshot: { messages: [{ id: 'msg', role: options.role ?? 'assistant', content: [
+          { type: 'text', text }, { type: 'reasoning', text: 'non-public-sample' },
+          { type: 'tool-call', arguments: { value: 'non-public-sample' } }
+        ] }] }
+      })
+    ]
+    const report = projectReport(events)
+    assert.ok(!JSON.stringify(report).includes('non-public-sample'))
+    return report.nodes[0]?.source?.preview
+  }
+  assert.equal(preview(plan), plan)
+  assert.equal(preview(plan, { trace: 'b' }), null)
+  assert.equal(preview(plan, { complete: false }), null)
+  assert.equal(preview(plan, { observed: 'another plan' }), null)
+  assert.equal(preview(plan, { role: 'user' }), null)
+  for (const target of ['/tmp/demo.txt', '../notes.md', 'token=sample-data', 'https://example.org/', '.env']) {
+    assert.equal(preview('I will read ' + target), null)
+  }
+})
 
 test('N12 report insight projects delegation scope and data classification without raw paths', () => {
   const insight = projectInsight({
