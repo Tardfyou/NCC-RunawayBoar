@@ -19,6 +19,8 @@ export const eventLabels: Record<string, string> = {
   'model.request-admitted': '模型准入',
   'effect.observed': '效果观察',
   'host.result-scan': '结果扫描',
+  'http.response-quarantined': '响应已隔离',
+  'tool.result-inspection': '工具返回检查',
   'tool.post-inspection': '执行后检视'
 }
 export const timeText = (time: string | number) =>

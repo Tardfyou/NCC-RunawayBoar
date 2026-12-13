@@ -8,6 +8,7 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly resultReview?: 'accept' | 'block' | undefined
   readonly insight?: ReportInsight | undefined
   readonly id: string; readonly sequence: number; readonly time: string; readonly root: string; readonly lane: string; readonly kind: string
   readonly span: string; readonly decision: string | null; readonly risk: string | null; readonly effect: string | null
@@ -235,7 +236,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
             : event.kind === 'eval.base-denied'
               ? 'base-sandbox'
               : (event.kind === 'tool.approval' && String(value.outcome ?? '').toLowerCase().includes('deny') ? 'policy' : null)
+    const review = object(nested.inspection).decision
+    const isResultReview = event.kind === 'tool.result-inspection' || event.kind === 'tool.post-inspection'
     const node: ReportNode = {
+      ...(event.kind === 'http.response-quarantined' ? { resultReview: 'block' as const } : {}),
+      ...(isResultReview && (review === 'accept' || review === 'block') ? { resultReview: review } : {}),
       ...(insight ? { insight } : {}),
       id: event.eventId, sequence: index + 1, time: event.time, root: 'trace-' + digestJson(event.traceId).slice(0, 16),
       lane: origin?.serverId ? 'mcp-' + digestJson(origin.serverId).slice(0, 12)
@@ -287,6 +292,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       edge(parent ? spans.get(parent) : undefined, node.id, 'called')
     }
     const sourceKey = (id: string) => event.traceId + '\0' + id
+    if (event.kind === 'http.response-quarantined') {
+      edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')
+      const responseId = string(value.responseEventId)
+      edge(responseId && seen.get(responseId) === event.traceId ? responseId : undefined, node.id, 'result-from')
+    }
     if (sourceId) {
       if (origin) edge(seen.get(origin.eventId) === event.traceId ? origin.eventId : undefined, node.id, 'read-from')
       for (const parent of Array.isArray(source.parents) ? source.parents : []) if (typeof parent === 'string') {
@@ -382,6 +392,7 @@ export interface ReportPresentation {
   readonly online?: boolean
   readonly title?: string
   readonly modelLabel?: string
+  readonly opening?: { readonly title: string; readonly summary: string; readonly walkthrough?: true }
 }
 
 /** A self-contained offline app. No CDN, model calls, external fonts or network permissions. */

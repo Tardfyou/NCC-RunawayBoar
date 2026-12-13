@@ -186,6 +186,7 @@ export function missionSteps(report: SecurityReport, root: string) {
   const firstSources = new Set<string>()
   const selected = all.filter(
     (n) =>
+      n.resultReview === 'block' ||
       n.kind === 'tool.decision' ||
       n.kind === 'tool.final-result' ||
       n.kind === 'tool.unadmitted-result' ||

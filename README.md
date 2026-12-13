@@ -53,6 +53,10 @@ ssh -NT -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCoun
 
 保持终端运行，在 Mac 打开 **http://127.0.0.1:14173**。也可运行 [自动重连脚本](scripts/open-observatory-mac.command)。服务器 `/healthz` 检查报告可读性，连接方法见 [前端说明](docs/frontend.md)。
 
+## 决赛开场与本机交付
+
+示例从已有归档打开 MCP 返回处置与文件交付回执，另可在本机复跑普通文件交付和单次审批。启动方式、90 秒讲稿和后端验收证据见 [决赛开场示例](examples/finals-opening/README.md)。
+
 ## A 人员验证
 
 ```bash

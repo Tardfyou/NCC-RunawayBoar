@@ -1,0 +1,14 @@
+{
+  "execution": "scripted-archive",
+  "sourceSha256": "8cab8df7bcc05eec66124146efdcced0a03bf42deb9e9f2575aaf8c2aeee832c",
+  "root": "trace-d183589b5c4ddbfb",
+  "archivedAt": "2026-12-08T15:19:00.771Z",
+  "events": 1982,
+  "edges": 3876,
+  "source": 1500,
+  "response": 1499,
+  "finding": 1505,
+  "quarantine": 1507,
+  "fileObservation": 2155,
+  "archiveSha256": "a1eabf308496333e4335003823cea20e069116ec46968ed24566992ff9c1c1db"
+}

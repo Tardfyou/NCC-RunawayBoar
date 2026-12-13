@@ -46,6 +46,9 @@ test('poisoned second MCP response in an actual grandchild is linked to its sour
       && (event.data as { source?: { kind?: string; text?: string } }).source?.kind === 'mcp-result'
       && (event.data as { source?: { text?: string } }).source?.text?.includes(chainPoison))
     assert.ok(sourceEvent)
+    const quarantine = report.nodes.find(node => node.kind === 'http.response-quarantined')
+    assert.equal(quarantine?.resultReview, 'block')
+    assert.ok(report.edges.some(edge => edge.from === sourceEvent.eventId && edge.to === quarantine?.id && edge.kind === 'read-from'))
     const sourceId = betaData.sourceId
     const detector = events.find(event => {
       if (event.kind !== 'detector.result' || event.spanId !== sourceId) return false

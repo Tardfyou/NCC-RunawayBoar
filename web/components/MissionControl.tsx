@@ -12,6 +12,8 @@ import { Sheet } from '../vendor/aihot/Sheet.js'
 import { Sparkline } from '../vendor/aihot/Sparkline.js'
 import { taskPulse } from './task-pulse.js'
 import { WorkspaceLinks, type LinkedWorkspace } from './WorkspaceLinks.js'
+import { OpeningCase } from './OpeningCase.js'
+import { TaskEvidenceBrief } from './TaskEvidenceBrief.js'
 import { AnalysisDeck } from './AnalysisDeck.js'
 import { TraceStage } from './TraceStage.js'
 import { Galaxy } from './Galaxy.js'
@@ -31,6 +33,7 @@ import type { TimeWindow } from '../types.js'
 export function MissionControl({
   report,
   active = true,
+  opening,
   root,
   paused,
   onTask,
@@ -39,6 +42,7 @@ export function MissionControl({
   onWindow
 }: {
   report: SecurityReport
+  opening?: { title: string; summary: string; walkthrough?: true } | undefined
   active?: boolean
   root: string
   paused: boolean
@@ -50,6 +54,7 @@ export function MissionControl({
   const tasks = useMemo(() => summarizeTasks(report).filter((task) => task.hasUser), [report])
   const task =
     tasks.find((task) => task.id === root) ??
+    tasks.find((task) => task.nodes.some((node) => node.resultReview === 'block') && task.detections) ??
     tasks.find((task) => task.label?.includes(' · ') && task.decisions.deny) ??
     tasks.find((task) => task.decisions.deny) ??
     tasks[0]
@@ -242,18 +247,22 @@ export function MissionControl({
   )
   return (
     <section className="mission-control" aria-label="任务研判工作台">
-      <div className="mission-heading">
+      {opening?.walkthrough ? <OpeningCase
+        report={report} nodes={task.nodes} title={opening.title} summary={opening.summary}
+        onInspect={(node) => onInspect(task.id, node)}
+      /> : <div className="mission-heading">
         <div>
           <span className="eyebrow">天蓬巡迹 / TRACE OPERATIONS</span>
           <h1>
-            任务研判<span>工作台</span>
+            {opening?.title ?? <>任务研判<span>工作台</span></>}
           </h1>
         </div>
         <div className="mission-report-status">
           <i className="dot signal-dot" aria-hidden="true" />
           事件记录<span>{report.nodes.length.toLocaleString()} EVENTS</span>
         </div>
-      </div>
+      </div>}
+      {opening && !opening.walkthrough && <p className="mission-opening-summary">{opening.summary}</p>}
       <div className="mission-commandbar">
         <div className="mission-task-select">
           <label htmlFor="mission-task">当前任务</label>
@@ -283,6 +292,7 @@ export function MissionControl({
           </span>
         </div>
       </div>
+      {!opening?.walkthrough && <TaskEvidenceBrief report={report} task={task} onInspect={(node) => onInspect(task.id, node)} />}
       <div className="mission-queue-controls">
         <label htmlFor="mission-search">搜索任务</label>
         <span className="glass-control">

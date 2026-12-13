@@ -11,6 +11,7 @@ import { n15Scenarios, runN15Validation, type N15ScenarioId } from './n15-valida
 const { values } = parseArgs({
   options: {
     port: { type: 'string', default: '4173' },
+    'share-report': { type: 'boolean', default: false },
     file: { type: 'string', default: '.runtime/observatory/index.html' }
   }
 })
@@ -47,7 +48,15 @@ let n14Running = false
 let n15Running = false
 const server = createServer(async (req, res) => {
   const host = /^(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d{1,5}))?$/iu.exec(req.headers.host ?? '')
-  if (!host || (host[1] !== undefined && (Number(host[1]) < 1 || Number(host[1]) > 65535))) {
+  if (values['share-report'] && req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { allow: 'GET, HEAD' }).end()
+    return
+  }
+  if (values['share-report'] && req.url?.startsWith('/api/')) {
+    res.writeHead(404).end()
+    return
+  }
+  if (!values['share-report'] && (!host || (host[1] !== undefined && (Number(host[1]) < 1 || Number(host[1]) > 65535)))) {
     res.writeHead(403).end()
     return
   }
@@ -225,8 +234,9 @@ server.requestTimeout = 5000
 server.headersTimeout = 5000
 server.timeout = 150_000
 server.maxConnections = 32
-server.listen(port, '127.0.0.1', () =>
-  console.log(`RunawayBoar observatory: http://127.0.0.1:${port}`)
+const address = values['share-report'] ? '0.0.0.0' : '127.0.0.1'
+server.listen(port, address, () =>
+  console.log(`RunawayBoar observatory: http://${address}:${port}`)
 )
 const close = () => {
   server.close()

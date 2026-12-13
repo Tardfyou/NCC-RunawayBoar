@@ -803,7 +803,16 @@ export class RuntimeHost {
       this.options.data.observe(root, source.sourceId, source.text)
       const body = this.options.sources.register({ kind: sourceKind, locator: response.url + '#http-body', version: source.digest, text: response.body, trust: 'derived', parents: [source.sourceId] }, root)
       call.sourceIds.add(body.sourceId); this.options.data.observe(root, body.sourceId, body.text)
-      if ((await this.options.inspectSource(root, source)).outcome !== 'negative' || (await this.options.inspectSource(root, body)).outcome !== 'negative') throw new Error('HTTP response is contaminated or unscannable')
+      // Preserve which response was withheld, including fail-closed, incomplete scans.
+      const withheld = (await this.options.inspectSource(root, source)).outcome !== 'negative' ? source
+        : (await this.options.inspectSource(root, body)).outcome !== 'negative' ? body : null
+      if (withheld) {
+        this.options.evidence.append(evidenceEvent('http.response-quarantined', root, hopId, {
+          callId: String(exec.callId), executionId: call.executionId, agentId: call.enrollment.agentId,
+          sessionId: call.enrollment.sessionId, sourceId: withheld.sourceId, responseEventId: receipt.eventId
+        }))
+        throw new Error('HTTP response is contaminated or unscannable')
+      }
       const headerText = Object.entries(response.headers).map(([name, value]) => name + ': ' + value).join('\n')
       const headerSource = this.options.sources.register({ kind: sourceKind, locator: response.url + '#http-headers', version: source.digest, text: headerText, trust: 'derived', parents: [source.sourceId] }, root)
       call.sourceIds.add(headerSource.sourceId); this.options.data.observe(root, headerSource.sourceId, headerText)

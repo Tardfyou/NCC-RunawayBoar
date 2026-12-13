@@ -76,6 +76,7 @@ const schema = z.object({
         decision: nullable,
         risk: nullable,
         effect: nullable,
+        resultReview: z.enum(['accept', 'block']).optional(),
         blocker: z.enum(['policy', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
         insight: z
           .object({

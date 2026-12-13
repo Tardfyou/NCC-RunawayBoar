@@ -64,6 +64,7 @@ interface Context {
   online?: boolean
   modelLabel?: string
   title?: string
+  opening?: { title: string; summary: string; walkthrough?: true }
 }
 const initial = validateReport(JSON.parse(document.getElementById('data')!.textContent!))
 const context = JSON.parse(document.getElementById('context')?.textContent ?? '{}') as Context
@@ -99,6 +100,7 @@ const decisionName: Record<string, string> = {
   critical: '严重风险'
 }
 const kindName: Record<string, string> = {
+  'tool.result-inspection': '工具返回检查',
   'source.register': '注册上下文来源',
   'detector.result': '注入检测结果',
   'tool.decision': '工具策略决策',
@@ -115,6 +117,8 @@ const kindName: Record<string, string> = {
   'http.response': '网络请求结果',
   'mcp.proxy-dispatch': 'MCP 代理派发',
   'context.imported': '外部上下文摄入',
+  'http.response-quarantined': '返回内容隔离回执',
+  'effect.observed': '独立效果观察',
   'effect.observation': '独立效果观察',
   'profile.finished': '任务执行结束'
 }
@@ -439,8 +443,11 @@ function App() {
     return () => document.removeEventListener('keydown', shortcut)
   }, [])
   const [activeNav, setActiveNav] = useState(() =>
-    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : runtimeEnabled ? 'agent' : 'home'
+    nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1) : context.opening ? 'overview' : runtimeEnabled ? 'agent' : 'home'
   )
+  useEffect(() => {
+    if (activeNav !== 'timeline') setDetailOpen(false)
+  }, [activeNav])
   const go = useCallback((id: string, fromRuntimeReport = false) => {
     if (!nav.some((item) => item.id === id)) return
     if (!fromRuntimeReport) notifyRuntimeNavigation()
@@ -686,6 +693,15 @@ function App() {
   const selectionIndex = visibleSelectedNode
     ? items.findIndex((n) => n.id === visibleSelectedNode.id)
     : -1
+  const quarantineLinks = useMemo(() => {
+    if (visibleSelectedNode?.kind !== 'http.response-quarantined') return []
+    const linked = new Set(report.edges.filter(edge => edge.to === visibleSelectedNode.id &&
+      (edge.kind === 'read-from' || edge.kind === 'result-from')).map(edge => edge.from))
+    return report.nodes.filter(n => n.root === visibleSelectedNode.root && linked.has(n.id))
+  }, [report, visibleSelectedNode])
+  const observedImpact = useMemo(() => visibleSelectedNode?.kind === 'effect.observed'
+    ? report.impacts.objects.flatMap(object => object.occurrences).find(item => item.eventIds.includes(visibleSelectedNode.id))
+    : undefined, [report, visibleSelectedNode])
   const inspector = (
     <aside className="inspector" id="event-inspector" aria-label="事件详情">
       <div className="inspector-title">
@@ -720,6 +736,9 @@ function App() {
       <div className="row wrap event-badges">
         <Tag value={visibleSelectedNode?.decision ?? null} />
         <Tag value={visibleSelectedNode?.risk ?? null} />
+        {visibleSelectedNode?.resultReview && (
+          <span className="pill">{visibleSelectedNode.resultReview === 'block' ? '返回内容已隔离' : '返回检查通过'}</span>
+        )}
         {visibleSelectedNode?.effect && (
           <span className="pill">
             {visibleSelectedNode.effect === 'unknown'
@@ -761,6 +780,16 @@ function App() {
           )}
         </dl>
       )}
+      {quarantineLinks.length > 0 && <div className="row wrap" aria-label="隔离回执的关联证据">
+        {quarantineLinks.map(n => <button className="btn" key={n.id} onClick={() => graphSelect(n)}>
+          {n.source ? '查看来源' : '查看网络响应'} #{n.sequence}
+        </button>)}
+      </div>}
+      {observedImpact && <dl className="detail-facts">
+        <dt>观察动作</dt><dd>{observedImpact.action}</dd>
+        <dt>判定依据</dt><dd>{observedImpact.basis === 'independent-file-content-sha256' ? '独立读取文件并计算 SHA-256' : observedImpact.basis}</dd>
+        <dt>对象状态</dt><dd>{{completed: '已完成', attempted: '已尝试', blocked: '已阻断', unknown: '待核实'}[observedImpact.state]}</dd>
+      </dl>}
       {visibleSelectedNode && <InsightDetail node={visibleSelectedNode} />}
       <div className="source-title spread">
         <span>来源原文 · UTF-8 字节高亮</span>
@@ -1020,7 +1049,7 @@ function App() {
               unit: '次'
             },
             {
-              label: '强制阻断',
+              label: '工具策略拒绝',
               value: totals.denied,
               action: () => {
                 reset()
@@ -1114,6 +1143,7 @@ function App() {
         <div hidden={activeNav !== 'overview'}>
           <MissionControl
             report={report}
+            opening={report === initial ? context.opening : undefined}
             active={activeNav === 'overview'}
             root={root}
             paused={paused}
