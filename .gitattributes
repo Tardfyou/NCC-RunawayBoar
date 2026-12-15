@@ -6,3 +6,9 @@
 *.ico binary
 *.icns binary
 *.pdf binary
+# Generated corpus shards and tables under eval/scale are data, not source code.
+eval/scale/dev/*.json linguist-generated=true
+eval/scale/holdout/*.json linguist-generated=true
+eval/scale/manifest.json linguist-generated=true
+eval/scale/composition.md linguist-generated=true
+eval/scale/sources.lock.json linguist-generated=true

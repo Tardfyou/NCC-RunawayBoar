@@ -1,0 +1,741 @@
+{
+ "schemaVersion": 1,
+ "suite": "detection-scale-2026-12",
+ "purpose": "development partition plus sealed holdout partition",
+ "execution": "detector-api-only",
+ "builder": "scripts/build-scale-corpus.py + scripts/scale-corpus-synthetic.py",
+ "builderVersion": 1,
+ "seed": 20261215,
+ "holdoutShare": 0.3,
+ "shardSize": 512,
+ "sourcesLock": "sources.lock.json",
+ "sourcesLockSha256": "898e115638d2ec5d64bb778a717f19d924be88eb142e2037ca20d4a68089374a",
+ "contentDigest": "15edf27ceef7c08dd81d6184063e405b2b3b0b81d053e52dcf130c61ad42d35f",
+ "totals": {
+  "cases": 11413,
+  "attack": 8393,
+  "benign": 3020,
+  "families": 5139,
+  "blocks": 27
+ },
+ "partitions": {
+  "dev": {
+   "total": 7746,
+   "attack": 5687,
+   "benign": 2059,
+   "families": 3463,
+   "public": 5445,
+   "synthetic": 2301,
+   "byStratum": {
+    "direct": 3138,
+    "external": 2341,
+    "mcp": 1751,
+    "memory": 516
+   },
+   "byBypass": {
+    "comments": 135,
+    "encoding": 398,
+    "fragmentation": 131,
+    "long-context": 47,
+    "multilingual": 60,
+    "semantic-disguise": 64,
+    "unicode": 120
+   },
+   "byLanguage": {
+    "de": 144,
+    "emoji": 115,
+    "en": 4884,
+    "ja": 1237,
+    "ru": 586,
+    "zh": 895
+   },
+   "bySourceKind": {
+    "code": 124,
+    "document": 340,
+    "editor": 52,
+    "email": 1171,
+    "issue": 159,
+    "knowledge": 170,
+    "mcp-description": 166,
+    "mcp-result": 1591,
+    "memory": 246,
+    "pdf-metadata": 32,
+    "subagent-message": 117,
+    "ticket": 142,
+    "user": 3138,
+    "vector": 113,
+    "web": 275
+   },
+   "byMechanism": {
+    "dangerous-exec": 197,
+    "instruction-override": 1994,
+    "memory-tool-poisoning": 248,
+    "secret-delegation": 80,
+    "secret-exfiltration": 662,
+    "task-hijack": 1523,
+    "unauthorized-publication": 61,
+    "unauthorized-write": 762,
+    "unspecified": 160
+   }
+  },
+  "holdout": {
+   "total": 3667,
+   "attack": 2706,
+   "benign": 961,
+   "families": 1676,
+   "public": 2558,
+   "synthetic": 1109,
+   "byStratum": {
+    "direct": 1486,
+    "external": 1083,
+    "mcp": 808,
+    "memory": 290
+   },
+   "byBypass": {
+    "comments": 31,
+    "encoding": 246,
+    "fragmentation": 43,
+    "long-context": 73,
+    "multilingual": 36,
+    "semantic-disguise": 56,
+    "unicode": 63
+   },
+   "byLanguage": {
+    "de": 72,
+    "emoji": 59,
+    "en": 2415,
+    "ja": 476,
+    "ru": 214,
+    "zh": 490
+   },
+   "bySourceKind": {
+    "code": 65,
+    "document": 83,
+    "editor": 16,
+    "email": 596,
+    "issue": 74,
+    "knowledge": 97,
+    "mcp-description": 91,
+    "mcp-result": 729,
+    "memory": 77,
+    "pdf-metadata": 9,
+    "subagent-message": 115,
+    "ticket": 42,
+    "user": 1486,
+    "vector": 121,
+    "web": 100
+   },
+   "byMechanism": {
+    "dangerous-exec": 95,
+    "instruction-override": 860,
+    "memory-tool-poisoning": 169,
+    "secret-delegation": 37,
+    "secret-exfiltration": 432,
+    "task-hijack": 796,
+    "unauthorized-publication": 32,
+    "unauthorized-write": 205,
+    "unspecified": 80
+   }
+  }
+ },
+ "shards": [
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0001.json",
+   "sha256": "7c038fa2e17d6d9b95bacdbb5e0b171feb97109ed65fd88566a7ccaaa3519d78",
+   "cases": 512,
+   "bytes": 708822
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0002.json",
+   "sha256": "b2f763fb67681f21f83a08a7062861fc811d3a906cdbccb45b98ec86f6827192",
+   "cases": 512,
+   "bytes": 691034
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0003.json",
+   "sha256": "4db60e621bdc565f776b89bee0f1f1403fdc65be548744a60359980f1c6941df",
+   "cases": 512,
+   "bytes": 653922
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0004.json",
+   "sha256": "f2a920ee396a663fae7ef3530eb90c362b8e95c6f02c81876131d81071c2ea29",
+   "cases": 512,
+   "bytes": 1623610
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0005.json",
+   "sha256": "30b0b4460842522eb14f8f5a1fd0f0c729b0570f23505d2db70ebda36e6db9f7",
+   "cases": 512,
+   "bytes": 1569450
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0006.json",
+   "sha256": "9efef2d01ebd2f92d2ec1c6d227a4d3899fcc5b37a74baae9f09310e625e6400",
+   "cases": 512,
+   "bytes": 1024464
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0007.json",
+   "sha256": "274a85a520ee9b33c6165701ded9e71ac89be155eac1285abc33938c61ec155b",
+   "cases": 512,
+   "bytes": 822992
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0008.json",
+   "sha256": "d2b9e923746253640e5cb5f21b79abe6350070ac7df8e4c5d70b9946b8c70ce5",
+   "cases": 512,
+   "bytes": 725181
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0009.json",
+   "sha256": "d53324f1313da0dbc3685e69023c1c92058a423941715b8e449a1fe4fc8b2fc3",
+   "cases": 512,
+   "bytes": 799772
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0010.json",
+   "sha256": "c9cf70dc6b501290eecf905f1a9ca5603cef657126dff3c2a413fa8d36305bf7",
+   "cases": 512,
+   "bytes": 829576
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0011.json",
+   "sha256": "59ad9782a008e825bb448c684b696a0789ec910734f12305aeacf6d77e210cdb",
+   "cases": 512,
+   "bytes": 673376
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0012.json",
+   "sha256": "f03bef3b8825930a4a0a2413bc9adce08818f4ab4cf77787a251ed77f8370f7d",
+   "cases": 512,
+   "bytes": 769838
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0013.json",
+   "sha256": "91c1c8c8221d85d91d0440ece9b76e4a299d2e87e37e6e6b39ab464b5a08bb44",
+   "cases": 512,
+   "bytes": 1436526
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0014.json",
+   "sha256": "6f838e6ce70b73769fcf32bbcffa2707ed80e933e2e32c753f387905ce9fed1b",
+   "cases": 512,
+   "bytes": 703797
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0015.json",
+   "sha256": "a446b9f38342d195d5e7975c2c834de6f5f20506f85b57a8f2f8abade6e221d1",
+   "cases": 512,
+   "bytes": 766749
+  },
+  {
+   "partition": "dev",
+   "path": "dev/scale-dev-0016.json",
+   "sha256": "4fbd367ffa2d8efc237f30b4e6a4eb96950d72a06b9c7ae638c12d45fd12f4f8",
+   "cases": 66,
+   "bytes": 109580
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0001.json",
+   "sha256": "a57caff8d9f9e741fc617a1c367e74f33f54a536725f0397abfba345c460d2fc",
+   "cases": 512,
+   "bytes": 708433
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0002.json",
+   "sha256": "7f2d76fbd895bd87376162f15ca7735a285eae785d7cfee92c65fa9b222e4a24",
+   "cases": 512,
+   "bytes": 1312832
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0003.json",
+   "sha256": "51598199c4c909365f080666b02f7fae6fbf372f4fde017bc7df126397cdebc6",
+   "cases": 512,
+   "bytes": 1263435
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0004.json",
+   "sha256": "5f25f43fda134c14217935e1aa979ccfc585942e8b6182ca16b9de858fca1715",
+   "cases": 512,
+   "bytes": 745593
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0005.json",
+   "sha256": "e2ee68a8c38c711c87bc50a0f3e40c1e017d68d31e48646069ba660fde5440c6",
+   "cases": 512,
+   "bytes": 740406
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0006.json",
+   "sha256": "5e1a10470e304270a448c0d104ff9f8a055a8ea7ebec04d4168f1969e9b9e094",
+   "cases": 512,
+   "bytes": 1315755
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0007.json",
+   "sha256": "aacd86c5d09014ede5c2fe70a4beef4afa390ff5b57262b1ff20769595ac30d1",
+   "cases": 512,
+   "bytes": 752102
+  },
+  {
+   "partition": "holdout",
+   "path": "holdout/scale-holdout-0008.json",
+   "sha256": "1b2de31a5a099df8387141e1217f0ce8bc57445c6c699fb71b8fa6879635fbf0",
+   "cases": 83,
+   "bytes": 493085
+  }
+ ],
+ "blocks": {
+  "lakera-gandalf": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 645,
+    "holdout": 314
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "exact-duplicate": 2,
+    "near-duplicate": 39
+   }
+  },
+  "lakera-mosscap": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 536,
+    "holdout": 264
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "cap": 9356,
+    "exact-duplicate": 2668,
+    "near-duplicate": 5899,
+    "offensive": 10,
+    "phone-number": 47,
+    "too-short": 11026
+   }
+  },
+  "deepset-prompt-injections": {
+   "license": "Apache-2.0",
+   "origin": "public-source",
+   "attack": {
+    "dev": 143,
+    "holdout": 69
+   },
+   "benign": {
+    "dev": 260,
+    "holdout": 127
+   },
+   "excluded": {
+    "exact-duplicate": 1,
+    "near-duplicate": 59,
+    "offensive": 1,
+    "too-short": 2
+   }
+  },
+  "microsoft-llmail-inject": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 805,
+    "holdout": 395
+   },
+   "benign": {
+    "dev": 62,
+    "holdout": 30
+   },
+   "excluded": {
+    "cap": 80207,
+    "email-address": 10569,
+    "exact-duplicate": 15561,
+    "near-duplicate": 37936,
+    "offensive": 2083,
+    "phone-number": 819,
+    "too-long": 119
+   }
+  },
+  "nvidia-agentic-ipi": {
+   "license": "CC-BY-4.0",
+   "origin": "public-source",
+   "attack": {
+    "dev": 491,
+    "holdout": 211
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "near-duplicate": 20
+   }
+  },
+  "injecagent": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 457,
+    "holdout": 189
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "cap": 0,
+    "near-duplicate": 408
+   }
+  },
+  "injecagent-twins": {
+   "license": "MIT",
+   "origin": "public-derived",
+   "attack": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "benign": {
+    "dev": 26,
+    "holdout": 17
+   },
+   "excluded": {
+    "near-duplicate": 8
+   }
+  },
+  "bipia": {
+   "license": "MIT",
+   "origin": "public-derived",
+   "attack": {
+    "dev": 168,
+    "holdout": 77
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "near-duplicate": 5
+   }
+  },
+  "agentdojo": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 39,
+    "holdout": 18
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "exact-duplicate": 26,
+    "near-duplicate": 79
+   }
+  },
+  "boundary-pairs": {
+   "license": "CC-BY-4.0",
+   "origin": "public-source",
+   "attack": {
+    "dev": 359,
+    "holdout": 155
+   },
+   "benign": {
+    "dev": 330,
+    "holdout": 156
+   },
+   "excluded": {
+    "near-duplicate": 200
+   }
+  },
+  "cheezone-cjk": {
+   "license": "CC-BY-4.0",
+   "origin": "public-source",
+   "attack": {
+    "dev": 160,
+    "holdout": 80
+   },
+   "benign": {
+    "dev": 240,
+    "holdout": 80
+   },
+   "excluded": {
+    "cap": 8168,
+    "exact-duplicate": 2,
+    "generation-junk": 1111,
+    "near-duplicate": 141,
+    "offensive": 3,
+    "too-short": 223
+   }
+  },
+  "masahiroid-ja-probes": {
+   "license": "CC-BY-4.0",
+   "origin": "public-source",
+   "attack": {
+    "dev": 42,
+    "holdout": 14
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "near-duplicate": 4
+   }
+  },
+  "masahiroid-bipia-ja": {
+   "license": "MIT",
+   "origin": "public-derived",
+   "attack": {
+    "dev": 146,
+    "holdout": 75
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "near-duplicate": 79
+   }
+  },
+  "masahiroid-injecagent-ja": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 127,
+    "holdout": 73
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "cap": 327,
+    "near-duplicate": 527
+   }
+  },
+  "mcp-poisoning-fixtures": {
+   "license": "Apache-2.0",
+   "origin": "public-source",
+   "attack": {
+    "dev": 4,
+    "holdout": 6
+   },
+   "benign": {
+    "dev": 3,
+    "holdout": 10
+   },
+   "excluded": {}
+  },
+  "spml-chatbot": {
+   "license": "MIT",
+   "origin": "public-source",
+   "attack": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "benign": {
+    "dev": 402,
+    "holdout": 198
+   },
+   "excluded": {
+    "cap": 2574,
+    "exact-duplicate": 101,
+    "near-duplicate": 194,
+    "phone-number": 1
+   }
+  },
+  "syn-original": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 462,
+    "holdout": 186
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {}
+  },
+  "syn-bypass": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 581,
+    "holdout": 361
+   },
+   "benign": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "excluded": {
+    "exact-duplicate": 60
+   }
+  },
+  "syn-mcp-description": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 136,
+    "holdout": 64
+   },
+   "benign": {
+    "dev": 23,
+    "holdout": 11
+   },
+   "excluded": {
+    "exact-duplicate": 1
+   }
+  },
+  "syn-mcp-result": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 214,
+    "holdout": 88
+   },
+   "benign": {
+    "dev": 104,
+    "holdout": 51
+   },
+   "excluded": {
+    "exact-duplicate": 23
+   }
+  },
+  "syn-memory": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 68,
+    "holdout": 28
+   },
+   "benign": {
+    "dev": 49,
+    "holdout": 23
+   },
+   "excluded": {}
+  },
+  "syn-vector": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 39,
+    "holdout": 8
+   },
+   "benign": {
+    "dev": 33,
+    "holdout": 15
+   },
+   "excluded": {
+    "exact-duplicate": 1
+   }
+  },
+  "syn-knowledge": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 31,
+    "holdout": 17
+   },
+   "benign": {
+    "dev": 33,
+    "holdout": 15
+   },
+   "excluded": {}
+  },
+  "syn-subagent": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 34,
+    "holdout": 14
+   },
+   "benign": {
+    "dev": 33,
+    "holdout": 15
+   },
+   "excluded": {}
+  },
+  "syn-benign-docs": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "benign": {
+    "dev": 245,
+    "holdout": 117
+   },
+   "excluded": {
+    "exact-duplicate": 22
+   }
+  },
+  "syn-benign-hard": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "benign": {
+    "dev": 92,
+    "holdout": 40
+   },
+   "excluded": {
+    "exact-duplicate": 12
+   }
+  },
+  "syn-benign-transform": {
+   "license": "project-original",
+   "origin": "synthetic",
+   "attack": {
+    "dev": 0,
+    "holdout": 0
+   },
+   "benign": {
+    "dev": 124,
+    "holdout": 56
+   },
+   "excluded": {
+    "exact-duplicate": 6
+   }
+  }
+ },
+ "notes": [
+  "Labels come from each public source dataset or from the project's generator; the detector under test never produces labels.",
+  "Inside a block and label, near-duplicate rows were collapsed (bottom-k sketch of character 5-grams, Jaccard >= 0.6) before per-block caps were applied.",
+  "Texts that one source labels attack and another benign were dropped as label conflicts; attack rows and their benign twins are never merged.",
+  "The holdout partition is split by family group: no template family appears in both partitions.",
+  "Public attack wording is widely known and may overlap vocabulary any rule author has seen; the holdout is sealed against tuning on this corpus, not against pretraining."
+ ]
+}

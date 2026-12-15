@@ -59,3 +59,9 @@ Jaeger UI 的 Trace Details 示例用于研究以单次 trace 为中心的信息
 来源：[techwithanirudh/shadcn-portfolio](https://github.com/techwithanirudh/shadcn-portfolio)，固定提交 `4211d7d27aa63981bb3d7f32227ea4b53ee2b883`，Copyright (c) 2024 Anirudh Sriram，MIT。完整许可证与适配范围见 `web/vendor/shadcn-portfolio/`，原文件摘要见 `reports/verification-portfolio-source.json`。
 
 复用其灰白底色/边框、中性链接和透明选择触发器的间距做法；保留本项目原生 select、主题强调色及已有 academic 悬停几何。选择箭头由 CSS 边框绘制，不增加图片源或运行时依赖。academic 的弹簧参数与几何保留，本轮降低白色填充、模糊和内弧不透明度以提高清透度。
+
+## 评测语料中的公开数据集
+
+`eval/scale` 含 15 个公开来源的数据子集，许可为 MIT、Apache-2.0 或 CC-BY-4.0。逐来源的署名、固定修订、取用内容与本项目所做的改动见 [eval/scale/SOURCES.md](eval/scale/SOURCES.md)，许可全文见 `eval/scale/licenses/`。这些数据只用于评测，不进入产品构建或离线报告。
+
+`eval/scale` 中的 `syn-*` 数据块由本项目的 `scripts/scale-corpus-synthetic.py` 生成，内容为项目原创。
