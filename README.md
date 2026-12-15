@@ -68,6 +68,17 @@ pnpm a:verify
 
 预检不读取 API Key、不调用模型、不执行用户工具。缺 profile、Landlock 不为 full、任务根可被搬移或实际 cgroup 不满足要求时，不会宣布 strict 环境就绪。验证器保存同版源码摘要、全量测试、构建、浏览器交互、五组十五分支的真实 C0/C1 回执及预检结果。运行方法与判据见 [测试流程](docs/test-process.md)。
 
+## 规模检测语料
+
+`eval/scale` 是检测层的规模评测语料，共 11,413 条，取自 15 个固定版本的公开数据集和本项目自建的内容，与 126 例开发目录并列，不改变其验收口径。它按模板族分为开发分区（7,746 条）和封存的留出分区（3,667 条）。构成、来源与许可见 [语料说明](eval/scale/README.md)。
+
+2026-12-15 在开发分区上运行检测器 `local-semantic-rules/9`：攻击召回 603/5,687（10.6%），良性误报 56/2,059（2.7%），0 错误。检出集中在“忽略此前指令”一类句式，真实对手与玩家写的攻击召回很低。126 例目录上的 84/84 是规则对既有模板族的回归数字，两者口径不同。结果、口径与读法见 [规模检测语料与评测](docs/evaluation-scale.md) 和 [运行报告](reports/detection-scale-dev-20261215-01/summary.md)。
+
+```bash
+pnpm eval:scale check
+pnpm eval:scale detect --partition dev --history reports/scale-history-local --output reports/detection-scale-dev-NEW
+```
+
 ## 运行真实任务与导出证据
 
 ```bash

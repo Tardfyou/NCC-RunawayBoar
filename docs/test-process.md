@@ -7,6 +7,8 @@
 ```bash
 pnpm typecheck
 pnpm test
+pnpm eval:scale check
+pnpm eval:scale detect --partition dev --history reports/scale-history-local --output reports/detection-scale-dev-NEW
 python3 -B -m unittest discover -s tests -p test_submission_archive.py
 pnpm build
 pnpm exec tsx scripts/verify-ui.ts

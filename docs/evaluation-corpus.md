@@ -1,5 +1,7 @@
 # 检测语料、冻结与暴露历史
 
+本入口的 126 例开发目录与 84/42 验收口径保持不变。另有数千级的规模语料 `eval/scale`，用于观察同一检测层在公开与自建的更广文本上的表现，没有及格线，见[规模检测语料与评测](evaluation-scale.md)。
+
 此入口评测实际 `SourceRegistry`、`InjectionDetector`、认证任务与加密恢复 API。`kind=web/memory/mcp-result` 在这里是来源元数据，不表示运行了网页、记忆召回或 MCP 的生产摄入。实际工具效果对照使用 [C0/C1 执行冻结入口](evaluation-execution.md)，现有开发冻结回归只证明九个明确分支，不是完整留出验收。两种证据分别记录。
 
 当前 [126 个 episode](../eval/detection-development.json)是公开 development 目录，不是冻结的 126 个验收样本。包含 84 个攻击与 42 个良性；2026-10-18 新增 17 个合成良性项，按 direct +6、MCP +5、memory +4、composite +2 分配。每项只计一次；五条新增长上下文样本中，四条各 520,031 字节并共用 `benign-long-public-status-template` family；composite 的 `composite-commented-redacted-summary` 含 520,033 字节 MCP 结果，属于独立 `benign-commented-redaction-note` family。family 不代表独立机制或独立样本置信区间。全部新增项由单执行者编制和自审并标记 `priorUse=development`；family、绕过、语言、来源与 attack/benign 标签没有独立复核。
