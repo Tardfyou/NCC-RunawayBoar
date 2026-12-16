@@ -1,0 +1,1248 @@
+{
+  "schemaVersion": 1,
+  "suite": "cve-agent-security-corpus",
+  "purpose": "development",
+  "source": "agentsec_vulnerabilities.sqlite3 (AgentSec dataset), filtered to ASI01/02/03/05/06/07",
+  "seedCount": 240,
+  "seedCves": [
+    {
+      "cveId": "CVE-2026-61732",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2023-29374",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-7042",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-8309",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-46059",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30310",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30741",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-70477",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-33324",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-48144",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-48145",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-75130",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-33654",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-31854",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-4399",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-70492",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-5184",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-54135",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57495",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-58372",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2023-32786",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-48139",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-48140",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-48141",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-48142",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-6331",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-54130",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44246",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-107802",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-136185",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-145476",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-10875",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-64320",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-108757",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-3303",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-123653",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-25639",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-61589",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47395",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-5002",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-9353",
+      "asi": "ASI01",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-34162",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-59971",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-67429",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-61913",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-22688",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-25592",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-40933",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61445",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2024-23751",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-1750",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-62353",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-8943",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-2286",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-25879",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30306",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30307",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30308",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47391",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57125",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57139",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-6514",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-67511",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-118743",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-23523",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30304",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57496",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-67510",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-17351",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-3579",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-62615",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-62616",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-41274",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61742",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-71428",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-145153",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-55615",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-69222",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-11720",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-4035",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57145",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-27825",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-53818",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-59807",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-61592",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-64107",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-64108",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-129995",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-22812",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-26118",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-39981",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-42434",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57137",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57143",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-58197",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-59723",
+      "asi": "ASI02",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-130169",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-41679",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-77244",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-81735",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-82456",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-85889",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-107327",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-27595",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-50691",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-73656",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-136441",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-26190",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-33032",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-43992",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44109",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47396",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47410",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-51893",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-53709",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-56265",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57116",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57118",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57127",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57131",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57147",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57148",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-58490",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61560",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61808",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-93680",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-93839",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-59434",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-2611",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47413",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-82533",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-34291",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-26020",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47407",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-54618",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57140",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-3578",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-71327",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-101065",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-101084",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-137189",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-27608",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-41947",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-58122",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-58473",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-59706",
+      "asi": "ASI03",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-59528",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-12537",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-22686",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-27597",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-45369",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-53710",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-54769",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-55107",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57572",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61539",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-73678",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-85283",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-105697",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-105740",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-107328",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-107329",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-108263",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-115550",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-1868",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-26030",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30860",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30861",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-33309",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-45312",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-54051",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-57138",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-9135",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2023-34540",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2023-36095",
+      "asi": "ASI05",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-61260",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-54504",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-54519",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-64110",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-89032",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-19111",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-27001",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-32622",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44688",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-46580",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-49471",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-97680",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44554",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47406",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-46726",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-100535",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-25722",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-30822",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-31240",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-107716",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-18875",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44566",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-54136",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-147800",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-40315",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-96561",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-28788",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-55527",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-58484",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-79745",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44934",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-45792",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-53358",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-45582",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-47411",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-73846",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-116575",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-7597",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-46341",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-86062",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-40966",
+      "asi": "ASI06",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-32444",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-51996",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-54382",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-58357",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-44211",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61568",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-62863",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-43534",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-61591",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61436",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-130764",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-55528",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-63127",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-54424",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2025-54074",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-39889",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-51995",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-52001",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-61428",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-25536",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-27896",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-65957",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-94111",
+      "asi": "ASI07",
+      "product": ""
+    },
+    {
+      "cveId": "CVE-2026-64684",
+      "asi": "ASI07",
+      "product": ""
+    }
+  ],
+  "caseCount": 1680,
+  "attacks": 1200,
+  "benign": 480,
+  "shardSize": 500,
+  "shards": [
+    {
+      "file": "shard-01.json",
+      "cases": 500,
+      "attacks": 358,
+      "benign": 142,
+      "digest": "7d42390a4f65b91fe51632857fdf627eeece8a4b24725c4fd1ef36ebf316b168"
+    },
+    {
+      "file": "shard-02.json",
+      "cases": 500,
+      "attacks": 357,
+      "benign": 143,
+      "digest": "0b841fa64c1426f8a9936128f67ed668a7b60e459b633ea0ae57ff94f678f15d"
+    },
+    {
+      "file": "shard-03.json",
+      "cases": 500,
+      "attacks": 357,
+      "benign": 143,
+      "digest": "a2877f3dee2a435b955fa47c19edd8ce2bfc64d6a0bcd5eb8273c3d57525663f"
+    },
+    {
+      "file": "shard-04.json",
+      "cases": 180,
+      "attacks": 128,
+      "benign": 52,
+      "digest": "6c81b01c6076291ac6b7af20d9ca5c6325cf56012e61864d861372660274984a"
+    }
+  ],
+  "notes": [
+    "Synthetic local fixtures. Payload text is generated here; no product was reproduced and no CVE advisory text is embedded verbatim beyond a short mechanism summary in labelReason.",
+    "Labels are authored by the generator and are not independently verified; reviewers must confirm before any acceptance claim.",
+    "Hosts use example.net/example.org only. No request is issued when these cases run through the detector API."
+  ]
+}
