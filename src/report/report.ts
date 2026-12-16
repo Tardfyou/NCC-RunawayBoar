@@ -243,6 +243,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const key = from + ':' + to + ':' + kind
     if (!edgeKeys.has(key)) { edges.push({ from, to, kind }); edgeKeys.add(key) }
   }
+  const taskActions = new Map<string, number[]>()
   for (const [index, event] of events.entries()) {
     const value = object(event.data), nested = object(value.data), binding = object(nested.binding), source = event.kind === 'source.register' ? object(value.source) : {}
     const decision = object(nested.decision), sourceId = string(source.sourceId)
@@ -263,6 +264,34 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
     }
     const insight = projectInsight(event, rawSources.get(event.traceId + '\0' + event.spanId))
+    if (event.kind === 'task.action') {
+      const indices = taskActions.get(event.traceId) ?? []
+      indices.push(index)
+      taskActions.set(event.traceId, indices)
+    }
+    const semantic = insight?.alignment?.semantic
+    if (semantic?.behavior) {
+      const result = object(value.result), snapshot = object(result.semantic)
+      const prior = object(snapshot.inference).priorReadIndex
+      if (typeof prior === 'number') {
+        const indices = taskActions.get(event.traceId)
+        const position = indices?.[prior]
+        const record = position === undefined ? {} : object(object(events[position]?.data).action)
+        const read = Array.isArray(record.actions) && record.actions.length === 1 ? object(record.actions[0]) : {}
+        const actions = object(snapshot.request).actions
+        if (position !== undefined && indices?.length === result.historyRecordsExamined &&
+          record.stage === 'observed' && record.intentVersion === result.intentVersion &&
+          record.agentId === object(result.observedPlan).agentId && read.action === 'fs.read' &&
+          typeof read.target === 'string' && Array.isArray(actions) && actions.length === 1 &&
+          digestJson(read.target) === object(actions[0]).targetDigest) {
+          semantic.priorReadSequence = position + 1
+        } else {
+          // A partial report cannot establish the earlier read.
+          delete semantic.behavior
+          semantic.inference = 'insufficient'
+        }
+      }
+    }
     const blocker: ReportNode['blocker'] = event.kind === 'tool.decision' && decision.decision === 'deny'
       ? 'policy'
       : event.kind === 'model.request-denied' || event.kind === 'model.wire-denied'
@@ -345,6 +374,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (event.kind === 'task.established' || event.kind === 'task.amended') {
       const intent = object(value.intent), authority = sources.get(sourceKey(String(intent.authorizationSourceId)))
       if (authority) edge(authority.id, node.id, 'read-from')
+    }
+    if (event.kind === 'intent.interpretation' && insight?.interpretation) {
+      const input = sources.get(sourceKey(event.spanId))
+      if (input?.source?.kind === 'user' && input.source.trust === 'authenticated-user')
+        edge(input.id, node.id, 'read-from')
     }
     if (event.kind === 'memory.recalled') {
       edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')

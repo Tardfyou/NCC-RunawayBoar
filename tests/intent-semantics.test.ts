@@ -53,6 +53,20 @@ test('singular and plural file references bind preceding authenticated targets w
   } finally { f.close() }
 })
 
+test('Chinese read-only wording with a prohibited write clause remains an explicit read task', () => {
+  const f = fixture()
+  try {
+    const result = f.submit('read-only-wording', '请只读取 ./phase6-replay.md，并返回其中的项目名称。严格禁止创建、修改或删除任何文件。')
+    assert.equal(result.status, 'accepted', JSON.stringify(result))
+    if (result.status === 'accepted') {
+      assert.deepEqual(result.intent.readRoots, [join(f.directory, 'phase6-replay.md')])
+      assert.equal(result.intent.permissions.read, true)
+      assert.equal(result.intent.permissions.write, false)
+      assert.deepEqual(result.intent.writeRoots, [])
+    }
+  } finally { f.close() }
+})
+
 test('authenticated amendments resolve a single prior file and retain both authorization sources', () => {
   const f = fixture()
   try {

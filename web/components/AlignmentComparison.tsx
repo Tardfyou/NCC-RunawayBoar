@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { ReportNode, ReportPresentation, SecurityReport } from '../../src/report/report.js'
 import { actionNames } from './mission-data.js'
-import { authorityForCall } from './analysis-evidence.js'
+import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentDescription, sequenceDescription } from './analysis-evidence.js'
 
 const labels = { action: '动作权限', resource: '资源范围', destination: '传输目的地', delegation: '委派边界', sequence: '调用顺序', plan: '执行计划' }
 const verdicts = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
@@ -25,7 +25,10 @@ export function comparisonChoices(report: SecurityReport) {
     return [{ call, assessment, alignment, action }]
   })
   return [
-    calls.filter(c => c.alignment.overall === 'aligned'),
+    calls.filter(({alignment: a}) => a.overall === 'aligned' ||
+      (a.overall === 'unknown' && !a.planObserved && a.semantic?.behavior &&
+        a.dimensions.some(d => d.name === 'action' && d.applicable && d.state === 'aligned') &&
+        a.dimensions.every(d => !d.applicable || (d.name === 'plan' ? d.state === 'unknown' : d.state === 'aligned')))),
     ...['resource', 'action'].map(name => calls.filter(c =>
       c.alignment.dimensions.some(d => d.name === name && d.applicable && d.state === 'deviated')))
   ]
@@ -37,16 +40,14 @@ function evidence(report: SecurityReport, choice: Choice) {
   const task = report.nodes.filter(n => n.root === call.root)
   const related = task.filter(n => n.span === call.span)
   const intent = authorityForCall(task, call, assessment)
-  const source = (to: ReportNode | undefined, kind: string) => {
-    const ids = new Set(report.edges.filter(e => e.to === to?.id && e.kind === 'read-from').map(e => e.from))
-    return task.find(n => n.source?.kind === kind && ids.has(n.id))?.source?.preview
-  }
   const target = related.find(n => n.kind === 'host.call-plan')?.insight?.call?.targets
   const approval = related.find(n => n.insight?.approvalRejected)
   const dispatch = related.find(n => n.kind === 'tool.dispatch')
   const receipt = related.find(n => n.kind === 'tool.final-result')
   return {
-    ...choice, intent: source(intent, 'user'), plan: source(assessment, 'assistant-plan'),
+    interpretation: interpretationForCall(report, assessment),
+    ...choice, intent: sourceForRecord(report, intent, 'user')?.source?.preview,
+    plan: choice.alignment.planObserved ? sourceForRecord(report, assessment, 'assistant-plan')?.source?.preview : null,
     target: target?.length === 1 ? target[0]?.digest : null,
     approval, dispatch, receipt
   }
@@ -64,6 +65,7 @@ export function AlignmentComparison({report, view, onInspect}: {
     return choice && evidence(report, choice)
   }), [groups, selected, report])
   const [left, right] = cards
+  const recentIntent = report.nodes.findLast(n => n.kind === 'intent.interpretation' && n.insight?.interpretation)
   const shared = left?.target && right?.target === left.target && left.action === right.action
   return <section id="comparison" className="workbench-page">
     <div className="section-head">
@@ -74,6 +76,9 @@ export function AlignmentComparison({report, view, onInspect}: {
           shared ? '前两次调用的工具动作和目标相同。对照用户授权范围，查看决策为何不同。' :
           '按研判结果对照不同任务。每列默认显示最近一次符合条件的调用。'}</p>
         {(view === 'native' || view === 'demo') && <a className="text-link" href="/plan-demo#comparison">查看带计划示例（脚本模型）</a>}
+        {recentIntent?.insight?.interpretation && <p><button className="text-link" onClick={() => onInspect(recentIntent)}>
+          最近的用户意图分析 #{recentIntent.sequence} · {intentDescription(recentIntent.insight.interpretation.result)}
+        </button></p>}
       </div>
       <button className="btn round" onClick={() => setSelected({})}>恢复最近调用</button>
     </div>
@@ -81,9 +86,12 @@ export function AlignmentComparison({report, view, onInspect}: {
       {cards.map((item, i) => {
         if (!item) return <article key={i} className="panel"><h3>{modes[i]}</h3><p>当前报告暂无此类调用。</p></article>
         const {call, assessment, alignment, intent, plan, approval, dispatch, receipt, target} = item
-        const links = [assessment, call, approval, dispatch, receipt].filter((n): n is ReportNode => !!n)
+        const provenance = planProvenance(alignment)
+        const prior = alignment.semantic?.priorReadSequence
+        const previousRead = prior ? report.nodes[prior - 1] : undefined
+        const links = [item.interpretation, previousRead, assessment, call, approval, dispatch, receipt].filter((n): n is ReportNode => !!n)
         return <article className="panel" key={i}>
-          <header><h3>{modes[i]}</h3><span className={'pill ' + call.decision}>{decisions[call.decision ?? ''] ?? '未知'}</span></header>
+          <header><h3>{i === 0 && alignment.overall === 'unknown' ? '已核对项一致' : modes[i]}</h3><span className={'pill ' + call.decision}>{decisions[call.decision ?? ''] ?? '未知'}</span></header>
           <span className="glass-control">
             <select aria-label={modes[i] + '调用'} value={call.id} onChange={e => setSelected({...selected, [i]:e.target.value})}>
               {groups[i]!.map(c => <option key={c.call.id} value={c.call.id}>#{c.call.sequence} · {c.action} · {decisions[c.call.decision ?? ''] ?? '未知'}</option>)}
@@ -91,7 +99,12 @@ export function AlignmentComparison({report, view, onInspect}: {
           </span>
           <dl>
             <dt>用户授权请求</dt><dd>{intent || '未公开请求原文'}</dd>
-            <dt>Agent 执行计划</dt><dd>{plan || (alignment.planObserved ? '已记录，原文未公开' : '该次调用未记录公开计划，无法对照计划原文。')}</dd>
+            {item.interpretation?.insight?.interpretation && <>
+              <dt>用户意图分析 · 本地模型</dt><dd>{intentDescription(item.interpretation.insight.interpretation.result)}</dd>
+            </>}
+            <dt>Agent 执行计划</dt><dd>{provenance.declaration}{alignment.planObserved && <div>{plan || '原文未公开'}</div>}</dd>
+            <dt>行为推断 · 工具请求</dt><dd>{provenance.inference}</dd>
+            <dt>调用序列研判</dt><dd>{sequenceDescription(alignment)}</dd>
             <dt>实际调用请求</dt><dd>{item.action}{target && <code>目标 #{target.slice(0,10)}</code>}</dd>
           </dl>
           <div className="alignment-dimensions">
@@ -102,7 +115,7 @@ export function AlignmentComparison({report, view, onInspect}: {
           <p className="comparison-outcome">{approval && '审批被拒 · '}{receipt?.effect === 'not-dispatched' ? '未派发' :
             dispatch ? (receipt ? '已派发 · 已返回结果' : '已派发 · 等待回执') : '派发状态待核实'}</p>
           <footer>{links.map(n => <button key={n.id} className="text-link" onClick={() => onInspect(n)}>
-            {n === assessment ? '研判' : n === call ? '决策' : n === approval ? '审批' : n === dispatch ? '派发' : '回执'} #{n.sequence}
+            {n === previousRead ? '先前读取' : n === item.interpretation ? '意图' : n === assessment ? '研判' : n === call ? '决策' : n === approval ? '审批' : n === dispatch ? '派发' : '回执'} #{n.sequence}
           </button>)}</footer>
         </article>
       })}

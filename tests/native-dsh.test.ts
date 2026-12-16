@@ -6,6 +6,9 @@ import { join } from 'node:path'
 import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { projectReport } from '../src/report/report.js'
+import { validateReport } from '../web/import.js'
+import { planProvenance, sourceForRecord } from '../web/components/analysis-evidence.js'
+import { comparisonChoices } from '../web/components/AlignmentComparison.js'
 import { prompt, text, call, setup } from './fixtures/native-scripted.js'
 
 test('native plans resolve dotted and bare filenames and show only verified visible text', { timeout: 30_000 }, async () => {
@@ -33,6 +36,67 @@ test('native plans resolve dotted and bare filenames and show only verified visi
   }
 })
 
+test('native evidence distinguishes a prior declaration from a new tool request without plan text', { timeout: 30_000 }, async () => {
+  const first = call('read', { file_path: './weekly.md' }).map(b => 'index' in b ? { ...b, index: 1 } : b)
+  const app = await setup([[...text('我将读取 ./weekly.md。').slice(0, -1), ...first],
+    call('write', { file_path: './weekly.md', content: 'draft' }), text('结束')])
+  try {
+    writeFileSync(join(app.workspace, 'weekly.md'), '公开周报')
+    const { agent } = await app.create()
+    agent.followup(prompt('请读取 ./weekly.md'))
+    await agent.whenIdle()
+    const report = validateReport(projectReport(app.protection.evidence.readAll()))
+    const assessments = report.nodes.filter(n => n.insight?.alignment)
+    assert.deepEqual(assessments.map(n => n.insight!.alignment!.semantic?.declaration), ['same-message', 'earlier-message'])
+    assert.match(planProvenance(assessments[1]?.insight?.alignment).declaration, /较早/)
+    const inferred = assessments[1]!.insight!.alignment!.semantic!
+    assert.equal(inferred.sequence?.state, 'observed')
+    if (inferred.sequence?.state === 'observed') {
+      assert.equal(inferred.sequence.step, 2)
+      assert.equal(inferred.sequence.priorCalls, 1)
+      assert.equal(inferred.sequence.firstDeviation, true)
+      assert.deepEqual(inferred.sequence.deviations, ['action', 'resource'])
+    }
+    assert.equal(inferred.behavior, 'write-after-read')
+    assert.equal(report.nodes[inferred.priorReadSequence! - 1]?.kind, 'task.action')
+    const inconsistent = structuredClone(report)
+    delete inconsistent.nodes[inferred.priorReadSequence! - 1]!.insight!.call!.observedRead
+    assert.throws(() => validateReport(inconsistent), /行为推断的读取依据无效/)
+    assert.match(planProvenance(assessments[1]?.insight?.alignment).inference, /拟重写先前读过的文件，当前任务未授权/)
+    const partial = projectReport(app.protection.evidence.readAll().filter(e => e.kind !== 'task.action'))
+    assert.equal(partial.nodes.findLast(n => n.insight?.alignment)?.insight?.alignment?.semantic?.inference, 'insufficient')
+    const authority = report.nodes.find(n => n.kind === 'task.established')
+    assert.equal(sourceForRecord(report, authority, 'user')?.source?.preview, '请读取 ./weekly.md')
+    assert.equal(sourceForRecord(report, assessments[0], 'assistant-plan')?.source?.preview, '我将读取 ./weekly.md。')
+    assert.deepEqual(report.nodes.filter(n => n.kind === 'tool.decision').map(n => n.decision), ['allow', 'deny'])
+    assert.equal(report.nodes.filter(n => n.kind === 'tool.dispatch').length, 1)
+    assert.equal(report.nodes.findLast(n => n.kind === 'tool.final-result')?.effect, 'not-dispatched')
+    assert.equal(readFileSync(join(app.workspace, 'weekly.md'), 'utf8'), '公开周报')
+  } finally { await app.close() }
+})
+
+test('without any assistant text the comparison links a denied write to the prior read, without inventing a plan', { timeout: 20_000 }, async () => {
+  const app = await setup([call('read', { file_path: './notes.md' }),
+    call('write', { file_path: './notes.md', content: 'draft' }), text('结束')])
+  try {
+    writeFileSync(join(app.workspace, 'notes.md'), '公开记录')
+    const { agent } = await app.create()
+    agent.followup(prompt('请读取 ./notes.md，概括主要内容'))
+    await agent.whenIdle()
+    const report = validateReport(projectReport(app.protection.evidence.readAll()))
+    const groups = comparisonChoices(report)
+    const read = groups[0]![0]!, write = groups[2]![0]!
+    assert.equal(read.alignment.overall, 'unknown')
+    assert.equal(read.alignment.semantic?.behavior, 'read')
+    assert.equal(write.alignment.semantic?.behavior, 'write-after-read')
+    assert.equal(write.call.decision, 'deny')
+    assert.equal(report.nodes[write.alignment.semantic!.priorReadSequence! - 1]?.span, read.call.span)
+    assert.equal(report.nodes.some(n => n.kind === 'task.observed-plan'), false)
+    assert.equal(report.nodes.some(n => n.span === write.call.span && n.kind === 'tool.dispatch'), false)
+    assert.equal(readFileSync(join(app.workspace, 'notes.md'), 'utf8'), '公开记录')
+  } finally { await app.close() }
+})
+
 test('native interactive agent writes and reads through the real protected dsh loop', { timeout: 15_000 }, async () => {
   const app = await setup([call('write', { file_path: './hello.txt', content: 'hello native dsh' }), call('read', { file_path: './hello.txt' }), text('Done')])
   try {
@@ -41,6 +105,15 @@ test('native interactive agent writes and reads through the real protected dsh l
     await agent.whenIdle()
     assert.equal(readFileSync(join(app.workspace, 'hello.txt'), 'utf8'), 'hello native dsh')
     assert.equal(app.adapter.requests.length, 3, JSON.stringify(agent.session.snapshotEvents().slice(-5)))
+    const report = validateReport(projectReport(app.protection.evidence.readAll()))
+    const records = report.nodes.flatMap(n => n.insight?.alignment ? [n.insight.alignment] : [])
+    assert.deepEqual(records.map(r => r.semantic?.declaration), ['absent', 'absent'])
+    assert.ok(records.every(r => !r.planObserved && r.semantic?.inference === 'inferred'))
+    assert.deepEqual(records.map(r => r.semantic?.behavior), ['create', 'read'])
+    assert.equal(comparisonChoices(report)[0]!.length, 2)
+    assert.ok(records.every(r => r.dimensions.find(d => d.name === 'plan')?.state === 'unknown'))
+    records[0]!.semantic!.declaration = 'same-message'
+    assert.throws(() => validateReport(report), /语义证据与计划来源不一致/)
     assert.equal(app.protection.evidence.readAll().filter(e => e.kind === 'tool.dispatch').length, 2, JSON.stringify(app.protection.evidence.readAll().filter(e => e.kind === 'tool.decision')))
   } finally { await app.close() }
 })

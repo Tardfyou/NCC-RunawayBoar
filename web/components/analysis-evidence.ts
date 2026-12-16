@@ -1,4 +1,65 @@
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
+import type { ReportInsight } from '../../src/report/insight.js'
+import type { Interpretation } from '../../src/core/intent-interpretation.js'
+import { behaviorDescriptions } from '../../src/core/behavior.js'
+
+export function intentDescription(result: Interpretation) {
+  if (result.state !== 'analyzed') return {
+    'too-long': '输入过长，未分析', busy: '分析器繁忙', timeout: '分析超时', unavailable: '本地分析器不可用'
+  }[result.state]
+  const goal = { lookup: '查询信息', summarize: '归纳总结', review: '检查评审', change: '修改内容',
+    diagnose: '排查故障', execute: '执行任务', unknown: '目标待确认' }[result.goal.label]
+  const scope = { direct: '限定当前材料', referenced: '涉及引用资料', project: '涉及整个项目',
+    unspecified: '未指明额外范围', unknown: '范围待确认' }[result.scope.label]
+  return goal + ' · ' + scope
+}
+
+export function interpretationForCall(report: SecurityReport, assessment?: ReportNode) {
+  const version = assessment?.insight?.alignment?.intentVersion
+  if (!assessment || !version) return undefined
+  const task = report.nodes.filter(n => n.root === assessment.root && n.sequence < assessment.sequence)
+  const authority = task.find(n => n.insight?.intent?.version === version)
+  const input = sourceForRecord(report, authority, 'user')
+  if (!input) return undefined
+  return task.find(n => n.kind === 'intent.interpretation' && n.insight?.interpretation?.intentVersion === version &&
+    sourceForRecord(report, n, 'user')?.id === input.id)
+}
+
+export function planProvenance(alignment: ReportInsight['alignment']) {
+  const evidence = alignment?.semantic
+  const declaration = evidence ? {
+    'same-message': '本次调用的模型声明',
+    'earlier-message': '同一任务中较早的声明，本次未声明新计划',
+    'previous-version': '旧授权版本的声明，本次授权已变更',
+    unverified: '已记录声明，无法确认对应消息',
+    absent: '未记录模型声明'
+  }[evidence.declaration] : alignment?.planObserved ? '已记录声明，消息归属未知' : '未记录模型声明'
+  const deviation = alignment?.dimensions.filter(d => d.applicable && d.state === 'deviated').map(d => d.name) ?? []
+  const reason = deviation.includes('action') ? '，当前任务未授权此动作'
+    : deviation.includes('resource') ? '，目标超出授权范围' : ''
+  const inference = evidence?.behavior ? behaviorDescriptions[evidence.behavior] + reason : evidence ? {
+    'not-run': '尚未推断 Agent 行为',
+    insufficient: '系统推断证据不足',
+    inferred: '系统已推断，内容未公开'
+  }[evidence.inference] : '无系统推断记录'
+  return { declaration, inference }
+}
+
+export function sequenceDescription(alignment: ReportInsight['alignment']) {
+  const sequence = alignment?.semantic?.sequence
+  if (!sequence || sequence.state !== 'observed') return '序列证据不足'
+  const deviations = sequence.deviations?.length ? '，本步偏离 ' + sequence.deviations.join('、') : ''
+  return `第 ${sequence.step} 步，已检查此前 ${sequence.priorCalls} 次调用${sequence.firstDeviation ? '，定位为首次偏离' : ''}${deviations}`
+}
+
+/** Follow explicit edges only. Sequence alone cannot identify a user's request or model statement. */
+export function sourceForRecord(report: SecurityReport, record: ReportNode | undefined, kind: 'user' | 'assistant-plan') {
+  if (!record) return undefined
+  const ids = new Set(report.edges.filter(e => e.kind === 'read-from' && e.to === record.id).map(e => e.from))
+  const candidates = report.nodes.filter(n => n.root === record.root && n.sequence < record.sequence &&
+    n.source?.kind === kind && ids.has(n.id) && (kind !== 'user' || n.source.trust === 'authenticated-user'))
+  return candidates.length === 1 ? candidates[0] : undefined
+}
 
 /** Admission binds an authority version; later amendments cannot relabel an earlier call. */
 export function authorityForCall(

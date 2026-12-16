@@ -520,12 +520,13 @@ export class RuntimeHost {
       adapter: manifest.kind, policyVersion: this.options.policy.digest,
       actions: assessments.map((item, index) => ({ action: item.action, target: targets[index]!, sensitive: item.facts['target.sensitive'] === true, sourceIds: dataSourceIds })),
     }))
-    this.#observePlan(exec, enrollment)
+    const messagePlan = this.#observePlan(exec, enrollment)
     this.#sequence(exec, call, 'attempt')
     new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(enrollment.rootSessionId, String(exec.callId), assessments.map((assessment, index) => ({
       instanceId: String(exec.callId) + ':' + index, action: assessment.action,
+      adapter: manifest.kind, ...(file ? { fileExists: file.exists } : {}),
       target: targets[index]!, facts: assessment.facts, sourceIds: dataSourceIds,
-    })), { executionId, agentId: enrollment.agentId, sessionId: enrollment.sessionId })
+    })), { executionId, agentId: enrollment.agentId, sessionId: enrollment.sessionId }, messagePlan)
     const currentBinding = () => this.#binding(exec, call)
     const proxyContext = currentProxyExecutionContext()
     const trustedForward = proxyContext?.operation === 'mcp_forward'
@@ -645,18 +646,19 @@ export class RuntimeHost {
     if (realpathSync.native(this.options.cwd(exec.agent!)) !== enrolled.cwd) throw new Error('Agent working directory changed')
     return enrolled
   }
-  #observePlan(exec: Readonly<ToolExecution>, enrollment: Enrollment): void {
+  #observePlan(exec: Readonly<ToolExecution>, enrollment: Enrollment): string | null | undefined {
     const event = exec.agent!.session.snapshotEvents().findLast(candidate => candidate.type === 'assistant/message'
       && candidate.data.message.content.some(block => block.type === 'tool-call' && String(block.id) === String(exec.callId)))
     if (!event || event.type !== 'assistant/message') return
     const text = event.data.message.content.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n').trim()
-    if (!text || text.length > 16_384 || !explicitlyAnnouncesAction(text)) return
+    if (!text || text.length > 16_384 || !explicitlyAnnouncesAction(text)) return null
     const locator = 'dsh-plan:' + enrollment.sessionId + ':' + event.seq
     const current = this.options.tasks.plan(enrollment.rootSessionId, enrollment.agentId)
     const source = current && this.options.sources.get(current.sourceId).locator === locator ? this.options.sources.get(current.sourceId)
       : this.options.sources.register({ kind: 'assistant-plan', locator,
         version: digestJson({ messageId: String(event.data.message.id), text }), text, trust: 'external' }, enrollment.rootSessionId)
     this.options.tasks.observePlan(enrollment.rootSessionId, source.sourceId, enrollment.agentId)
+    return source.sourceId
   }
   #file(path: string, enrollment: Enrollment): FileResource {
     if (path.startsWith('~')) throw new Error('Native fs does not expand HOME; supply a host-world path')

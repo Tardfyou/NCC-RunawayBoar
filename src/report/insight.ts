@@ -1,4 +1,7 @@
 import { digestJson } from '../core/identity.js'
+import type { Behavior } from '../core/behavior.js'
+import { intentObservationSchema, type Interpretation } from '../core/intent-interpretation.js'
+import { semanticEvidenceSchema, type SemanticEvidence } from '../core/semantic-evidence.js'
 import type { EvidenceEvent } from '../evidence/store.js'
 export const alignmentDimensions = [
   'action',
@@ -84,6 +87,7 @@ export interface ReportMemory {
   origin: 'same-task' | 'other-task' | 'unknown'
 }
 export interface ReportInsight {
+  interpretation?: { intentVersion: string | null; result: Interpretation } | undefined
   approvalRejected?: boolean | undefined
   intent?:
     | {
@@ -109,6 +113,18 @@ export interface ReportInsight {
         dimensions: { name: string; state: AlignmentState; applicable: boolean }[]
         history: number
         planObserved: boolean
+        semantic?: {
+          version: 1
+          originalVersion: string
+          declaration: SemanticEvidence['declaration']['binding']
+          inference: SemanticEvidence['inference']['state']
+          behavior?: Behavior | undefined
+          priorReadSequence?: number | undefined
+          sequence?:
+            | { state: 'observed'; step: number; priorCalls: number; firstDeviation: boolean; deviations: string[] }
+            | { state: 'insufficient' }
+            | undefined
+        } | undefined
         intentVersion?: string | null | undefined
         planSourceDigest?: string | null | undefined
       }
@@ -133,6 +149,7 @@ export interface ReportInsight {
         argumentsDigest: string | null
         resultDigest: string | null
         dispatched: boolean | null
+        observedRead?: true | undefined
         policyDigest: string | null
         delegation?: {
           operation: string
@@ -186,6 +203,11 @@ export function projectInsight(
     result = obj(v.result)
   if (event.kind === 'tool.approval-outcome' && nested.outcome === 'rejected')
     return { approvalRejected: true }
+  if (event.kind === 'intent.interpretation') {
+    const observation = intentObservationSchema.safeParse(v).data
+    if (!observation || observation.sourceId !== event.spanId) return undefined
+    return { interpretation: { intentVersion: identity(observation.intentVersion), result: observation.interpretation } }
+  }
   if (event.kind === 'source.register') {
     const s = obj(v.source)
     return {
@@ -289,9 +311,31 @@ export function projectInsight(
       }
     }
   }
-  if (event.kind === 'alignment.assessment')
+  if (event.kind === 'alignment.assessment') {
+    const snapshot = result.semantic === undefined ? undefined : semanticEvidenceSchema.safeParse(result.semantic).data
+    const observed = obj(result.observedPlan)
+    // Only expose provenance enums and a version digest. Never pass through
+    // inference text, analyzer identifiers, action arguments or source IDs.
+    const sequence = snapshot?.sequence.state === 'observed'
+      ? { state: 'observed' as const, step: snapshot.sequence.step, priorCalls: snapshot.sequence.priorCalls,
+          firstDeviation: snapshot.sequence.firstDeviation, deviations: [...snapshot.sequence.deviations] }
+      : { state: 'insufficient' as const }
+    const semantic = snapshot &&
+      snapshot.intent.original.sourceId === result.originalIntentSourceId &&
+      snapshot.intent.effective.sourceId === result.currentIntentSourceId &&
+      snapshot.intent.effective.version === result.intentVersion &&
+      (snapshot.declaration.binding === 'absent'
+        ? observed.state === 'absent' && observed.sourceId === null
+        : observed.state === 'observed' && snapshot.declaration.sourceId === observed.sourceId)
+      ? { version: snapshot.version, originalVersion: digestJson(snapshot.intent.original.version),
+          declaration: snapshot.declaration.binding, inference: snapshot.inference.state,
+          ...(snapshot.inference.state === 'inferred' && snapshot.inference.behavior
+            ? { behavior: snapshot.inference.behavior } : {}),
+          sequence }
+      : undefined
     return {
       alignment: {
+        ...(semantic ? { semantic } : {}),
         overall: state(result.overall),
         dimensions: alignmentDimensions.map((name) => ({
           name,
@@ -308,6 +352,7 @@ export function projectInsight(
         planSourceDigest: identity(obj(result.observedPlan).sourceId)
       }
     }
+  }
   if (event.kind === 'detector.result')
     return {
       detection: {
@@ -384,6 +429,8 @@ export function projectInsight(
     return {
       call: {
         intentVersion: event.kind === 'task.action' ? identity(action.intentVersion) : null,
+        ...(event.kind === 'task.action' && action.stage === 'observed' && Array.isArray(actions) &&
+          actions.length === 1 && obj(actions[0]).action === 'fs.read' ? { observedRead: true as const } : {}),
         targets: (Array.isArray(actions) ? actions : [])
           .slice(0, 256)
           .flatMap((a) =>

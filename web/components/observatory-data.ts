@@ -11,6 +11,7 @@ export const eventLabels: Record<string, string> = {
   'alignment.assessment': '意图研判',
   'task.action': '任务动作',
   'task.established': '初始任务授权',
+  'intent.interpretation': '用户意图分析',
   'task.amended': '任务授权修订',
   'task.observed-plan': '可见执行计划',
   'memory.entry': '记忆条目',

@@ -1,5 +1,6 @@
 import type { ReportNode } from '../../src/report/report.js'
 import { scopeLabels } from './TaskAuthority.js'
+import { planProvenance, intentDescription, sequenceDescription } from './analysis-evidence.js'
 const states: Record<string, string> = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
 const dimensions: Record<string, string> = {
   action: '动作权限',
@@ -14,6 +15,11 @@ export function InsightDetail({ node }: { node: ReportNode }) {
   if (!insight || !Object.values(insight).some(Boolean)) return null
   return (
     <section className="insight-detail" aria-label="结构化研判详情">
+      {insight.interpretation && <>
+        <h4>用户意图分析 · 本地 BGE</h4>
+        <p>{intentDescription(insight.interpretation.result)}</p>
+        <p>{insight.interpretation.intentVersion ? '分析结果仅供研判，不改变任务授权。' : '此请求仍需澄清，尚未形成授权。'}</p>
+      </>}
       {insight.source && (
         <>
           <h4>来源信息</h4>
@@ -185,8 +191,10 @@ export function InsightDetail({ node }: { node: ReportNode }) {
           </div>
           <p>
             已检查 {insight.alignment.history} 条历史记录 ·{' '}
-            {insight.alignment.planObserved ? '已记录执行计划' : '未记录执行计划'}
+            {planProvenance(insight.alignment).declaration}
           </p>
+          <p>行为推断 · {planProvenance(insight.alignment).inference}</p>
+          <p>调用序列 · {sequenceDescription(insight.alignment)}</p>
           {insight.alignment.intentVersion && (
             <p>
               本次调用授权版本 · <code>{insight.alignment.intentVersion.slice(0, 12)}</code>

@@ -8,11 +8,12 @@ import { ResourceResolver } from './resources.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
 const root = z.string().min(1).max(4096).refine(isAbsolute, 'Resource scopes must be absolute')
-const permissions = z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() })
+export const permissions = z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() })
+export const taskCategory = z.enum(['code-review', 'code-change', 'read', 'research', 'diagnostics', 'general'])
 const intentInputSchema = z.strictObject({
   // Host-supplied base for plan comparisons only. Older records have no base.
   workingDirectory: root.optional(),
-  category: z.enum(['code-review', 'code-change', 'read', 'research', 'diagnostics', 'general']),
+  category: taskCategory,
   permissions,
   readRoots: z.array(root).max(128), writeRoots: z.array(root).max(128), repositories: z.array(root).max(128),
   excludedReadRoots: z.array(root).max(128).default([]), excludedWriteRoots: z.array(root).max(128).default([]),
@@ -143,6 +144,7 @@ export class TaskLedger {
     if (!agentId || agentId.length > 256) throw new Error('Invalid observed plan agent identity')
     const task = this.#task(rootSessionId), source = this.sources.get(sourceId)
     if (this.sources.traceOf(sourceId) !== rootSessionId) throw new Error('Observed plan source belongs to another root')
+    if (source.kind !== 'assistant-plan') throw new Error('Plan requires an assistant-plan source')
     const plan = snapshot({ sourceId, text: source.text, intentVersion: task.intent.version, sequenceStart: task.history.length })
     const previous = task.observedPlans.get(agentId)
     if (previous?.sourceId === sourceId) return
@@ -189,7 +191,8 @@ export class TaskLedger {
         task.history.push(snapshot(data.action)); task.bytes += bytes; this.#bytes += bytes; this.#actions++
       } else if (event.kind === 'task.observed-plan') {
         const data = z.strictObject({ plan: observedPlanSchema, agentId: z.string().min(1).max(256).optional() }).parse(event.data)
-        if (event.spanId !== data.plan.sourceId || this.sources.get(data.plan.sourceId).text !== data.plan.text || this.sources.traceOf(data.plan.sourceId) !== event.traceId) throw new Error('Plan source mismatch')
+        const source = this.sources.get(data.plan.sourceId)
+        if (event.spanId !== data.plan.sourceId || source.kind !== 'assistant-plan' || source.text !== data.plan.text || this.sources.traceOf(data.plan.sourceId) !== event.traceId) throw new Error('Plan source mismatch')
         const task = this.#task(event.traceId), agentId = data.agentId ?? 'main', previous = task.observedPlans.get(agentId)
         if (data.plan.intentVersion !== undefined && data.plan.intentVersion !== task.intent.version
           || data.plan.sequenceStart !== undefined && data.plan.sequenceStart !== task.history.length) throw new Error('Plan recovery chronology mismatch')

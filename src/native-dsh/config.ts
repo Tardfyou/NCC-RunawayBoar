@@ -15,7 +15,7 @@ export function nativeConfig(input: unknown): NativeConfig {
   const config = nativeConfigSchema.parse(input)
   const workspace = realpathSync(config.workspace), stateDirectory = resolve(config.stateDirectory), policyFile = realpathSync(config.policyFile)
   const installation = packageDirectory()
-  for (const target of [stateDirectory, policyFile, ...['src', 'dist', 'scripts', 'policies', 'vendor', 'node_modules', 'package.json', 'pnpm-lock.yaml'].map(path => resolve(installation, path))]) {
+  for (const target of [stateDirectory, policyFile, ...['src', 'dist', 'scripts', 'policies', 'vendor', 'node_modules', 'package.json', 'pnpm-lock.yaml', '.runtime/intent-model'].map(path => resolve(installation, path))]) {
     if (within(target, workspace) || within(workspace, target)) throw new Error('Native dsh workspace overlaps protection code or private control storage')
   }
   return { ...config, workspace, stateDirectory, policyFile }

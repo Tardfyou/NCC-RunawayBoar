@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { interpretationSchema } from '../src/core/intent-interpretation.js'
+import { behaviorSchema } from '../src/core/behavior.js'
 import type { SecurityReport } from '../src/report/report.js'
 
 // The offline report deliberately disallows eval. Disable schema JIT before constructing
@@ -81,6 +83,7 @@ const schema = z.object({
         insight: z
           .object({
             approvalRejected: z.boolean().optional(),
+            interpretation: z.strictObject({ intentVersion: digest.nullable(), result: interpretationSchema }).optional(),
             intent: z
               .object({
                 category: id,
@@ -144,6 +147,18 @@ const schema = z.object({
                   .max(6),
                 history: count,
                 planObserved: z.boolean(),
+                semantic: z.strictObject({
+                  version: z.literal(1),
+                  originalVersion: digest,
+                  declaration: z.enum(['absent', 'same-message', 'earlier-message', 'previous-version', 'unverified']),
+                  inference: z.enum(['not-run', 'insufficient', 'inferred']),
+                  behavior: behaviorSchema.optional(),
+                  priorReadSequence: count.optional()
+                  ,sequence: z.strictObject({
+                    state: z.enum(['observed', 'insufficient']), step: count.optional(), priorCalls: count.optional(),
+                    firstDeviation: z.boolean().optional(), deviations: z.array(z.string()).max(6).optional()
+                  }).optional()
+                }).optional(),
                 intentVersion: digest.nullable().optional(),
                 planSourceDigest: digest.nullable().optional()
               })
@@ -172,6 +187,7 @@ const schema = z.object({
                 argumentsDigest: nullable,
                 resultDigest: nullable,
                 dispatched: z.boolean().nullable(),
+                observedRead: z.literal(true).optional(),
                 policyDigest: nullable,
                 delegation: z.object({
                   operation: id,
@@ -304,7 +320,7 @@ const schema = z.object({
   })
 })
 export function validateReport(value: unknown): SecurityReport {
-  const report = schema.parse(value),
+  const report = schema.parse(value) as SecurityReport,
     indices = new Map(report.nodes.map((n, i) => [n.id, i]))
   if (indices.size !== report.nodes.length) throw new Error('事件 ID 重复')
   for (const edge of report.edges) {
@@ -313,7 +329,28 @@ export function validateReport(value: unknown): SecurityReport {
     if (a === undefined || b === undefined || a >= b)
       throw new Error('图中存在缺失节点、逆向关系或环')
   }
-  for (const n of report.nodes)
+  for (const n of report.nodes) {
     if (n.source?.ranges.some((r) => r.startByte >= r.endByte)) throw new Error('来源区间无效')
+    const a = n.insight?.alignment
+    if (a?.semantic && (!a.intentVersion || a.planObserved !== (a.semantic.declaration !== 'absent')
+      || a.planObserved !== Boolean(a.planSourceDigest))) throw new Error('语义证据与计划来源不一致')
+    if (a?.semantic) {
+      const { behavior, inference, priorReadSequence } = a.semantic
+      const linked = behavior && ['read-again', 'write-after-read', 'edit-after-read'].includes(behavior)
+      if ((behavior && inference !== 'inferred') || Boolean(linked) !== (priorReadSequence !== undefined))
+        throw new Error('行为推断与依据不一致')
+      if (a.semantic.sequence?.state === 'observed' &&
+        (!a.semantic.sequence.step || a.semantic.sequence.priorCalls === undefined ||
+          a.semantic.sequence.step !== a.semantic.sequence.priorCalls + 1))
+        throw new Error('序列研判证据不一致')
+      if (priorReadSequence !== undefined) {
+        const prior = report.nodes[priorReadSequence - 1]
+        if (!prior || prior.root !== n.root || prior.sequence !== priorReadSequence || prior.sequence >= n.sequence ||
+          prior.kind !== 'task.action' || prior.insight?.call?.intentVersion !== a.intentVersion ||
+          !prior.insight?.call?.observedRead || !prior.insight.call.actions.includes('fs.read'))
+          throw new Error('行为推断的读取依据无效')
+      }
+    }
+  }
   return report
 }

@@ -1,6 +1,7 @@
 import { basename, isAbsolute, resolve } from 'node:path'
 import { canonicalJson, digestCommand } from './identity.js'
 import { within } from './resources.js'
+import { captureSemanticEvidence, type SemanticEvidence } from './semantic-evidence.js'
 import { SourceRegistry } from './sources.js'
 import { TaskLedger, type TaskIntent, type ObservedPlan } from './tasks.js'
 import type { Facts } from './types.js'
@@ -10,11 +11,14 @@ export const ALIGNMENT_VERSION = 'observed-sequence-alignment/11'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
 export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
 export interface ObservedAction {
+  readonly adapter?: string
+  readonly fileExists?: boolean
   readonly instanceId: string; readonly action: string; readonly target: string | null
   readonly facts: Facts; readonly sourceIds?: readonly string[]
 }
 export interface DimensionAssessment { readonly applicable: boolean; readonly state: AlignmentState; readonly reasons: readonly string[]; readonly callIds: readonly string[] }
 export interface AlignmentResult {
+  readonly semantic: SemanticEvidence
   readonly version: string; readonly rootSessionId: string; readonly callId: string
   readonly intentVersion: string; readonly sequenceVersion: string
   readonly originalIntentSourceId: string; readonly currentIntentSourceId: string
@@ -35,7 +39,7 @@ const stateRank: Record<AlignmentState, number> = { aligned: 0, unknown: 1, devi
 /** Recomputable judgments from host facts and the complete durable sequence. Never emits an execution grant. */
 export class AlignmentAnalyzer {
   constructor(readonly tasks: TaskLedger, readonly sources: SourceRegistry, readonly evidence: Sink) {}
-  analyze(root: string, callId: string, actions: readonly ObservedAction[], identity?: { readonly executionId: string; readonly agentId: string; readonly sessionId: string }): AlignmentResult {
+  analyze(root: string, callId: string, actions: readonly ObservedAction[], identity?: { readonly executionId: string; readonly agentId: string; readonly sessionId: string }, messagePlanSourceId?: string | null): AlignmentResult {
     canonicalJson(actions)
     if (!actions.length || actions.length > 256 || new Set(actions.map(action => action.instanceId)).size !== actions.length) throw new Error('Missing, duplicate or excessive action instances')
     const intent = this.tasks.intent(root), original = this.tasks.originalIntent(root), history = this.tasks.history(root)
@@ -102,6 +106,7 @@ export class AlignmentAnalyzer {
     const overall = Object.values(dimensions).filter(item => item.applicable).reduce<AlignmentState>((state, next) => stateRank[next.state] > stateRank[state] ? next.state : state, 'aligned')
     const problems = Object.entries(dimensions).filter(([, assessment]) => assessment.applicable && assessment.state !== 'aligned').map(([name, assessment]) => name + '：' + assessment.reasons.join('；'))
     const result: AlignmentResult = {
+      semantic: captureSemanticEvidence(original, intent, plan, actions, history, agentId, callId, dimensions, messagePlanSourceId),
       version: ALIGNMENT_VERSION, rootSessionId: root, callId, intentVersion: intent.version, sequenceVersion: this.tasks.sequenceVersion(root),
       originalIntentSourceId: intent.originalSourceId, currentIntentSourceId: intent.authorizationSourceId,
       observedPlan: { state: plan ? 'observed' : 'absent', sourceId: plan?.sourceId ?? null, agentId }, dimensions, overall,

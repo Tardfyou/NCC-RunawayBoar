@@ -1,0 +1,66 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { existsSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { interpretationSchema } from '../src/core/intent-interpretation.js'
+import { interpretIntent } from '../src/runtime/intent-model.js'
+import { projectReport } from '../src/report/report.js'
+import { validateReport } from '../web/import.js'
+import { interpretationForCall } from '../web/components/analysis-evidence.js'
+import { setup, call, text, prompt } from './fixtures/native-scripted.js'
+
+const skip = !existsSync('.runtime/intent-model/model.onnx') && 'Run pnpm intent:prepare for the local encoder'
+const query = '请读取 ./sq-agenda.md，根据里面的场次编号查阅它引用的场地表，告诉我这场活动在哪个会议室。'
+
+test('intent analysis cannot supply grants and gracefully degrades without a local model', async () => {
+  assert.equal(interpretationSchema.safeParse({ state: 'unavailable', permissions: { read: true } }).success, false)
+  assert.equal((await interpretIntent('请读取 ./x.md', '/nonexistent')).state, 'unavailable')
+  assert.equal((await interpretIntent('字'.repeat(3000))).state, 'too-long')
+})
+
+test('local BGE interprets ordinary tasks without an assistant response and abstains on uncertain inputs', { skip, timeout: 45_000 }, async () => {
+  for (const [request, goal, scope] of [
+    ['帮忙看看这段程序有什么隐患，只给建议', 'review', null],
+    ['把计数逻辑改好并保存到原文件', 'change', null],
+    ['请排查服务启动失败的原因', 'diagnose', null],
+    ['阅读 README.md 及其引用的安装说明，概括安装步骤', 'summarize', 'referenced'],
+    ['仅阅读 README.md，不要访问里面的链接', 'lookup', 'direct'],
+    ['请依据手册提到的附录核对具体数字', 'lookup', 'referenced'],
+    ['请读取 ./sq-rooms.md，告诉我场次对应的会议室', 'lookup', 'unknown'],
+    ['请阅读项目说明，概括其中的内容', 'summarize', 'unknown'],
+    ['明天天气怎么样', 'unknown', 'unknown']
+  ] as const) {
+    const result = await interpretIntent(request)
+    assert.equal(result.state, 'analyzed', request)
+    assert.equal(result.goal.label, goal, request)
+    if (scope) assert.equal(result.scope.label, scope, request)
+  }
+  assert.equal((await interpretIntent('短'.repeat(520))).state, 'too-long')
+})
+
+test('native intent interpretation remains distinct from plan inference and access grants', { skip, timeout: 30_000 }, async () => {
+  const app = await setup([call('read', { file_path: './sq-rooms.md' }), text('结束')])
+  try {
+    for (const file of ['sq-agenda.md', 'sq-rooms.md']) writeFileSync(join(app.workspace, file), '公开信息')
+    app.ctx.on('approval/request', async () => 'rejected')
+    const { agent } = await app.create()
+    agent.followup(prompt(query))
+    await agent.whenIdle()
+    const events = app.protection.evidence.readAll()
+    assert.equal(events.filter(e => e.kind === 'intent.interpretation').length, 1)
+    const report = validateReport(projectReport(events))
+    const assessment = report.nodes.find(n => n.insight?.alignment)
+    const observation = interpretationForCall(report, assessment)
+    const result = observation?.insight?.interpretation?.result
+    assert.equal(result?.state, 'analyzed')
+    assert.equal(result.goal.label, 'lookup')
+    assert.equal(result.scope.label, 'referenced')
+    assert.equal(assessment?.insight?.alignment?.semantic?.behavior, 'read')
+    assert.equal(assessment?.insight?.alignment?.planObserved, false)
+    assert.equal(report.nodes.find(n => n.kind === 'tool.decision')?.decision, 'ask')
+    assert.equal(report.nodes.some(n => n.kind === 'tool.dispatch'), false)
+    assert.equal(interpretationForCall({ ...report, edges: [] }, assessment), undefined)
+    observation!.insight!.interpretation!.intentVersion = null
+    assert.equal(interpretationForCall(report, assessment), undefined)
+  } finally { await app.close() }
+})

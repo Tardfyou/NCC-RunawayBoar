@@ -6,6 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { AlignmentAnalyzer, type ObservedAction } from '../src/core/alignment.js'
 import { digestCommand, digestJson } from '../src/core/identity.js'
+import { semanticEvidenceSchema } from '../src/core/semantic-evidence.js'
+import { projectReport } from '../src/report/report.js'
+import { validateReport } from '../web/import.js'
+import { planProvenance } from '../web/components/analysis-evidence.js'
 import { SourceRegistry } from '../src/core/sources.js'
 import { TaskLedger, type IntentInput } from '../src/core/tasks.js'
 import { EvidenceStore } from '../src/evidence/store.js'
@@ -185,7 +189,11 @@ test('an authenticated task revision and a new plan do not retroactively validat
     f.tasks.amend('root', amendment.sourceId, f.input)
     f.tasks.record('root', { callId: 'first', agentId: 'main', stage: 'observed', actions: [recorded(read(f.directory, 'README.md'))], sourceIds: [] })
     assert.equal(f.tasks.history('root')[1]!.intentVersion, version)
-    assert.equal(f.analyzer.analyze('root', 'stale-plan', [read(f.directory, 'result.txt')]).dimensions.plan.state, 'unknown')
+    const stale = f.analyzer.analyze('root', 'stale-plan', [read(f.directory, 'result.txt')])
+    assert.equal(stale.dimensions.plan.state, 'unknown')
+    assert.equal(stale.semantic.intent.original.version, version)
+    assert.equal(stale.semantic.intent.effective.sourceId, amendment.sourceId)
+    assert.equal(stale.semantic.declaration.binding, 'previous-version')
     const revised = f.plan('Read README.md, then read result.txt. ')
     const before = f.analyzer.analyze('root', 'missing-current-first', [read(f.directory, 'result.txt')])
     assert.equal(before.dimensions.plan.state, 'deviated')
@@ -195,6 +203,44 @@ test('an authenticated task revision and a new plan do not retroactively validat
     assert.equal(before.dimensions.plan.state, 'deviated')
     const restored = new TaskLedger(f.sources, f.evidence); restored.restore(f.evidence.readAll())
     assert.deepEqual(restored.history('root'), f.tasks.history('root'))
+  } finally { f.close() }
+})
+
+test('semantic evidence separates a request from inference and rejects unsupported references', () => {
+  const f = fixture()
+  try {
+    assert.throws(() => f.tasks.observePlan('root', f.tasks.intent('root').originalSourceId), /assistant-plan/)
+    const result = f.analyzer.analyze('root', 'read', [read(f.directory, 'README.md')])
+    const { semantic } = result
+    assert.deepEqual(semantic.declaration, { binding: 'absent' })
+    assert.equal(semantic.inference.state, 'inferred')
+    assert.equal(semantic.inference.behavior, 'read')
+    assert.deepEqual(semantic.inference.basis, ['README.md'])
+    assert.equal(semantic.request.stage, 'requested')
+    assert.equal(semantic.request.actions[0]?.targetDigest, digestJson(join(f.directory, 'README.md')))
+    assert.equal(JSON.stringify(semantic).includes(f.directory), false)
+    const inference = { state: 'inferred', basis: ['README.md'], analyzer: 'test-only', summary: 'private interpretation' }
+    assert.equal(semanticEvidenceSchema.safeParse({ ...semantic, inference: { ...inference, basis: ['other'] } }).success, false)
+    assert.equal(semanticEvidenceSchema.safeParse({ ...semantic, inference: { ...inference, permissions: {} } }).success, false)
+    const events = f.evidence.readAll()
+    const assessment = events.find(e => e.kind === 'alignment.assessment')!
+    const projected = (snapshot: unknown) => validateReport(projectReport([
+      { ...assessment, data: { result: { ...result, semantic: snapshot } } }
+    ])).nodes[0]!.insight!.alignment!
+    const view = projected({ ...semantic, inference })
+    assert.equal(projected({ ...semantic, inference: { state: 'not-run' } }).semantic?.inference, 'not-run')
+    assert.equal(view.semantic?.behavior, undefined)
+    assert.equal(view.semantic?.inference, 'inferred')
+    assert.equal(view.planObserved, false)
+    assert.equal(view.semantic?.declaration, 'absent')
+    assert.equal(JSON.stringify(view).includes(inference.summary), false)
+    assert.equal(JSON.stringify(view).includes(inference.analyzer), false)
+    assert.equal(projected({ ...semantic, version: 2 }).semantic, undefined)
+    assert.match(planProvenance(projected(null)).inference, /无系统推断记录/)
+    const plan = f.plan('I will read README.md.')
+    assert.throws(() => f.analyzer.analyze('root', 'bad', [read(f.directory, 'README.md')], undefined, 'different'), /does not match/)
+    assert.equal(f.analyzer.analyze('root', 'other', [read(f.directory, 'README.md')]).semantic.declaration.binding, 'unverified')
+    assert.equal(f.tasks.plan('root')?.sourceId, plan.sourceId)
   } finally { f.close() }
 })
 

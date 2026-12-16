@@ -14,6 +14,8 @@ import { TaskLedger } from '../core/tasks.js'
 import { InjectionDetector } from '../core/detector.js'
 import { DataFlowLedger } from '../core/dataflow.js'
 import { UserTaskAdmission, type IntentGrant } from '../core/intent.js'
+import { intentModel } from '../core/intent-interpretation.js'
+import { interpretIntent } from '../runtime/intent-model.js'
 import { ResourceResolver } from '../core/resources.js'
 import { loadPolicy } from '../core/policy.js'
 import { EvidenceStore, evidenceEvent } from '../evidence/store.js'
@@ -108,7 +110,7 @@ export class NativeProtection {
     this.ctx.on('agent/pre-step', async ({ agent, messages }, next) => {
       const session = this.sessions.get(agent)
       if (!session) throw new Error('RunawayBoar: 会话防护未初始化')
-      session.admit(messages)
+      await session.admit(messages)
       return next()
     })
     const protection = this
@@ -116,7 +118,7 @@ export class NativeProtection {
       protection.assertHealthy()
       const agent = protection.ctx.agents.requireInitiator(), session = protection.sessions.get(agent)
       if (!session || request.sessionId !== agent.id) throw new Error('RunawayBoar: 模型请求没有匹配的受保护会话')
-      session.admitModel(request)
+      await session.admitModel(request)
       yield* next()
     })
   }
@@ -162,14 +164,15 @@ class NativeSession {
     this.#security = new RunawayBoar(agent.ctx, host.config())
     if (parent.tasks.has(this.root)) { host.enroll(agent, this.root, 'main', parent.config.workspace); this.#enrolled = true }
   }
-  admit(messages: readonly UserMessage[]): void {
+  async admit(messages: readonly UserMessage[]): Promise<void> {
     const { parent, root } = this
     parent.assertHealthy()
     if (!this.healthy) throw new Error('RunawayBoar: 会话工具防护失效')
     for (const message of messages) {
+      const digest = digestJson(message)
       const known = parent.receipts.get(receiptKey(root, String(message.id)))
       if (known) {
-        if (known.digest !== digestJson(message)) throw new Error('RunawayBoar: 输入在准入后变化')
+        if (known.digest !== digest) throw new Error('RunawayBoar: 输入在准入后变化')
         continue
       }
       if (message.content.some(block => block.type !== 'text')) throw new Error('RunawayBoar: 原生接入当前仅支持文本输入，请通过 read_document 读取文档')
@@ -184,6 +187,15 @@ class NativeSession {
         version: String(message.id), text, trust: user ? 'authenticated-user' : 'external' }, root)
       if (user) {
         const admission = parent.admission.accept(root, source.sourceId, parent.grant, parent.tasks.has(root) ? 'amend' : 'establish')
+        if (admission.status !== 'denied') {
+          const interpretation = await interpretIntent(text)
+          parent.assertHealthy()
+          if (digestJson(message) !== digest) throw new Error('RunawayBoar: 意图分析期间输入发生变化')
+          parent.evidence.append(evidenceEvent('intent.interpretation', root, source.sourceId, {
+            analyzer: intentModel, sourceId: source.sourceId,
+            intentVersion: admission.status === 'accepted' ? admission.intent.version : null, interpretation
+          }))
+        }
         if (admission.status !== 'accepted') {
           parent.evidence.append(evidenceEvent('native.input-rejected', root, randomUUID(), { messageId: message.id, sourceId: source.sourceId, status: admission.status, candidate: admission.candidate }))
           throw new Error(admission.status === 'denied'
@@ -192,14 +204,14 @@ class NativeSession {
         }
       } else if (parent.detector.inspect(root, source).outcome !== 'negative') throw new Error('RunawayBoar 已隔离不可信上下文')
       parent.data.observe(root, source.sourceId, text)
-      const receipt = { messageId: String(message.id), sourceId: source.sourceId, digest: digestJson(message) }
+      const receipt = { messageId: String(message.id), sourceId: source.sourceId, digest }
       parent.evidence.append(evidenceEvent('native.message-admitted', root, randomUUID(), receipt))
       parent.receipts.set(receiptKey(root, receipt.messageId), receipt)
     }
     if (!parent.tasks.has(root)) throw new Error('RunawayBoar：需要先提交明确的用户任务')
     if (!this.#enrolled) { this.host.enroll(this.agent, root, 'main', parent.config.workspace); this.#enrolled = true }
   }
-  admitModel(request: GenerateOptions): void {
+  async admitModel(request: GenerateOptions): Promise<void> {
     const { parent, root } = this
     if (!this.healthy || !parent.tasks.has(root)) throw new Error('RunawayBoar: 模型准入不可用')
     if (++this.#requests > parent.config.maxModelRequests) throw new Error('RunawayBoar: 会话模型请求预算已耗尽')
@@ -210,7 +222,7 @@ class NativeSession {
         const receipt = message.id === undefined ? undefined : parent.receipts.get(receiptKey(root, String(message.id)))
         if (!receipt) {
           if (message.source === undefined || ['user', 'user-rpc'].includes(String(message.source.kind))) throw new Error('RunawayBoar: 最终用户输入缺少准入回执')
-          this.admit([message])
+          await this.admit([message])
         } else if (receipt.digest !== digestJson(message)) throw new Error('RunawayBoar: 最终输入与已准入内容不一致')
       }
       for (const [index, block] of message.content.entries()) {

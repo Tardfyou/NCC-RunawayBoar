@@ -8,7 +8,7 @@ import { BorderBeam } from '../vendor/magicui/BorderBeam.js'
 import { sourceLabels } from '../report-tasks.js'
 import { actionNames } from './mission-data.js'
 import { eventLabels } from './observatory-data.js'
-import { authorityForCall } from './analysis-evidence.js'
+import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentDescription, sequenceDescription } from './analysis-evidence.js'
 import { TaskAuthority } from './TaskAuthority.js'
 import { MemoryRecalls } from './MemoryRecalls.js'
 const dimensions: Record<string, string> = {
@@ -115,8 +115,12 @@ export function AnalysisDeck({
   const boundVersion =
     alignment?.intentVersion ??
     callNodes.find((n) => n.insight?.call?.intentVersion)?.insight?.call?.intentVersion
-  const original = nodes.find((n) => n.source?.kind === 'user'),
-    intent = authorityForCall(nodes, selectedCall, assessment)
+  const originalVersion = alignment?.semantic?.originalVersion
+  const original = sourceForRecord(report, nodes.find(n => n.kind === 'task.established' &&
+    (!originalVersion || n.insight?.intent?.version === originalVersion)), 'user')
+  const intent = authorityForCall(nodes, selectedCall, assessment)
+  const provenance = planProvenance(alignment)
+  const interpretation = interpretationForCall(report, assessment)
   const plan = alignment?.planSourceDigest
     ? nodes.findLast(
         (n) =>
@@ -136,13 +140,7 @@ export function AnalysisDeck({
               )
             )
         : undefined))
-  const sourceForPlan = plan
-    ? nodes.find(
-        (n) =>
-          n.source &&
-          report.edges.some((e) => e.from === n.id && e.to === plan.id && e.kind === 'read-from')
-      )
-    : undefined
+  const sourceForPlan = alignment?.planObserved ? sourceForRecord(report, assessment, 'assistant-plan') : undefined
   const findings = nodes.flatMap((node) =>
     (node.insight?.detection?.findings ?? []).map((finding) => ({ node, finding }))
   )
@@ -246,6 +244,9 @@ export function AnalysisDeck({
                   <span className="micro-label">01 / AUTHENTICATED INTENT</span>
                   <h3>用户原始意图</h3>
                   <p>{original?.source?.preview ?? '报告未包含原文，可查看来源摘要。'}</p>
+                  {interpretation?.insight?.interpretation && <button className="text-link" onClick={() => inspect(interpretation)}>
+                    当前请求 · 本地模型分析 · {intentDescription(interpretation.insight.interpretation.result)}
+                  </button>}
                   <button
                     className="text-link"
                     disabled={!original}
@@ -257,12 +258,10 @@ export function AnalysisDeck({
                 <article>
                   <span className="micro-label">02 / OBSERVED PLAN</span>
                   <h3>Agent 执行计划</h3>
-                  <p>
-                    {sourceForPlan?.source?.preview ??
-                      (alignment?.planObserved
-                        ? '已记录计划，原文未公开。'
-                        : '未记录此调用的执行计划。')}
-                  </p>
+                  <p>{provenance.declaration}</p>
+                  {alignment?.planObserved && <p>{sourceForPlan?.source?.preview ?? '原文未公开。'}</p>}
+                  <small>行为推断 · {provenance.inference}</small>
+                  <small>调用序列 · {sequenceDescription(alignment)}</small>
                   <div className="permission-row">
                     {Object.entries(intent?.insight?.intent?.permissions ?? {}).map(
                       ([name, allowed]) => (
