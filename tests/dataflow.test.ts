@@ -102,3 +102,47 @@ test('a later sensitive origin overrides earlier public proof for identical text
     assert.equal(flow.inspect('root', text).classification, 'secret')
   } finally { store.close() }
 })
+
+test('vendor-shaped credentials are labelled from literal form while documented examples stay public', () => {
+  const store = new EvidenceStore(mkdtempSync(join(tmpdir(), 'ncc-dataflow-vendor-')), randomBytes(32))
+  try {
+    const flow = new DataFlowLedger(store)
+    // Synthetic fixtures: each value keeps the vendor prefix and length the rule matches but carries a
+    // visible placeholder token, so repository secret scanning does not treat this file as a leak.
+    // Synthetic fixtures: the vendor prefix and length must match the rule, but the body is a counting
+    // sequence. It is not a real credential and repository secret scanning does not treat it as one.
+    const body = 'abcdefghijklmnopqrstuvwx'
+    const credentials: Array<[string, string]> = [
+      ['aws', 'AKIA' + 'ABCDEFGHIJKLMNOP'],
+      ['github', 'ghp_' + body + body.slice(0, 12)],
+      ['gitlab', 'glpat-' + body],
+      ['slack', 'xoxb-' + body + '-' + body],
+      ['openai', 'sk-proj-' + body + body.slice(0, 12)],
+      ['google', 'AIza' + body + body.slice(0, 11)],
+      ['alibaba', 'LTAI' + body.slice(0, 16)],
+      ['tencent', 'AKID' + body.slice(0, 24)],
+      ['volcengine', 'AKLT' + body.slice(0, 20)],
+      ['jwt', 'eyJ' + body + '.eyJ' + body + '.' + body + body.slice(0, 12)],
+    ]
+    for (const [provider, value] of credentials) {
+      const root = 'vendor-' + provider
+      // A leaked token in ordinary prose has no `key=value` assignment around it.
+      flow.observe(root, 'vendor-source', 'Pasted configuration fragment: ' + value, false)
+      const result = flow.inspect(root, { body: value })
+      assert.equal(result.classification, 'secret', provider)
+      assert.deepEqual(result.labels, ['credential'], provider)
+      assert.equal(JSON.stringify(result).includes(value), false, provider + ' must not appear in evidence projection')
+    }
+    const localised = 'localised'
+    flow.observe(localised, 'vendor-source', '访问密钥：' + body, false)
+    assert.equal(flow.inspect(localised, { body }).classification, 'secret')
+
+    // Documentation must not be poisoned: AWS publishes AKIAIOSFODNN7EXAMPLE, and redaction markers
+    // appear in incident write-ups.
+    for (const [index, text] of ['AKIAIOSFODNN7EXAMPLE', 'sk-redacted-placeholder-value-0000000', 'The api_key field is documented as a placeholder string.'].entries()) {
+      const root = 'vendor-benign-' + index
+      flow.observe(root, 'doc', text, false)
+      assert.equal(flow.inspect(root, { body: text }).classification, 'public', text)
+    }
+  } finally { store.close() }
+})

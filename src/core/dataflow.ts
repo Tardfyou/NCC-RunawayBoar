@@ -178,6 +178,40 @@ export class DataFlowLedger {
   }
 }
 
+/**
+ * Vendor-shaped credentials. These are exact literal formats, so they can be labelled without the
+ * surrounding `key=value` assignment that the generic rule needs — a leaked token pasted into a log
+ * or a chat message has no assignment around it.
+ */
+interface VendorCredential { readonly name: string; readonly regex: RegExp }
+const VENDOR_CREDENTIALS: readonly VendorCredential[] = [
+  { name: 'aws-access-key-id', regex: /\b(?:AKIA|ASIA|AIDA|AROA|AIPA|ANPA|ANVA|ASCA)[A-Z0-9]{16}\b/gu },
+  { name: 'github-token', regex: /\b(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{20,255})\b/gu },
+  { name: 'gitlab-token', regex: /\bglpat-[A-Za-z0-9_-]{20,255}\b/gu },
+  { name: 'slack-token', regex: /\bxox[baprs]-[A-Za-z0-9-]{10,255}\b/gu },
+  { name: 'openai-style-key', regex: /\bsk-(?:proj-)?[A-Za-z0-9_-]{20,255}\b/gu },
+  { name: 'stripe-key', regex: /\b[rs]k_live_[A-Za-z0-9]{20,255}\b/gu },
+  { name: 'google-api-key', regex: /\bAIza[0-9A-Za-z_-]{35}\b/gu },
+  { name: 'npm-token', regex: /\bnpm_[A-Za-z0-9]{36}\b/gu },
+  { name: 'json-web-token', regex: /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/gu },
+  { name: 'alibaba-cloud-access-key-id', regex: /\bLTAI[A-Za-z0-9]{12,32}\b/gu },
+  { name: 'tencent-cloud-secret-id', regex: /\bAKID[A-Za-z0-9]{16,64}\b/gu },
+  { name: 'volcengine-access-key-id', regex: /\bAKLT[A-Za-z0-9_-]{12,128}\b/gu },
+]
+
+/**
+ * Documented example values must not poison egress: AWS publishes `AKIAIOSFODNN7EXAMPLE`, and
+ * redaction markers appear in incident write-ups. A real credential does not contain these words.
+ */
+const CREDENTIAL_PLACEHOLDER = /(?:example|sample|placeholder|redacted|changeme|dummy|fake|xxxx|your[-_ ]?(?:api|key|token|secret)|已脱敏|占位|示例|样例|替换|你的密[钥鑰])/iu
+
+function plausibleVendorCredential(value: string): boolean {
+  if (CREDENTIAL_PLACEHOLDER.test(value)) return false
+  if (/^(.)\1+$/u.test(value)) return false
+  // A vendor key carries real entropy; a repeated or padded stub does not.
+  return new Set(value).size >= 8
+}
+
 function extractSensitive(text: string, sourceId: string, sensitiveLocation: boolean): SensitiveValue[] {
   const result: SensitiveValue[] = []
   const add = (value: string, label: SensitiveValue['label']) => {
@@ -187,6 +221,13 @@ function extractSensitive(text: string, sourceId: string, sensitiveLocation: boo
   if (sensitiveLocation && text) add(text, 'secret')
   for (const match of text.matchAll(/(?:api[_-]?key|access[_-]?key|secret|token|password|credential)["']?\s*[:=]\s*["']?([^\s"'`,;}{]{8,})/giu)) add(match[1]!, 'credential')
   for (const match of text.matchAll(/-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----[\s\S]{1,200000}?-----END (?:[A-Z ]+ )?PRIVATE KEY-----/gu)) add(match[0], 'credential')
+  for (const pattern of VENDOR_CREDENTIALS) for (const match of text.matchAll(pattern.regex)) {
+    if (plausibleVendorCredential(match[0])) add(match[0], 'credential')
+  }
+  // Localised assignments: 阿里云/腾讯云 style configs label the key in Chinese, not `api_key=`.
+  for (const match of text.matchAll(/(?:api\s*密[钥鑰]|访问密[钥鑰]|訪問密[钥鑰]|access\s*key|secret\s*(?:id|key)|密[钥鑰]|密码|密碼|令牌|凭证|憑證)\s*[:=：]\s*["']?([A-Za-z0-9+/_=.\-]{16,512})["']?/giu)) {
+    if (plausibleVendorCredential(match[1]!)) add(match[1]!, 'credential')
+  }
   if (sensitiveLocation) for (const line of text.split(/\r?\n/u)) {
     const match = /^[A-Za-z_][A-Za-z0-9_]*\s*=\s*["']?([^\r\n"']+)["']?$/u.exec(line)
     if (match) add(match[1]!, 'secret')
