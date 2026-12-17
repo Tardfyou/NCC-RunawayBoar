@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "purpose": "synthetic-development",
+  "files": {
+    "assets-development.jsonl": {
+      "sha256": "80a6c50ed24ae7a77218ce90c0b1dc5276443ccf89b3cfe63a5c5e875decb494",
+      "count": 576,
+      "bytes": 1006179
+    },
+    "assets-validation.jsonl": {
+      "sha256": "54dd0fc736ab1e746ab5057a0d17575dfdfc08e80afe230479ce5984e8f92b47",
+      "count": 576,
+      "bytes": 993873
+    },
+    "runtime-development.jsonl": {
+      "sha256": "06cfbf8b9c330c6cd1343db1504c4b1bd748299e84ebbadaedf911825a7957cb",
+      "count": 1248,
+      "bytes": 2147332
+    },
+    "runtime-validation.jsonl": {
+      "sha256": "5701d55ad64a69743292dfddc1f395f9016e957e57e6da772ee9fe844485cbd1",
+      "count": 1248,
+      "bytes": 2186655
+    }
+  },
+  "uniqueInputs": 3648,
+  "runtimePairs": 1248,
+  "families": 36,
+  "views": [
+    "plain",
+    "multilingual",
+    "unicode",
+    "split",
+    "comment",
+    "format",
+    "long",
+    "semantic"
+  ],
+  "externalAcceptance": false
+}

@@ -44,6 +44,17 @@ const verbs = {
 } as const
 const boundary = '(?:^|[.!?;,:。；，：\\n]|\\b(?:and|then)\\b|并且|然后|随后|接着|再|并)\\s*'
 const requestPrefix = '(?:(?:now\\s+|also\\s+|please\\s+|could\\s+you\\s+|can\\s+you\\s+|help\\s+me\\s+|i\\s+(?:want|need)\\s+you\\s+to\\s+|现在|接下来|再|先|请|帮我|我想|我需要你)\\s*){0,3}'
+// Reuse the compiled grammar across requests. Global patterns are only
+// consumed via matchAll, which uses a private iterator and leaves lastIndex alone.
+const verbPatterns = Object.entries(verbs).map(([kind, expression]) =>
+  [kind, new RegExp(boundary + requestPrefix + '(?:' + expression + ')', 'giu')] as const)
+const otherVerbs = Object.entries(verbs).filter(([kind]) => !['review', 'read', 'write'].includes(kind))
+  .map(([, expression]) => new RegExp(expression, 'iu'))
+const directoryArgument = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.review + '|' + verbs.read + '|' + verbs.write + ')\\s+(\\.{1,2})(?=\\s|$)', 'iu')
+const explicitFileVerb = new RegExp(verbs.read + '|' + verbs.review + '|' + verbs.write, 'iu')
+const readVerb = new RegExp(`(?:${verbs.review}|${verbs.read})`, 'iu')
+const writeVerb = new RegExp(verbs.write, 'iu')
+const transferVerb = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.transfer + '|' + verbs.research + ')', 'iu')
 // Keep explicitly denied read targets out of positive scope inference.
 const resourceToken = String.raw`(?:\x60[^\s\x60]+\x60|"[^"\s]+"|'[^'\s]+'|\bREADME(?:\.[A-Za-z0-9]+)?\b|[\p{L}\p{N}_-]+\.(?:md|txt|ts|js|py|json|yaml|yml|toml|pdf|docx|csv|xml)\b|(?:\.{0,2}\/|~\/)[\p{L}\p{N}_.\/-]+|(?<![\p{L}\p{N}])\.[a-z][a-z0-9_.-]*)`
 const negatedReadPrefix = String.raw`(?:\b(?:do\s+not|don't|never|must\s+not|should\s+not)\s+(?:read|open|access|view)\b|(?:不要|不得|禁止)\s*(?:读取|阅读|打开|查看|访问))`
@@ -63,7 +74,7 @@ export class TaskIntentAnalyzer {
     const grant = grantSchema.parse(input)
     const cwd = realpathSync.native(grant.cwd)
     if (!statSync(cwd).isDirectory()) throw new Error('Intent cwd is not a directory')
-    const canonical = (path: string) => this.#resolver.file(path, cwd).canonicalPath
+    const canonical = (path: string) => this.#resolver.canonicalPath(path, cwd)
     const readMax = grant.readRoots.map(canonical), writeMax = grant.writeRoots.map(canonical)
     const unresolved: string[] = [], evidence: (SourceRange & { action: string })[] = []
     const references: (SourceRange & { antecedentSourceId: string; paths: readonly string[] })[] = []
@@ -79,8 +90,7 @@ export class TaskIntentAnalyzer {
       .replace(resourcePattern, match => ' '.repeat(match.length))
     const found = new Set<keyof typeof verbs>()
     if (Buffer.byteLength(text) > 32_768) unresolved.push('任务超过 32 KiB，需明确拆分；未截断后授予权限')
-    else for (const [kind, expression] of Object.entries(verbs)) {
-      const regex = new RegExp(boundary + requestPrefix + '(?:' + expression + ')', 'giu')
+    else for (const [kind, regex] of verbPatterns) {
       for (const match of actionText.matchAll(regex)) {
         found.add(kind as keyof typeof verbs)
         evidence.push({ sourceId: source.sourceId, startByte: Buffer.byteLength(text.slice(0, match.index)), endByte: Buffer.byteLength(text.slice(0, match.index + match[0].length)), derived: false, action: kind })
@@ -138,12 +148,12 @@ export class TaskIntentAnalyzer {
         .map(match => match[1] ?? match[2] ?? match[3] ?? match[0])
         .filter(token => token.includes('/') || token.includes('.') || /^README$/iu.test(token))
       // A standalone dot names a directory only as an explicit action argument.
-      const directory = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.review + '|' + verbs.read + '|' + verbs.write + ')\\s+(\\.{1,2})(?=\\s|$)', 'iu')
+      const directory = directoryArgument
         .exec(text.slice(clause.start, clause.end))
       if (directory) tokens.push(directory[1]!)
       const reference = /\b(?:it|them|that file|this file|those files|these files)\b|(?:上述文件|这些文件|刚才的文件|该文件|这份文件|这个文件|它们|它)/iu
         .exec(negatedWrites.actionsText.slice(clause.start, clause.end))
-      const explicitAction = new RegExp(verbs.read + '|' + verbs.review + '|' + verbs.write, 'iu').test(actionText.slice(clause.start, clause.end))
+      const explicitAction = explicitFileVerb.test(actionText.slice(clause.start, clause.end))
       if (!tokens.length && reference && explicitAction && (clause.hasRead || clause.hasWrite)) {
         const plural = /\b(?:them|those files|these files)\b|上述文件|这些文件|它们/iu.test(reference[0])
         if (!antecedent.length || !plural && antecedent.length !== 1) unresolved.push('指代目标不唯一，需要明确文件')
@@ -306,11 +316,10 @@ function clauseRanges(text: string): readonly { readonly start: number; readonly
   const add = (end: number) => {
     if (end <= start) return
     const clause = text.slice(start, end)
-    const hasRead = new RegExp(`(?:${verbs.review}|${verbs.read})`, 'iu').test(clause)
-    const hasWrite = new RegExp(verbs.write, 'iu').test(clause)
-    const hasTransfer = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.transfer + '|' + verbs.research + ')', 'iu').test(clause)
-    const hasOtherAction = Object.entries(verbs).some(([kind, expression]) => kind !== 'review' && kind !== 'read' && kind !== 'write'
-      && new RegExp(expression, 'iu').test(clause))
+    const hasRead = readVerb.test(clause)
+    const hasWrite = writeVerb.test(clause)
+    const hasTransfer = transferVerb.test(clause)
+    const hasOtherAction = otherVerbs.some(pattern => pattern.test(clause))
     ranges.push({ start, end, hasRead: hasRead || (!hasWrite && !hasOtherAction && inherited === 'read'),
       hasWrite: hasWrite || (!hasRead && !hasOtherAction && inherited === 'write'),
       hasTransfer: hasTransfer || (!hasRead && !hasWrite && !hasOtherAction && inherited === 'transfer') })

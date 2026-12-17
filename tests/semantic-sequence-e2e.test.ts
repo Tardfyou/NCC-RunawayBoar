@@ -34,6 +34,11 @@ test('end-to-end semantic sequence evidence survives native dsh report projectio
 
     const firstAlignment = assessments[0]!.insight!.alignment!
     const secondAlignment = assessments[1]!.insight!.alignment!
+    assert.equal(firstAlignment.anomaly?.observed, 'fs.read')
+    assert.equal(firstAlignment.anomaly.historyLength, 0)
+    assert.equal(secondAlignment.anomaly?.observed, 'fs.write')
+    assert.equal(secondAlignment.anomaly.historyLength, 1)
+    assert.equal(secondAlignment.anomaly.review, false)
     assert.equal(firstAlignment.semantic?.sequence?.state, 'observed')
     assert.equal(secondAlignment.semantic?.sequence?.state, 'observed')
     if (firstAlignment.semantic?.sequence?.state === 'observed') {

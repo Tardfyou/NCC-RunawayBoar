@@ -195,6 +195,16 @@ export function InsightDetail({ node }: { node: ReportNode }) {
           </p>
           <p>行为推断 · {planProvenance(insight.alignment).inference}</p>
           <p>调用序列 · {sequenceDescription(insight.alignment)}</p>
+          {insight.alignment.anomaly && (
+            <p>
+              本地 GRU · 依据 {insight.alignment.anomaly.historyLength} 次已完成操作，
+              当前动作 {insight.alignment.anomaly.observed} 的预测概率为{' '}
+              {(insight.alignment.anomaly.probability * 100).toFixed(2)}%
+              （异常阈值 {(insight.alignment.anomaly.threshold * 100).toFixed(2)}%）。
+              {insight.alignment.anomaly.review ? '建议确认重复发布。' :
+                insight.alignment.anomaly.probability < insight.alignment.anomaly.threshold ? '顺序异常，仅作提示。' : '未触发顺序告警。'}
+            </p>
+          )}
           {insight.alignment.intentVersion && (
             <p>
               本次调用授权版本 · <code>{insight.alignment.intentVersion.slice(0, 12)}</code>

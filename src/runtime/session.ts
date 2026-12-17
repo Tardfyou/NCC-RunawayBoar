@@ -43,6 +43,8 @@ declare module '@deepseek-ai/dsh-llm' {
   interface MessageSourceMap { 'ncc-context': { kind: 'ncc-context'; sourceId: string } }
 }
 export interface ProtectedSessionOptions {
+  /** Optional host-bound SDK inventory and ingress receipt. */
+  readonly contextReceipt?: NonNullable<import('../dsh-plugin.js').Config['context']>
   /** Host-pinned supervisor transport; direct Bubblewrap remains the default. */
   readonly executorLauncher?: BwrapExecutorLauncher
   readonly signal?: AbortSignal
@@ -368,7 +370,7 @@ export class ProtectedSession {
     })
     const host = this.#host
     await ctx.plugin({ name: 'ncc-session-protection', inject: ['tools'], apply: child => {
-      this.#security = new RunawayBoar(child, host.config())
+      this.#security = new RunawayBoar(child, { ...host.config(), ...(options.contextReceipt ? { context: options.contextReceipt } : {}) })
       child.effect(() => () => this.#networkLifetime.abort(new Error('Protection disposed')))
     } })
     if (!this.healthy) throw new Error('Safety plugin failed startup health check')

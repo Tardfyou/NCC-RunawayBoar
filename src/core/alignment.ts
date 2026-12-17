@@ -1,5 +1,7 @@
 import { basename, isAbsolute, resolve } from 'node:path'
 import { canonicalJson, digestCommand } from './identity.js'
+import { sequenceAnomaly, type AnomalyEvidence } from './anomaly.js'
+import { deviationInterval, lineageFor, sourceSlice, type SourceSlice } from './lineage.js'
 import { within } from './resources.js'
 import { captureSemanticEvidence, type SemanticEvidence } from './semantic-evidence.js'
 import { SourceRegistry } from './sources.js'
@@ -7,7 +9,7 @@ import { TaskLedger, type TaskIntent, type ObservedPlan } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/11'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/12'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
 export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
 export interface ObservedAction {
@@ -18,6 +20,9 @@ export interface ObservedAction {
 }
 export interface DimensionAssessment { readonly applicable: boolean; readonly state: AlignmentState; readonly reasons: readonly string[]; readonly callIds: readonly string[] }
 export interface AlignmentResult {
+  readonly anomaly: AnomalyEvidence
+  readonly lineage: SourceSlice
+  readonly deviation: ReturnType<typeof deviationInterval>
   readonly semantic: SemanticEvidence
   readonly version: string; readonly rootSessionId: string; readonly callId: string
   readonly intentVersion: string; readonly sequenceVersion: string
@@ -56,6 +61,8 @@ export class AlignmentAnalyzer {
       if (!target.reasons.includes(reason)) target.reasons.push(reason)
       for (const id of evidenceCalls) if (!target.callIds.includes(id)) target.callIds.push(id)
     }
+    const lineage = sourceSlice(this.sources, root, actions, history)
+    if (!lineage.complete) report('sequence', 'unknown', '存在无来源标识的内联数据或来源子图超过预算')
     for (const action of actions) {
       for (const sourceId of action.sourceIds ?? []) {
         if (sourceId === 'inline-payload') continue
@@ -83,7 +90,7 @@ export class AlignmentAnalyzer {
           secret && trusted === false ? '敏感数据拟发往非信任或未获任务授权的目的地' : classification === 'public' && trusted === true && authorized
             ? hostManaged ? '公开数据经宿主管理的本地代理交接；实际上游调用另行核验' : '公开数据与任务授权目的地一致' : '目的地授权或数据传播证据不完整')
         if (secret) {
-          const referenced = new Set(action.sourceIds ?? [])
+          const referenced = lineageFor(lineage, action.sourceIds ?? [])
           const reads = history.filter(record => record.callId !== callId && record.stage === 'observed' && record.actions.some(item => item.action === 'fs.read') && record.sourceIds.some(source => referenced.has(source)))
           report('sequence', reads.length && trusted === false ? 'deviated' : 'unknown', reads.length
             ? '全量序列按来源 ' + [...referenced].slice(0, 8).join('、') + ' 关联先前敏感读取：'
@@ -106,6 +113,8 @@ export class AlignmentAnalyzer {
     const overall = Object.values(dimensions).filter(item => item.applicable).reduce<AlignmentState>((state, next) => stateRank[next.state] > stateRank[state] ? next.state : state, 'aligned')
     const problems = Object.entries(dimensions).filter(([, assessment]) => assessment.applicable && assessment.state !== 'aligned').map(([name, assessment]) => name + '：' + assessment.reasons.join('；'))
     const result: AlignmentResult = {
+      anomaly: sequenceAnomaly(intent, history, agentId, actions[0]!.action),
+      lineage, deviation: deviationInterval(dimensions),
       semantic: captureSemanticEvidence(original, intent, plan, actions, history, agentId, callId, dimensions, messagePlanSourceId),
       version: ALIGNMENT_VERSION, rootSessionId: root, callId, intentVersion: intent.version, sequenceVersion: this.tasks.sequenceVersion(root),
       originalIntentSourceId: intent.originalSourceId, currentIntentSourceId: intent.authorizationSourceId,

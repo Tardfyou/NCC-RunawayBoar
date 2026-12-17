@@ -222,3 +222,34 @@ policies:
         risk: medium
         reason: 扩大非敏感委派范围需要主用户确认
     fallback: { decision: deny, risk: high, reason: 委派身份或数据范围未知 }
+
+  # Host adapters may attach this extra assessment to an action. It can
+  # restrict a dispatch, never replace the requested operation's own facts.
+  - id: context-integrity
+    actions: [context.use]
+    branches:
+      - id: quarantine
+        when:
+          any:
+            - { op: in, left: { field: context.outcome }, right: { const: [positive, unknown] } }
+            - { op: in, left: { field: asset.posture }, right: { const: [risk, unknown] } }
+        decision: deny
+        risk: critical
+        reason: 输入或依赖资产存在风险，或检查未完成
+      - id: reviewed
+        when:
+          all:
+            - { op: eq, left: { field: context.outcome }, right: { const: negative } }
+            - { op: eq, left: { field: asset.posture }, right: { const: clean } }
+        decision: allow
+        risk: low
+        reason: 已检查上下文及依赖资产，仍需核验具体动作
+      - id: confirm-change
+        when:
+          all:
+            - { op: eq, left: { field: context.outcome }, right: { const: negative } }
+            - { op: eq, left: { field: asset.posture }, right: { const: changed } }
+        decision: ask
+        risk: medium
+        reason: 依赖发生已通过检查的变更，需重新确认
+    fallback: { decision: deny, risk: high, reason: 无法核实上下文或依赖 }

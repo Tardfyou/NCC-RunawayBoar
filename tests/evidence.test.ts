@@ -263,3 +263,38 @@ test('backup creation rejects an existing destination and a non-private parent',
   finally { chmodSync(publicParent, 0o700); store.close() }
   assert.deepEqual(readdirSync(root).filter(name => name.startsWith('.evidence-backup-')), [])
 })
+
+test('admission batches commit before dispatch and roll back all provisional records on any failure', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'ncc-batch-')), key = randomBytes(32)
+  const store = new EvidenceStore(directory, key)
+  const first = evidenceEvent('fixture', 'root', 'a', { a: 1 })
+  const second = evidenceEvent('fixture', 'root', 'b', { b: 2 })
+  let retained!: Pick<EvidenceStore, 'append'>
+  try {
+    assert.throws(() => store.admitTrace('root', sink => {
+      retained = sink
+      sink.append(first)
+      throw new Error('cancelled')
+    }), /cancelled/)
+    assert.throws(() => retained.append(second), /unavailable/)
+    assert.throws(() => store.admitTrace('root', sink => {
+      sink.append(first)
+      assert.throws(() => sink.append({ ...second, traceId: 'other' }), /Invalid admission/)
+    }), /synchronously/)
+    assert.throws(() => store.admitTrace('root', sink => {
+      sink.append(first)
+      store.verify()
+    }), /Reentrant/)
+    assert.throws(() => store.admitTrace('root', async sink => sink.append(first)), /synchronously/)
+    assert.equal(store.verify().sequence, 0)
+    const receipt = store.admitTrace('root', sink => {
+      sink.append(first)
+      return sink.append(second)
+    })
+    assert.equal(receipt.sequence, 2)
+    assert.deepEqual(store.verify(), receipt)
+    assert.deepEqual(store.append(second), receipt)
+  } finally { store.close() }
+  const reopened = new EvidenceStore(directory, key)
+  try { assert.deepEqual(reopened.readAll(), [first, second]) } finally { reopened.close() }
+})

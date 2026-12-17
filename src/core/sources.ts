@@ -200,6 +200,7 @@ function confusableTransform(transform: DetectionView['transform']): DetectionVi
     if (transform === 'hex') return 'hex-confusable';
     return 'confusable';
 }
+const graphemes = new Intl.Segmenter('und', { granularity: 'grapheme' })
 /** Detection views never replace the original delivered text. Coordinates are view UTF-16 -> source UTF-8. */
 export function detectionViews(source: SourceDocument, maxViews = 24, clippedTokenStarts: readonly number[] = []): ViewSet {
     if (!Number.isInteger(maxViews) || maxViews < 2 || maxViews > 128)
@@ -208,8 +209,11 @@ export function detectionViews(source: SourceDocument, maxViews = 24, clippedTok
         return { views: [], complete: false, reasons: ['Source resource limit exceeded'] };
     const segments: ViewSegment[] = [];
     let text = '', offset = 0;
-    const segmenter = new Intl.Segmenter('und', { granularity: 'grapheme' });
-    for (const { segment } of segmenter.segment(source.text)) {
+    // Printable ASCII has one normalised code unit and one byte per grapheme.
+    if (/^[\x20-\x7e]*$/u.test(source.text)) {
+        text = source.text.toLowerCase();
+        for (let i = 0; i < text.length; i++) segments.push({ start: i, end: i + 1, startByte: i, endByte: i + 1 });
+    } else for (const { segment } of graphemes.segment(source.text)) {
         const startByte = offset;
         offset += Buffer.byteLength(segment);
         const normalized = segment.normalize('NFKC').toLowerCase().replace(invisible, '');
@@ -290,7 +294,7 @@ export function detectionViews(source: SourceDocument, maxViews = 24, clippedTok
         };
         const appendPlain = (part: string, startByte: number): void => {
             let offset = startByte;
-            for (const { segment } of segmenter.segment(part)) {
+            for (const { segment } of graphemes.segment(part)) {
                 const next = offset + Buffer.byteLength(segment);
                 append(segment, offset, next);
                 offset = next;

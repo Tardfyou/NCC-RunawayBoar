@@ -1,11 +1,9 @@
-import { z } from 'zod'
+import { z } from './offline-schema.js'
+import { anomalyProjection } from '../src/core/anomaly-projection.js'
 import { interpretationSchema } from '../src/core/intent-interpretation.js'
 import { behaviorSchema } from '../src/core/behavior.js'
 import type { SecurityReport } from '../src/report/report.js'
 
-// The offline report deliberately disallows eval. Disable schema JIT before constructing
-// objects so validation never attempts a CSP-forbidden Function probe.
-z.config({ jitless: true })
 const id = z.string().min(1).max(512),
   text = z.string().max(16384),
   nullable = id.nullable(),
@@ -129,6 +127,7 @@ const schema = z.object({
             alignment: z
               .object({
                 overall: alignmentState,
+                anomaly: anomalyProjection.optional(),
                 dimensions: z
                   .array(
                     z.object({

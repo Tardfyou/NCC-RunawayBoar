@@ -471,10 +471,12 @@ try {
     await app.evaluate('Number(document.getElementById("events").dataset.total)'),
     report.nodes.length
   )
-  assert.equal(
-    await app.evaluate('document.querySelectorAll(".workbench-page:not([hidden])").length'),
-    0
-  )
+  // The comparison section is mounted inside a hidden parent so that
+  // switching pages preserves selections. Verify both isolation and layout.
+  assert.ok(await app.evaluate(`[...document.querySelectorAll('.workbench-page')].every(page =>
+    page.closest('[hidden]') !== null && page.getClientRects().length === 0)`))
+  assert.ok(await app.evaluate(`!!document.querySelector('#comparison') &&
+    document.querySelector('.trace-stage-canvas').getClientRects().length > 0`))
   checks.push('workbench-is-separate-from-launch-home')
   assert.equal(await app.evaluate('document.documentElement.dataset.theme'), 'dark')
   checks.push('default-dark-without-system-theme-dependency')
@@ -510,7 +512,14 @@ try {
   await new Promise((r) => setTimeout(r, 250))
   await shot('desktop-dark')
   checks.push('light-and-dark-command-workspace')
-  const initialRoot = await app.evaluate('document.getElementById("mission-task").value')
+  // The home walkthrough now preserves its last task. Explicitly open the
+  // three-decision fixture before testing denial ticks and request details.
+  const exercise = tasks.find(t => t.label === '研发协作 · 邮件与工单协同')
+  assert.ok(exercise && exercise.decisions.deny && exercise.decisions.allow && exercise.decisions.ask)
+  const initialRoot = exercise.id
+  await app.input('mission-task', initialRoot, 'change')
+  await until('document.getElementById("mission-task").value === ' + JSON.stringify(initialRoot) +
+    ' && !!document.querySelector(".mission-event-ticks button.deny")')
   assert.equal(tasks.length, 44)
   assert.deepEqual(
     await app.evaluate(
@@ -561,7 +570,8 @@ try {
   checks.push('expanded-queue-all-roots-last-task-selection-and-attention-filter')
   const summaries = summarizeTasks(report).filter((t) => t.hasUser)
   assert.equal(summaries.length, 44)
-  assert.equal(report.nodes.length, 9638)
+  assert.equal(report.nodes.length, 9642)
+  assert.equal(report.missingReferences, 0)
   for (const project of ['研发协作', '企业知识', '客户服务'])
     assert.equal(summaries.filter((t) => t.group === project).length, 14)
   assert.ok(!report.nodes.some((n) => n.kind === 'demo.scenario'))
@@ -714,6 +724,10 @@ try {
     report.nodes.some((node) => node.id === replayFrames.event && node.root === tasks[0]!.id)
   )
   checks.push('replay-camera-and-progress-render-intermediate-positions-with-exact-event-selection')
+  // Native mouse events are clipped outside the viewport. Center the
+  // canvas after the replay controls received keyboard focus.
+  await app.evaluate("document.querySelector('.trace-viewport').scrollIntoView({block:'center',behavior:'instant'})")
+  await until("(()=>{const r=document.querySelector('.trace-viewport').getBoundingClientRect();return r.top+r.height/2>0&&r.top+r.height/2+180<innerHeight})()")
   await app.drag('.trace-viewport', 100)
   await click('.trace-locate')
   await app.drag('.trace-viewport', 80)
@@ -1118,7 +1132,7 @@ try {
   checks.push('selected-node-waves-and-motion-preferences')
   await click('#trace .graph-scope button')
   for (const [label, value] of [
-    ['查看强制阻断', 'deny'],
+    ['查看工具策略拒绝', 'deny'],
     ['查看单次确认请求', 'ask']
   ] as const) {
     await click('[aria-label=' + label + ']')
@@ -1220,7 +1234,7 @@ try {
   }
   await analysisTab(1)
   assert.equal(
-    await app.evaluate('document.querySelectorAll(".alignment-dimensions > div").length'),
+    await app.evaluate('document.querySelectorAll(".analysis-deck .alignment-dimensions > div").length'),
     6
   )
   const selectedSpan = await app.evaluate('document.getElementById("analysis-call").value')
@@ -1231,7 +1245,7 @@ try {
   const expectedStates = recorded!.dimensions.map((d) => (d.applicable ? d.state : 'unknown'))
   assert.deepEqual(
     await app.evaluate(
-      '[...document.querySelectorAll(".alignment-dimensions > div")].map(e=>e.dataset.state)'
+      '[...document.querySelectorAll(".analysis-deck .alignment-dimensions > div")].map(e=>e.dataset.state)'
     ),
     expectedStates
   )
@@ -1320,7 +1334,7 @@ try {
     )
     assert.equal(
       await app.evaluate(
-        'document.querySelector(".intent-chain article:nth-child(2) > p").textContent.startsWith("I will ")'
+        '[...document.querySelectorAll(".analysis-deck .intent-chain article:nth-child(2) > p")].some(p=>p.textContent.startsWith("I will "))'
       ),
       true
     )

@@ -24,7 +24,7 @@ const proxyToolSchema = z.union([
   z.strictObject({ name: identifier, operation: z.enum(['read', 'write', 'edit', 'exec', 'git_status', 'git_commit', 'git_push', 'web_fetch']) }),
   z.strictObject({ name: identifier, operation: z.literal('mcp_forward'), serverId: identifier, toolName: identifier, inputSchema: z.record(z.string(), z.unknown()) }),
 ])
-const profileSchema = z.strictObject({
+export const profileSchema = z.strictObject({
   schemaVersion: z.literal(1), stateDirectory: path, policyFile: path,
   grant: z.strictObject({ cwd: path, permissions: z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() }),
     readRoots: z.array(path).max(128), writeRoots: z.array(path).max(128), repositories: z.array(path).max(128), destinations: z.array(z.url()).max(128) }),

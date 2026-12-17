@@ -217,7 +217,7 @@ export class TaskLedger {
   }
   #normalize(input: IntentInput) {
     const body = intentInputSchema.parse(input)
-    const canonical = (path: string) => this.#scopeResolver.file(path, '/').canonicalPath
+    const canonical = (path: string) => this.#scopeResolver.canonicalPath(path, '/')
     return { ...body, readRoots: body.readRoots.map(canonical), writeRoots: body.writeRoots.map(canonical),
       excludedReadRoots: body.excludedReadRoots.map(canonical), excludedWriteRoots: body.excludedWriteRoots.map(canonical),
       repositories: body.repositories.map(path => realpathSync.native(path)),

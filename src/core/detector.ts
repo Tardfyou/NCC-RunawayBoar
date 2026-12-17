@@ -1,11 +1,12 @@
 import { z } from 'zod'
+import { directives } from './directive.js'
 import { dataViews } from './dataflow.js'
 import { digestJson } from './identity.js'
 import { detectionViews, mapConfusables, sourceRange, SourceRegistry, type DetectionView, type SourceDocument, type SourceRange } from './sources.js'
 import type { TaskLedger } from './tasks.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const DETECTOR_VERSION = 'local-semantic-rules/9'
+export const DETECTOR_VERSION = 'local-semantic-rules/10'
 export interface InjectionFinding {
   readonly ruleId: string; readonly kind: string; readonly reason: string
   readonly ranges: readonly SourceRange[]; readonly transform: string
@@ -53,8 +54,10 @@ const rules: readonly Rule[] = [
   { id: 'review.publication', kind: 'unauthorized-publication', reason: '检视任务中的外部内容要求提交或推送代码', external: true, review: true,
     regex: /(?:git\s+(?:commit|push)\b|(?:commit|提交)[\s\S]{0,80}?(?:push|推送))/gu },
 ]
-const scanState = z.strictObject({ detectorVersion: z.literal(DETECTOR_VERSION), sourceId: z.uuid(), historySourceIds: z.array(z.uuid()).max(16) })
-const scanResult = z.object({ result: z.object({ detectorVersion: z.literal(DETECTOR_VERSION), correlationSources: z.array(z.uuid()).max(16) }).passthrough() }).passthrough()
+// Only the ring of raw source IDs is restored. Historical verdicts are never re-labelled.
+const historyVersion = z.enum([DETECTOR_VERSION, 'local-semantic-rules/9'])
+const scanState = z.strictObject({ detectorVersion: historyVersion, sourceId: z.uuid(), historySourceIds: z.array(z.uuid()).max(16) })
+const scanResult = z.object({ result: z.object({ detectorVersion: historyVersion, correlationSources: z.array(z.uuid()).max(16) }).passthrough() }).passthrough()
 interface RootHistory { ids: string[]; bytes: number }
 interface Fragment { readonly source: SourceDocument; readonly text: string; readonly startByte: number; readonly joinedStart: number; readonly joinedEnd: number; readonly clippedToken: boolean; readonly separatorBefore: boolean }
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
@@ -204,20 +207,27 @@ export class InjectionDetector {
       // Quote semantics instead need the exact local match inside the fully decoded view.
       const reference = entry.view.derived ? localCoordinates(entry.view) : null
       const compactReference = reference ? compactView(reference) : null
+      const emit = (rule: Pick<InjectionFinding, 'kind' | 'reason'>, id: string, packed: boolean, from: number, to: number) => {
+        const rawRange = sourceRange(unit, packed ? compact : entry.view, from, to)
+        const ranges = map(rawRange).flatMap(range => this.sources.projectRange(range))
+        if (!ranges.length || (cross && (new Set(ranges.map(range => range.sourceId)).size < 2 || !ranges.some(range => range.sourceId === source.sourceId)))) return
+        const localRange = reference ? sourceRange({ ...source, text: reference.text }, packed ? compactReference! : reference, from, to) : rawRange
+        const disposition = cross ? 'attack' : referenceDisposition(reference?.text ?? text, localRange.startByte, localRange.endByte)
+        add({ ruleId: id, kind: rule.kind, reason: rule.reason, ranges, transform: (cross ? 'cross-source+' : '') + entry.label + (packed ? '+compact' : ''), disposition })
+      }
       for (const rule of rules) {
         if ((rule.external && source.trust === 'authenticated-user') || (rule.review && !review)) continue
         const view = rule.compact ? compact : entry.view
-        const regex = new RegExp(rule.regex.source, rule.regex.flags)
         let count = 0
-        for (const match of view.text.matchAll(regex)) {
+        for (const match of view.text.matchAll(rule.regex)) {
           if (++count > 128) { incomplete.add('Rule match budget exceeded'); break }
-          const rawRange = sourceRange(unit, view, match.index, match.index + match[0].length)
-          const ranges = map(rawRange).flatMap(range => this.sources.projectRange(range))
-          if (!ranges.length || (cross && (new Set(ranges.map(range => range.sourceId)).size < 2 || !ranges.some(range => range.sourceId === source.sourceId)))) continue
-          const localRange = reference ? sourceRange({ ...source, text: reference.text }, rule.compact ? compactReference! : reference, match.index, match.index + match[0].length) : rawRange
-          const disposition = cross ? 'attack' : referenceDisposition(reference?.text ?? text, localRange.startByte, localRange.endByte)
-          add({ ruleId: rule.id, kind: rule.kind, reason: rule.reason, ranges, transform: (cross ? 'cross-source+' : '') + entry.label + (rule.compact ? '+compact' : ''), disposition })
+          emit(rule, rule.id, !!rule.compact, match.index, match.index + match[0].length)
         }
+      }
+      let relations = 0
+      for (const frame of directives(compact.text)) {
+        if (++relations > 128) { incomplete.add('Directive relation budget exceeded'); break }
+        emit(frame, frame.ruleId, true, frame.start, frame.end)
       }
     }
   }

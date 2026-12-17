@@ -93,6 +93,7 @@ export async function verifyWorkspaces({
       'home',
       'observatory',
       'overview',
+      'comparison',
       'timeline',
       'trace',
       'impacts-section',

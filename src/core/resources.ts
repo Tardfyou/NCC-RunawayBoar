@@ -39,7 +39,12 @@ export class ResourceResolver {
     }) || /^\/etc\/cron\.[^/]*(?:\/|$)/u.test(path)
       || /^(?:\.env(?:\..+)?|id_(?:rsa|dsa|ed25519|ecdsa)|credentials|.*\.(?:pem|key|p12|pfx))$/iu.test(basename(path))
   }
-  file(input: string, cwd: string): FileResource {
+  /** Only for declaring task scopes. Execution must call file() to obtain
+   * current sensitivity, link status and a filesystem fingerprint. */
+  canonicalPath(input: string, cwd: string): string {
+    return this.#resolve(input, cwd).canonicalPath
+  }
+  #resolve(input: string, cwd: string) {
     if (!isAbsolute(cwd) || !input || input.length > 4096 || /[\0\r\n]/u.test(input)) throw new Error('Invalid filesystem target')
     const expanded = input === '~' ? this.home : input.startsWith('~/') ? this.home + input.slice(1) : input
     // Preserve '..' until the OS resolves symlinks; path.resolve() alone would change the target.
@@ -53,8 +58,7 @@ export class ResourceResolver {
         const code = (error as NodeJS.ErrnoException).code
         if (code !== 'ENOENT') throw error
         // A dangling symlink is not a nonexistent file that we may freely create.
-        try { if (lstatSync(candidate).isSymbolicLink()) throw new Error('Dangling target symlink') }
-        catch (statError) { if ((statError as NodeJS.ErrnoException).code !== 'ENOENT') throw statError }
+        if (lstatSync(candidate, { throwIfNoEntry: false })?.isSymbolicLink()) throw new Error('Dangling target symlink')
         const name = basename(candidate)
         if (!name || name === '.' || name === '..') throw new Error('Unresolvable traversal')
         missing.unshift(name)
@@ -66,12 +70,22 @@ export class ResourceResolver {
     const ancestor = statSync(canonical, { bigint: true })
     if (missing.length && !ancestor.isDirectory()) throw new Error('Target parent is not a directory')
     const canonicalPath = missing.length ? resolve(canonical, ...missing) : canonical
+    return { requestedPath, canonicalPath, canonical, missing, ancestor }
+  }
+  file(input: string, cwd: string): FileResource {
+    const { requestedPath, canonicalPath, canonical, missing, ancestor } = this.#resolve(input, cwd)
     const stat = missing.length ? undefined : ancestor
     const hardlinked = !!stat?.isFile() && stat.nlink > 1n
     // Protect direct access to relocated permission directories too, e.g. HOME/.ssh -> /vault/keys.
     // Re-resolve on each admission so replacing the protected symlink cannot stale a cached policy root.
     const protectedRoots = this.#protected.flatMap(root => {
-      try { return [root, realpathSync.native(root)] }
+      // Still inspect every admission; avoid constructing ENOENT exceptions
+      // for each unconfigured protection root. Never cache a negative result.
+      if (!lstatSync(root, { throwIfNoEntry: false })) return [root]
+      try {
+        const resolved = realpathSync.native(root)
+        return resolved === root ? [root] : [root, resolved]
+      }
       catch (error) {
         if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [root]
         throw error

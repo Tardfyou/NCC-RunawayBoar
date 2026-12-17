@@ -18,18 +18,20 @@ export function canonicalJson(input: unknown, maxBytes = 1_048_576): string {
     if (Object.getOwnPropertySymbols(value).length) throw new Error('Symbol JSON properties are unsupported')
     if (ancestors.has(value)) throw new Error('Cyclic JSON')
     ancestors.add(value)
-    const descriptors = Object.getOwnPropertyDescriptors(value)
-    for (const [key, descriptor] of Object.entries(descriptors)) {
-      if (Array.isArray(value) && key === 'length') continue
-      if (!descriptor.enumerable || !('value' in descriptor)) throw new Error('JSON accessors or hidden properties are unsupported')
+    const array = Array.isArray(value)
+    const names = Object.getOwnPropertyNames(value)
+    if (!array) names.sort()
+    const fields: string[] = []
+    for (const key of names) {
+      if (array && key === 'length') continue
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)
+      if (!descriptor?.enumerable || !('value' in descriptor)) throw new Error('JSON accessors or hidden properties are unsupported')
+      if (array && key !== String(fields.length)) throw new Error('Sparse or extended JSON array')
+      const child = encode(descriptor.value, depth + 1)
+      fields.push(array ? child : JSON.stringify(key) + ':' + child)
     }
-    let result: string
-    if (Array.isArray(value)) {
-      if (Object.keys(value).length !== value.length) throw new Error('Sparse or extended JSON array')
-      result = '[' + Array.from({ length: value.length }, (_, i) => encode(descriptors[String(i)]!.value, depth + 1)).join(',') + ']'
-    } else {
-      result = '{' + Object.keys(descriptors).sort().map(key => JSON.stringify(key) + ':' + encode(descriptors[key]!.value, depth + 1)).join(',') + '}'
-    }
+    if (array && fields.length !== value.length) throw new Error('Sparse or extended JSON array')
+    const result = array ? '[' + fields.join(',') + ']' : '{' + fields.join(',') + '}'
     ancestors.delete(value)
     if (Buffer.byteLength(result) > maxBytes) throw new Error('JSON size limit exceeded')
     return result

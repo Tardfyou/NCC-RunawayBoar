@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import { z } from './offline-schema.js'
 import type { DesktopState } from '../src/desktop/contracts.js'
 
 export const runtimeViewStorageKey = 'ncc-runtime-view-v1'

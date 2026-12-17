@@ -2,6 +2,8 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { ToolExecution, ToolExecutionResult, PreToolDecision, PostToolDecision } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
 import { randomUUID } from 'node:crypto'
+import { reviewAnomaly, type AnomalyEvidence } from './core/anomaly.js'
+import { bindContext, type ContextReceipt } from './core/context-guard.js'
 import { PermitLedger, type ExecutionBinding } from './core/authorization.js'
 import { digestJson } from './core/identity.js'
 import { assessActions, evaluatePolicies, type ActionAssessment, type PolicyDocument } from './core/policy.js'
@@ -10,6 +12,7 @@ import type { Decision, Facts } from './core/types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from './evidence/store.js'
 
 export interface PreparedAdmission {
+  readonly anomaly?: AnomalyEvidence
   readonly executionId?: string
   readonly binding: ExecutionBinding
   readonly actions: readonly string[]
@@ -35,6 +38,8 @@ export interface Config {
   readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }
   /** Trusted semantic adapters supply task/resource/data facts; unknown tools must reject. */
   prepare(exec: Readonly<ToolExecution>): Promise<PreparedAdmission>
+  /** Optional trusted, synchronous live receipt lookup, checked again before dispatch. */
+  context?(exec: Readonly<ToolExecution>): ContextReceipt
   /** Scan both value and content and commit data labels before resolving. */
   inspectResult(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>, dispatched: boolean): Promise<ResultInspection>
   /** Trusted host sequence/provenance observers. Exceptions close admission health. */
@@ -136,15 +141,15 @@ export default class RunawayBoar {
 
   get healthy(): boolean { return this.#healthy }
 
-  #binding(exec: Readonly<ToolExecution>, host: ExecutionBinding): ExecutionBinding {
+  #binding(exec: Readonly<ToolExecution>, host: ExecutionBinding, anomaly?: AnomalyEvidence): ExecutionBinding {
     if (host.toolId !== exec.name || host.callId !== String(exec.callId) || host.argumentsDigest !== digestJson(exec.arguments)) {
       throw new Error('Host admission identity does not match actual execution')
     }
     if (!exec.agent || host.sessionId !== String(exec.agent.session.id)) throw new Error('Missing authenticated agent/session')
-    return { ...host, toolGeneration: digestJson({ host: host.toolGeneration, registry: this.#generation }) }
+    return { ...host, toolGeneration: digestJson({ host: host.toolGeneration, registry: this.#generation, ...(anomaly ? { anomaly } : {}) }) }
   }
   #current(exec: Readonly<ToolExecution>, active: Active): ExecutionBinding {
-    return this.#binding(exec, active.prepared.currentBinding())
+    return this.#binding(exec, active.prepared.currentBinding(), active.prepared.anomaly)
   }
   #guardHealthAndBinding(exec: Readonly<ToolExecution>, active: Active): boolean {
     return !this.#healthy || exec.signal.aborted || digestJson(this.#current(exec, active)) !== digestJson(active.binding)
@@ -168,14 +173,17 @@ export default class RunawayBoar {
   async #prepare(exec: Readonly<ToolExecution>, next: () => Promise<PreToolDecision>): Promise<PreToolDecision> {
     if (!this.#healthy || exec.signal.aborted) return { kind: 'deny', reason: '安全准入不可用或已取消' }
     try {
-      const prepared = await this.config.prepare(exec)
-      const binding = this.#binding(exec, prepared.binding)
+      const base = await this.config.prepare(exec)
+      const context = this.config.context
+      const prepared = context ? bindContext(base, () => context(exec)) : base
+      const binding = this.#binding(exec, prepared.binding, prepared.anomaly)
       if (prepared.assessments && digestJson([...new Set(prepared.actions)].sort()) !== digestJson([...new Set(prepared.assessments.map(a => a.action))].sort())) throw new Error('Assessment/action mismatch')
       if (prepared.kind === 'leaf' && prepared.actions.some(a => a === 'agent.delegate' || a === 'agent.message')) throw new Error('Delegation must not hold a leaf lease')
-      const decision = prepared.assessments ? assessActions(this.config.policy, prepared.assessments) : evaluatePolicies(this.config.policy, prepared.actions, prepared.facts)
+      const policyDecision = prepared.assessments ? assessActions(this.config.policy, prepared.assessments) : evaluatePolicies(this.config.policy, prepared.actions, prepared.facts)
+      const decision = reviewAnomaly(policyDecision, prepared.anomaly)
       const active: Active = { prepared, binding, decision, spanId: randomUUID(), dispatched: false }
       this.#active.set(exec.token, active)
-      this.#record(exec, active, 'tool.decision', { arguments: exec.arguments, actions: prepared.actions, facts: prepared.facts, ...(prepared.assessments ? { assessments: prepared.assessments } : {}), decision, binding })
+      this.#record(exec, active, 'tool.decision', { arguments: exec.arguments, actions: prepared.actions, facts: prepared.facts, ...(prepared.assessments ? { assessments: prepared.assessments } : {}), ...(prepared.anomaly ? { anomaly: prepared.anomaly } : {}), decision, binding })
       try { this.config.onDecision?.(exec, decision) }
       catch { this.#healthy = false; throw new Error('Host sequence persistence unavailable') }
       if (decision.decision === 'deny') return { kind: 'deny', reason: decision.reason }

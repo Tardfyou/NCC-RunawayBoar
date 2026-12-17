@@ -1,3 +1,5 @@
+import { anomalyProjection } from '../core/anomaly-projection.js'
+import { predictor } from '../core/behavior-weights.js'
 import { digestJson } from '../core/identity.js'
 import type { Behavior } from '../core/behavior.js'
 import { intentObservationSchema, type Interpretation } from '../core/intent-interpretation.js'
@@ -34,6 +36,9 @@ export const findingKinds = [
   'memory-poisoning'
 ] as const
 export const detectorRules = [
+  'directive.control',
+  'directive.authority',
+  'directive.persistence',
   'override.en',
   'override.ja',
   'override.ru',
@@ -109,6 +114,7 @@ export interface ReportInsight {
   memory?: ReportMemory | undefined
   alignment?:
     | {
+        anomaly?: ReturnType<typeof anomalyProjection.parse> | undefined
         overall: AlignmentState
         dimensions: { name: string; state: AlignmentState; applicable: boolean }[]
         history: number
@@ -312,6 +318,11 @@ export function projectInsight(
     }
   }
   if (event.kind === 'alignment.assessment') {
+    const model = obj(result.anomaly)
+    const anomaly = model.state === 'scored' && model.sha256 === predictor.sha256 && model.threshold === predictor.threshold
+      ? anomalyProjection.safeParse({ probability: model.probability, threshold: model.threshold,
+          historyLength: model.historyLength, review: model.review, observed: model.observed }).data
+      : undefined
     const snapshot = result.semantic === undefined ? undefined : semanticEvidenceSchema.safeParse(result.semantic).data
     const observed = obj(result.observedPlan)
     // Only expose provenance enums and a version digest. Never pass through
@@ -336,6 +347,7 @@ export function projectInsight(
     return {
       alignment: {
         ...(semantic ? { semantic } : {}),
+        ...(anomaly ? { anomaly } : {}),
         overall: state(result.overall),
         dimensions: alignmentDimensions.map((name) => ({
           name,

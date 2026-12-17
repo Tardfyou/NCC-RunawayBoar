@@ -1,3 +1,4 @@
+import './offline-schema.js'
 import { EvidenceObservatory } from './components/EvidenceObservatory.js'
 import {
   Fragment,

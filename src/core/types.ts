@@ -9,7 +9,7 @@ export interface Decision {
   readonly decision: DecisionKind
   readonly risk: Risk
   readonly policyVersion: string
-  readonly matches: readonly { policyId: string; branchId: string; reason: string }[]
+  readonly matches: readonly { policyId: string; branchId: string; reason: string; basis?: readonly string[]; actionIndex?: number }[]
   readonly unknownFields: readonly string[]
   readonly reason: string
 }

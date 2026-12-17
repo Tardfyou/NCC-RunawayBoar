@@ -522,7 +522,7 @@ export class RuntimeHost {
     }))
     const messagePlan = this.#observePlan(exec, enrollment)
     this.#sequence(exec, call, 'attempt')
-    new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(enrollment.rootSessionId, String(exec.callId), assessments.map((assessment, index) => ({
+    const alignment = new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(enrollment.rootSessionId, String(exec.callId), assessments.map((assessment, index) => ({
       instanceId: String(exec.callId) + ':' + index, action: assessment.action,
       adapter: manifest.kind, ...(file ? { fileExists: file.exists } : {}),
       target: targets[index]!, facts: assessment.facts, sourceIds: dataSourceIds,
@@ -532,7 +532,7 @@ export class RuntimeHost {
     const trustedForward = proxyContext?.operation === 'mcp_forward'
       && proxyContext.targetTool === exec.name && proxyContext.effectCallId === String(exec.callId)
       && proxyContext.agentId === enrollment.agentId
-    return { executionId, binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
+    return { executionId, anomaly: alignment.anomaly, binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
       kind: delegation || this.#mcp.get(exec.name)?.client.proxy || trustedForward ? 'composite' : 'leaf',
       ...(http ? { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n' + http.input.method + ' ' + http.input.url
         + '\n固定连接地址：' + http.addresses.map(entry => entry.address).join(', ') + '\n数据类别：' + String(assessments[0]!.facts['data.classification']) }

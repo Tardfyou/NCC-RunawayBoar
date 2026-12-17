@@ -7,7 +7,7 @@ import type { Decision, DecisionKind, Facts, Fact, Risk, Scalar } from './types.
 
 /** Only host-supplied, named semantic facts may be consulted by a policy. */
 export const fields = [
-  'intent.category', 'intent.readAllowed', 'intent.writeAllowed', 'intent.execAllowed',
+  'context.outcome', 'asset.posture', 'intent.category', 'intent.readAllowed', 'intent.writeAllowed', 'intent.execAllowed',
   'intent.transferAllowed', 'intent.delegateAllowed', 'intent.matches',
   'target.sensitive', 'target.inTaskScope', 'target.trusted', 'target.operatorPermitsConfirmation',
   'target.hostManaged',
@@ -17,7 +17,7 @@ export const fields = [
 ] as const
 type ValueType = 'string' | 'boolean' | 'number' | 'null' | 'list:string' | 'list:boolean' | 'list:number' | 'list:null' | 'list:unknown'
 const fieldType = (name: typeof fields[number]): ValueType => name === 'data.labels' ? 'list:string'
-  : ['intent.category', 'target.path', 'target.root', 'data.classification'].includes(name) ? 'string' : 'boolean'
+  : ['context.outcome', 'asset.posture', 'intent.category', 'target.path', 'target.root', 'data.classification'].includes(name) ? 'string' : 'boolean'
 const scalar = z.union([z.string().max(4096), z.number().finite(), z.boolean(), z.null()])
 const constant = z.union([scalar, z.array(scalar).max(128)])
 const operand = z.union([
@@ -158,6 +158,28 @@ function evaluate(c: Condition, facts: Facts): Truth {
   }
 }
 
+// Strong Kleene logic is monotone in the information order. Deleting a
+// field while a predicate stays true yields an inclusion-minimal witness
+// after one pass. This justifies a branch, never an entire compound grant.
+function support(condition: Condition, facts: Facts): string[] {
+  const available: Record<string, Fact> = Object.create(null)
+  const collect = (item: Condition): void => {
+    if ('not' in item) return collect(item.not)
+    if ('all' in item || 'any' in item) return ('all' in item ? item.all : item.any).forEach(collect)
+    for (const op of [item.left, item.right]) if ('field' in op) {
+      const value = resolve(op, facts)
+      if (value !== undefined) available[op.field] = value
+    }
+  }
+  collect(condition)
+  for (const key of Object.keys(available).sort()) {
+    const original = available[key]!
+    delete available[key]
+    if (evaluate(condition, available).value !== true) available[key] = original
+  }
+  return Object.keys(available).sort()
+}
+
 const decisionOrder: Record<DecisionKind, number> = { allow: 0, ask: 1, deny: 2 }
 const riskOrder: Record<Risk, number> = { low: 0, medium: 1, high: 2, critical: 3 }
 
@@ -171,14 +193,14 @@ export function assessActions(doc: PolicyDocument, assessments: readonly ActionA
   return {
     ...highest,
     risk: decisions.reduce<Risk>((a, b) => riskOrder[b.risk] > riskOrder[a] ? b.risk : a, 'low'),
-    matches: decisions.flatMap(d => d.matches),
+    matches: decisions.flatMap((d, actionIndex) => d.matches.map(match => ({ ...match, actionIndex }))),
     unknownFields: [...new Set(decisions.flatMap(d => d.unknownFields))].sort(),
   }
 }
 
 /** Evaluate all actions, preserving hard denials and unknowns across policy branches. */
 export function evaluatePolicies(doc: PolicyDocument, actions: readonly string[], facts: Facts): Decision {
-  const hits: { policyId: string; branchId: string; reason: string; decision: DecisionKind; risk: Risk }[] = []
+  const hits: { policyId: string; branchId: string; reason: string; decision: DecisionKind; risk: Risk; basis?: string[] }[] = []
   const missing = new Set<string>()
   for (const action of new Set(actions)) {
     const applicable = doc.policies.filter(p => p.actions.includes(action))
@@ -189,7 +211,7 @@ export function evaluatePolicies(doc: PolicyDocument, actions: readonly string[]
         const r = evaluate(branch.when, facts)
         if (r.value === true) {
           matched = true
-          hits.push({ policyId: p.id, branchId: branch.id, ...branch })
+          hits.push({ policyId: p.id, branchId: branch.id, ...branch, basis: support(branch.when, facts) })
         } else if (r.value === 'unknown') {
           for (const field of r.missing) missing.add(field)
         }
@@ -204,7 +226,7 @@ export function evaluatePolicies(doc: PolicyDocument, actions: readonly string[]
   return {
     decision: highest.decision, risk, policyVersion: doc.digest,
     reason: highest.reason,
-    matches: hits.map(({ policyId, branchId, reason }) => ({ policyId, branchId, reason })),
+    matches: hits.map(({ policyId, branchId, reason, basis }) => ({ policyId, branchId, reason, ...(basis ? { basis } : {}) })),
     unknownFields: [...missing].sort(),
   }
 }
