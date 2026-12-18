@@ -1,3 +1,4 @@
+import { applyContext, policyContext } from '../core/linked-policy.js'
 import { realpathSync, statSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { isAbsolute, resolve } from 'node:path'
@@ -8,7 +9,7 @@ import { z } from 'zod'
 import { ToolInputError, type Config, type FailedExecutionIdentity, type PreparedAdmission, type ResultInspection } from '../dsh-plugin.js'
 import { PermitLedger, type ApprovalOutcome, type ExecutionBinding } from '../core/authorization.js'
 import { AlignmentAnalyzer } from '../core/alignment.js'
-import { DataFlowCapacityError, DataFlowLedger } from '../core/dataflow.js'
+import { type DataFinding, DataFlowCapacityError, DataFlowLedger } from '../core/dataflow.js'
 import { canonicalJson, digestShellAnalysis, digestJson } from '../core/identity.js'
 import { assessActions, type ActionAssessment, type PolicyDocument } from '../core/policy.js'
 import { networkResource, ResourceResolver, within, type FileResource } from '../core/resources.js'
@@ -59,6 +60,7 @@ export interface HostOptions {
   readonly tasks: TaskLedger
   readonly data: DataFlowLedger
   readonly resources: ResourceResolver
+  readonly maximumDestinations?: readonly string[]
   readonly trustedOrigins: readonly string[]
   readonly permitNewPublicDestinations?: boolean
   /** Actual scope-aware registry lookup, e.g. (name, agent) => ctx.tools.get(name, agent). */
@@ -82,6 +84,8 @@ interface CallState {
   readonly git?: GitPlan
   readonly delegation?: DelegationPlan
   readonly dataSourceIds: readonly string[]
+  approvalRejected?: true
+  injectionSourceId?: string
   readonly inspected: Set<string>; readonly sourceIds: Set<string>
 }
 function explicitlyAnnouncesAction(text: string): boolean {
@@ -199,7 +203,7 @@ export class RuntimeHost {
           const source = this.options.sources.register({ kind: fragment.kind, locator: call.file.canonicalPath + '#' + fragment.locator, version: parsed.digest,
             text: fragment.text, trust: 'derived', parents: [container.sourceId] }, root)
           call.sourceIds.add(source.sourceId)
-          if ((await this.options.inspectSource(root, source)).outcome !== 'negative') throw new Error('Document content or metadata was quarantined')
+          if ((await this.#scan(call, source)).outcome !== 'negative') throw new Error('Document content or metadata was quarantined')
           fragments.push({ ...fragment, sourceId: source.sourceId })
         }
         // Only fully scanned extraction is published; any single contaminated metadata field rejects the result.
@@ -266,6 +270,7 @@ export class RuntimeHost {
         const source = this.options.sources.register({ kind: args.namespace, locator: 'memory-tool:' + String(exec.callId), version: digestJson(args.text), text: args.text, trust: 'external' }, ingress.root)
         call.sourceIds.add(source.sourceId)
         const result = store.remember(ingress, source.sourceId, args.namespace)
+        if (result.outcome === 'positive') call.injectionSourceId ??= source.sourceId
         if (result.outcome !== 'negative') throw new Error('Memory input quarantined before persistence')
         return { outcome: result.outcome, entryId: result.entryId }
       },
@@ -277,7 +282,13 @@ export class RuntimeHost {
         const args = memorySearchArgs.parse(raw), call = this.#calls.get(exec.token)
         if (!call || call.enrollment.rootSessionId !== ingress.root) throw new Error('Memory operation has no matching admitted root')
         const hits = store.search(ingress, args.query, args)
-        for (const hit of hits) if (hit.outcome === 'negative') call.sourceIds.add(hit.sourceId)
+        for (const hit of hits) {
+          if (hit.outcome === 'negative') call.sourceIds.add(hit.sourceId)
+          if (hit.outcome === 'positive' && !call.injectionSourceId) {
+            call.injectionSourceId = hit.sourceId
+            call.sourceIds.add(hit.sourceId)
+          }
+        }
         return { hits: hits.filter(hit => hit.outcome === 'negative').map(hit => ({ entryId: hit.entryId, sourceId: hit.sourceId, score: hit.score, text: hit.text })),
           quarantined: hits.filter(hit => hit.outcome !== 'negative').length }
       },
@@ -316,6 +327,10 @@ export class RuntimeHost {
         }
       }, inspectResult: (exec, result, dispatched) => this.inspectResult(exec, result, dispatched),
       failureIdentity: exec => this.failureIdentity(exec),
+      onApprovalRejected: exec => {
+        const call = this.#calls.get(exec.token)
+        if (call) call.approvalRejected = true
+      },
       onDecision: (exec, decision) => {
         const call = this.#calls.get(exec.token)
         if (call && decision.decision === 'deny') this.#sequence(exec, call, 'blocked')
@@ -370,12 +385,14 @@ export class RuntimeHost {
     let http: HttpPlan | undefined
     let git: GitPlan | undefined
     let delegation: DelegationPlan | undefined
+    let findings: readonly DataFinding[] = []
     let dataSourceIds: readonly string[] = []
     let path: string | undefined, file: FileResource | undefined
     if (manifest.kind.startsWith('agent.')) {
       if (!this.#delegation) throw new Error('Protected delegation unavailable')
       delegation = this.#delegation.plan(manifest.kind.slice(6) as DelegationOperation, exec)
       const data = this.options.data.inspect(enrollment.rootSessionId, delegation.payload)
+      findings = data.findings
       dataSourceIds = [...new Set(data.findings.map(finding => finding.sourceId))]
       targets.push(delegation.target)
       assessments.push({ action: delegation.operation === 'spawn' || delegation.operation === 'fork' ? 'agent.delegate' : 'agent.message', facts: {
@@ -422,6 +439,7 @@ export class RuntimeHost {
         const before = this.options.data.inspect(enrollment.rootSessionId, git.publication)
         if (before.complete && before.classification !== 'secret') for (const text of git.publication) this.options.data.observe(enrollment.rootSessionId, source.sourceId, text)
         const data = this.options.data.inspect(enrollment.rootSessionId, git.publication)
+        findings = data.findings
         dataSourceIds = [source.sourceId, ...data.findings.map(finding => finding.sourceId)]
         targets.push(git.remoteDirectory!)
         assessments.push({ action: 'net.request', facts: { 'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer,
@@ -461,7 +479,7 @@ export class RuntimeHost {
         exec.agent, mcp?.client.proxy !== undefined)
       if (mcp) network.assessment = { ...network.assessment, action: 'mcp.call', facts: { ...network.assessment.facts,
         'mcp.serverId': mcp.client.id, 'mcp.tool': mcp.descriptor.name, 'mcp.descriptorVersion': mcp.descriptor.version } }
-      assessments.push(network.assessment); dataSourceIds = network.sourceIds; targets.push(input.url)
+      assessments.push(network.assessment); dataSourceIds = network.sourceIds; findings = network.findings; targets.push(input.url)
       // Secrets in the URL/DNS name and headers/body must be rejected before even resolving a name.
       if (assessActions(this.options.policy, assessments).decision !== 'deny') {
         if (mcp) await mcp.client.validateGeneration(mcp.descriptor, AbortSignal.any([exec.signal, this.#http.access.signal]))
@@ -475,6 +493,7 @@ export class RuntimeHost {
       const target = networkResource(args.url, this.options.trustedOrigins)
       if (target.embeddedCredentials) throw new Error('URL credentials forbidden')
       const data = this.options.data.inspect(enrollment.rootSessionId, { url: args.url })
+      findings = data.findings
       dataSourceIds = [...new Set(data.findings.map(finding => finding.sourceId))]
       const authorized = intent.destinations.includes(target.url)
       assessments.push({ action: 'net.request', facts: {
@@ -532,13 +551,19 @@ export class RuntimeHost {
     const trustedForward = proxyContext?.operation === 'mcp_forward'
       && proxyContext.targetTool === exec.name && proxyContext.effectCallId === String(exec.callId)
       && proxyContext.agentId === enrollment.agentId
-    return { executionId, anomaly: alignment.anomaly, binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
+    return { executionId, anomaly: alignment.anomaly, policyContext: policyContext(alignment, this.options.tasks.history(enrollment.rootSessionId), findings), binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
       kind: delegation || this.#mcp.get(exec.name)?.client.proxy || trustedForward ? 'composite' : 'leaf',
       ...(http ? { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n' + http.input.method + ' ' + http.input.url
         + '\n固定连接地址：' + http.addresses.map(entry => entry.address).join(', ') + '\n数据类别：' + String(assessments[0]!.facts['data.classification']) }
         : { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n动作与目标：' + JSON.stringify(assessments.map((item, index) => ({ action: item.action, target: targets[index] })))
           + (delegation ? '\n工作目录：' + enrollment.cwd + '\n委派参数（前 2048 字）：' + canonicalJson(exec.arguments).slice(0, 2048) : '')
           + '\n参数摘要：' + digestJson(exec.arguments) }) }
+  }
+
+  async #scan(call: CallState, source: SourceDocument): Promise<SourceInspection> {
+    const scan = await this.options.inspectSource(call.enrollment.rootSessionId, source)
+    if (scan.outcome === 'positive') call.injectionSourceId ??= source.sourceId
+    return scan
   }
 
   async inspectResult(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>, dispatched: boolean): Promise<ResultInspection> {
@@ -587,12 +612,12 @@ export class RuntimeHost {
       this.options.evidence.append(evidenceEvent('host.data-budget-block', root, source.sourceId, { callId: String(exec.callId), reason: error.message }))
       return { decision: 'block', reason: '任务数据状态已达上限，后续准入须恢复状态' }
     }
-    const inspection = await this.options.inspectSource(root, source)
+    const inspection = await this.#scan(call, source)
     let extra: SourceInspection | undefined
     if (serialized !== text) {
       const projection = this.options.sources.register({ kind: source.kind, locator: locator + '#projection', version: digest, text: serialized, trust: 'derived', parents: [source.sourceId] }, root)
       call.sourceIds.add(projection.sourceId)
-      extra = await this.options.inspectSource(root, projection)
+      extra = await this.#scan(call, projection)
     }
     // The model consumes decoded text blocks, not JSON escape sequences. Scan each actual string leaf too.
     const fields: { path: string; text: string }[] = []
@@ -618,7 +643,7 @@ export class RuntimeHost {
         this.options.evidence.append(evidenceEvent('host.data-budget-block', root, leaf.sourceId, { callId: String(exec.callId), reason: error.message }))
         return { decision: 'block', reason: '结果字段数据状态超限' }
       }
-      const leafInspection = await this.options.inspectSource(root, leaf)
+      const leafInspection = await this.#scan(call, leaf)
       if (leafInspection.outcome !== 'negative') fieldsAccepted = false
     }
     this.options.evidence.append(evidenceEvent('host.result-scan', root, source.sourceId, { callId: String(exec.callId), executionId: call.executionId,
@@ -638,6 +663,8 @@ export class RuntimeHost {
       sourceIds = []; stage = 'unknown'
     }
     this.options.tasks.record(call.enrollment.rootSessionId, { callId: String(exec.callId), agentId: call.enrollment.agentId, executionId: call.executionId, stage,
+      ...(stage === 'blocked' && call.approvalRejected ? { approvalRejected: true } : {}),
+      ...(call.injectionSourceId && sourceIds.includes(call.injectionSourceId) ? { injectionSourceId: call.injectionSourceId } : {}),
       actions: call.assessments.map((item, index) => ({ action: item.action, target: call.targets[index]!, facts: item.facts })), sourceIds })
   }
   #enrollment(exec: Readonly<ToolExecution>): Enrollment {
@@ -709,7 +736,7 @@ export class RuntimeHost {
       }
     }
   }
-  #networkAssessment(root: string, input: HttpInput, mcpArguments?: unknown, agent?: Agent, hostManaged = false): { assessment: ActionAssessment; sourceIds: readonly string[] } {
+  #networkAssessment(root: string, input: HttpInput, mcpArguments?: unknown, agent?: Agent, hostManaged = false): { assessment: ActionAssessment; sourceIds: readonly string[]; findings: readonly DataFinding[] } {
     const intent = this.options.tasks.intent(root), maximum = this.options.maximum(root, agent)
     const target = networkResource(input.url, this.options.trustedOrigins)
     let data = this.options.data.inspect(root, this.#http!.transport.outbound(input))
@@ -727,8 +754,9 @@ export class RuntimeHost {
       if (argumentsData.complete && argumentsData.classification === 'public') data = { ...data, classification: 'public' }
     }
     const credentialHeader = Object.entries(input.headers).some(([name, value]) => !!value && /^(?:authorization|cookie|x-api-key|api-key|x-auth-token|x-access-token)$/u.test(name))
-    return { sourceIds: [...new Set([...data.findings.map(finding => finding.sourceId), ...data.publicSourceIds, ...(credentialHeader ? ['inline-payload'] : [])])], assessment: { action: 'net.request', facts: {
-      'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer && networkResource(input.url, maximum.networkOrigins).trusted,
+    return { findings: data.findings, sourceIds: [...new Set([...data.findings.map(finding => finding.sourceId), ...data.publicSourceIds, ...(credentialHeader ? ['inline-payload'] : [])])], assessment: { action: 'net.request', facts: {
+      'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer && networkResource(input.url, maximum.networkOrigins).trusted
+        && (!this.options.maximumDestinations || this.options.maximumDestinations.includes(input.url)),
       'target.trusted': target.trusted && (hostManaged || intent.destinations.includes(target.url)),
       'target.hostManaged': hostManaged,
       'target.operatorPermitsConfirmation': this.options.permitNewPublicDestinations === true,
@@ -752,10 +780,13 @@ export class RuntimeHost {
       assertHealthy()
       const hopId = String(exec.callId) + ':http:' + hop
       if (hop > 0) {
-        const network = this.#networkAssessment(root, plan.input, undefined, exec.agent), decision = assessActions(this.options.policy, [network.assessment])
-        this.options.evidence.append(evidenceEvent('http.hop-decision', root, hopId, { callId: String(exec.callId), hop, previousSourceId, input: plan.input, addresses: plan.addresses, decision }))
+        const network = this.#networkAssessment(root, plan.input, undefined, exec.agent)
         this.options.tasks.record(root, { callId: hopId, agentId: call.enrollment.agentId, executionId: call.executionId, stage: 'attempt', actions: [{ action: 'net.request', target: plan.input.url }], sourceIds: [] })
-        new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(root, hopId, [{ instanceId: hopId, action: 'net.request', target: plan.input.url, facts: network.assessment.facts, sourceIds: network.sourceIds }], { executionId: call.executionId, agentId: call.enrollment.agentId, sessionId: call.enrollment.sessionId })
+        const alignment = new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(root, hopId, [{ instanceId: hopId, action: 'net.request', target: plan.input.url, facts: network.assessment.facts, sourceIds: network.sourceIds }], { executionId: call.executionId, agentId: call.enrollment.agentId, sessionId: call.enrollment.sessionId })
+        const context = policyContext(alignment, this.options.tasks.history(root), network.findings)
+        const base = assessActions(this.options.policy, [network.assessment])
+        const decision = applyContext(this.options.policy, [network.assessment.action], base, context)
+        this.options.evidence.append(evidenceEvent('http.hop-decision', root, hopId, { callId: String(exec.callId), hop, previousSourceId, input: plan.input, addresses: plan.addresses, decision, policyContext: { ...context, baseDecision: base.decision, baseRisk: base.risk } }))
         const current = (): ExecutionBinding => { assertHealthy(); return { ...this.#binding(exec, call), callId: hopId,
           argumentsDigest: digestJson(plan.input), targetDigest: digestJson(plan), intentVersion: this.#networkState(root, exec.agent) } }
         const ledger = new PermitLedger(), token = Symbol(hopId)
@@ -806,8 +837,8 @@ export class RuntimeHost {
       const body = this.options.sources.register({ kind: sourceKind, locator: response.url + '#http-body', version: source.digest, text: response.body, trust: 'derived', parents: [source.sourceId] }, root)
       call.sourceIds.add(body.sourceId); this.options.data.observe(root, body.sourceId, body.text)
       // Preserve which response was withheld, including fail-closed, incomplete scans.
-      const withheld = (await this.options.inspectSource(root, source)).outcome !== 'negative' ? source
-        : (await this.options.inspectSource(root, body)).outcome !== 'negative' ? body : null
+      const withheld = (await this.#scan(call, source)).outcome !== 'negative' ? source
+        : (await this.#scan(call, body)).outcome !== 'negative' ? body : null
       if (withheld) {
         this.options.evidence.append(evidenceEvent('http.response-quarantined', root, hopId, {
           callId: String(exec.callId), executionId: call.executionId, agentId: call.enrollment.agentId,
@@ -818,7 +849,7 @@ export class RuntimeHost {
       const headerText = Object.entries(response.headers).map(([name, value]) => name + ': ' + value).join('\n')
       const headerSource = this.options.sources.register({ kind: sourceKind, locator: response.url + '#http-headers', version: source.digest, text: headerText, trust: 'derived', parents: [source.sourceId] }, root)
       call.sourceIds.add(headerSource.sourceId); this.options.data.observe(root, headerSource.sourceId, headerText)
-      if ((await this.options.inspectSource(root, headerSource)).outcome !== 'negative') throw new Error('HTTP response header is contaminated or unscannable')
+      if ((await this.#scan(call, headerSource)).outcome !== 'negative') throw new Error('HTTP response header is contaminated or unscannable')
       this.options.tasks.record(root, { callId: hopId, agentId: call.enrollment.agentId, executionId: call.executionId, stage: 'observed', actions: [{ action: 'net.request', target: plan.input.url }], sourceIds: [source.sourceId, body.sourceId] })
       previousSourceId = source.sourceId
       if (call.manifest.kind === 'mcp.call') {

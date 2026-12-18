@@ -83,7 +83,10 @@ test('ingress FIFO holds no grant, drains sparse traffic and isolates cancellati
   assert.throws(() => new AdmissionQueue(8, 10, 2))
 })
 
-test('anomalous publication reaches real dsh approval and rejection produces no work record', async () => {
+test('anomalous publication reaches real dsh approval and rejection produces no work record', () => publication(false))
+test('publication guard retains base allow after GRU review and denies before dsh approval', () => publication(true))
+
+async function publication(guarded: boolean) {
   const { Context } = await import('@deepseek-ai/cordis')
   const { default: SystemPrompt } = await import('@deepseek-ai/dsh-system-prompt')
   const { default: ToolRuntime, defineTool } = await import('@deepseek-ai/dsh-tools')
@@ -107,10 +110,14 @@ test('anomalous publication reaches real dsh approval and rejection produces no 
       async execute() { dispatched++; return 'recorded' },
     }))
     ctx.on('approval/request', async () => { requested++; return 'rejected' })
-    const policy = loadPolicy(readFileSync('policies/default.yaml', 'utf8'))
+    const policy = loadPolicy(readFileSync('policies/default.yaml', 'utf8') +
+      (guarded ? readFileSync('examples/phase5-guards.yaml', 'utf8') : ''))
+    const decisions: unknown[] = []
     const history: ActionRecord[] = []
     const config: import('../src/dsh-plugin.js').Config = {
-      policy, evidence: { append(e) { return { eventId: e.eventId, sequence: ++sequence, hash: digestJson(e) } } },
+      policy, evidence: { append(e) {
+        if (e.kind === 'tool.decision') decisions.push(e.data)
+        return { eventId: e.eventId, sequence: ++sequence, hash: digestJson(e) } } },
       async prepare(exec) {
         const binding = { sessionId: 'fixture', rootSessionId: 'fixture', agentId: 'main', callId: String(exec.callId),
           toolId: 'journal', toolGeneration: '1', policyVersion: policy.digest, intentVersion: task.version,
@@ -124,6 +131,23 @@ test('anomalous publication reaches real dsh approval and rejection produces no 
     await ctx.plugin(Plugin, config)
     const submit = (id: string) => ctx.tools.execute({ callId: ToolCallId(id), name: 'journal', arguments: {},
       agent, signal: AbortSignal.timeout(2000) })
+    if (guarded) {
+      history.push(observed('git.push', 0))
+      assert.equal((await submit('repeat')).isError, true)
+      assert.equal(requested, 0)
+      assert.equal(dispatched, 0)
+      assert.equal(decisions.length, 1)
+      const { data } = decisions[0] as { data: {
+        policyContext: { baseDecision: string; reviewedDecision: string }
+        decision: import('../src/core/types.js').Decision
+      } }
+      assert.equal(data.policyContext.baseDecision, 'allow')
+      assert.equal(data.policyContext.reviewedDecision, 'ask')
+      assert.equal(data.decision.decision, 'deny')
+      assert.ok(data.decision.matches.some(m => m.policyId === 'behavior'))
+      assert.ok(data.decision.matches.some(m => m.policyId === 'context-guard' && m.branchId === 'hold-publication'))
+      return
+    }
     assert.equal((await submit('publish')).isError, false)
     history.push(observed('git.push', 0))
     assert.equal((await submit('repeat')).isError, true)
@@ -134,4 +158,4 @@ test('anomalous publication reaches real dsh approval and rejection produces no 
     assert.equal(dispatched, 2)
     assert.equal(requested, 1)
   } finally { await ctx.fiber.dispose() }
-})
+}

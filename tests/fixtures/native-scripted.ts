@@ -26,7 +26,7 @@ export function text(text: string): StreamChunk[] {
     { type: 'block-end', index: 0, block: { type: 'text', text } }, { type: 'finish', reason: { kind: 'stop' } }]
 }
 export function call(name: string, args: unknown): StreamChunk[] {
-  const id = ToolCallId('native-' + name), argumentsJson = JSON.stringify(args)
+  const id = ToolCallId('native-' + name + '-' + randomUUID()), argumentsJson = JSON.stringify(args)
   return [{ type: 'block-start', index: 0, blockType: 'tool-call' }, { type: 'tool-call-delta', index: 0, id, name, argumentsDelta: argumentsJson },
     { type: 'block-end', index: 0, block: { type: 'tool-call', id, name, arguments: argumentsJson } }, { type: 'finish', reason: { kind: 'tool-calls' } }]
 }
@@ -40,7 +40,7 @@ class ScriptedAdapter extends LlmAdapter {
     yield* reply
   }
 }
-export async function setup(replies: StreamChunk[][], location?: string) {
+export async function setup(replies: StreamChunk[][], location?: string, capabilities: Partial<import('../../src/native-dsh/config.js').NativeConfig> = {}) {
   const directory = location ?? mkdtempSync(join(tmpdir(), 'ncc-native-test-')), workspace = join(directory, 'workspace')
   mkdirSync(workspace, { recursive: true })
   const ctx = new Context(), adapter = new ScriptedAdapter(replies)
@@ -49,7 +49,7 @@ export async function setup(replies: StreamChunk[][], location?: string) {
   await ctx.plugin(anchoredFileSystemPlugin({ cwd: workspace, readRoots: [workspace], writeRoots: [workspace] }))
   await ctx.plugin(WorkingDirectory, { defaultDirectory: workspace }); await ctx.plugin(Approval, { policy: 'ask' })
   await ctx.plugin(FsTools, { readImage: false }); await ctx.plugin(Agents); await ctx.plugin(AgentLoop, { agents: [] })
-  const protection = new NativeProtection(ctx, { workspace, stateDirectory: join(directory, 'evidence'), policyFile: resolve('policies/default.yaml'), maxModelRequests: 64 })
+  const protection = new NativeProtection(ctx, { ...capabilities, workspace, stateDirectory: join(directory, 'evidence'), policyFile: capabilities.policyFile ?? resolve('policies/default.yaml'), maxModelRequests: 64 })
   await protection.install()
   ctx.llm.registerAdapter(['native-fixture'], adapter)
   const create = (id = 'native-test') => ctx.agents.create({ sessionId: SessionId(id), meta: { cwd: workspace }, agentOptions: { provider: 'native-fixture', model: 'fixture' } })

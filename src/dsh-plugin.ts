@@ -1,3 +1,4 @@
+import { applyContext, type PolicyContext } from './core/linked-policy.js'
 import type { Context } from '@deepseek-ai/cordis'
 import type { ToolExecution, ToolExecutionResult, PreToolDecision, PostToolDecision } from '@deepseek-ai/dsh-tools'
 import type {} from '@deepseek-ai/dsh-user-approval'
@@ -12,6 +13,7 @@ import type { Decision, Facts } from './core/types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from './evidence/store.js'
 
 export interface PreparedAdmission {
+  readonly policyContext?: PolicyContext
   readonly anomaly?: AnomalyEvidence
   readonly executionId?: string
   readonly binding: ExecutionBinding
@@ -43,6 +45,7 @@ export interface Config {
   /** Scan both value and content and commit data labels before resolving. */
   inspectResult(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>, dispatched: boolean): Promise<ResultInspection>
   /** Trusted host sequence/provenance observers. Exceptions close admission health. */
+  onApprovalRejected?(exec: Readonly<ToolExecution>): void
   onDecision?(exec: Readonly<ToolExecution>, decision: Decision): void
   onFinal?(exec: Readonly<ToolExecution>, result: Readonly<ToolExecutionResult>, dispatched: boolean): void
   /** Host-authenticated identity for attempts rejected before PreparedAdmission exists. */
@@ -180,10 +183,15 @@ export default class RunawayBoar {
       if (prepared.assessments && digestJson([...new Set(prepared.actions)].sort()) !== digestJson([...new Set(prepared.assessments.map(a => a.action))].sort())) throw new Error('Assessment/action mismatch')
       if (prepared.kind === 'leaf' && prepared.actions.some(a => a === 'agent.delegate' || a === 'agent.message')) throw new Error('Delegation must not hold a leaf lease')
       const policyDecision = prepared.assessments ? assessActions(this.config.policy, prepared.assessments) : evaluatePolicies(this.config.policy, prepared.actions, prepared.facts)
-      const decision = reviewAnomaly(policyDecision, prepared.anomaly)
+      const reviewed = reviewAnomaly(policyDecision, prepared.anomaly)
+      // Guards inspect the original policy snapshot even when GRU has already requested confirmation.
+      const decision = applyContext(this.config.policy, prepared.actions, reviewed, prepared.policyContext, policyDecision)
       const active: Active = { prepared, binding, decision, spanId: randomUUID(), dispatched: false }
       this.#active.set(exec.token, active)
-      this.#record(exec, active, 'tool.decision', { arguments: exec.arguments, actions: prepared.actions, facts: prepared.facts, ...(prepared.assessments ? { assessments: prepared.assessments } : {}), ...(prepared.anomaly ? { anomaly: prepared.anomaly } : {}), decision, binding })
+      this.#record(exec, active, 'tool.decision', { arguments: exec.arguments, actions: prepared.actions, facts: prepared.facts, ...(prepared.assessments ? { assessments: prepared.assessments } : {}), ...(prepared.anomaly ? { anomaly: prepared.anomaly } : {}),
+        policyContext: { ...prepared.policyContext, baseDecision: policyDecision.decision, baseRisk: policyDecision.risk,
+          reviewedDecision: reviewed.decision, reviewedRisk: reviewed.risk },
+        decision, binding })
       try { this.config.onDecision?.(exec, decision) }
       catch { this.#healthy = false; throw new Error('Host sequence persistence unavailable') }
       if (decision.decision === 'deny') return { kind: 'deny', reason: decision.reason }
@@ -202,6 +210,10 @@ export default class RunawayBoar {
           signal: AbortSignal.any([exec.signal, AbortSignal.timeout(this.config.permitLifetimeMs ?? 60_000)]),
         }) : 'unavailable'
         this.#record(exec, active, 'tool.approval-outcome', { outcome })
+        if (outcome === 'rejected') {
+          try { this.config.onApprovalRejected?.(exec) }
+          catch { this.#healthy = false; throw new Error('Approval rejection persistence unavailable') }
+        }
         if (exec.signal.aborted) this.#ledger.cancel(exec.token)
         this.#ledger.resolve(exec.token, this.#current(exec, active), outcome)
         this.#record(exec, active, 'tool.approval', { outcome, state: this.#ledger.state(exec.token) })

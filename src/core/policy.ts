@@ -284,9 +284,9 @@ export function evaluatePolicies(doc: PolicyDocument, actions: readonly string[]
 
 
 /** Call-wide guards see a fixed snapshot of the base decision, independent of rule order. */
-export function applyGuards(doc: PolicyDocument, actions: readonly string[], base: Decision, context: Facts): Decision {
+export function applyGuards(doc: PolicyDocument, actions: readonly string[], base: Decision, context: Facts, snapshot: Decision = base): Decision {
   if (!doc.guards) return base
-  const facts = { ...context, 'base.decision': base.decision, 'base.risk': base.risk }
+  const facts = { ...context, 'base.decision': snapshot.decision, 'base.risk': snapshot.risk }
   const matches = [...base.matches], missing = new Set(base.unknownFields)
   let { decision, risk, reason } = base
   for (const guard of doc.guards) {
