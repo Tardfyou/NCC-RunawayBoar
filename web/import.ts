@@ -1,4 +1,5 @@
 import { z } from './offline-schema.js'
+import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
 import { interpretationSchema } from '../src/core/intent-interpretation.js'
 import { behaviorSchema } from '../src/core/behavior.js'
@@ -76,6 +77,21 @@ const schema = z.object({
         decision: nullable,
         risk: nullable,
         effect: nullable,
+        policyExplanation: z.object({
+          baseDecision: z.enum(['allow', 'ask', 'deny']).nullable(),
+          baseRisk: z.enum(['low', 'medium', 'high', 'critical']).nullable(),
+          policyVersion: digest.nullable(),
+          priorCalls: z.number().int().nonnegative().nullable(),
+          approval: z.enum(['allowed-once','rejected','cancelled','unavailable']).nullable(),
+          dynamicReasons: z.array(id).max(16),
+          truncated: z.boolean(),
+          dispatchRecorded: z.boolean().nullable(),
+          matches: z.array(z.object({ policyId: id, branchId: id, reason: id,
+            basis: z.array(z.enum(allFields)).max(allFields.length).optional(),
+            actionIndex: z.number().int().nonnegative().optional(),
+            raisedDecision: z.boolean().optional(), raisedRisk: z.boolean().optional() })).max(64),
+          unknownFields: z.array(id).max(64)
+        }).optional(),
         resultReview: z.enum(['accept', 'block']).optional(),
         blocker: z.enum(['policy', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
         insight: z

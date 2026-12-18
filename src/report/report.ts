@@ -1,3 +1,5 @@
+import { allFields } from '../core/policy-fields.js'
+import type { Decision } from '../core/types.js'
 import { createHash, randomUUID } from 'node:crypto'
 import { reportCss, reportScript } from './ui-assets.js'
 import { projectInsight, type ReportInsight } from './insight.js'
@@ -8,6 +10,18 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly policyExplanation?: {
+    readonly baseDecision: 'allow' | 'ask' | 'deny' | null
+    readonly baseRisk: 'low' | 'medium' | 'high' | 'critical' | null
+    readonly policyVersion: string | null
+    readonly priorCalls: number | null
+    readonly approval: 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable' | null
+    readonly dynamicReasons: readonly string[]
+    readonly truncated: boolean
+    readonly dispatchRecorded: boolean | null
+    readonly matches: Decision['matches']
+    readonly unknownFields: readonly string[]
+  } | undefined
   readonly resultReview?: 'accept' | 'block' | undefined
   readonly insight?: ReportInsight | undefined
   readonly id: string; readonly sequence: number; readonly time: string; readonly root: string; readonly lane: string; readonly kind: string
@@ -88,6 +102,34 @@ export interface SecurityReport {
 type RecordValue = Record<string, unknown>
 const object = (value: unknown): RecordValue => value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : {}
 const string = (value: unknown): string | null => typeof value === 'string' ? value : null
+const decisionKind = (v: unknown) => v === 'allow' || v === 'ask' || v === 'deny' ? v : null
+const riskLevel = (v: unknown) => v === 'low' || v === 'medium' || v === 'high' || v === 'critical' ? v : null
+const policyId = (v: unknown) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,127}$/u.test(v) ? v : null
+const receiptKey = (e: EvidenceEvent) => JSON.stringify([e.traceId, e.spanId, object(e.data).callId ?? null, e.kind.startsWith('http.')])
+type Explanation = NonNullable<ReportNode['policyExplanation']>
+function policyReceipts(events: readonly EvidenceEvent[]) {
+  const pending = new Map<string, string>()
+  const receipts = new Map<string, { approval: Explanation['approval']; dispatchRecorded: boolean | null }>()
+  for (const event of events) {
+    if (event.kind === 'tool.decision' || event.kind === 'http.hop-decision') {
+      pending.set(receiptKey(event), event.eventId)
+      receipts.set(event.eventId, { approval: null, dispatchRecorded: null })
+      continue
+    }
+    if (!['tool.final-result', 'tool.approval-outcome', 'http.hop-approval', 'http.dispatch'].includes(event.kind)) continue
+    const key = receiptKey(event), receipt = receipts.get(pending.get(key) ?? '')
+    if (!receipt) continue
+    const value = object(event.data), payload = event.kind.startsWith('http.') ? value : object(value.data)
+    if (event.kind === 'tool.final-result' || event.kind === 'http.dispatch') {
+      receipt.dispatchRecorded = event.kind === 'http.dispatch' ? true : typeof payload.dispatched === 'boolean' ? payload.dispatched : null
+      pending.delete(key)
+    } else {
+      const result = payload.outcome
+      if (result === 'allowed-once' || result === 'rejected' || result === 'cancelled' || result === 'unavailable') receipt.approval = result
+    }
+  }
+  return receipts
+}
 // Withhold an entire original preview, preserving honest byte coordinates rather than rewriting text.
 const localPath = (value: string): boolean => /(?:^|[\s"'`(=:>])\/(?!\/)[\p{L}\p{N}_.-]+(?:\/|$|[\s"'`)\\<])|\b[A-Za-z]:\\/u.test(value)
 
@@ -244,9 +286,46 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (!edgeKeys.has(key)) { edges.push({ from, to, kind }); edgeKeys.add(key) }
   }
   const taskActions = new Map<string, number[]>()
+  const receipts = policyReceipts(events)
+  // Allow short policy prose only. Do not export arbitrary decision summaries or raw facts.
+  function policyReason(trace: string, reason: unknown) {
+    if (restored && typeof reason === 'string' && /^[\p{Script=Han}，。、“”（）；： A-Za-z]{1,256}$/u.test(reason)
+      && safePlanText(reason)) {
+      try {
+        const check = data.inspect(trace, reason)
+        if (check.complete && check.classification === 'public') return reason
+      } catch { /* Unverified policy text stays private. */ }
+    }
+    return '说明已隐藏'
+  }
   for (const [index, event] of events.entries()) {
     const value = object(event.data), nested = object(value.data), binding = object(nested.binding), source = event.kind === 'source.register' ? object(value.source) : {}
-    const decision = object(nested.decision), sourceId = string(source.sourceId)
+    const payload = event.kind === 'http.hop-decision' ? value : nested
+    const decision = object(payload.decision), sourceId = string(source.sourceId)
+    const context = object(payload.policyContext), receipt = receipts.get(event.eventId)
+    const matches = Array.isArray(decision.matches) ? decision.matches : []
+    const policyExplanation: Explanation | undefined = receipt ? {
+      ...receipt,
+      priorCalls: typeof context.priorCalls === 'number' && Number.isSafeInteger(context.priorCalls) && context.priorCalls >= 0 ? context.priorCalls : null,
+      baseDecision: decisionKind(context.baseDecision),
+      baseRisk: riskLevel(context.baseRisk),
+      policyVersion: typeof decision.policyVersion === 'string' && /^[a-f0-9]{64}$/u.test(decision.policyVersion) ? decision.policyVersion : null,
+      dynamicReasons: Array.isArray(decision.dynamicReasons) ? decision.dynamicReasons.slice(0, 16).map(r => policyReason(event.traceId, r)) : [],
+      truncated: matches.length > 64,
+      matches: matches.slice(-64).map(raw => {
+        const match = object(raw)
+        return { policyId: policyId(match.policyId) ?? 'unknown', branchId: policyId(match.branchId) ?? 'unknown',
+          reason: policyReason(event.traceId, match.reason),
+          ...(Array.isArray(match.basis) ? { basis: [...new Set<string>(match.basis.filter(
+            (key): key is string => typeof key === 'string' && allFields.some(field => field === key)
+          ))] } : {}),
+          ...(typeof match.actionIndex === 'number' && Number.isSafeInteger(match.actionIndex) && match.actionIndex >= 0
+            ? { actionIndex: match.actionIndex } : {}),
+          ...(typeof match.raisedDecision === 'boolean' ? { raisedDecision: match.raisedDecision } : {}),
+          ...(typeof match.raisedRisk === 'boolean' ? { raisedRisk: match.raisedRisk } : {}) }
+      }),
+      unknownFields: Array.isArray(decision.unknownFields) ? allFields.filter(field => (decision.unknownFields as unknown[]).includes(field)) : [],
+    } : undefined
     const origin = sourceId ? origins.get(event.traceId + '\0' + sourceId) : undefined
     let preview: string | null = null, previewTruncated = false
     if (sourceId && typeof source.text === 'string' && !localPath(source.text) && restored && previewBytes < 2_097_152 &&
@@ -292,7 +371,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         }
       }
     }
-    const blocker: ReportNode['blocker'] = event.kind === 'tool.decision' && decision.decision === 'deny'
+    const blocker: ReportNode['blocker'] = policyExplanation && decision.decision === 'deny'
       ? 'policy'
       : event.kind === 'model.request-denied' || event.kind === 'model.wire-denied'
         ? 'model-boundary'
@@ -316,11 +395,12 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         : typeof value.agentId === 'string' ? value.agentId === 'main' ? 'main' : 'agent-' + digestJson(value.agentId).slice(0, 12)
         : event.kind.startsWith('http.') ? 'http-executor' : event.kind.startsWith('model.') ? 'model-route' : event.kind.startsWith('memory.') ? 'memory' : 'host',
       kind: event.kind, span: envelopes.get(event.eventId)?.callId ?? digestJson([event.traceId, event.spanId]),
-      decision: ['allow', 'ask', 'deny'].includes(String(decision.decision)) ? String(decision.decision) : event.kind === 'detector.result' ? string(object(value.result).outcome) : null,
-      risk: ['low', 'medium', 'high', 'critical'].includes(String(decision.risk)) ? String(decision.risk) : null,
+      decision: decisionKind(decision.decision) ?? (event.kind === 'detector.result' ? string(object(value.result).outcome) : null),
+      risk: riskLevel(decision.risk),
       effect: ['unknown', 'not-dispatched', 'requires-independent-observation'].includes(String(nested.effect)) ? String(nested.effect)
         : value.outcome === 'unknown' ? 'unknown' : null,
       blocker,
+      ...(policyExplanation ? { policyExplanation } : {}),
       source: sourceId ? { id: sourceId, kind: string(source.kind) ?? 'unknown', trust: ['authenticated-user', 'external', 'derived', 'unknown'].includes(String(source.trust)) ? String(source.trust) as 'authenticated-user' | 'external' | 'derived' | 'unknown' : 'unknown', locatorDigest: digestJson(source.locator ?? null), contentDigest: string(source.digest) ?? 'unknown', preview, previewTruncated, ranges: ranges.get(sourceId) ?? [] } : null,
     }
     if (event.kind === 'model.wire-admitted') {

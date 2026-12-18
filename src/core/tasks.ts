@@ -50,6 +50,8 @@ export const actionRecordSchema = z.strictObject({
   stage: z.enum(['attempt', 'observed', 'blocked', 'unknown']),
   intentVersion: z.uuid().optional(), planSourceId: z.uuid().nullable().optional(),
   actions: z.array(z.strictObject({ action: z.string().min(1).max(128), target: z.string().max(16_384).nullable(), facts: comparisonFactsSchema.optional() })).max(256),
+  approvalRejected: z.literal(true).optional(),
+  injectionSourceId: z.uuid().optional(),
   sourceIds: z.array(z.string().min(1).max(256)).max(256),
 })
 export type ActionRecord = Readonly<z.infer<typeof actionRecordSchema>>
@@ -134,6 +136,8 @@ export class TaskLedger {
       ...(attempt.planSourceId !== undefined ? { planSourceId: attempt.planSourceId } : {}) }
       : { intentVersion: task.intent.version, planSourceId: task.observedPlans.get(input.agentId)?.sourceId ?? null }
     const action = snapshot(actionRecordSchema.parse({ ...proposed, ...context }))
+    if (action.approvalRejected && action.stage !== 'blocked') throw new Error('Invalid rejection stage')
+    if (action.injectionSourceId && (action.stage === 'attempt' || !action.sourceIds.includes(action.injectionSourceId))) throw new Error('Invalid injection source reference')
     for (const id of action.sourceIds) if (this.sources.traceOf(id) !== rootSessionId) throw new Error('Action source belongs to another root')
     const bytes = Buffer.byteLength(canonicalJson(action)); this.#reserve(rootSessionId, bytes, true)
     this.#append(rootSessionId, evidenceEvent('task.action', rootSessionId, action.callId, { action }))
@@ -186,6 +190,8 @@ export class TaskLedger {
         const plan = attempt ? attempt.planSourceId : task.observedPlans.get(data.action.agentId)?.sourceId ?? null
         if (data.action.intentVersion !== undefined && data.action.intentVersion !== version
           || data.action.planSourceId !== undefined && data.action.planSourceId !== plan) throw new Error('Action recovery chronology mismatch')
+        if (data.action.approvalRejected && data.action.stage !== 'blocked') throw new Error('Invalid restored rejection stage')
+        if (data.action.injectionSourceId && (data.action.stage === 'attempt' || !data.action.sourceIds.includes(data.action.injectionSourceId))) throw new Error('Invalid restored injection source reference')
         for (const id of data.action.sourceIds) if (this.sources.traceOf(id) !== event.traceId) throw new Error('Restored action source belongs to another root')
         const bytes = Buffer.byteLength(canonicalJson(data.action)); this.#reserve(event.traceId, bytes, true)
         task.history.push(snapshot(data.action)); task.bytes += bytes; this.#bytes += bytes; this.#actions++

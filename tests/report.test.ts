@@ -15,10 +15,62 @@ import { SourceRegistry } from '../src/core/sources.js'
 import { DataFlowLedger } from '../src/core/dataflow.js'
 import { InjectionDetector } from '../src/core/detector.js'
 import { projectReport, renderReport, reportFromEvidence } from '../src/report/report.js'
+import { validateReport } from '../web/import.js'
 import { projectInsight } from '../src/report/insight.js'
 import { PersistentMemory } from '../src/ingress/memory.js'
 import { browser } from './fixtures/browser.js'
 import { digestJson } from '../src/core/identity.js'
+
+test('policy decision projection preserves branches, guard escalation, unknown facts and dispatch evidence safely', () => {
+  const secret = '/home/alice/.ssh/id_ed25519'
+  const policy = {digest: digestJson('policy')}
+  const events = [
+    evidenceEvent('tool.decision', 'root', 'call', { callId: 'call', data: { decision: {
+      decision: 'deny', risk: 'critical', policyVersion: policy.digest,
+      reason: 'context guard blocked; path ' + secret,
+      matches: [
+        { policyId: 'file-read', branchId: 'scope', reason: secret, basis: ['target.inTaskScope', secret], actionIndex: 0 },
+        { policyId: 'context-guard', branchId: 'hold-read', reason: '已有偏离，要求阻断', raisedRisk: true, raisedDecision: true },
+      ], unknownFields: ['target.inTaskScope'], dynamicReasons: [secret],
+    }, policyContext: { baseDecision: 'allow', baseRisk: 'low' } } }),
+    evidenceEvent('tool.final-result', 'other', 'call', { callId: 'call', data: { dispatched: true } }),
+    evidenceEvent('tool.final-result', 'root', 'call', { callId: 'call', data: { dispatched: false } }),
+  ]
+  const node = validateReport(projectReport(events)).nodes[0]!
+  assert.deepEqual(node.policyExplanation?.matches.map(m => [m.policyId, m.branchId]), [
+    ['file-read', 'scope'], ['context-guard', 'hold-read'],
+  ])
+  assert.deepEqual(node.policyExplanation?.matches[0]?.basis, ['target.inTaskScope'])
+  assert.equal(node.policyExplanation?.matches[0]?.actionIndex, 0)
+  assert.equal(node.policyExplanation?.matches[1]?.raisedRisk, true)
+  assert.equal(node.policyExplanation?.matches[1]?.raisedDecision, true)
+  assert.deepEqual(node.policyExplanation?.dynamicReasons, ['说明已隐藏'])
+  assert.equal(node.policyExplanation?.baseDecision, 'allow')
+  assert.equal(node.policyExplanation?.baseRisk, 'low')
+  assert.equal(node.policyExplanation?.dispatchRecorded, false)
+  assert.deepEqual(node.policyExplanation?.unknownFields, ['target.inTaskScope'])
+  assert.equal(JSON.stringify(node.policyExplanation).includes(secret), false)
+  assert.equal(node.policyExplanation?.matches[0]?.reason, '说明已隐藏')
+})
+
+test('old reports import without explanations and receipts stay scoped to the call and trace', () => {
+  const decision = { decision: 'ask', risk: 'medium' }
+  const report = projectReport([
+    evidenceEvent('tool.decision', 'root', 'span', { callId: 'a', data: { decision } }),
+    evidenceEvent('tool.approval-outcome', 'other', 'span', { callId: 'a', data: { outcome: 'rejected' } }),
+    evidenceEvent('tool.approval-outcome', 'root', 'span', { callId: 'b', data: { outcome: 'cancelled' } }),
+    evidenceEvent('http.hop-decision', 'root', 'span', { callId: 'a', decision }),
+    evidenceEvent('http.hop-approval', 'root', 'span', { callId: 'a', outcome: 'allowed-once' }),
+    evidenceEvent('http.dispatch', 'root', 'span', { callId: 'a' }),
+  ])
+  const nodes = validateReport(JSON.parse(JSON.stringify(report))).nodes
+  assert.equal(nodes[0]?.policyExplanation?.approval, null)
+  assert.equal(nodes[0]?.policyExplanation?.dispatchRecorded, null)
+  assert.equal(nodes[3]?.policyExplanation?.approval, 'allowed-once')
+  assert.equal(nodes[3]?.policyExplanation?.dispatchRecorded, true)
+  const legacy = { ...report, nodes: report.nodes.map(({ policyExplanation, ...rest }) => rest) }
+  assert.equal(validateReport(legacy).nodes[0]?.policyExplanation, undefined)
+})
 
 test('plan previews require the same observed plan and inspected public tool message', () => {
   const plan = '我将读取 ./README.md。'

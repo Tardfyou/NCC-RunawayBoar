@@ -5,16 +5,8 @@ import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import type { Decision, DecisionKind, Facts, Fact, Risk, Scalar } from './types.js'
 
-/** Only host-supplied, named semantic facts may be consulted by a policy. */
-export const fields = [
-  'context.outcome', 'asset.posture', 'intent.category', 'intent.readAllowed', 'intent.writeAllowed', 'intent.execAllowed',
-  'intent.transferAllowed', 'intent.delegateAllowed', 'intent.matches',
-  'target.sensitive', 'target.inTaskScope', 'target.trusted', 'target.operatorPermitsConfirmation',
-  'target.hostManaged',
-  'target.path', 'target.root', 'data.labels', 'data.classification',
-  'command.dangerous', 'command.analyzable', 'authorization.pushApproved',
-  'delegation.protected', 'sequence.untrustedSourceSeen',
-] as const
+import { fields } from './policy-fields.js'
+export { fields } from './policy-fields.js'
 type ValueType = 'string' | 'boolean' | 'number' | 'null' | 'list:string' | 'list:boolean' | 'list:number' | 'list:null' | 'list:unknown'
 const fieldType = (name: typeof fields[number]): ValueType => name === 'data.labels' ? 'list:string'
   : ['context.outcome', 'asset.posture', 'intent.category', 'target.path', 'target.root', 'data.classification'].includes(name) ? 'string' : 'boolean'
