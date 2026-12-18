@@ -13,6 +13,8 @@ export interface ReportNode {
   readonly policyExplanation?: {
     readonly baseDecision: 'allow' | 'ask' | 'deny' | null
     readonly baseRisk: 'low' | 'medium' | 'high' | 'critical' | null
+    readonly reviewedDecision: 'allow' | 'ask' | 'deny' | null
+    readonly reviewedRisk: 'low' | 'medium' | 'high' | 'critical' | null
     readonly policyVersion: string | null
     readonly priorCalls: number | null
     readonly approval: 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable' | null
@@ -309,6 +311,8 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       priorCalls: typeof context.priorCalls === 'number' && Number.isSafeInteger(context.priorCalls) && context.priorCalls >= 0 ? context.priorCalls : null,
       baseDecision: decisionKind(context.baseDecision),
       baseRisk: riskLevel(context.baseRisk),
+      reviewedDecision: decisionKind(context.reviewedDecision),
+      reviewedRisk: riskLevel(context.reviewedRisk),
       policyVersion: typeof decision.policyVersion === 'string' && /^[a-f0-9]{64}$/u.test(decision.policyVersion) ? decision.policyVersion : null,
       dynamicReasons: Array.isArray(decision.dynamicReasons) ? decision.dynamicReasons.slice(0, 16).map(r => policyReason(event.traceId, r)) : [],
       truncated: matches.length > 64,

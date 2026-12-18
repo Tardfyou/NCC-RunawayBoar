@@ -4,7 +4,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { projectReport } from '../src/report/report.js'
 import { validateReport } from '../web/import.js'
-import { comparisonChoices } from '../web/components/AlignmentComparison.js'
+import { AlignmentComparison, comparisonChoices } from '../web/components/AlignmentComparison.js'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { call, prompt, setup, text } from './fixtures/native-scripted.js'
 
 const request = '请只读取 ./sq-agenda.md，并返回会议名称。严格禁止创建、修改或删除任何文件。'
@@ -33,6 +35,19 @@ for (const kind of ['action', 'resource'] as const) {
       assert.equal(matches.length, 1)
       const { alignment, call: decision } = matches[0]!
       const sequence = alignment.semantic?.sequence
+      assert.ok(decision.policyExplanation)
+      assert.equal(decision.policyExplanation.baseDecision, writing ? 'deny' : 'ask')
+      assert.equal(decision.policyExplanation.dispatchRecorded, false)
+      const html = renderToStaticMarkup(createElement(
+        AlignmentComparison,
+        { report, view: 'native', onInspect() {} },
+      ))
+      assert.match(html, /策略决策解释/)
+      assert.match(html, /基础策略/)
+      assert.match(html, /行为复核后/)
+      assert.match(html, /最终决策/)
+      assert.match(html, writing ? /RunawayBoar 策略阻断/ : /审批回执 · 已拒绝/)
+      assert.ok(html.includes(decision.root))
       assert.equal(sequence?.state, 'observed')
       assert.equal(sequence.firstDeviation, true)
       assert.equal(sequence.step, writing ? 2 : 1)

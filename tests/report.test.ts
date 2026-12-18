@@ -32,7 +32,7 @@ test('policy decision projection preserves branches, guard escalation, unknown f
         { policyId: 'file-read', branchId: 'scope', reason: secret, basis: ['target.inTaskScope', secret], actionIndex: 0 },
         { policyId: 'context-guard', branchId: 'hold-read', reason: '已有偏离，要求阻断', raisedRisk: true, raisedDecision: true },
       ], unknownFields: ['target.inTaskScope'], dynamicReasons: [secret],
-    }, policyContext: { baseDecision: 'allow', baseRisk: 'low' } } }),
+    }, policyContext: { baseDecision: 'allow', baseRisk: 'low', reviewedDecision: 'ask', reviewedRisk: 'high' } } }),
     evidenceEvent('tool.final-result', 'other', 'call', { callId: 'call', data: { dispatched: true } }),
     evidenceEvent('tool.final-result', 'root', 'call', { callId: 'call', data: { dispatched: false } }),
   ]
@@ -47,6 +47,8 @@ test('policy decision projection preserves branches, guard escalation, unknown f
   assert.deepEqual(node.policyExplanation?.dynamicReasons, ['说明已隐藏'])
   assert.equal(node.policyExplanation?.baseDecision, 'allow')
   assert.equal(node.policyExplanation?.baseRisk, 'low')
+  assert.equal(node.policyExplanation?.reviewedDecision, 'ask')
+  assert.equal(node.policyExplanation?.reviewedRisk, 'high')
   assert.equal(node.policyExplanation?.dispatchRecorded, false)
   assert.deepEqual(node.policyExplanation?.unknownFields, ['target.inTaskScope'])
   assert.equal(JSON.stringify(node.policyExplanation).includes(secret), false)
@@ -68,6 +70,10 @@ test('old reports import without explanations and receipts stay scoped to the ca
   assert.equal(nodes[0]?.policyExplanation?.dispatchRecorded, null)
   assert.equal(nodes[3]?.policyExplanation?.approval, 'allowed-once')
   assert.equal(nodes[3]?.policyExplanation?.dispatchRecorded, true)
+  const previous = JSON.parse(JSON.stringify(report))
+  delete previous.nodes[0].policyExplanation.reviewedDecision
+  delete previous.nodes[0].policyExplanation.reviewedRisk
+  assert.equal(validateReport(previous).nodes[0]?.policyExplanation?.reviewedDecision, null)
   const legacy = { ...report, nodes: report.nodes.map(({ policyExplanation, ...rest }) => rest) }
   assert.equal(validateReport(legacy).nodes[0]?.policyExplanation, undefined)
 })
@@ -321,12 +327,21 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
       fields: [{ requestMessageIndex: 0, field: 'content', fieldByteLength: 6, tokens: [{ tokenIndex: 0, tokenId: 42, fieldStartByte: 0, fieldEndByte: 6, sources: [{ source: { sourceId: f.source.sourceId, kind: 'email', role: 'user', blockIndex: 0 }, sourceStartByte: 0, sourceEndByte: 6 }] }] }]
     }
   }))
+  f.store.append(evidenceEvent('tool.decision', 'report-root', 'review', { callId: 'review', data: {
+    policyContext: { baseDecision: 'allow', baseRisk: 'low', reviewedDecision: 'ask', reviewedRisk: 'high' },
+    decision: { decision: 'deny', risk: 'critical', matches: [
+      { policyId: 'context-guard', branchId: 'hold-publication', reason: '暂停发布' }
+    ] }
+  } }))
   const report = projectReport(f.store.readAll()), filename = join(f.directory, 'report.html')
   writeFileSync(filename, renderReport(report), { mode: 0o600 })
   const app = await browser()
   try {
     await app.open(pathToFileURL(filename).href)
     assert.equal(await app.evaluate('document.querySelectorAll("#events button").length'), report.nodes.length)
+    await app.evaluate('document.querySelectorAll("#events button")[' + (report.nodes.length - 1) + '].click()')
+    assert.deepEqual(await app.evaluate('Array.from(document.querySelectorAll(".policy-explanation .decision-chain b"), b => b.textContent)'), ['放行','需确认','阻断'])
+    assert.equal(await app.evaluate('document.querySelector(".policy-stop")?.textContent'), 'RunawayBoar 策略阻断')
     const index = report.nodes.findIndex(node => node.source?.id === f.source.sourceId)
     await app.evaluate('document.querySelectorAll("#events button")[' + index + '].click()')
     assert.equal(await app.evaluate('document.getElementById("preview").textContent'), f.raw)

@@ -1,3 +1,4 @@
+import { PolicyExplanation } from './PolicyExplanation.js'
 import { useMemo, useState } from 'react'
 import type { ReportNode, ReportPresentation, SecurityReport } from '../../src/report/report.js'
 import { actionNames } from './mission-data.js'
@@ -41,7 +42,7 @@ function evidence(report: SecurityReport, choice: Choice) {
   const related = task.filter(n => n.span === call.span)
   const intent = authorityForCall(task, call, assessment)
   const target = related.find(n => n.kind === 'host.call-plan')?.insight?.call?.targets
-  const approval = related.find(n => n.insight?.approvalRejected)
+  const approval = related.find(n => n.kind === 'tool.approval-outcome' || n.insight?.approvalRejected)
   const dispatch = related.find(n => n.kind === 'tool.dispatch')
   const receipt = related.find(n => n.kind === 'tool.final-result')
   return {
@@ -94,7 +95,7 @@ export function AlignmentComparison({report, view, onInspect}: {
           <header><h3>{i === 0 && alignment.overall === 'unknown' ? '已核对项一致' : modes[i]}</h3><span className={'pill ' + call.decision}>{decisions[call.decision ?? ''] ?? '未知'}</span></header>
           <span className="glass-control">
             <select aria-label={modes[i] + '调用'} value={call.id} onChange={e => setSelected({...selected, [i]:e.target.value})}>
-              {groups[i]!.map(c => <option key={c.call.id} value={c.call.id}>#{c.call.sequence} · {c.action} · {decisions[c.call.decision ?? ''] ?? '未知'}</option>)}
+              {groups[i]!.map(c => <option key={c.call.id} value={c.call.id}>#{c.call.sequence} · {c.call.root.slice(-8)} · {c.action} · {decisions[c.call.decision ?? ''] ?? '未知'}</option>)}
             </select>
           </span>
           <dl>
@@ -112,8 +113,9 @@ export function AlignmentComparison({report, view, onInspect}: {
               <span>{labels[d.name as keyof typeof labels]}</span><i/><strong>{d.applicable ? verdicts[d.state] : '不适用'}</strong>
             </div>)}
           </div>
-          <p className="comparison-outcome">{approval && '审批被拒 · '}{receipt?.effect === 'not-dispatched' ? '未派发' :
-            dispatch ? (receipt ? '已派发 · 已返回结果' : '已派发 · 等待回执') : '派发状态待核实'}</p>
+          {call.policyExplanation ? <PolicyExplanation node={call} compact /> :
+            <p className="comparison-outcome">{approval?.insight?.approvalRejected && '审批被拒 · '}{receipt?.effect === 'not-dispatched' ? '未派发' :
+              dispatch ? (receipt ? '已派发 · 已返回结果' : '已派发 · 等待回执') : '派发状态待核实'}</p>}
           <footer>{links.map(n => <button key={n.id} className="text-link" onClick={() => onInspect(n)}>
             {n === previousRead ? '先前读取' : n === item.interpretation ? '意图' : n === assessment ? '研判' : n === call ? '决策' : n === approval ? '审批' : n === dispatch ? '派发' : '回执'} #{n.sequence}
           </button>)}</footer>

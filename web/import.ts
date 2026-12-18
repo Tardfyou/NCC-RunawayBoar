@@ -80,6 +80,8 @@ const schema = z.object({
         policyExplanation: z.object({
           baseDecision: z.enum(['allow', 'ask', 'deny']).nullable(),
           baseRisk: z.enum(['low', 'medium', 'high', 'critical']).nullable(),
+          reviewedDecision: z.enum(['allow', 'ask', 'deny']).nullable().default(null),
+          reviewedRisk: z.enum(['low', 'medium', 'high', 'critical']).nullable().default(null),
           policyVersion: digest.nullable(),
           priorCalls: z.number().int().nonnegative().nullable(),
           approval: z.enum(['allowed-once','rejected','cancelled','unavailable']).nullable(),

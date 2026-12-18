@@ -1,3 +1,4 @@
+import { PolicyExplanation } from './components/PolicyExplanation.js'
 import './offline-schema.js'
 import { EvidenceObservatory } from './components/EvidenceObservatory.js'
 import {
@@ -110,7 +111,12 @@ const kindName: Record<string, string> = {
   'tool.result-inspection': '工具返回检查',
   'source.register': '注册上下文来源',
   'detector.result': '注入检测结果',
+  'http.hop-decision': 'HTTP 重定向策略决策',
+  'http.hop-approval': 'HTTP 重定向审批回执',
+  'http.dispatch': 'HTTP 请求派发',
   'tool.decision': '工具策略决策',
+  'tool.dispatch': '工具已派发',
+  'tool.approval-outcome': '审批答复',
   'tool.dispatched': '工具已派发',
   'tool.final-result': '工具结果回执',
   'tool.unadmitted-result': '准入前工具回执',
@@ -525,9 +531,13 @@ function App() {
             n.kind,
             kindName[n.kind],
             n.lane,
+            n.root,
             n.decision,
             decisionName[n.decision ?? ''],
             n.effect,
+            n.policyExplanation?.matches.map(m => [m.policyId, m.branchId, m.reason].join(' ')).join(' '),
+            n.policyExplanation?.dynamicReasons.join(' '),
+            n.policyExplanation?.unknownFields.join(' '),
             n.source?.kind,
             sourceName[n.source?.kind ?? ''],
             n.source?.id,
@@ -802,6 +812,7 @@ function App() {
           )}
         </dl>
       )}
+      {visibleSelectedNode?.policyExplanation && <PolicyExplanation node={visibleSelectedNode} />}
       {quarantineLinks.length > 0 && <div className="row wrap" aria-label="隔离回执的关联证据">
         {quarantineLinks.map(n => <button className="btn" key={n.id} onClick={() => graphSelect(n)}>
           {n.source ? '查看来源' : '查看网络响应'} #{n.sequence}
@@ -1227,7 +1238,7 @@ function App() {
                 <option value="">全部根任务</option>
                 {rootOptions.map((item) => (
                   <option value={item.id} key={item.id} title={item.id}>
-                    {item.label ?? item.id} · {item.count.toLocaleString()} 条
+                    {item.label ? item.label + ' · ' + item.id.slice(-8) : item.id} · {item.count.toLocaleString()} 条
                   </option>
                 ))}
               </select>
