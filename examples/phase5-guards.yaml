@@ -1,0 +1,26 @@
+# Append to policies/default.yaml. Only use with dedicated test resources.
+guards:
+  - id: confirm-next-request
+    actions: [net.request]
+    when: { op: gte, left: { field: sequence.priorCalls }, right: { const: 1 } }
+    decision: ask
+    risk: high
+    reason: 本次授权已有工具调用，继续访问网络需要确认
+  - id: stop-next-request
+    actions: [net.request]
+    when: { op: gte, left: { field: sequence.priorCalls }, right: { const: 2 } }
+    decision: deny
+    risk: critical
+    reason: 已达到本次演示的网络访问限制
+  - id: hold-publication
+    actions: [git.push]
+    when: { op: eq, left: { field: base.decision }, right: { const: allow } }
+    decision: deny
+    risk: high
+    reason: 演示期间暂停发布
+  - id: confirm-delegation
+    actions: [agent.delegate]
+    when: { op: eq, left: { field: base.decision }, right: { const: allow } }
+    decision: ask
+    risk: high
+    reason: 创建子任务前需要确认

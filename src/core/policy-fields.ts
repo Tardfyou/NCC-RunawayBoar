@@ -6,8 +6,8 @@ export const fields = [
   'target.hostManaged',
   'target.path', 'target.root', 'data.labels', 'data.classification',
   'command.dangerous', 'command.analyzable', 'authorization.pushApproved',
-  'delegation.protected', 'sequence.untrustedSourceSeen',
+  'delegation.protected', 'delegation.permissions', 'sequence.untrustedSourceSeen',
 ] as const
 export const contextFields = ['base.decision', 'base.risk', 'injection.detected', 'alignment.deviations',
   'sequence.risks', 'sequence.priorCalls'] as const
-export const allFields = [...fields, 'delegation.permissions', ...contextFields] as const
+export const allFields = [...fields, ...contextFields] as const

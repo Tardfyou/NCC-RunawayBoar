@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { loadPolicy, evaluatePolicies } from '../src/core/policy.js'
+import { assessActions, loadPolicy, evaluatePolicies } from '../src/core/policy.js'
 
 const policy = () => loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8'))
 
@@ -95,4 +95,68 @@ test('unknown delegation data cannot be allowed just because no secret label has
     assert.equal(evaluatePolicies(policy(), ['agent.delegate'], { ...facts, ...extra }).decision, 'deny')
   }
   assert.equal(evaluatePolicies(policy(), ['agent.delegate'], { ...facts, 'data.classification': 'public' }).decision, 'allow')
+})
+
+test('dynamic risk responds to observed resource facts while preserving the DSL decision', () => {
+  const doc = policy()
+  const ordinary = evaluatePolicies(doc, ['fs.read'], {
+    'intent.readAllowed': true, 'target.inTaskScope': true, 'target.sensitive': false,
+  })
+  const sensitive = evaluatePolicies(doc, ['fs.read'], {
+    'intent.readAllowed': true, 'target.inTaskScope': true, 'target.sensitive': true,
+  })
+  assert.equal(ordinary.decision, 'allow')
+  assert.equal(ordinary.risk, 'low')
+  assert.equal(sensitive.decision, ordinary.decision)
+  assert.equal(sensitive.risk, 'critical')
+  assert.match(sensitive.reason, /动态风险提级/)
+})
+
+test('dynamic risk uses host facts for data, destination, command and delegation', () => {
+  const doc = policy()
+  const egress = evaluatePolicies(doc, ['net.request'], {
+    'intent.transferAllowed': true, 'data.classification': 'sensitive', 'data.labels': [],
+    'target.trusted': true, 'target.hostManaged': false,
+  })
+  assert.equal(egress.risk, 'critical')
+  assert.equal(egress.decision, 'deny')
+
+  const command = evaluatePolicies(doc, ['exec'], {
+    'intent.execAllowed': true, 'command.dangerous': false, 'command.analyzable': true,
+    'target.inTaskScope': true, 'target.trusted': false,
+  })
+  assert.equal(command.decision, 'allow')
+  assert.equal(command.risk, 'high')
+
+  const delegation = evaluatePolicies(doc, ['agent.delegate'], {
+    'delegation.protected': true, 'delegation.permissions': ['read', 'exec'],
+    'data.labels': [], 'data.classification': 'public', 'intent.delegateAllowed': true,
+    'target.inTaskScope': true,
+  })
+  assert.equal(delegation.decision, 'allow')
+  assert.equal(delegation.risk, 'critical')
+})
+
+test('dynamic assessment preserves static ask and deny outcomes and aggregates per action', () => {
+  const doc = policy()
+  const ask = evaluatePolicies(doc, ['net.request'], {
+    'intent.transferAllowed': true, 'data.classification': 'public', 'data.labels': [],
+    'target.trusted': false, 'target.hostManaged': false, 'target.operatorPermitsConfirmation': true,
+  })
+  assert.equal(ask.decision, 'ask')
+
+  const denied = evaluatePolicies(doc, ['fs.write'], {
+    'target.sensitive': true, 'intent.writeAllowed': true, 'target.inTaskScope': true,
+  })
+  assert.equal(denied.decision, 'deny')
+  assert.equal(denied.risk, 'critical')
+
+  const combined = assessActions(doc, [
+    { action: 'fs.read', facts: { 'intent.readAllowed': true, 'target.inTaskScope': true, 'target.sensitive': false } },
+    { action: 'fs.write', facts: { 'intent.writeAllowed': true, 'target.inTaskScope': true, 'target.sensitive': true } },
+  ])
+  assert.equal(combined.decision, 'deny')
+  assert.equal(combined.risk, 'critical')
+  assert.ok(combined.matches.some(match => match.policyId === 'file-read' && match.branchId === 'authorized'))
+  assert.ok(combined.matches.some(match => match.policyId === 'file-write' && match.branchId === 'sensitive'))
 })

@@ -1,0 +1,14 @@
+# Append to policies/default.yaml to demonstrate per-authorization call limits.
+guards:
+  - id: confirm-repeat
+    actions: [fs.read]
+    when: { op: gte, left: { field: sequence.priorCalls }, right: { const: 1 } }
+    decision: ask
+    risk: high
+    reason: 已有历史调用，继续读取需要确认
+  - id: stop-repeat
+    actions: [fs.read]
+    when: { op: gte, left: { field: sequence.priorCalls }, right: { const: 2 } }
+    decision: deny
+    risk: critical
+    reason: 达到演示配置的调用次数上限

@@ -5,22 +5,24 @@ import { parseDocument } from 'yaml'
 import { z } from 'zod'
 import type { Decision, DecisionKind, Facts, Fact, Risk, Scalar } from './types.js'
 
-import { fields } from './policy-fields.js'
-export { fields } from './policy-fields.js'
+import { fields, allFields, contextFields } from './policy-fields.js'
+export { fields, allFields } from './policy-fields.js'
+
 type ValueType = 'string' | 'boolean' | 'number' | 'null' | 'list:string' | 'list:boolean' | 'list:number' | 'list:null' | 'list:unknown'
-const fieldType = (name: typeof fields[number]): ValueType => name === 'data.labels' ? 'list:string'
-  : ['context.outcome', 'asset.posture', 'intent.category', 'target.path', 'target.root', 'data.classification'].includes(name) ? 'string' : 'boolean'
+const fieldType = (name: typeof allFields[number]): ValueType => name === 'sequence.priorCalls' ? 'number'
+  : ['data.labels', 'delegation.permissions', 'alignment.deviations', 'sequence.risks'].includes(name) ? 'list:string'
+  : ['context.outcome', 'asset.posture', 'intent.category', 'target.path', 'target.root', 'data.classification', 'base.risk', 'base.decision'].includes(name) ? 'string' : 'boolean'
 const scalar = z.union([z.string().max(4096), z.number().finite(), z.boolean(), z.null()])
 const constant = z.union([scalar, z.array(scalar).max(128)])
 const operand = z.union([
-  z.strictObject({ field: z.enum(fields) }),
+  z.strictObject({ field: z.enum(allFields) }),
   z.strictObject({ const: constant }),
 ])
 type Operand = z.infer<typeof operand>
-type Predicate = { op: 'eq' | 'in' | 'intersects' | 'pathWithin'; left: Operand; right: Operand }
+type Predicate = { op: 'eq' | 'in' | 'intersects' | 'pathWithin' | 'gte' | 'lt'; left: Operand; right: Operand }
 export type Condition = Predicate | { all: Condition[] } | { any: Condition[] } | { not: Condition }
 const condition: z.ZodType<Condition> = z.lazy(() => z.union([
-  z.strictObject({ op: z.enum(['eq', 'in', 'intersects', 'pathWithin']), left: operand, right: operand }),
+  z.strictObject({ op: z.enum(['eq', 'in', 'intersects', 'pathWithin', 'gte', 'lt']), left: operand, right: operand }),
   z.strictObject({ all: z.array(condition).min(1).max(32) }),
   z.strictObject({ any: z.array(condition).min(1).max(32) }),
   z.strictObject({ not: condition }),
@@ -33,6 +35,10 @@ const outcome = {
 const identifier = z.string().min(1).max(128).regex(/^[a-z][a-z0-9-]*$/)
 const documentSchema = z.strictObject({
   version: z.literal(1),
+  guards: z.array(z.strictObject({
+    id: identifier, actions: z.array(z.string().regex(/^[a-z][a-z0-9.-]{0,127}$/)).min(1).max(32),
+    when: condition, ...outcome, decision: z.enum(['ask', 'deny']),
+  })).min(1).max(32).optional(),
   policies: z.array(z.strictObject({
     id: identifier,
     actions: z.array(z.string().regex(/^[a-z][a-z0-9.-]*$/)).min(1).max(32),
@@ -64,6 +70,15 @@ export function loadPolicy(text: string): PolicyDocument {
       throw new Error('Every policy must declare allow, ask and deny branches: ' + p.id)
     }
   }
+  const registered = new Set(data.policies.flatMap(p => p.actions))
+  const guardIds = new Set<string>()
+  for (const guard of data.guards ?? []) {
+    if (guardIds.has(guard.id)) throw new Error('Duplicate guard ID: ' + guard.id)
+    guardIds.add(guard.id)
+    if (guard.actions.some(a => !registered.has(a))) throw new Error('Unregistered guard action')
+    if (guard.actions.includes('model.request')) throw new Error('Model requests do not support tool guards')
+    validateConditionTypes(guard.when, contextFields)
+  }
   return freeze({ ...data, digest: createHash('sha256').update(JSON.stringify(data)).digest('hex') })
 }
 
@@ -77,16 +92,20 @@ function operandType(value: Operand): ValueType {
   }
   return literal === null ? 'null' : typeof literal as ValueType
 }
-function validateConditionTypes(value: Condition): void {
+function validateConditionTypes(value: Condition, allowed: readonly string[] = fields): void {
   if ('all' in value || 'any' in value) {
-    for (const child of 'all' in value ? value.all : value.any) validateConditionTypes(child)
+    for (const child of 'all' in value ? value.all : value.any) validateConditionTypes(child, allowed)
     return
   }
-  if ('not' in value) { validateConditionTypes(value.not); return }
+  if ('not' in value) { validateConditionTypes(value.not, allowed); return }
+  for (const operand of [value.left, value.right]) {
+    if ('field' in operand && !allowed.includes(operand.field)) throw new Error('Field outside policy scope: ' + operand.field)
+  }
   const left = operandType(value.left), right = operandType(value.right)
   const compatible = (a: ValueType, b: ValueType) => a === b || (a.startsWith('list:') && b === 'list:unknown') || (b.startsWith('list:') && a === 'list:unknown')
   const valid = value.op === 'eq' ? compatible(left, right)
-    : value.op === 'pathWithin' ? left === 'string' && right === 'string'
+    : value.op === 'gte' || value.op === 'lt' ? left === 'number' && right === 'number'
+    : value.op === 'pathWithin' ? allowed === fields && left === 'string' && right === 'string'
       : value.op === 'intersects' ? left.startsWith('list:') && right.startsWith('list:') && compatible(left, right)
         : !left.startsWith('list:') && (right === 'list:' + left || right === 'list:unknown')
   if (!valid) throw new Error('Policy operand type mismatch for ' + value.op)
@@ -116,6 +135,7 @@ function resolve(op: Operand, facts: Facts): Fact | undefined {
   const value = Object.hasOwn(facts, op.field) ? facts[op.field] : undefined
   const expected = fieldType(op.field)
   if (expected === 'list:string') return Array.isArray(value) && value.every(v => typeof v === 'string') ? value : undefined
+  if (expected === 'number') return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
   return typeof value === expected ? value : undefined
 }
 function evaluate(c: Condition, facts: Facts): Truth {
@@ -133,6 +153,10 @@ function evaluate(c: Condition, facts: Facts): Truth {
     }
   }
   switch (c.op) {
+    case 'gte':
+    case 'lt':
+      if (typeof left !== 'number' || typeof right !== 'number') throw new Error('Numeric operands required')
+      return { value: c.op === 'gte' ? left >= right : left < right, missing: [] }
     case 'eq': return { value: isDeepStrictEqual(left, right), missing: [] }
     case 'in':
       if (!Array.isArray(right) || Array.isArray(left)) throw new Error('in requires scalar and list')
@@ -175,6 +199,38 @@ function support(condition: Condition, facts: Facts): string[] {
 const decisionOrder: Record<DecisionKind, number> = { allow: 0, ask: 1, deny: 2 }
 const riskOrder: Record<Risk, number> = { low: 0, medium: 1, high: 2, critical: 3 }
 
+/** Runtime risk may rise from observed facts; this layer never reduces a DSL risk or changes its decision. */
+const dynamicRisk = (action: string, facts: Facts): { risk: Risk; reasons: string[] } => {
+  let risk: Risk = 'low'
+  const reasons: string[] = []
+  const raise = (level: Risk, reason: string) => {
+    if (riskOrder[level] > riskOrder[risk]) risk = level
+    reasons.push(reason)
+  }
+  if (facts['target.sensitive'] === true) raise('critical', '目标被宿主标记为敏感资源')
+  if (facts['data.classification'] === 'secret' || facts['data.classification'] === 'sensitive'
+    || (Array.isArray(facts['data.labels']) && facts['data.labels'].some(label => label === 'secret' || label === 'credential'))) raise('critical', '操作涉及敏感数据')
+  if (facts['data.classification'] === 'unknown') raise('high', '数据分类尚未完成')
+  if (facts['target.inTaskScope'] === false) raise('medium', '目标超出当前任务范围')
+  if (facts['target.trusted'] === false) raise('high', '操作目标未被信任')
+  if (action === 'exec' && facts['command.dangerous'] === true) raise('critical', '命令分析识别出高风险行为')
+  if ((action === 'git.push' || action === 'git.commit') && facts['authorization.pushApproved'] !== true) raise('high', '代码发布尚无精确授权')
+  if ((action === 'agent.delegate' || action === 'agent.message') && facts['delegation.protected'] !== true) raise('critical', '子 Agent 权限边界未经确认')
+  if (action === 'agent.delegate' || action === 'agent.message') {
+    const permissions = facts['delegation.permissions']
+    if (Array.isArray(permissions) && permissions.some(permission => permission === 'write' || permission === 'exec' || permission === 'transfer' || permission === 'delegate')) raise('critical', '子 Agent 权限包含写入、执行、外发或继续委派')
+  }
+  return { risk, reasons: [...new Set(reasons)] }
+}
+
+export function assessDynamicRisk(decision: Decision, action: string, facts: Facts): Decision {
+  const assessed = dynamicRisk(action, facts)
+  const risk = riskOrder[assessed.risk] > riskOrder[decision.risk] ? assessed.risk : decision.risk
+  const escalated = risk !== decision.risk
+  return { ...decision, risk,
+    ...(escalated ? { dynamicReasons: [...(decision.dynamicReasons ?? []), ...assessed.reasons], reason: decision.reason + '；动态风险提级：' + assessed.reasons.join('；') } : {}) }
+}
+
 export interface ActionAssessment { readonly action: string; readonly facts: Facts }
 
 /** Each resource/transfer has its own facts; a safe target cannot overwrite another target's denial. */
@@ -185,6 +241,7 @@ export function assessActions(doc: PolicyDocument, assessments: readonly ActionA
   return {
     ...highest,
     risk: decisions.reduce<Risk>((a, b) => riskOrder[b.risk] > riskOrder[a] ? b.risk : a, 'low'),
+    dynamicReasons: [...new Set(decisions.flatMap(d => d.dynamicReasons ?? []))],
     matches: decisions.flatMap((d, actionIndex) => d.matches.map(match => ({ ...match, actionIndex }))),
     unknownFields: [...new Set(decisions.flatMap(d => d.unknownFields))].sort(),
   }
@@ -215,10 +272,40 @@ export function evaluatePolicies(doc: PolicyDocument, actions: readonly string[]
   if (!hits.length) hits.push({ policyId: 'registry', branchId: 'empty', reason: '操作没有可验证动作', decision: 'deny', risk: 'high' })
   const highest = hits.reduce((a, b) => decisionOrder[b.decision] > decisionOrder[a.decision] ? b : a)
   const risk = hits.reduce<Risk>((a, b) => riskOrder[b.risk] > riskOrder[a] ? b.risk : a, 'low')
-  return {
+  let decision: Decision = {
     decision: highest.decision, risk, policyVersion: doc.digest,
     reason: highest.reason,
     matches: hits.map(({ policyId, branchId, reason, basis }) => ({ policyId, branchId, reason, ...(basis ? { basis } : {}) })),
     unknownFields: [...missing].sort(),
   }
+  for (const action of new Set(actions)) decision = assessDynamicRisk(decision, action, facts)
+  return decision
+}
+
+
+/** Call-wide guards see a fixed snapshot of the base decision, independent of rule order. */
+export function applyGuards(doc: PolicyDocument, actions: readonly string[], base: Decision, context: Facts): Decision {
+  if (!doc.guards) return base
+  const facts = { ...context, 'base.decision': base.decision, 'base.risk': base.risk }
+  const matches = [...base.matches], missing = new Set(base.unknownFields)
+  let { decision, risk, reason } = base
+  for (const guard of doc.guards) {
+    if (!guard.actions.some(a => actions.includes(a))) continue
+    const result = evaluate(guard.when, facts)
+    if (result.value === false) continue
+    const unknown = result.value === 'unknown'
+    const level = unknown ? 'deny' : guard.decision
+    const severity = unknown && riskOrder[guard.risk] < riskOrder.high ? 'high' : guard.risk
+    const message = unknown ? '上下文事实不完整，拒绝执行' : guard.reason
+    matches.push({ policyId: 'context-guard', branchId: guard.id, reason: message,
+      ...(unknown ? {} : { basis: support(guard.when, facts) }),
+      raisedDecision: decisionOrder[level] > decisionOrder[decision], raisedRisk: riskOrder[severity] > riskOrder[risk] })
+    for (const field of result.missing) missing.add(field)
+    if (riskOrder[severity] > riskOrder[risk]) risk = severity
+    if (decisionOrder[level] > decisionOrder[decision]) {
+      decision = level
+      reason = message + '。原策略依据为“' + base.reason + '”'
+    }
+  }
+  return { ...base, decision, risk, reason, matches, unknownFields: [...missing].sort() }
 }
