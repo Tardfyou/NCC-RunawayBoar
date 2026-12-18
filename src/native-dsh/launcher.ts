@@ -6,7 +6,7 @@ import { constants, closeSync, existsSync, fstatSync, lstatSync, mkdirSync, mkdt
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stringify } from 'yaml'
-import { nativeConfig, type NativeConfig } from './config.js'
+import { capabilitiesSchema, nativeConfig, type NativeConfig } from './config.js'
 import { packageDirectory } from '../ingress/document.js'
 import { readHostFile } from '../runtime/profile.js'
 
@@ -48,11 +48,11 @@ function privateDirectory(path: string): void {
 
 export async function launch(argv: readonly string[]): Promise<number> {
   const { values } = parseArgs({ args: [...argv], strict: true, options: {
-    workspace: { type: 'string' }, 'state-directory': { type: 'string' }, port: { type: 'string' },
+    'policy-file': { type: 'string' }, workspace: { type: 'string' }, 'state-directory': { type: 'string' }, port: { type: 'string' },
     'no-open': { type: 'boolean' }, help: { type: 'boolean' },
   } })
   if (values.help) {
-    process.stdout.write('Usage: pnpm run dsh [--workspace <directory>] [--state-directory <private-directory>] [--port <1-65535>] [--no-open]\nLaunch the native dsh Web UI with RunawayBoar protection automatically loaded.\nDefault workspace: .runtime/workspace; default private state: .runtime/native-dsh.\nThis is native interactive development mode, not the strict production launcher.\n')
+    process.stdout.write('Usage: pnpm run dsh [--workspace <directory>] [--state-directory <private-directory>] [--policy-file <yaml>] [--port <1-65535>] [--no-open]\nLaunch the native dsh Web UI with RunawayBoar protection automatically loaded.\nDefault workspace: .runtime/workspace; default private state: .runtime/native-dsh.\nThis is native interactive development mode, not the strict production launcher.\n')
     return 0
   }
   const installation = packageDirectory(), workspace = resolve(values.workspace ?? join(installation, '.runtime/workspace'))
@@ -61,7 +61,10 @@ export async function launch(argv: readonly string[]): Promise<number> {
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Native dsh port must be an integer between 1 and 65535')
   privateDirectory(home)
   mkdirSync(workspace, { recursive: true, mode: 0o700 })
-  const config = nativeConfig({ workspace, stateDirectory: join(home, 'evidence'), policyFile: join(installation, 'policies/default.yaml') })
+  const capabilities = join(home, 'capabilities.json')
+  if (realpathSync(workspace) === home || realpathSync(workspace).startsWith(home + '/') || home.startsWith(realpathSync(workspace) + '/')) throw new Error('Private dsh home and workspace must be separate')
+  const tools = capabilitiesSchema.parse(existsSync(capabilities) ? JSON.parse(readHostFile(capabilities, 65536, true).toString('utf8')) : {})
+  const config = nativeConfig({ ...tools, workspace, stateDirectory: join(home, 'evidence'), policyFile: resolve(values['policy-file'] ?? join(installation, 'policies/default.yaml')) })
   const require = createRequire(import.meta.url), dshPackage = require.resolve('@deepseek-ai/dsh/package.json')
   const dshBin = join(dirname(dshPackage), 'lib/bin.js')
   if (!existsSync('/usr/bin/flock')) throw new Error('Native dsh requires /usr/bin/flock (util-linux) for exclusive state ownership')

@@ -8,7 +8,7 @@ const id = z.string().min(1).max(512), target = z.string().min(1).max(16_384)
 const kinds = ['file', 'network', 'git-repository', 'git-remote', 'git-commit', 'credential-store', 'child-agent', 'memory', 'execution-scope'] as const
 export type ImpactKind = typeof kinds[number]
 export type ImpactState = 'attempted' | 'completed' | 'blocked' | 'unknown'
-const actionSchema = z.strictObject({ action: id, target: target.nullable(), sensitive: z.boolean().optional(), sourceIds: z.array(z.uuid()).max(256).optional() })
+const actionSchema = z.strictObject({ action: id, target: target.nullable(), sensitive: z.boolean().optional(), sourceIds: z.array(z.union([z.uuid(), z.literal('inline-payload')])).max(256).optional() })
 const taskActionSchema = z.strictObject({ action: actionRecordSchema })
 const planSchema = z.strictObject({ callId: id, rootCallId: id, agentId: id, sessionId: id, adapter: id,
   executionId: z.uuid(),
@@ -186,6 +186,7 @@ export function projectImpactIndex(entries: readonly EvidenceEntry[], coordinate
     if (++referenceCount > 65_536) throw new Error('Impact evidence reference budget exceeded')
     occurrence.eventIds.add(entry.event.eventId); occurrence.raw.push(ref(entry, pointer))
     for (const source of sourceIds) {
+      if (source === 'inline-payload') continue
       if (sources.get(source)?.root === call.root) occurrence.sourceIds.add(source)
       else unresolvedSourceReferences++
     }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import { mkdtempSync, existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
@@ -12,6 +12,7 @@ import { browser } from './fixtures/browser.js'
 test('pnpm run dsh launches the native UI with protection before accepting real RPC prompts', { timeout: 120_000 }, async () => {
   const directory = mkdtempSync(join(tmpdir(), 'ncc-native-web-')), workspace = join(directory, 'workspace')
   let modelCalls = 0
+  const advertised = new Set<string>()
   const mock = createServer(async (request, response) => {
     const parts: Buffer[] = []
     for await (const part of request) parts.push(part)
@@ -19,6 +20,7 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     modelCalls++
     const body = JSON.parse(Buffer.concat(parts).toString())
     assert.ok(Array.isArray(body.messages))
+    for (const tool of body.tools ?? []) advertised.add(tool.name)
     const tool = modelCalls === 1 || modelCalls === 3
     const block = modelCalls === 1 ? { type: 'tool_use', id: 'native-web-write', name: 'write', input: { file_path: './hello.txt', content: 'native web protected' } }
       : modelCalls === 3 ? { type: 'tool_use', id: 'native-web-read', name: 'read', input: { file_path: './other.txt' } } : { type: 'text', text: '' }
@@ -35,6 +37,14 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
   })
   mock.listen(0, '127.0.0.1'); await once(mock, 'listening')
   const mockPort = (mock.address() as { port: number }).port
+  mkdirSync(join(directory,'home'), { mode: 0o700 })
+  execFileSync('/usr/bin/git', ['init','-q','-b','main', workspace])
+  const remote = join(directory,'remote.git')
+  execFileSync('/usr/bin/git', ['init','-q','--bare',remote])
+  writeFileSync(join(directory,'home','capabilities.json'), JSON.stringify({
+    networkDestinations: ['http://127.0.0.1:' + mockPort + '/public'], delegation: true,
+    gitRepositories: [{ path: workspace, remotes: [{name:'origin', directory:remote}] }],
+  }), { mode: 0o600 })
   const reservation = createServer(); reservation.listen(0, '127.0.0.1'); await once(reservation, 'listening')
   const port = (reservation.address() as { port: number }).port
   await new Promise<void>(resolve => reservation.close(() => resolve()))
@@ -84,6 +94,7 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     await evaluate(sendButton + '.click()')
     await until(() => existsSync(join(workspace, 'hello.txt')) && modelCalls === 2, 'Native model/tool round trip did not complete')
     assert.equal(readFileSync(join(workspace, 'hello.txt'), 'utf8'), 'native web protected')
+    for (const name of ['web_fetch','git_status','git_commit','git_push','agent_spawn','agent_message','agent_wait']) assert.ok(advertised.has(name), name)
     await until(() => evaluate('document.body.innerText.includes("Native protected write completed")'), 'Native UI did not render the model reply')
     // The web UI's model settings remain available; profile persistence is outside the protection overlay.
     const settings = await rpc('settings/describe', {})

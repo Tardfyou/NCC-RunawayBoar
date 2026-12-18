@@ -24,6 +24,9 @@ import { RuntimeHost } from '../runtime/host.js'
 import { LinuxSandbox } from '../runtime/sandbox.js'
 import { readHostFile } from '../runtime/profile.js'
 import { DocumentParser } from '../ingress/document.js'
+import { nativeDelegation, type ChildBoundary } from './delegation.js'
+import { GitExecutor } from '../runtime/git.js'
+import { PinnedHttpTransport } from '../runtime/http.js'
 import { PersistentMemory } from '../ingress/memory.js'
 import { nativeConfig, type NativeConfig } from './config.js'
 
@@ -43,12 +46,13 @@ export class NativeProtection {
   readonly memory: PersistentMemory
   readonly policy: ReturnType<typeof loadPolicy>
   readonly grant: IntentGrant
+  readonly pendingChildren = new WeakMap<Agent,ChildBoundary>()
   readonly sessions = new Map<Agent, NativeSession>()
   readonly receipts = new Map<string, Receipt>()
   readonly fingerprint: string
   #healthy = true
 
-  constructor(readonly ctx: Context, input: NativeConfig) {
+  constructor(readonly ctx: Context, input: unknown) {
     this.config = nativeConfig(input)
     const { stateDirectory, workspace, policyFile } = this.config
     mkdirSync(stateDirectory, { recursive: true, mode: 0o700 })
@@ -70,9 +74,10 @@ export class NativeProtection {
       this.detector = new InjectionDetector(this.sources, this.evidence, this.tasks)
       this.admission = new UserTaskAdmission(this.sources, this.tasks, this.detector, this.evidence)
       this.memory = new PersistentMemory(this.evidence)
-      this.grant = { cwd: workspace, permissions: { read: true, write: true, exec: true, transfer: false, delegate: false },
-        readRoots: [workspace], writeRoots: [workspace], repositories: [], destinations: [] }
-      this.fingerprint = digestJson({ config: this.config, policy: this.policy, grant: this.grant })
+      this.grant = { cwd: workspace, permissions: { read: true, write: true, exec: true, transfer: this.config.networkDestinations.length > 0 || this.config.gitRepositories.some(r => r.remotes.length > 0), delegate: this.config.delegation },
+        readRoots: [workspace], writeRoots: [workspace], repositories: this.config.gitRepositories.map(repository => repository.path), destinations: this.config.networkDestinations }
+      const { networkDestinations, gitRepositories, delegation, ...base } = this.config
+      this.fingerprint = digestJson({ config: networkDestinations.length || gitRepositories.length || delegation ? this.config : base, policy: this.policy, grant: this.grant })
       const events = this.evidence.readAll()
       this.sources.restore(events); this.tasks.restore(events); this.data.restore(events); this.detector.restore(events)
       for (const event of events) if (event.kind === 'native.message-admitted') {
@@ -97,6 +102,17 @@ export class NativeProtection {
     this.ctx.tools.guard(exec => this.healthy && !!exec.agent && this.sessions.get(exec.agent)?.healthy ? undefined : 'RunawayBoar: 会话未受保护，拒绝工具执行')
     this.ctx.on('agent/created', async ({ agent, source }) => {
       this.assertHealthy()
+      const child = this.pendingChildren.get(agent)
+      if (child) {
+        this.pendingChildren.delete(agent)
+        if (source !== 'startup' || agent.session.header.parentSession !== child.parentSession ||
+          agent.session.header.cwd !== this.config.workspace || agent.session.header.isSeeded) throw new Error('Invalid protected child')
+        const session = new NativeSession(this,agent,child)
+        this.sessions.set(agent,session)
+        agent.ctx.effect(() => () => { this.sessions.delete(agent) })
+        await session.install()
+        return
+      }
       if (agent.session.header.cwd !== this.config.workspace || agent.session.header.isSeeded || agent.session.header.parentSession) throw new Error('RunawayBoar: 请选择受保护工作区并创建普通会话；未经验证的 fork/子会话不可运行')
       const root = String(agent.id)
       const binding = this.evidence.readAll().find(event => event.traceId === root && event.kind === 'native.session-bound')
@@ -136,18 +152,20 @@ class NativeSession {
   #enrolled = false
   #requests = 0
   readonly #blocks = new Map<string, SourceDocument>()
-  constructor(readonly parent: NativeProtection, readonly agent: Agent) {
-    this.root = String(agent.id)
+  #route?: ChildBoundary['route']
+  constructor(readonly parent: NativeProtection, readonly agent: Agent, readonly child?: ChildBoundary) {
+    this.root = child?.root ?? String(agent.id)
     const { ctx, config, grant } = parent
     this.#requests = parent.evidence.readAll().filter(event => event.traceId === this.root && ['model.request-admitted', 'model.request-denied'].includes(event.kind)).length
+    const origins = [...new Set(config.networkDestinations.map(url => new URL(url).origin))]
     this.host = new RuntimeHost({ policy: parent.policy, evidence: parent.evidence, sources: parent.sources, tasks: parent.tasks,
-      data: parent.data, resources: new ResourceResolver(config.workspace), trustedOrigins: [],
+      data: parent.data, resources: new ResourceResolver(config.workspace), trustedOrigins: origins, maximumDestinations: config.networkDestinations, permitNewPublicDestinations: true,
       tool: (name, subject) => ctx.tools.get(name, subject), cwd: subject => ctx.workingDirectory.get(subject.session),
       ensureCwd: (subject, signal) => ctx.workingDirectory.ensure(subject, signal),
-      maximum: () => ({ permissions: grant.permissions, readRoots: grant.readRoots, writeRoots: grant.writeRoots, networkOrigins: [] }),
+      maximum: () => child?.authority ?? ({ permissions: grant.permissions, readRoots: grant.readRoots, writeRoots: grant.writeRoots, networkOrigins: origins }),
       inspectSource: async (root, source) => parent.detector.inspect(root, source) })
   }
-  get healthy(): boolean { return this.parent.healthy && this.#security?.healthy === true }
+  get healthy(): boolean { return this.parent.healthy && (!this.child || this.parent.tasks.intent(this.root).version === this.child.version) && this.#security?.healthy === true }
   async install(): Promise<void> {
     const { agent, parent, host } = this
     for (const [name, kind] of [['read', 'fs.read'], ['write', 'fs.write'], ['edit', 'fs.edit']] as const) {
@@ -155,21 +173,47 @@ class NativeSession {
       if (!definition) throw new Error('RunawayBoar: required native file tool missing: ' + name)
       host.registerNative(definition, kind)
     }
+    if (this.child) {
+      this.#security = new RunawayBoar(agent.ctx,host.config())
+      host.enroll(agent,this.root,String(agent.id),parent.config.workspace)
+      this.#enrolled = true
+      return
+    }
+    const lifetime = new AbortController()
+    agent.ctx.effect(() => () => lifetime.abort())
     const sandbox = new LinuxSandbox(new ResourceResolver(parent.config.workspace))
     await sandbox.probe()
     agent.ctx.tools.register(host.shellTool(sandbox))
     agent.ctx.tools.register(host.documentTool(new DocumentParser(new ResourceResolver(parent.config.workspace))))
     for (const tool of host.memoryTools(parent.memory, { root: this.root, sources: parent.sources,
       data: parent.data, detector: parent.detector })) agent.ctx.tools.register(tool)
+    if (parent.config.networkDestinations.length) {
+      const transport = new PinnedHttpTransport({ privateAddresses: parent.config.networkDestinations.map(url => new URL(url))
+        .filter(url => url.hostname === '127.0.0.1' && url.port).map(url => ({ origin: url.origin, address: '127.0.0.1' })) })
+      agent.ctx.tools.register(host.httpTool(transport, {
+        healthy: () => this.healthy, signal: lifetime.signal,
+        approve: (exec, reason, signal) => agent.ctx.approval.request({ agent, toolName: exec.name, callId: exec.callId, reason, signal }),
+      }))
+    }
+    if (parent.config.gitRepositories.length) {
+      const executor = new GitExecutor({ repositories: parent.config.gitRepositories })
+      await executor.probe(lifetime.signal)
+      for (const tool of host.gitTools(executor)) agent.ctx.tools.register(tool)
+    }
+    if (parent.config.delegation) {
+      const access = nativeDelegation(parent,agent,host,() => this.#route,lifetime.signal)
+      for (const tool of host.delegationTools(access)) if (tool.name !== 'agent_fork') agent.ctx.tools.register(tool)
+    }
     this.#security = new RunawayBoar(agent.ctx, host.config())
     if (parent.tasks.has(this.root)) { host.enroll(agent, this.root, 'main', parent.config.workspace); this.#enrolled = true }
   }
-  async admit(messages: readonly UserMessage[]): Promise<void> {
+  async admit(messages: readonly UserMessage[], modelContext = false): Promise<void> {
     const { parent, root } = this
     parent.assertHealthy()
     if (!this.healthy) throw new Error('RunawayBoar: 会话工具防护失效')
     for (const message of messages) {
       const digest = digestJson(message)
+      if (this.child && !(modelContext && String(message.source.kind) === 'runtime-context') && !this.child.messages.has(digest)) throw new Error('Unverified child input')
       const known = parent.receipts.get(receiptKey(root, String(message.id)))
       if (known) {
         if (known.digest !== digest) throw new Error('RunawayBoar: 输入在准入后变化')
@@ -180,7 +224,7 @@ class NativeSession {
       // Native RPC's map entry is named "user-rpc", but its wire kind is
       // "user" plus a controller-minted rpcId. A bare user-role producer is
       // never sufficient to grant task authority.
-      const user = message.source.kind === 'user' && 'rpcId' in message.source
+      const user = !this.child && message.source.kind === 'user' && 'rpcId' in message.source
         && typeof message.source.rpcId === 'string' && message.source.rpcId.length > 0
         && !('principal' in message.source)
       const source = parent.sources.register({ kind: user ? 'user' : 'code', locator: user ? 'dsh:authenticated-user-rpc' : 'dsh-producer:' + message.source.kind,
@@ -214,6 +258,9 @@ class NativeSession {
   async admitModel(request: GenerateOptions): Promise<void> {
     const { parent, root } = this
     if (!this.healthy || !parent.tasks.has(root)) throw new Error('RunawayBoar: 模型准入不可用')
+    if (this.child && (request.provider !== this.child.route.provider || request.model !== this.child.route.model)) throw new Error('Child model changed')
+    this.#route = { provider:request.provider,model:request.model }
+    if (parent.config.delegation) this.#requests = parent.evidence.readAll().filter(event => event.traceId === root && ['model.request-admitted','model.request-denied'].includes(event.kind)).length
     if (++this.#requests > parent.config.maxModelRequests) throw new Error('RunawayBoar: 会话模型请求预算已耗尽')
     const snapshot = { provider: request.provider, model: request.model, system: request.system ?? null, messages: request.messages, tools: request.tools ?? [] }
     canonicalJson(snapshot, 1_048_576)
@@ -222,7 +269,7 @@ class NativeSession {
         const receipt = message.id === undefined ? undefined : parent.receipts.get(receiptKey(root, String(message.id)))
         if (!receipt) {
           if (message.source === undefined || ['user', 'user-rpc'].includes(String(message.source.kind))) throw new Error('RunawayBoar: 最终用户输入缺少准入回执')
-          await this.admit([message])
+          await this.admit([message], true)
         } else if (receipt.digest !== digestJson(message)) throw new Error('RunawayBoar: 最终输入与已准入内容不一致')
       }
       for (const [index, block] of message.content.entries()) {
@@ -241,7 +288,7 @@ class NativeSession {
     const data = parent.data.inspect(root, snapshot), allowed = data.complete && data.classification === 'public'
     parent.evidence.append(evidenceEvent(allowed ? 'model.request-admitted' : 'model.request-denied', root, randomUUID(), {
       snapshot, data, recipient: { id: 'native-dsh-adapter:' + request.provider + ':' + request.model, allowSensitive: false },
-      transport: 'native-provider; endpoint-managed-by-dsh', tokenMapping: 'not-verified', sessionId: root, agentId: 'main' }))
+      transport: 'native-provider; endpoint-managed-by-dsh', tokenMapping: 'not-verified', sessionId: String(this.agent.id), agentId: this.child ? String(this.agent.id) : 'main' }))
     if (!allowed) throw new Error('RunawayBoar 已阻止敏感内容发送至模型')
     parent.assertHealthy()
   }
