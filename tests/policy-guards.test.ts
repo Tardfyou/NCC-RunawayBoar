@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { parse, stringify } from 'yaml'
-import { loadPolicy, applyGuards, evaluatePolicies } from '../src/core/policy.js'
+import { assessActions, loadPolicy, applyGuards, evaluatePolicies } from '../src/core/policy.js'
 import type { Decision, Facts } from '../src/core/types.js'
 
 const original = readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')
@@ -72,4 +72,35 @@ test('guard loading rejects invalid types, scope, unknown actions, duplicate IDs
   ]
   for (const guards of invalid) assert.throws(() => loadPolicy(document(guards)))
   assert.throws(() => loadPolicy(original.replace('field: target.sensitive','field: injection.detected')))
+})
+
+test('asset denial and its action witness survive contextual confirmation', () => {
+  const doc = loadPolicy(document([guard()]))
+  const initial = assessActions(doc, [
+    { action: 'fs.read', facts: { 'intent.readAllowed': true, 'target.inTaskScope': true, 'target.sensitive': false } },
+    { action: 'context.use', facts: { 'context.outcome': 'negative', 'asset.posture': 'risk' } },
+  ])
+  const final = applyGuards(doc, ['fs.read', 'context.use'], initial, { 'sequence.priorCalls': 1 })
+  assert.equal(final.decision, 'deny')
+  assert.equal(final.risk, 'critical')
+  assert.equal(final.reason, initial.reason)
+  const asset = final.matches.find(m => m.branchId === 'quarantine')
+  assert.equal(asset?.actionIndex, 1)
+  assert.deepEqual(asset?.basis, ['asset.posture'])
+  assert.deepEqual(final.matches.at(-1)?.basis, ['sequence.priorCalls'])
+  assert.equal(final.matches.at(-1)?.raisedDecision, false)
+})
+
+test('both example configurations escalate authorized calls without changing the default policy', () => {
+  for (const [file, action, facts] of [
+    ['phase4-guards.yaml', 'fs.read', { 'intent.readAllowed': true, 'target.inTaskScope': true, 'target.sensitive': false }],
+    ['phase5-guards.yaml', 'net.request', { 'intent.transferAllowed': true, 'data.classification': 'public',
+      'data.labels': [], 'target.trusted': true, 'target.hostManaged': false }],
+  ] as const) {
+    const doc = loadPolicy(original + readFileSync(new URL('../examples/' + file, import.meta.url), 'utf8'))
+    const initial = evaluatePolicies(doc, [action], facts)
+    assert.equal(initial.decision, 'allow')
+    assert.deepEqual([0, 1, 2].map(n => applyGuards(doc, [action], initial, { 'sequence.priorCalls': n }).decision),
+      ['allow', 'ask', 'deny'])
+  }
 })
