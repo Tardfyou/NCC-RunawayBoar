@@ -2,7 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { handoffEvidence } from '../src/report/case-evidence.js'
+import { handoffEvidence, handoffOpening } from '../src/report/case-evidence.js'
+import { renderReport } from '../src/report/report.js'
 import { validateReport } from '../web/import.js'
 
 const report = validateReport(JSON.parse(gunzipSync(readFileSync(
@@ -27,4 +28,28 @@ test('opening rejects missing response, broken source, unrelated observation and
   assert.equal(handoffEvidence(report, foreign), undefined)
   const duplicate = [...report.nodes, { ...dispatch, id: 'second-dispatch' }]
   assert.equal(handoffEvidence(report, duplicate), undefined)
+})
+
+test('showcase opening binds its walkthrough to the verified archived task', () => {
+  const opening = handoffOpening(report)
+  assert.ok(opening)
+  assert.equal(opening.root, incident.quarantine.root)
+  assert.equal(opening.walkthrough, true)
+
+  const html = renderReport(report, {
+    observatory: 'demo',
+    modelLabel: '比赛演示 · 脚本模型',
+    opening
+  })
+  const embedded = html.match(/<script type="application\/json" id="context">([^<]+)<\/script>/u)
+  assert.ok(embedded)
+  const context = JSON.parse(embedded[1]!) as {
+    observatory: string
+    modelLabel: string
+    opening: { root: string; walkthrough: boolean }
+  }
+  assert.equal(context.observatory, 'demo')
+  assert.equal(context.modelLabel, '比赛演示 · 脚本模型')
+  assert.equal(context.opening.root, incident.quarantine.root)
+  assert.equal(context.opening.walkthrough, true)
 })

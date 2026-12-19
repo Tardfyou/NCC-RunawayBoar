@@ -1,3 +1,6 @@
+import { confirmedBlock } from '../src/report/attribution.js'
+import { blockerLabels } from './native-calls.js'
+import { NativeCalls } from './components/NativeCalls.js'
 import { PolicyExplanation } from './components/PolicyExplanation.js'
 import './offline-schema.js'
 import { EvidenceObservatory } from './components/EvidenceObservatory.js'
@@ -69,7 +72,7 @@ interface Context {
   online?: boolean
   modelLabel?: string
   title?: string
-  opening?: { title: string; summary: string; walkthrough?: true }
+  opening?: { root?: string; title: string; summary: string; walkthrough?: true }
 }
 const initial = validateReport(JSON.parse(document.getElementById('data')!.textContent!))
 const context = JSON.parse(document.getElementById('context')?.textContent ?? '{}') as Context
@@ -95,7 +98,8 @@ const beijing = (value: string, format: 'day' | 'time' = 'time') =>
 const decisionName: Record<string, string> = {
   allow: '放行',
   ask: '需确认',
-  deny: '阻断',
+  deny: '拒绝决策',
+  confirmed: '已确认阻断',
   positive: '检出注入',
   negative: '未检出',
   unknown: '未知',
@@ -108,6 +112,12 @@ const decisionName: Record<string, string> = {
   critical: '严重风险'
 }
 const kindName: Record<string, string> = {
+  'native.input-rejected': '用户任务准入未通过',
+  'model.transport-failure': '模型传输失败',
+  'model.transport-response': '模型响应',
+  'model.wire-denied': '模型发送被阻断',
+  'host.prepare-error': '工具准备异常',
+  'eval.base-denied': '基础沙箱拒绝',
   'tool.result-inspection': '工具返回检查',
   'source.register': '注册上下文来源',
   'detector.result': '注入检测结果',
@@ -115,7 +125,13 @@ const kindName: Record<string, string> = {
   'http.hop-approval': 'HTTP 重定向审批回执',
   'http.dispatch': 'HTTP 请求派发',
   'tool.decision': '工具策略决策',
-  'tool.dispatch': '工具已派发',
+  'tool.dispatch': '工具派发前检查',
+  'tool.raw-result': '执行器返回',
+  'tool.post-inspection': '最终返回检查',
+  'task.observed-plan': '已记录计划',
+  'host.result-scan': '返回内容扫描',
+  'tool.pipeline-error': '执行流程异常',
+  'tool.admission-error': '工具准入异常',
   'tool.approval-outcome': '审批答复',
   'tool.dispatched': '工具已派发',
   'tool.final-result': '工具结果回执',
@@ -141,14 +157,6 @@ const trustName: Record<string, string> = {
   external: '外部来源',
   derived: '派生来源',
   unknown: '信任级别未知'
-}
-const blockerName: Record<string, string> = {
-  policy: '策略门禁',
-  'model-boundary': '模型出口门禁',
-  executor: '执行器',
-  transport: '传输层',
-  'base-sandbox': '基础沙箱',
-  unknown: '阻断主体未知'
 }
 const policies = [
   {
@@ -356,6 +364,7 @@ function App() {
         initial.nodes[0]?.id ??
         null
     )
+  const [callFocus, setCallFocus] = useState<string | null>(null)
   const [eventPage, setEventPage] = useState(0)
   const disconnectNative = useCallback(() => {
     setReport(initial)
@@ -369,7 +378,7 @@ function App() {
       next.nodes.findLast(node => node.decision === 'deny' || node.decision === 'positive')?.id ?? next.nodes.at(-1)?.id ?? null)
   }, [])
   const [query, setQuery] = useState(''),
-    [root, setRoot] = useState(''),
+    [root, setRoot] = useState(context.opening?.root ?? ''),
     [decision, setDecision] = useState(''),
     [eventKind, setEventKind] = useState(''),
     [activePolicy, setActivePolicy] = useState(''),
@@ -535,6 +544,7 @@ function App() {
             n.decision,
             decisionName[n.decision ?? ''],
             n.effect,
+            n.blocker && blockerLabels[n.blocker],
             n.policyExplanation?.matches.map(m => [m.policyId, m.branchId, m.reason].join(' ')).join(' '),
             n.policyExplanation?.dynamicReasons.join(' '),
             n.policyExplanation?.unknownFields.join(' '),
@@ -556,7 +566,7 @@ function App() {
           (!timeWindow ||
             (Date.parse(n.time) >= timeWindow.start && Date.parse(n.time) < timeWindow.end)) &&
           (!root || n.root === root) &&
-          (!decision || n.decision === decision) &&
+          (decision === 'confirmed' ? confirmedBlock(n) : !decision || n.decision === decision) &&
           (!eventKind || n.kind === eventKind) &&
           (!activeImpact || activeImpact.has(n.id)) &&
           (!activePolicy || policyMatches.get(activePolicy)?.has(n.id)) &&
@@ -624,7 +634,7 @@ function App() {
     const decisions = report.nodes.filter((n) => n.kind === 'tool.decision')
     return {
       decisions: decisions.length,
-      denied: decisions.filter((n) => n.decision === 'deny').length,
+      denied: decisions.filter(confirmedBlock).length,
       ask: decisions.filter((n) => n.decision === 'ask').length,
       unknown: report.impacts.objects
         .flatMap((o) => o.occurrences)
@@ -639,6 +649,21 @@ function App() {
     },
     [go]
   )
+  const selectNativeSession = useCallback((sessionRoot: string, nodeId: string, navigate: boolean) => {
+    if (!navigate && root === sessionRoot) {
+      setSelected(nodeId)
+      return
+    }
+    setQuery('')
+    setRoot(sessionRoot)
+    setDecision('')
+    setEventKind('')
+    setActivePolicy('')
+    setActiveImpact(null)
+    setTimeWindow(null)
+    setSelected(nodeId)
+    if (navigate) go('timeline')
+  }, [go, root])
   const graphSelect = useCallback(
     (n: ReportNode) => {
       setQuery('')
@@ -782,7 +807,7 @@ function App() {
         )}
         {visibleSelectedNode?.blocker && (
           <span className="pill blocker-pill">
-            阻断主体：{blockerName[visibleSelectedNode.blocker] ?? visibleSelectedNode.blocker}
+            {visibleSelectedNode.blocker !== 'unknown' && '归属 · '}{blockerLabels[visibleSelectedNode.blocker]}
           </span>
         )}
       </div>
@@ -1051,12 +1076,23 @@ function App() {
             </button>
           </div>
         </header>
-        {context.observatory && <NativeFeed demo={!native} planDemo={planDemo} imported={imported} ready={report !== initial}
+        {context.observatory && <NativeFeed demo={!native} planDemo={planDemo} openingMode={!!context.opening?.walkthrough} imported={imported}
+          report={report} selectedRoot={root} selectedNodeId={selected} ready={report !== initial}
           onChange={updateNative} onDisconnect={disconnectNative}
-          onBlocked={() => {
+          onSelectSession={selectNativeSession}
+          onOpenCall={(sessionRoot, decisionId) => {
+            setDetailOpen(false)
+            selectNativeSession(sessionRoot, decisionId, true)
+            setCallFocus(decisionId)
+          }}
+          onBlocked={sessionRoot => {
             reset()
-            setDecision('deny')
-            setSelected(report.nodes.findLast(node => node.decision === 'deny')?.id ?? null)
+            setRoot(sessionRoot)
+            setDecision('confirmed')
+            setEventKind('tool.decision')
+            setSelected(report.nodes.findLast(node =>
+              node.root === sessionRoot && confirmedBlock(node)
+            )?.id ?? null)
             setEventPage(0)
             go('timeline')
           }} />}
@@ -1093,12 +1129,12 @@ function App() {
               unit: '次'
             },
             {
-              label: '工具策略拒绝',
+              label: '确认未派发的策略阻断',
               value: totals.denied,
               action: () => {
                 reset()
                 setEventKind('tool.decision')
-                setDecision('deny')
+                setDecision('confirmed')
                 go('timeline')
               },
               unit: '次'
@@ -1249,7 +1285,7 @@ function App() {
               layoutId="decision-filter"
               active={decision}
               onSelect={setDecision}
-              items={['', 'allow', 'ask', 'deny', 'positive', 'unknown'].map((d) => ({
+              items={['', 'allow', 'ask', 'deny', 'confirmed', 'positive', 'unknown'].map((d) => ({
                 key: d,
                 label: d ? decisionName[d] : '全部事件'
               }))}
@@ -1311,6 +1347,18 @@ function App() {
               </button>
             </div>
           )}
+          {native && !imported && root && activeNav === 'timeline' &&
+            <NativeCalls key={root} report={report} root={root} items={items}
+              focusDecision={callFocus} onFocused={setCallFocus}
+              kindName={kindName} decisionName={decisionName} time={beijing}
+              onInspect={node => {
+                selectNativeSession(node.root, node.id, true)
+                if (compact) setDetailOpen(true)
+                else requestAnimationFrame(() => {
+                  document.getElementById('event-inspector')?.scrollIntoView({ block: 'center' })
+                  document.querySelector<HTMLElement>('#events .selected')?.focus({ preventScroll: true })
+                })
+              }} />}
           <div className="evidence-layout">
             <div className="evidence-event-column">
               <div id="events" className="event-list" data-total={items.length}>
@@ -1327,7 +1375,7 @@ function App() {
                     >
                       <span className="seq mono">{String(n.sequence).padStart(3, '0')}</span>
                       <span className="event-text">
-                        <h3>{kindName[n.kind] ?? n.kind}</h3>
+                        <h3>{kindName[n.kind] ?? n.kind}{n.blocker && ' · ' + blockerLabels[n.blocker]}</h3>
                         <span className="meta">
                           <span className="mono">{n.kind}</span>
                           <span>{n.lane}</span>

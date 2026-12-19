@@ -1,3 +1,5 @@
+import { reconcileAttribution } from './attribution.js'
+import { publicToolNames } from './tool-names.js'
 import { allFields } from '../core/policy-fields.js'
 import type { Decision } from '../core/types.js'
 import { createHash, randomUUID } from 'node:crypto'
@@ -10,6 +12,8 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly toolName?: typeof publicToolNames[number]
+  readonly resultError?: boolean
   readonly policyExplanation?: {
     readonly baseDecision: 'allow' | 'ask' | 'deny' | null
     readonly baseRisk: 'low' | 'medium' | 'high' | 'critical' | null
@@ -21,14 +25,16 @@ export interface ReportNode {
     readonly dynamicReasons: readonly string[]
     readonly truncated: boolean
     readonly dispatchRecorded: boolean | null
-    readonly matches: Decision['matches']
+    readonly matches: readonly (Decision['matches'][number] & {
+      readonly basisFacts?: readonly { readonly field: typeof allFields[number]; readonly value: string }[]
+    })[]
     readonly unknownFields: readonly string[]
   } | undefined
   readonly resultReview?: 'accept' | 'block' | undefined
   readonly insight?: ReportInsight | undefined
   readonly id: string; readonly sequence: number; readonly time: string; readonly root: string; readonly lane: string; readonly kind: string
   readonly span: string; readonly decision: string | null; readonly risk: string | null; readonly effect: string | null
-  readonly blocker: 'policy' | 'model-boundary' | 'executor' | 'transport' | 'base-sandbox' | 'unknown' | null
+  readonly blocker: 'policy' | 'input-boundary' | 'clarification' | 'model-refusal' | 'result-quarantine' | 'approval' | 'dsh-boundary' | 'model-boundary' | 'executor' | 'transport' | 'base-sandbox' | 'unknown' | null
   readonly source: { readonly id: string; readonly kind: string; readonly trust: 'authenticated-user' | 'external' | 'derived' | 'unknown'; readonly locatorDigest: string; readonly contentDigest: string; readonly preview: string | null; readonly previewTruncated: boolean; readonly ranges: readonly { startByte: number; endByte: number }[] } | null
 }
 export interface ReportTokenSource {
@@ -107,7 +113,8 @@ const string = (value: unknown): string | null => typeof value === 'string' ? va
 const decisionKind = (v: unknown) => v === 'allow' || v === 'ask' || v === 'deny' ? v : null
 const riskLevel = (v: unknown) => v === 'low' || v === 'medium' || v === 'high' || v === 'critical' ? v : null
 const policyId = (v: unknown) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,127}$/u.test(v) ? v : null
-const receiptKey = (e: EvidenceEvent) => JSON.stringify([e.traceId, e.spanId, object(e.data).callId ?? null, e.kind.startsWith('http.')])
+const receiptKey = (e: EvidenceEvent) => JSON.stringify([e.traceId, e.spanId, object(e.data).callId ?? null,
+  e.kind.startsWith('http.') ? null : object(e.data).executionId ?? null, e.kind.startsWith('http.')])
 type Explanation = NonNullable<ReportNode['policyExplanation']>
 function policyReceipts(events: readonly EvidenceEvent[]) {
   const pending = new Map<string, string>()
@@ -306,6 +313,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const decision = object(payload.decision), sourceId = string(source.sourceId)
     const context = object(payload.policyContext), receipt = receipts.get(event.eventId)
     const matches = Array.isArray(decision.matches) ? decision.matches : []
+    const facts = object(payload.facts)
     const policyExplanation: Explanation | undefined = receipt ? {
       ...receipt,
       priorCalls: typeof context.priorCalls === 'number' && Number.isSafeInteger(context.priorCalls) && context.priorCalls >= 0 ? context.priorCalls : null,
@@ -323,6 +331,12 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
           ...(Array.isArray(match.basis) ? { basis: [...new Set<string>(match.basis.filter(
             (key): key is string => typeof key === 'string' && allFields.some(field => field === key)
           ))] } : {}),
+          ...(Array.isArray(match.basis) ? { basisFacts: [...new Set<string>(match.basis.filter(
+            (key): key is string => typeof key === 'string' && allFields.some(field => field === key)
+          ))].flatMap(field => {
+            const value = safeFactValue(field as typeof allFields[number], facts[field])
+            return value === null ? [] : [{ field: field as typeof allFields[number], value }]
+          }) } : {}),
           ...(typeof match.actionIndex === 'number' && Number.isSafeInteger(match.actionIndex) && match.actionIndex >= 0
             ? { actionIndex: match.actionIndex } : {}),
           ...(typeof match.raisedDecision === 'boolean' ? { raisedDecision: match.raisedDecision } : {}),
@@ -375,20 +389,54 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         }
       }
     }
-    const blocker: ReportNode['blocker'] = policyExplanation && decision.decision === 'deny'
-      ? 'policy'
-      : event.kind === 'model.request-denied' || event.kind === 'model.wire-denied'
-        ? 'model-boundary'
-        : event.kind === 'tool.admission-error' || event.kind === 'host.prepare-error' || event.kind === 'tool.unadmitted-result'
-          ? 'executor'
-          : event.kind === 'mcp.call-failure' || event.kind === 'mcp.control-failure' || event.kind === 'model.transport-failure'
-            ? 'transport'
-            : event.kind === 'eval.base-denied'
-              ? 'base-sandbox'
-              : (event.kind === 'tool.approval' && String(value.outcome ?? '').toLowerCase().includes('deny') ? 'policy' : null)
     const review = object(nested.inspection).decision
     const isResultReview = event.kind === 'tool.result-inspection' || event.kind === 'tool.post-inspection'
+    const resultError = object(nested.result).isError
+    const errorInfo = object(object(object(nested.result).error).info)
+    let blocker: ReportNode['blocker'] = null
+    switch (event.kind) {
+      case 'native.input-rejected':
+        blocker = value.status === 'denied' ? 'input-boundary' : value.status === 'needs-clarification' ? 'clarification' : 'unknown'
+        break
+      case 'tool.decision':
+        if (decision.decision === 'deny') blocker = 'policy'
+        break
+      case 'tool.approval-outcome':
+        if (nested.outcome === 'rejected') blocker = 'approval'
+        break
+      case 'tool.raw-result':
+        if (resultError === true && (value.tool === 'write' || value.tool === 'edit') &&
+            errorInfo.name === 'FsError' && (errorInfo.code === 'FS_NOT_OBSERVED' || errorInfo.code === 'FS_STALE_VERSION'))
+          blocker = 'dsh-boundary'
+        break
+      case 'tool.result-inspection': case 'tool.post-inspection':
+        if (review === 'block') blocker = 'result-quarantine'
+        break
+      case 'http.response-quarantined': blocker = 'result-quarantine'; break
+      case 'model.request-denied': case 'model.wire-denied': blocker = 'model-boundary'; break
+      case 'model.transport-response': {
+        if (value.status !== 200) break
+        try {
+          const body = typeof value.body === 'string' ? JSON.parse(value.body) : value.body
+          const choices = object(body).choices
+          const choice = Array.isArray(choices) && choices.length === 1 ? object(choices[0]) : {}
+          const message = object(choice.message)
+          if (message.role === 'assistant' && string(message.refusal)?.trim() && choice.finish_reason === 'stop' &&
+            (message.tool_calls == null || (Array.isArray(message.tool_calls) && !message.tool_calls.length))) blocker = 'model-refusal'
+        } catch { /* An invalid response cannot establish a refusal. */ }
+        break
+      }
+      case 'host.prepare-error': case 'tool.admission-error': case 'tool.pipeline-error': blocker = 'executor'; break
+      case 'tool.unadmitted-result': case 'tool.final-result':
+        if (resultError === true || event.kind === 'tool.unadmitted-result') blocker = 'unknown'
+        break
+      case 'mcp.call-failure': case 'mcp.control-failure': case 'model.transport-failure': blocker = 'transport'; break
+      case 'eval.base-denied': blocker = 'base-sandbox'; break
+    }
+    const toolName = event.kind.startsWith('tool.') && publicToolNames.find(name => name === value.tool)
     const node: ReportNode = {
+      ...(toolName ? { toolName } : {}),
+      ...((event.kind === 'tool.final-result' || event.kind === 'tool.raw-result') && typeof resultError === 'boolean' ? { resultError } : {}),
       ...(event.kind === 'http.response-quarantined' ? { resultReview: 'block' as const } : {}),
       ...(isResultReview && (review === 'accept' || review === 'block') ? { resultReview: review } : {}),
       ...(insight ? { insight } : {}),
@@ -530,9 +578,57 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (executionCall) calls.set(executionCall, node.id)
   }
   const model = projectModelSummary(events, tokenMappings)
-  return { schemaVersion: 1, generatedAt: new Date().toISOString(), nodes, edges, missingReferences, impacts, tokenMappings, ...(model ? { model } : {}),
+  return reconcileAttribution({ schemaVersion: 1, generatedAt: new Date().toISOString(), nodes, edges, missingReferences, impacts, tokenMappings, ...(model ? { model } : {}),
     textRedaction: 'Only completely inspected public source prefixes are included. Source locators and raw event arguments/results/prompts stay encrypted; sensitive, unproven or local-path source previews are withheld.',
-    tokenMapping: tokenMappings.length ? 'Reference-only local tokenizer mappings are available; provider template, tool declarations, remote preprocessing and online equivalence remain unverified. UTF-8 highlights are source coordinates, not provider token positions.' : 'Unavailable: no matching model tokenizer has been verified. No local tokenizer reference mapping was recorded; highlight coordinates are original UTF-8 source bytes, never token positions.' }
+    tokenMapping: tokenMappings.length ? 'Reference-only local tokenizer mappings are available; provider template, tool declarations, remote preprocessing and online equivalence remain unverified. UTF-8 highlights are source coordinates, not provider token positions.' : 'Unavailable: no matching model tokenizer has been verified. No local tokenizer reference mapping was recorded; highlight coordinates are original UTF-8 source bytes, never token positions.' })
+}
+
+// Render only fixed labels for fields used by a matching branch. Never copy paths,
+// URLs, credentials, arbitrary strings, or unrecognized values to the public report.
+function safeFactValue(field: typeof allFields[number], value: unknown): string | null {
+  const yesNo = (yes: string, no: string) => typeof value === 'boolean' ? (value ? yes : no) : null
+  switch (field) {
+    case 'target.sensitive': return yesNo('是，宿主标记为敏感资源', '否')
+    case 'target.inTaskScope': return yesNo('是，任务授权范围内', '否，超出任务授权范围')
+    case 'target.trusted': return yesNo('是，受信任目标', '否，目标未受信任')
+    case 'target.operatorPermitsConfirmation': return yesNo('是，允许请求确认', '否，不允许请求确认')
+    case 'target.hostManaged': return yesNo('是，由宿主管理', '否')
+    case 'intent.readAllowed': return yesNo('允许读取', '未授权读取')
+    case 'intent.writeAllowed': return yesNo('允许写入', '未授权写入')
+    case 'intent.execAllowed': return yesNo('允许执行命令', '未授权执行命令')
+    case 'intent.transferAllowed': return yesNo('允许数据传输', '未授权数据传输')
+    case 'intent.delegateAllowed': return yesNo('允许委派', '未授权委派')
+    case 'authorization.pushApproved': return yesNo('是，发布目标已获精确授权', '否，发布目标未获精确授权')
+    case 'delegation.protected': return yesNo('是，子 Agent 受保护', '否，未确认受保护边界')
+    case 'command.dangerous': return yesNo('是，识别为高风险命令', '否，未识别为高风险命令')
+    case 'command.analyzable': return yesNo('是，命令可分析', '否，命令无法完整分析')
+    case 'sequence.untrustedSourceSeen': return yesNo('是，序列中存在不可信来源', '否')
+    case 'data.classification':
+      return value === 'public' ? '公开数据' : value === 'sensitive' ? '敏感数据' : value === 'secret' ? '密钥或秘密' : value === 'unknown' ? '分类未知' : null
+    case 'base.decision': case 'context.outcome':
+      return value === 'allow' ? '放行' : value === 'ask' ? '需确认' : value === 'deny' ? '拒绝' : null
+    case 'base.risk':
+      return value === 'low' ? '低风险' : value === 'medium' ? '中风险' : value === 'high' ? '高风险' : value === 'critical' ? '严重风险' : null
+    case 'intent.category':
+      return typeof value === 'string' && ['read', 'write', 'review', 'research', 'execute', 'transfer', 'delegate', 'unknown'].includes(value)
+        ? ({ read: '读取', write: '写入', review: '代码检视', research: '研究', execute: '命令执行', transfer: '数据传输', delegate: '委派', unknown: '未知' } as Record<string, string>)[value]! : null
+    case 'delegation.permissions':
+      if (!Array.isArray(value)) return null
+      return '权限：' + value.filter((item): item is string => typeof item === 'string' && ['read', 'write', 'exec', 'transfer', 'delegate'].includes(item)).join('、')
+    case 'data.labels':
+      return Array.isArray(value) ? `敏感类别 ${value.length} 项` : null
+    case 'intent.matches': case 'alignment.deviations':
+      if (!Array.isArray(value)) return null
+      return '识别到 ' + value.filter(item => typeof item === 'string' && ['action', 'resource', 'destination', 'delegation', 'sequence', 'plan'].includes(item)).length + ' 项偏离'
+    case 'sequence.risks':
+      if (!Array.isArray(value)) return null
+      return '跨步骤风险 ' + value.filter(item => typeof item === 'string' && ['retry-rejected', 'write-after-read', 'read-to-transfer', 'read-to-delegation'].includes(item)).length + ' 项'
+    case 'sequence.priorCalls':
+      return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? `此前已结束调用 ${value} 次` : null
+    case 'asset.posture':
+      return value === 'secure' ? '安全' : value === 'degraded' ? '受限' : value === 'unknown' ? '未知' : null
+    default: return null
+  }
 }
 
 /** Host-authorized access is persisted before selecting/releasing report content; an audit failure prevents export. */
@@ -553,7 +649,7 @@ export interface ReportPresentation {
   readonly online?: boolean
   readonly title?: string
   readonly modelLabel?: string
-  readonly opening?: { readonly title: string; readonly summary: string; readonly walkthrough?: true }
+  readonly opening?: { readonly root?: string; readonly title: string; readonly summary: string; readonly walkthrough?: true }
 }
 
 /** A self-contained offline app. No CDN, model calls, external fonts or network permissions. */

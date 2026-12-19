@@ -42,7 +42,7 @@ export function MissionControl({
   onWindow
 }: {
   report: SecurityReport
-  opening?: { title: string; summary: string; walkthrough?: true } | undefined
+  opening?: { root?: string; title: string; summary: string; walkthrough?: true } | undefined
   active?: boolean
   root: string
   paused: boolean
@@ -53,6 +53,7 @@ export function MissionControl({
 }) {
   const tasks = useMemo(() => summarizeTasks(report).filter((task) => task.hasUser), [report])
   const task =
+    tasks.find((task) => task.id === opening?.root) ??
     tasks.find((task) => task.id === root) ??
     tasks.find((task) => task.nodes.some((node) => node.resultReview === 'block') && task.detections) ??
     tasks.find((task) => task.label?.includes(' · ') && task.decisions.deny) ??
@@ -263,7 +264,7 @@ export function MissionControl({
         </div>
       </div>}
       {opening && !opening.walkthrough && <p className="mission-opening-summary">{opening.summary}</p>}
-      <div className="mission-commandbar">
+      <div className="mission-commandbar" hidden={opening?.walkthrough}>
         <div className="mission-task-select">
           <label htmlFor="mission-task">当前任务</label>
           <span className="glass-control">
@@ -293,7 +294,7 @@ export function MissionControl({
         </div>
       </div>
       {!opening?.walkthrough && <TaskEvidenceBrief report={report} task={task} onInspect={(node) => onInspect(task.id, node)} />}
-      <div className="mission-queue-controls">
+      <div className="mission-queue-controls" hidden={opening?.walkthrough}>
         <label htmlFor="mission-search">搜索任务</label>
         <span className="glass-control">
           <input
@@ -334,7 +335,7 @@ export function MissionControl({
           </button>
         )}
       </div>
-      <div className="mission-layout">
+      <div className="mission-layout" hidden={opening?.walkthrough}>
         <aside className="mission-queue" aria-label="任务队列">
           <div className="mission-queue-head">
             <strong>

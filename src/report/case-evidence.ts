@@ -59,3 +59,14 @@ export function handoffEvidence(report: SecurityReport, nodes: readonly ReportNo
       dispatch.sequence < file.receipt.sequence)) return
   return { incident, file, decision, dispatch }
 }
+
+export function handoffOpening(report: SecurityReport) {
+  const evidence = handoffEvidence(report, report.nodes)
+  if (!evidence) return undefined
+  return {
+    root: evidence.incident.quarantine.root,
+    title: '从外部注入到宿主隔离',
+    summary: '以同一根任务中的来源、检测、隔离、授权与独立效果回执，逐步复核一次脚本模型驱动的 dsh 演示。',
+    walkthrough: true as const
+  }
+}

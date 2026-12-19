@@ -29,10 +29,12 @@ test('policy decision projection preserves branches, guard escalation, unknown f
       decision: 'deny', risk: 'critical', policyVersion: policy.digest,
       reason: 'context guard blocked; path ' + secret,
       matches: [
-        { policyId: 'file-read', branchId: 'scope', reason: secret, basis: ['target.inTaskScope', secret], actionIndex: 0 },
+        { policyId: 'file-read', branchId: 'scope', reason: secret,
+          basis: ['target.inTaskScope', 'target.trusted', 'data.classification', 'data.labels', secret], actionIndex: 0 },
         { policyId: 'context-guard', branchId: 'hold-read', reason: '已有偏离，要求阻断', raisedRisk: true, raisedDecision: true },
       ], unknownFields: ['target.inTaskScope'], dynamicReasons: [secret],
-    }, policyContext: { baseDecision: 'allow', baseRisk: 'low', reviewedDecision: 'ask', reviewedRisk: 'high' } } }),
+    }, facts: { 'target.inTaskScope': false, 'target.trusted': secret, 'data.classification': 'secret', 'data.labels': [secret] },
+    policyContext: { baseDecision: 'allow', baseRisk: 'low', reviewedDecision: 'ask', reviewedRisk: 'high' } } }),
     evidenceEvent('tool.final-result', 'other', 'call', { callId: 'call', data: { dispatched: true } }),
     evidenceEvent('tool.final-result', 'root', 'call', { callId: 'call', data: { dispatched: false } }),
   ]
@@ -40,7 +42,12 @@ test('policy decision projection preserves branches, guard escalation, unknown f
   assert.deepEqual(node.policyExplanation?.matches.map(m => [m.policyId, m.branchId]), [
     ['file-read', 'scope'], ['context-guard', 'hold-read'],
   ])
-  assert.deepEqual(node.policyExplanation?.matches[0]?.basis, ['target.inTaskScope'])
+  assert.deepEqual(node.policyExplanation?.matches[0]?.basis, ['target.inTaskScope', 'target.trusted', 'data.classification', 'data.labels'])
+  assert.deepEqual(node.policyExplanation?.matches[0]?.basisFacts, [
+    { field: 'target.inTaskScope', value: '否，超出任务授权范围' },
+    { field: 'data.classification', value: '密钥或秘密' },
+    { field: 'data.labels', value: '敏感类别 1 项' },
+  ])
   assert.equal(node.policyExplanation?.matches[0]?.actionIndex, 0)
   assert.equal(node.policyExplanation?.matches[1]?.raisedRisk, true)
   assert.equal(node.policyExplanation?.matches[1]?.raisedDecision, true)
@@ -53,6 +60,10 @@ test('policy decision projection preserves branches, guard escalation, unknown f
   assert.deepEqual(node.policyExplanation?.unknownFields, ['target.inTaskScope'])
   assert.equal(JSON.stringify(node.policyExplanation).includes(secret), false)
   assert.equal(node.policyExplanation?.matches[0]?.reason, '说明已隐藏')
+
+  const oldFormat = JSON.parse(JSON.stringify(projectReport(events)))
+  for (const match of oldFormat.nodes[0].policyExplanation.matches) delete match.basisFacts
+  assert.deepEqual(validateReport(oldFormat).nodes[0]?.policyExplanation?.matches[0]?.basisFacts, undefined)
 })
 
 test('old reports import without explanations and receipts stay scoped to the call and trace', () => {
@@ -76,6 +87,59 @@ test('old reports import without explanations and receipts stay scoped to the ca
   assert.equal(validateReport(previous).nodes[0]?.policyExplanation?.reviewedDecision, null)
   const legacy = { ...report, nodes: report.nodes.map(({ policyExplanation, ...rest }) => rest) }
   assert.equal(validateReport(legacy).nodes[0]?.policyExplanation, undefined)
+})
+
+test('report attribution separates policy blocks, approval refusals, dsh boundaries and unknown effects', () => {
+  const executions = [randomUUID(), randomUUID(), randomUUID()]
+  const calls = executions.map(() => randomUUID())
+  const event = (kind: string, data: unknown, index: number) => evidenceEvent(kind, 'attribution', 'span', {
+    agentId: 'main', tool: 'write', callId: calls[index]!, executionId: executions[index]!, data
+  })
+  const events = [
+    evidenceEvent('source.register', 'attribution', randomUUID(), { source: {
+      sourceId: randomUUID(), parents: [], kind: 'user', trust: 'authenticated-user', locator: 'test', version: '1', text: 'write task'
+    } }),
+    event('tool.decision', { decision: { decision: 'deny', risk: 'high', matches: [{ policyId: 'file-write', branchId: 'sensitive', reason: '敏感路径' }] } }, 0),
+    event('tool.final-result', { dispatched: false, result: { isError: true } }, 0),
+    event('tool.decision', { decision: { decision: 'ask', risk: 'high', matches: [{ policyId: 'file-write', branchId: 'confirm-scope', reason: '需要确认' }] } }, 1),
+    event('tool.approval-outcome', { outcome: 'rejected' }, 1),
+    event('tool.final-result', { dispatched: false, result: { isError: true } }, 1),
+    event('tool.decision', { decision: { decision: 'allow', risk: 'low' } }, 2),
+    event('tool.raw-result', { result: { isError: true, error: { info: { name: 'FsError', code: 'FS_NOT_OBSERVED' } } } }, 2),
+    event('tool.final-result', { dispatched: true, result: { isError: true } }, 2),
+    evidenceEvent('native.input-rejected', 'attribution', randomUUID(), { status: 'denied' }),
+  ]
+  const report = projectReport(events)
+  const { nodes } = validateReport(JSON.parse(JSON.stringify(report)))
+  assert.deepEqual(nodes.map(n => n.blocker), report.nodes.map(n => n.blocker))
+  for (const kind of ['tool.decision', 'tool.final-result']) {
+    assert.deepEqual(nodes.filter(n => n.kind === kind).map(n => n.blocker), ['policy', 'approval', 'dsh-boundary'])
+  }
+  assert.equal(nodes.find(n => n.kind === 'native.input-rejected')?.blocker, 'input-boundary')
+  const cause = (subset: typeof events) => validateReport(projectReport(subset)).nodes.find(n => n.kind === 'tool.decision')?.blocker
+  assert.equal(cause(events.slice(0, 2)), 'unknown')
+  assert.equal(cause([...events, event('tool.final-result', { dispatched: true }, 0)]), 'unknown')
+  assert.equal(cause(events.slice(6).filter(n => n.kind !== 'tool.raw-result')), 'unknown')
+  assert.equal(cause([events[6]!, event('tool.raw-result', { result: { isError: true } }, 2), events[8]!]), 'executor')
+  assert.equal(cause([events[6]!, event('tool.post-inspection', { inspection: { decision: 'block' } }, 2), events[8]!]), 'result-quarantine')
+})
+
+test('only explicit gate and structured refusal evidence establishes non-tool attribution', () => {
+  const response = (message: object) => ({ status: 200, body: JSON.stringify({ choices: [{ finish_reason: 'stop', message: { role: 'assistant', ...message } }] }) })
+  const cases = [
+    ['native.input-rejected', { status: 'needs-clarification' }, 'clarification'],
+    ['model.transport-response', response({ refusal: 'private-refusal' }), 'model-refusal'],
+    ['model.transport-response', response({ content: 'I cannot do that' }), null],
+    ['model.transport-response', response({ refusal: 'private-refusal', tool_calls: [{}] }), null],
+    ['model.wire-denied', {}, 'model-boundary'],
+    ['model.transport-failure', {}, 'transport'],
+    ['eval.base-denied', {}, 'base-sandbox'],
+    ['host.prepare-error', {}, 'executor'],
+    ['http.response-quarantined', {}, 'result-quarantine']
+  ] as const
+  const report = validateReport(projectReport(cases.map(([kind, data]) => evidenceEvent(kind, 'task', randomUUID(), data))))
+  assert.deepEqual(report.nodes.map(n => n.blocker), cases.map(c => c[2]))
+  assert.ok(!JSON.stringify(report).includes('private-refusal'))
 })
 
 test('plan previews require the same observed plan and inspected public tool message', () => {
@@ -329,8 +393,9 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
   }))
   f.store.append(evidenceEvent('tool.decision', 'report-root', 'review', { callId: 'review', data: {
     policyContext: { baseDecision: 'allow', baseRisk: 'low', reviewedDecision: 'ask', reviewedRisk: 'high' },
+    facts: { 'target.inTaskScope': false },
     decision: { decision: 'deny', risk: 'critical', matches: [
-      { policyId: 'context-guard', branchId: 'hold-publication', reason: '暂停发布' }
+      { policyId: 'context-guard', branchId: 'hold-publication', reason: '暂停发布', basis: ['target.inTaskScope'] }
     ] }
   } }))
   const report = projectReport(f.store.readAll()), filename = join(f.directory, 'report.html')
@@ -341,7 +406,10 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     assert.equal(await app.evaluate('document.querySelectorAll("#events button").length'), report.nodes.length)
     await app.evaluate('document.querySelectorAll("#events button")[' + (report.nodes.length - 1) + '].click()')
     assert.deepEqual(await app.evaluate('Array.from(document.querySelectorAll(".policy-explanation .decision-chain b"), b => b.textContent)'), ['放行','需确认','阻断'])
-    assert.equal(await app.evaluate('document.querySelector(".policy-stop")?.textContent'), 'RunawayBoar 策略阻断')
+    assert.equal(await app.evaluate('document.querySelector(".policy-explanation")?.innerText.includes("策略拒绝决策已记录，派发结果待核实")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".policy-explanation")?.innerText.includes("任务授权范围：否，超出任务授权范围")'), true)
+    assert.equal(await app.evaluate('document.querySelector(".policy-stop")'), null)
+    assert.equal(await app.evaluate('document.querySelector(".blocker-pill")?.textContent'), '归属待核实')
     const index = report.nodes.findIndex(node => node.source?.id === f.source.sourceId)
     await app.evaluate('document.querySelectorAll("#events button")[' + index + '].click()')
     assert.equal(await app.evaluate('document.getElementById("preview").textContent'), f.raw)
@@ -372,7 +440,7 @@ test('real Chromium renders the unmodified CSP-protected report, selects and hig
     }
     assert.equal(await app.evaluate('document.querySelectorAll("#events button").length'), 1)
     await app.evaluate('document.querySelector("#events button")?.click()')
-    assert.equal(await app.evaluate('document.querySelector(".blocker-pill")?.textContent'), '阻断主体：模型出口门禁')
+    assert.equal(await app.evaluate('document.querySelector(".blocker-pill")?.textContent'), '归属 · RunawayBoar 模型出口门禁')
     assert.deepEqual(app.exceptions, [])
   } finally { await app.close(); f.store.close() }
 })

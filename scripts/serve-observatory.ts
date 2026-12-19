@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
 import { NativeObservatory } from './native-observatory.js'
 import { projectReport, renderReport } from '../src/report/report.js'
+import { handoffOpening } from '../src/report/case-evidence.js'
 import { validateReport } from '../web/import.js'
 import { runN12Scenario } from './n12-validation-runner.js'
 import { n12Scenarios, type N12ScenarioId } from '../src/n12/scenarios.js'
@@ -32,22 +33,25 @@ function page(html: string) {
 }
 const nativePage = live && page(renderReport(projectReport([]), { observatory: 'native', modelLabel: '原生 dsh' }))
 const archives = new Map<string, { signature: string; raw: Buffer; gzip: Buffer }>()
-function report(plans = false) {
+function report(plans = false, showcase = false) {
   const file = plans ? resolve('.runtime/observatory/plan-demo.json') : filename
   const stat = statSync(file, { bigint: true })
   const signature = `${stat.ino}:${stat.size}:${stat.mtimeNs}:${stat.ctimeNs}`
-  let cache = archives.get(file)
+  const cacheKey = file + (showcase ? ':showcase' : '')
+  let cache = archives.get(cacheKey)
   if (cache?.signature !== signature) {
     if (live) {
       const demo = validateReport(JSON.parse(readFileSync(file, 'utf8')))
+      const opening = showcase ? handoffOpening(demo) : undefined
+      if (showcase && !opening) throw new Error('No verifiable handoff scenario is available')
       cache = { signature, ...page(renderReport(demo, plans
         ? { observatory: 'plans', modelLabel: '带计划示例 · 脚本模型' }
-        : { observatory: 'demo', modelLabel: '演示归档 · 脚本模型' })) }
+        : { observatory: 'demo', modelLabel: showcase ? '比赛演示 · 脚本模型' : '演示归档 · 脚本模型', ...(opening ? { opening } : {}) })) }
     } else {
       const raw = readFileSync(file)
       cache = { signature, raw, gzip: gzipSync(raw) }
     }
-    archives.set(file, cache)
+    archives.set(cacheKey, cache)
   }
   return cache
 }
@@ -254,14 +258,15 @@ const server = createServer(async (req, res) => {
     res.writeHead(405).end()
     return
   }
-  const archive = live && (req.url === '/demo' || req.url === '/plan-demo')
-  if (!['/', '/index.html', '/healthz'].includes(req.url ?? '') && !archive) {
+  const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
+  const archive = live && (pathname === '/demo' || pathname === '/plan-demo' || pathname === '/showcase')
+  if (!['/', '/index.html', '/healthz'].includes(pathname) && !archive) {
     res.writeHead(404).end()
     return
   }
   try {
-    const current = archive ? report(req.url === '/plan-demo') : nativePage ?? report()
-    const health = req.url === '/healthz'
+    const current = archive ? report(pathname === '/plan-demo', pathname === '/showcase') : nativePage ?? report()
+    const health = pathname === '/healthz'
     const compressed = !health && acceptsGzip(req.headers['accept-encoding'])
     const body = health
       ? Buffer.from(

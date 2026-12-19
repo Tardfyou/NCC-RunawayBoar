@@ -6,6 +6,8 @@ import { pathToFileURL } from 'node:url'
 import { browser } from '../tests/fixtures/browser.js'
 import { summarizeTasks } from '../web/report-tasks.js'
 import { validateReport } from '../web/import.js'
+import { handoffOpening } from '../src/report/case-evidence.js'
+import { renderReport } from '../src/report/report.js'
 const directory = resolve('.runtime/ui-review')
 mkdirSync(directory, { recursive: true, mode: 0o700 })
 const report = validateReport(JSON.parse(readFileSync('.runtime/observatory/report.json', 'utf8')))
@@ -1132,13 +1134,13 @@ try {
   checks.push('selected-node-waves-and-motion-preferences')
   await click('#trace .graph-scope button')
   for (const [label, value] of [
-    ['查看工具策略拒绝', 'deny'],
+    ['查看确认未派发的策略阻断', 'deny'],
     ['查看单次确认请求', 'ask']
   ] as const) {
-    await click('[aria-label=' + label + ']')
+    await click('[aria-label=' + JSON.stringify(label) + ']')
     await until(
       '!document.getElementById("timeline").hidden && Number(document.getElementById("events").dataset.total) === ' +
-        report.nodes.filter((n) => n.kind === 'tool.decision' && n.decision === value).length
+        report.nodes.filter((n) => n.kind === 'tool.decision' && n.decision === value && (value !== 'deny' || n.blocker === 'policy')).length
     )
   }
   await click('#timeline .filters > .text-link')
@@ -1631,6 +1633,34 @@ try {
   await app.evaluate('location.hash="overview"')
   await until('!document.querySelector(".launch-home")')
   checks.push('direct-workbench-link-and-hash-navigation')
+
+  const opening = handoffOpening(report)
+  assert.ok(opening, 'The archived report must contain a verifiable handoff case')
+  const showcasePath = resolve(directory, 'showcase.html')
+  writeFileSync(showcasePath, renderReport(report, {
+    observatory: 'demo', modelLabel: '比赛演示 · 脚本模型', opening
+  }))
+  await app.open(pathToFileURL(showcasePath).href + '#overview')
+  await until('!!document.querySelector(".opening-case")')
+  assert.equal(await app.evaluate('document.querySelector(".opening-case").dataset.stage'), '0')
+  assert.equal(await app.evaluate('document.querySelector(".mission-layout").offsetWidth'), 0)
+  assert.equal(await app.evaluate('document.querySelector(".mission-queue-controls").offsetWidth'), 0)
+  assert.ok(await app.evaluate('document.querySelector(".native-feed").textContent.includes("比赛演示 · 脚本模型 · 归档证据")'))
+  assert.ok(await app.evaluate('[...document.querySelectorAll(".native-feed a")].some(a=>a.textContent.includes("返回实时 dsh") && a.getAttribute("href") === "/#timeline")'))
+  await shot('showcase-source-and-detection')
+  await click('.case-next')
+  await until('document.querySelector(".opening-case").dataset.stage === "1"')
+  assert.ok(await app.evaluate('document.querySelector("#opening-panel").textContent.includes("宿主拦下了这段返回")'))
+  await shot('showcase-quarantine')
+  await click('.case-next')
+  await until('document.querySelector(".opening-case").dataset.stage === "2"')
+  assert.ok(await app.evaluate('document.querySelector("#opening-panel").textContent.includes("获准的文件写入完成")'))
+  await shot('showcase-independent-effect')
+  await click('.opening-case-receipts button')
+  await until('document.querySelector("nav [aria-current=location]").dataset.page === "timeline"')
+  assert.ok(await app.evaluate('document.querySelector("#events .selected") !== null'))
+  checks.push('showcase-archived-evidence-labels-three-step-walkthrough-and-receipt-navigation')
+
   const workspaceLayoutCases = await verifyWorkspaces({ app, shot, checks })
   assert.deepEqual(app.exceptions, [])
   assert.deepEqual(await app.evaluate('window.__nccCspViolations'), [])

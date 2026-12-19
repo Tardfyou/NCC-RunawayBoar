@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SecurityReport } from '../../src/report/report.js'
+import { NativeAlerts } from './NativeAlerts.js'
+import { updateAlerts, type AlertState } from '../native-alerts.js'
 import { validateReport } from '../import.js'
+import { NativeSessionFollower, nativeSessions, nativeSessionTarget } from '../native-sessions.js'
 
 const storageKey = 'ncc-native-view'
 const browserKey = 'ncc-native-browser'
+const lockKey = 'ncc-native-session-lock'
+const activityTime = new Intl.DateTimeFormat('zh-CN', {
+  timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+})
 export function consumeNativeLink() {
   const match = /^#native=([a-f0-9]{64})$/.exec(location.hash)
   if (!match) return false
@@ -12,13 +19,19 @@ export function consumeNativeLink() {
   return true
 }
 
-export function NativeFeed({ demo, planDemo, imported, onChange, onDisconnect, onBlocked, ready }: {
+export function NativeFeed({ demo, planDemo, openingMode, imported, report, selectedRoot, selectedNodeId, onChange, onDisconnect, onBlocked, onSelectSession, onOpenCall, ready }: {
   demo: boolean
   planDemo: boolean
+  openingMode: boolean
   imported: boolean
+  report: SecurityReport
+  selectedRoot: string
+  selectedNodeId: string | null
   onChange: (report: SecurityReport) => void
   onDisconnect: () => void
-  onBlocked: () => void
+  onOpenCall(root: string, decisionId: string): void
+  onBlocked: (root: string) => void
+  onSelectSession: (root: string, nodeId: string, navigate: boolean) => void
   ready: boolean
 }) {
   const [status, setStatus] = useState('同步中…')
@@ -27,6 +40,39 @@ export function NativeFeed({ demo, planDemo, imported, onChange, onDisconnect, o
   const [remembered, setRemembered] = useState(false)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
+  const cursor = useRef<AlertState | null>(null)
+  const [alerts, setAlerts] = useState<AlertState | null>(null)
+  function dismiss(id: string) {
+    const current = cursor.current
+    if (!current) return
+    cursor.current = { ...current, pending: current.pending.filter(a => a.decisionId !== id) }
+    setAlerts(cursor.current)
+  }
+  const sessions = useMemo(() => demo || imported || !ready ? [] : nativeSessions(report), [demo, imported, ready, report])
+  const [lockedRoot, setLockedRoot] = useState(() => {
+    try { return sessionStorage.getItem(lockKey) ?? '' } catch { return '' }
+  })
+  const following = !lockedRoot
+  const target = nativeSessionTarget(sessions, lockedRoot)
+  const follower = useRef(new NativeSessionFollower())
+  useEffect(() => {
+    if (demo || imported || !ready || locked) return
+    const next = follower.current.next(sessions, lockedRoot, selectedRoot, selectedNodeId)
+    if (next.expiredLock) {
+      setLockedRoot('')
+      try { sessionStorage.removeItem(lockKey) } catch { /* Optional browser preference. */ }
+    }
+    if (next.selection) onSelectSession(next.selection.root, next.selection.nodeId, false)
+  }, [demo, imported, ready, locked, sessions, lockedRoot, selectedRoot, selectedNodeId, onSelectSession])
+  function lockSession(root: string) {
+    setLockedRoot(root)
+    try { sessionStorage.setItem(lockKey, root) } catch { /* Optional browser preference. */ }
+  }
+  function followLatest() {
+    setLockedRoot('')
+    try { sessionStorage.removeItem(lockKey) } catch { /* Optional browser preference. */ }
+    if (sessions[0]) onSelectSession(sessions[0].root, sessions[0].latestNodeId, true)
+  }
   async function changeRemembered() {
     setSaving(true)
     try {
@@ -75,6 +121,8 @@ export function NativeFeed({ demo, planDemo, imported, onChange, onDisconnect, o
         if (response.status === 403) {
           if (direct) sessionStorage.removeItem(storageKey)
           else if (localStorage.getItem(browserKey) === token) localStorage.removeItem(browserKey)
+          cursor.current = null
+          setAlerts(null)
           onDisconnect()
           setLocked(true)
           setStatus('访问已过期，请使用最新链接重新连接。')
@@ -87,6 +135,8 @@ export function NativeFeed({ demo, planDemo, imported, onChange, onDisconnect, o
           const data = await response.json()
           if (controller.signal.aborted) return
           const next = validateReport(data.report)
+          cursor.current = updateAlerts(cursor.current, next, data)
+          setAlerts(cursor.current)
           onChange(next)
           etag = response.headers.get('etag') ?? ''
           lastStatus = '实时同步 · ' + next.nodes.length + ' 条事件' +
@@ -120,20 +170,57 @@ export function NativeFeed({ demo, planDemo, imported, onChange, onDisconnect, o
       <input type="password" autoComplete="off" aria-label="观测台私有链接" placeholder="粘贴观测台私有链接" required />
       <button className="btn primary round" type="submit">连接并查看</button>
     </form>
+    <a className="text-link" href="/showcase#overview">进入比赛演示讲解</a>
     <a className="text-link" href="/plan-demo#comparison">查看带计划示例</a>
     <a className="text-link" href="/demo#overview">查看演示归档</a>
   </section>
   return <div className="native-feed">
-    <strong>{imported ? '已导入报告' : planDemo ? '带计划示例 · 脚本模型 · 自动拒绝审批' : demo ? '演示归档' : '原生 dsh'}</strong>
+    <strong>{imported ? '已导入报告' : planDemo ? '带计划示例 · 脚本模型 · 自动拒绝审批' : openingMode ? '比赛演示 · 脚本模型 · 归档证据' : demo ? '演示归档' : '原生 dsh'}</strong>
     {!demo && !imported && <span role="status">{status}</span>}
+    {!demo && !imported && !locked && ready && <section className="native-session-control" aria-label="原生 dsh 关联任务">
+      <label htmlFor="native-session-select">当前任务</label>
+      {sessions.length ? <span className="glass-control"><select id="native-session-select" aria-label="选择原生 dsh 关联任务"
+        value={target?.root ?? ''}
+        onChange={event => {
+          const session = sessions.find(item => item.root === event.currentTarget.value)
+          if (!session) return
+          lockSession(session.root)
+          onSelectSession(session.root, session.latestNodeId, true)
+        }}>
+        {sessions.map(session => <option key={session.root} value={session.root}>
+          任务 {session.root.slice(-8)} · {session.label || '摘要未公开'} · {session.events} 条事件
+        </option>)}
+      </select></span> : <span>等待已认证用户会话</span>}
+      <button className="text-link" aria-pressed={!following} disabled={!sessions.length}
+        onClick={following ? () => target && lockSession(target.root) : followLatest}>
+        {following ? '锁定当前会话' : '跟随最新会话'}
+      </button>
+      {target && <small>
+        {following ? '正在跟随' : '已锁定'} · 工具决策　放行 {target.decisions.allow} / 需确认 {target.decisions.ask} / 已确认阻断 {target.confirmedBlocks}
+        {target.decisions.deny > target.confirmedBlocks && ' / 拒绝待核实 ' + (target.decisions.deny - target.confirmedBlocks)}
+        {' · 最近活动 '}{activityTime.format(new Date(target.activity))}
+      </small>}
+    </section>}
     {!demo && !imported && ready && <button className="text-link" disabled={saving}
       onClick={changeRemembered}>{remembered ? '忘记此浏览器' : '记住此浏览器 8 小时'}</button>}
+    {!demo && !imported && ready && alerts && <>
+      {alerts.gap && <span role="status">实时证据不连续，部分提醒可能缺失。</span>}
+      <NativeAlerts pending={alerts.pending} onDismiss={dismiss} onOpen={alert => {
+        dismiss(alert.decisionId)
+        lockSession(alert.root)
+        onOpenCall(alert.root, alert.decisionId)
+      }} />
+    </>}
     {notice && <span role="alert">{notice}</span>}
-    {!demo && !imported && ready && <button className="text-link" onClick={onBlocked}>查看最近阻断</button>}
+    {target && (target.confirmedBlocks
+      ? <button className="text-link" aria-label="查看当前会话最近阻断" onClick={() => onBlocked(target.root)}>查看当前会话最近阻断</button>
+      : <span>当前会话暂无工具策略阻断</span>)}
     {!demo && !imported && <button className="text-link" onClick={() => setRetry(n => n + 1)}>立即刷新</button>}
+    {!demo && !imported && <a className="text-link" href="/showcase#overview">进入比赛演示讲解</a>}
+    {demo && !openingMode && !planDemo && <a className="text-link" href="/showcase#overview">打开逐步讲解</a>}
     {(demo || imported) && <a className="text-link" href={planDemo ? '/#comparison' : '/#timeline'} onClick={e => {
       if (!demo) { e.preventDefault(); location.reload() }
-    }}>查看原生 dsh</a>}
+    }}>{openingMode ? '返回实时 dsh' : '查看原生 dsh'}</a>}
     {(!demo || imported) && <a className="text-link" href="/demo#overview">查看演示归档</a>}
   </div>
 }

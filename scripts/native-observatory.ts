@@ -78,7 +78,13 @@ export class NativeObservatory {
     const selected = recent(events)
     const report = projectReport(selected)
     validateReport(report)
-    const json = JSON.stringify({ report, omitted: events.length - selected.length })
+    // Whole tasks can re-enter the live window. Report sequence numbers then
+    // change, so retain the append positions without exporting omitted events.
+    const omitted = events.length - selected.length
+    const included = omitted ? new Set(selected) : null
+    const positions = included ? events.flatMap((event, i) => included.has(event) ? [i + 1] : []) : undefined
+    const stream = events[0] ? createHash('sha256').update(events[0].eventId).digest('hex') : null
+    const json = JSON.stringify({ report, omitted, positions, stream })
     const etag = '"' + createHash('sha256').update(json).digest('hex') + '"'
     // Separate host audit avoids appending to the native writer or triggering a refresh loop.
     const audit = openSync(resolve(this.output, 'native-access.jsonl'),

@@ -129,6 +129,9 @@ for (const tool of Object.keys(policies) as (keyof typeof policies)[]) {
         assert.equal(beforeApproval, !!approval)
         assert.equal(info.approval, approval)
         assert.equal(info.dispatchRecorded, execute)
+        if (mode === 'deny') assert.equal(decision.blocker, 'policy')
+        else if (mode === 'rejected') assert.equal(decision.blocker, 'approval')
+        else assert.notEqual(decision.blocker, 'policy')
         const chain = nodes.filter(n => n.span === decision.span && n.root === decision.root &&
           ['tool.decision','tool.approval-outcome','tool.dispatch','tool.final-result'].includes(n.kind))
         assert.deepEqual(chain.map(n => n.kind), ['tool.decision', ...(approval ? ['tool.approval-outcome'] : []),

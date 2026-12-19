@@ -1,3 +1,5 @@
+import { reconcileAttribution } from '../src/report/attribution.js'
+import { publicToolNames } from '../src/report/tool-names.js'
 import { z } from './offline-schema.js'
 import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
@@ -90,12 +92,15 @@ const schema = z.object({
           dispatchRecorded: z.boolean().nullable(),
           matches: z.array(z.object({ policyId: id, branchId: id, reason: id,
             basis: z.array(z.enum(allFields)).max(allFields.length).optional(),
+            basisFacts: z.array(z.object({ field: z.enum(allFields), value: id })).max(allFields.length).optional(),
             actionIndex: z.number().int().nonnegative().optional(),
             raisedDecision: z.boolean().optional(), raisedRisk: z.boolean().optional() })).max(64),
           unknownFields: z.array(id).max(64)
         }).optional(),
+        toolName: z.enum(publicToolNames).optional(),
+        resultError: z.boolean().optional(),
         resultReview: z.enum(['accept', 'block']).optional(),
-        blocker: z.enum(['policy', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
+        blocker: z.enum(['policy', 'input-boundary', 'clarification', 'model-refusal', 'result-quarantine', 'approval', 'dsh-boundary', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
         insight: z
           .object({
             approvalRejected: z.boolean().optional(),
@@ -369,5 +374,5 @@ export function validateReport(value: unknown): SecurityReport {
       }
     }
   }
-  return report
+  return reconcileAttribution(report)
 }
