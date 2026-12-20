@@ -1,3 +1,6 @@
+import type { InjectionDetector } from '../core/detector.js'
+import type { SourceRegistry } from '../core/sources.js'
+import type { DataFlowLedger } from '../core/dataflow.js'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { canonicalJson, digestJson } from '../core/identity.js'
@@ -11,6 +14,35 @@ const identifier = z.string().regex(/^[A-Za-z_][A-Za-z0-9_-]{0,47}$/u)
 const toolSchema = z.strictObject({ name: identifier, description: z.string().max(8192).default(''), inputSchema: z.record(z.string(), z.unknown()), title: z.string().max(1024).optional(), annotations: z.record(z.string(), z.unknown()).optional() })
 export type McpDescriptor = Readonly<z.infer<typeof toolSchema> & { readonly version: string }>
 export interface McpServerOptions { readonly id: string; readonly endpoint: string; readonly allowInsecureLoopback?: boolean }
+export function inspectMcpDescriptor(
+  context: { root: string; sources: SourceRegistry; detector: InjectionDetector; data: DataFlowLedger },
+  locator: string, descriptor: unknown): boolean {
+  const { root, sources, detector, data } = context
+  const text = canonicalJson(descriptor, 65_536)
+  const source = sources.register({ kind: 'mcp-description', locator, version: digestJson(descriptor), text, trust: 'external' }, root)
+  let clean = detector.inspect(root, source).outcome === 'negative'
+  const fields: { path: string; text: string }[] = []
+  const visit = (value: unknown, path: string): void => {
+    if (fields.length > 256) throw new Error('MCP descriptor field budget exceeded')
+    if (typeof value === 'string') fields.push({ path, text: value })
+    else if (Array.isArray(value)) value.forEach((item, index) => visit(item, path + '/' + index))
+    else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) {
+      fields.push({ path: path + '/key', text: key }); visit(item, path + '/' + key)
+    }
+  }
+  visit(descriptor, '')
+  for (const field of fields) {
+    const leaf = sources.register({ kind: 'mcp-description', locator: locator + '#' + field.path, version: source.digest,
+      text: field.text, trust: 'derived', parents: [source.sourceId] }, root)
+    if (detector.inspect(root, leaf).outcome !== 'negative') clean = false
+  }
+  if (clean) {
+    data.observe(root, source.sourceId, text)
+    for (const field of fields) data.observe(root, source.sourceId, field.text)
+  }
+  return clean
+}
+
 interface McpHost {
   readonly root: string
   readonly evidence: { append(event: EvidenceEvent): EvidenceReceipt }

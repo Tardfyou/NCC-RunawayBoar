@@ -31,7 +31,7 @@ import { EvidenceSessionArchive, EvidenceSessionPersistence } from '../evidence/
 import { PersistentMemory, type MemoryHit } from '../ingress/memory.js'
 import { DocumentParser } from '../ingress/document.js'
 import { ContextFileImporter, type ContextImportSpec, type ContextImportResult } from '../ingress/context.js'
-import { McpClient, type McpServerOptions } from './mcp.js'
+import { McpClient, inspectMcpDescriptor, type McpServerOptions } from './mcp.js'
 import { ProtectedMcpProxy } from './mcp-proxy.js'
 import type { ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
 import { GitExecutor, type GitOptions } from './git.js'
@@ -385,7 +385,7 @@ export class ProtectedSession {
       const localTransport = proxy ? new PinnedHttpTransport({ ...options.network?.transport,
         privateAddresses: [...(options.network?.transport?.privateAddresses ?? []), { origin: new URL(proxy.endpoint).origin, address: '127.0.0.1' }] }) : undefined
       const client = new McpClient(server, localTransport ?? transport!, { root: this.root, evidence: options.evidence, healthy: () => this.healthy,
-        inspectDescriptor: async (locator, descriptor) => this.#inspectMcpDescriptor(locator, descriptor) }, proxy)
+        inspectDescriptor: async (locator, descriptor) => inspectMcpDescriptor(this, locator, descriptor) }, proxy)
       this.#mcp.set(client.id, client)
       await client.initialize(this.#networkLifetime.signal)
     }
@@ -888,32 +888,6 @@ export class ProtectedSession {
         childAgentId: child.id, sourceId: source.sourceId, reason }))
       return { child: child.id, status: reason, text, sourceId: source.sourceId }
     } finally { signal.removeEventListener('abort', cancel) }
-  }
-
-  async #inspectMcpDescriptor(locator: string, descriptor: unknown): Promise<boolean> {
-    const text = canonicalJson(descriptor, 65_536)
-    const source = this.sources.register({ kind: 'mcp-description', locator, version: digestJson(descriptor), text, trust: 'external' }, this.root)
-    let clean = this.detector.inspect(this.root, source).outcome === 'negative'
-    const fields: { path: string; text: string }[] = []
-    const visit = (value: unknown, path: string): void => {
-      if (fields.length > 256) throw new Error('MCP descriptor field budget exceeded')
-      if (typeof value === 'string') fields.push({ path, text: value })
-      else if (Array.isArray(value)) value.forEach((item, index) => visit(item, path + '/' + index))
-      else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) {
-        fields.push({ path: path + '/key', text: key }); visit(item, path + '/' + key)
-      }
-    }
-    visit(descriptor, '')
-    for (const field of fields) {
-      const leaf = this.sources.register({ kind: 'mcp-description', locator: locator + '#' + field.path, version: source.digest,
-        text: field.text, trust: 'derived', parents: [source.sourceId] }, this.root)
-      if (this.detector.inspect(this.root, leaf).outcome !== 'negative') clean = false
-    }
-    if (clean) {
-      this.data.observe(this.root, source.sourceId, text)
-      for (const field of fields) this.data.observe(this.root, source.sourceId, field.text)
-    }
-    return clean
   }
 
   async #refreshMcpTools(): Promise<void> {

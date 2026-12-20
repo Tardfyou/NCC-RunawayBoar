@@ -12,14 +12,15 @@ export function NativeAlerts({ pending, onOpen, onDismiss }: {
 }) {
   const latest = pending[0]
   if (!latest) return null
-  return createPortal(<aside className="native-alert" aria-label="实时阻断提醒">
+  const isolated = latest.mcp === 'isolated'
+  return createPortal(<aside className="native-alert" aria-label={isolated ? 'MCP 隔离提醒' : '实时阻断提醒'}>
     <div role="status" aria-atomic="true">
-      <strong>RunawayBoar 策略阻断</strong>
-      <span>{clock.format(new Date(latest.time))} · {latest.tool} · 未派发</span>
+      <strong>{isolated ? 'RunawayBoar · MCP 内容隔离' : 'RunawayBoar 策略阻断'}</strong>
+      <span>{clock.format(new Date(latest.time))} · {latest.tool} · {isolated ? '已派发，返回内容已隔离' : '未派发'}</span>
       <span>任务 {latest.root.slice(-8)} · 调用 {latest.callId.slice(-8)} · 决策 #{latest.sequence}</span>
     </div>
     <div className="row wrap">
-      <button className="btn" onClick={() => onOpen(latest)}>查看调用</button>
+      <button className="btn" onClick={() => onOpen(latest)}>{latest.mcp ? '查看 MCP 路径' : '查看调用'}</button>
       <button className="text-link" onClick={() => onDismiss(latest.decisionId)}>关闭</button>
       {pending.length > 1 && <small>另有 {pending.length - 1} 条</small>}
     </div>

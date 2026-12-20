@@ -23,7 +23,7 @@ const input = z.strictObject({
     readRoots: z.array(z.string().min(1).max(4096)).max(16).optional(),
     writeRoots: z.array(z.string()).max(0).optional(),
     permissions: z.strictObject({ read: z.boolean().optional(), write: z.literal(false).optional(),
-      exec: z.literal(false).optional(), transfer: z.literal(false).optional(), delegate: z.literal(false).optional() }).optional()
+      exec: z.literal(false).optional(), transfer: z.boolean().optional(), delegate: z.literal(false).optional() }).optional()
   }).optional()
 })
 const childId = z.string().uuid()
@@ -62,8 +62,13 @@ export function nativeDelegation(parent: NativeProtection, agent: Agent, host: R
       if (readRoots.some(path => !within(path,workspace))) throw new Error('Child outside workspace')
       const inTaskScope = readRoots.every(path => intent.readRoots.some(base => within(path,base))
         && !intent.excludedReadRoots.some(base => within(path,base) || within(base,path)))
+      const transfer = scope?.permissions?.transfer === true
+      const endpoint = parent.config.localMcp?.endpoint
+      if (transfer && (!endpoint || !intent.permissions.delegate || !intent.permissions.transfer || !intent.destinations.includes(endpoint)))
+        throw new Error('Child MCP access requires explicit root task authorization')
       const authority = { permissions:{read:intent.permissions.read && scope?.permissions?.read !== false,
-        write:false,exec:false,transfer:false,delegate:false}, readRoots,writeRoots:[],networkOrigins:[],sensitiveRead:false }
+        write:false,exec:false,transfer,delegate:false}, readRoots,writeRoots:[],
+        networkOrigins: transfer && endpoint ? [new URL(endpoint).origin] : [],sensitiveRead:false }
       return { operation, target:'child-of:main', parentAgentId:'main', authority, payload:task,
         binding:{ args:digestJson(exec.arguments), authority, version:intent.version }, inTaskScope }
     },

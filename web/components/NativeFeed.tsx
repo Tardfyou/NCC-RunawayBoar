@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useImperativeHandle, type Ref, useEffect, useMemo, useRef, useState } from 'react'
 import type { SecurityReport } from '../../src/report/report.js'
 import { NativeAlerts } from './NativeAlerts.js'
 import { updateAlerts, type AlertState } from '../native-alerts.js'
@@ -19,7 +19,8 @@ export function consumeNativeLink() {
   return true
 }
 
-export function NativeFeed({ demo, planDemo, openingMode, imported, report, selectedRoot, selectedNodeId, onChange, onDisconnect, onBlocked, onSelectSession, onOpenCall, ready }: {
+export function NativeFeed({ lockRef, demo, planDemo, openingMode, imported, report, selectedRoot, selectedNodeId, onChange, onDisconnect, onBlocked, onSelectSession, onOpenCall, ready }: {
+  lockRef: Ref<(root: string) => void>
   demo: boolean
   planDemo: boolean
   openingMode: boolean
@@ -29,7 +30,7 @@ export function NativeFeed({ demo, planDemo, openingMode, imported, report, sele
   selectedNodeId: string | null
   onChange: (report: SecurityReport) => void
   onDisconnect: () => void
-  onOpenCall(root: string, decisionId: string): void
+  onOpenCall(root: string, decisionId: string, mcp: boolean): void
   onBlocked: (root: string) => void
   onSelectSession: (root: string, nodeId: string, navigate: boolean) => void
   ready: boolean
@@ -68,6 +69,7 @@ export function NativeFeed({ demo, planDemo, openingMode, imported, report, sele
     setLockedRoot(root)
     try { sessionStorage.setItem(lockKey, root) } catch { /* Optional browser preference. */ }
   }
+  useImperativeHandle(lockRef, () => lockSession)
   function followLatest() {
     setLockedRoot('')
     try { sessionStorage.removeItem(lockKey) } catch { /* Optional browser preference. */ }
@@ -208,7 +210,7 @@ export function NativeFeed({ demo, planDemo, openingMode, imported, report, sele
       <NativeAlerts pending={alerts.pending} onDismiss={dismiss} onOpen={alert => {
         dismiss(alert.decisionId)
         lockSession(alert.root)
-        onOpenCall(alert.root, alert.decisionId)
+        onOpenCall(alert.root, alert.decisionId, !!alert.mcp)
       }} />
     </>}
     {notice && <span role="alert">{notice}</span>}

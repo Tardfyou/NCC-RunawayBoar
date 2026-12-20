@@ -97,6 +97,9 @@ const schema = z.object({
             raisedDecision: z.boolean().optional(), raisedRisk: z.boolean().optional() })).max(64),
           unknownFields: z.array(id).max(64)
         }).optional(),
+        mcpMarker: digest.optional(),
+        checkedMarkers: z.array(digest).max(256).optional(),
+        nativeStream: z.strictObject({ requestId: id, state: z.enum(['started', 'chunk', 'failed']) }).optional(),
         toolName: z.enum(publicToolNames).optional(),
         resultError: z.boolean().optional(),
         resultReview: z.enum(['accept', 'block']).optional(),
@@ -189,6 +192,8 @@ const schema = z.object({
               .object({
                 complete: z.boolean(),
                 inputBytes: byteOffset.nullable().optional(),
+                mcpSourceId: id.optional(),
+                contentRisk: z.literal('high').optional(),
                 findings: z
                   .array(
                     z.object({
@@ -197,6 +202,9 @@ const schema = z.object({
                       disposition: id,
                       rule: id,
                       ruleDigest: id,
+                      localRanges: z.array(z.object({
+                        startByte: byteOffset, endByte: byteOffset, derived: z.boolean()
+                      })).max(128).optional(),
                       position: z.enum(['head', 'middle', 'tail']).nullable().optional()
                     })
                   )
@@ -241,7 +249,7 @@ const schema = z.object({
             contentDigest: id,
             preview: z.string().max(16384).nullable(),
             previewTruncated: z.boolean(),
-            ranges: z.array(z.object({ startByte: count, endByte: count })).max(128)
+            ranges: z.array(z.object({ startByte: byteOffset, endByte: byteOffset })).max(128)
           })
           .nullable()
       })
@@ -351,7 +359,36 @@ export function validateReport(value: unknown): SecurityReport {
     if (a === undefined || b === undefined || a >= b)
       throw new Error('图中存在缺失节点、逆向关系或环')
   }
+  const mcpSources = new Map<string, typeof report.nodes[number]>()
   for (const n of report.nodes) {
+    if (n.source?.kind === 'mcp-result') mcpSources.set(JSON.stringify([n.root, n.source.id]), n)
+    if ((n.mcpMarker && n.kind !== 'http.response') ||
+        (n.checkedMarkers && !['model.request-admitted', 'model.request-denied'].includes(n.kind)))
+      throw new Error('MCP 标记核验事件类型无效')
+    if (n.nativeStream) {
+      const request = report.nodes[indices.get(n.nativeStream.requestId) ?? -1]
+      if (n.kind !== 'native.model-stream' || request?.kind !== 'model.request-admitted' ||
+          request.root !== n.root || request.lane !== n.lane || request.sequence >= n.sequence)
+        throw new Error('模型流与请求不匹配')
+    }
+    const detection = n.insight?.detection
+    if (detection?.contentRisk && (!detection.mcpSourceId || n.decision !== 'positive' ||
+        !detection.findings.some(f => f.disposition === 'attack'))) throw new Error('MCP 风险依据无效')
+    if (detection?.mcpSourceId || detection?.findings.some(f => f.localRanges?.length)) {
+      const origin = mcpSources.get(JSON.stringify([n.root, detection.mcpSourceId]))
+      const size = detection.inputBytes
+      if (n.kind !== 'detector.result' || !origin || origin.span !== n.span || origin.sequence >= n.sequence ||
+          size == null) throw new Error('MCP 检测来源无效')
+      const bytes = origin.source?.preview == null ? null : new TextEncoder().encode(origin.source.preview)
+      if (bytes && (bytes.length > size || (!origin.source?.previewTruncated && bytes.length !== size)))
+        throw new Error('MCP 检测长度无效')
+      let total = 0
+      for (const f of detection.findings) for (const r of f.localRanges ?? []) {
+        const split = (offset: number) => bytes && offset < bytes.length && (bytes[offset]! & 0xc0) === 0x80
+        if (++total > 128 || r.startByte >= r.endByte || r.endByte > size || split(r.startByte) || split(r.endByte))
+          throw new Error('MCP 检测区间无效')
+      }
+    }
     if (n.source?.ranges.some((r) => r.startByte >= r.endByte)) throw new Error('来源区间无效')
     const a = n.insight?.alignment
     if (a?.semantic && (!a.intentVersion || a.planObserved !== (a.semantic.declaration !== 'absent')

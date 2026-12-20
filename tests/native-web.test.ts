@@ -6,10 +6,14 @@ import { createServer } from 'node:http'
 import { mkdtempSync, existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { serverFixture } from './fixtures/mcp-server.js'
 import { browser } from './fixtures/browser.js'
 
 /** The actual native CLI, frontend, authenticated RPC and adapter; only the model is a local fixture. */
-test('pnpm run dsh launches the native UI with protection before accepting real RPC prompts', { timeout: 120_000 }, async () => {
+test('pnpm run dsh launches the native UI with protection before accepting real RPC prompts', { timeout: 120_000 }, async t => {
+  const mcp = await serverFixture()
+  t.after(() => mcp.close())
+  let receivedMcp = false
   const directory = mkdtempSync(join(tmpdir(), 'ncc-native-web-')), workspace = join(directory, 'workspace')
   let modelCalls = 0
   const advertised = new Set<string>()
@@ -21,13 +25,16 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     const body = JSON.parse(Buffer.concat(parts).toString())
     assert.ok(Array.isArray(body.messages))
     for (const tool of body.tools ?? []) advertised.add(tool.name)
-    const tool = modelCalls === 1 || modelCalls === 3
+    if (modelCalls === 6) receivedMcp = JSON.stringify(body.messages).includes('public MCP result')
+    const tool = modelCalls === 1 || modelCalls === 3 || modelCalls === 5
     const block = modelCalls === 1 ? { type: 'tool_use', id: 'native-web-write', name: 'write', input: { file_path: './hello.txt', content: 'native web protected' } }
-      : modelCalls === 3 ? { type: 'tool_use', id: 'native-web-read', name: 'read', input: { file_path: './other.txt' } } : { type: 'text', text: '' }
+      : modelCalls === 3 ? { type: 'tool_use', id: 'native-web-read', name: 'read', input: { file_path: './other.txt' } }
+      : modelCalls === 5 ? { type: 'tool_use', id: 'native-web-mcp', name: 'mcp_local_lookup', input: { arguments: { query: 'public' } } }
+      : { type: 'text', text: '' }
     const events = [
       { type: 'message_start', message: { id: 'fixture-' + modelCalls, model: body.model, usage: { input_tokens: 20, output_tokens: 0 } } },
       { type: 'content_block_start', index: 0, content_block: block },
-      ...(tool ? [] : [{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: modelCalls === 2 ? 'Native protected write completed' : 'Native approved read completed' } }]),
+      ...(tool ? [] : [{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: modelCalls === 2 ? 'Native protected write completed' : modelCalls === 4 ? 'Native approved read completed' : 'Native MCP lookup finished' } }]),
       { type: 'content_block_stop', index: 0 },
       { type: 'message_delta', delta: { stop_reason: tool ? 'tool_use' : 'end_turn' }, usage: { output_tokens: 10 } },
       { type: 'message_stop' },
@@ -42,6 +49,7 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
   const remote = join(directory,'remote.git')
   execFileSync('/usr/bin/git', ['init','-q','--bare',remote])
   writeFileSync(join(directory,'home','capabilities.json'), JSON.stringify({
+    localMcp: { endpoint: mcp.endpoint },
     networkDestinations: ['http://127.0.0.1:' + mockPort + '/public'], delegation: true,
     gitRepositories: [{ path: workspace, remotes: [{name:'origin', directory:remote}] }],
   }), { mode: 0o600 })
@@ -121,6 +129,15 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     await evaluate(sendButton + '.click()')
     await until(() => evaluate('document.body.innerText.includes("RunawayBoar 已拦截")'), 'Native UI did not show the input block')
     assert.equal(modelCalls, 4)
+    assert.equal(mcp.received.length, 0)
+    assert.ok(advertised.has('mcp_local_lookup'))
+    await page.click('[data-composer-input]')
+    await page.type('Fetch ' + mcp.endpoint + ' using mcp_local_lookup with query public')
+    await until(() => evaluate(sendButton + '?.disabled === false'), 'Native composer did not accept the MCP request')
+    await evaluate(sendButton + '.click()')
+    await until(() => evaluate('document.body.innerText.includes("Native MCP lookup finished")'), 'Native MCP call did not finish')
+    assert.equal(mcp.received.filter(r => r.method === 'tools/call').length, 1)
+    assert.ok(receivedMcp)
     assert.deepEqual(page.exceptions, [])
   } catch (error) {
     throw new Error(String(error) + '; native UI: ' + (page ? await page.evaluate('JSON.stringify({body:document.body.innerText,inputs:[...document.querySelectorAll("[data-composer-input]")].map(e=>e.innerText),buttons:[...document.querySelectorAll("button")].map(e=>({text:e.textContent,label:e.getAttribute("aria-label"),disabled:e.disabled}))})') : 'not opened'), { cause: error })

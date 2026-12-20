@@ -1,5 +1,6 @@
 import { confirmedBlock } from '../src/report/attribution.js'
 import type { SecurityReport } from '../src/report/report.js'
+import { isMcp, mcpStatus } from './mcp-evidence.js'
 import { nativeCalls } from './native-calls.js'
 
 export interface NativeAlert {
@@ -9,6 +10,7 @@ export interface NativeAlert {
   tool: string
   time: string
   sequence: number
+  mcp?: 'isolated' | 'blocked'
 }
 
 export interface AlertState {
@@ -45,13 +47,16 @@ export function updateAlerts(previous: AlertState | null, report: SecurityReport
   }
   state.gap = previous.gap || added < end - previous.end
   if (!added && !old.size) return state
-  const alerts = []
+  const alerts: NativeAlert[] = []
   for (const call of nativeCalls(report).calls) {
     const decision = call.decision
-    if (!decision || !confirmedBlock(decision)) continue
+    if (!decision) continue
+    const status = isMcp(call) ? mcpStatus(call) : undefined
+    if (status !== undefined && status !== 'isolated' && status !== 'blocked') continue
+    if (!status && !confirmedBlock(decision)) continue
     const receipt = call.nodes.find(n => n.kind === 'tool.final-result')
     if (!receipt || (position(receipt.sequence) <= previous.end && !old.has(decision.id))) continue
-    alerts.push({ root: call.root, callId: call.callId, decisionId: decision.id, sequence: decision.sequence,
+    alerts.push({ ...(status ? { mcp: status } : {}), root: call.root, callId: call.callId, decisionId: decision.id, sequence: decision.sequence,
       time: decision.time, tool: call.tool ?? '工具调用' })
   }
   state.pending = alerts.sort((a, b) => b.sequence - a.sequence)

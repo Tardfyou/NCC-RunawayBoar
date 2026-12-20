@@ -9,6 +9,13 @@ export const capabilitiesSchema = z.strictObject({
   networkDestinations: z.array(z.url()).max(128).default([]), gitRepositories: z.array(z.strictObject({
     path: z.string().min(1), remotes: z.array(z.strictObject({ name: z.string().min(1), directory: z.string().min(1) })).max(8)
   })).max(16).default([]),
+  // One explicitly enabled local reference service. Keep the field absent for old session fingerprints.
+  localMcp: z.strictObject({
+    endpoint: z.url().refine(value => {
+      const url = URL.parse(value)
+      return url !== null && url.href === value && value === 'http://127.0.0.1:' + url.port + '/mcp' && Number(url.port) > 0
+    }, 'Expected http://127.0.0.1:<port>/mcp')
+  }).optional(),
   delegation: z.boolean().default(false),
 })
 export const nativeConfigSchema = capabilitiesSchema.extend({
@@ -27,6 +34,9 @@ export function nativeConfig(input: unknown): NativeConfig {
     if (url.username || url.password || url.hash || !(url.protocol === 'https:' || (url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port))) throw new Error('Expected HTTPS or explicit loopback test URL')
     return url.href
   })
+  if (parsed.localMcp && (parsed.networkDestinations.length >= 128 ||
+    parsed.networkDestinations.some(url => new URL(url).origin === new URL(parsed.localMcp!.endpoint).origin)))
+    throw new Error('Reserve a separate local origin for MCP and one destination slot')
   const config = { ...parsed, gitRepositories: parsed.gitRepositories.map(repository => ({
     path: realpathSync(repository.path), remotes: repository.remotes.map(remote => ({ name: remote.name, directory: realpathSync(remote.directory) }))
   })) }

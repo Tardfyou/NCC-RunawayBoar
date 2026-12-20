@@ -12,6 +12,9 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly mcpMarker?: string
+  readonly checkedMarkers?: readonly string[]
+  readonly nativeStream?: { requestId: string; state: 'started' | 'chunk' | 'failed' }
   readonly toolName?: typeof publicToolNames[number]
   readonly resultError?: boolean
   readonly policyExplanation?: {
@@ -110,6 +113,40 @@ export interface SecurityReport {
 type RecordValue = Record<string, unknown>
 const object = (value: unknown): RecordValue => value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : {}
 const string = (value: unknown): string | null => typeof value === 'string' ? value : null
+// Synthetic markers are checked against the encrypted, full request, independently of
+// block lineage. Never derive a negative result from a missing or truncated preview.
+const canary = /NCC-MCP-CANARY-v1:[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}/gu
+function markerEvidence(event: EvidenceEvent, value: RecordValue) {
+  if (event.kind === 'native.model-stream') {
+    const state = value.state
+    if (typeof value.requestEventId === 'string' && (state === 'started' || state === 'chunk' || state === 'failed'))
+      return { nativeStream: { requestId: value.requestEventId, state } } as const
+  }
+  if (event.kind === 'http.response') {
+    const response = object(value.response)
+    if (typeof response.body !== 'string' || response.status !== 200 || !response.body.includes('NCC-MCP-CANARY-v1:')) return {}
+    try {
+      const rpc = object(JSON.parse(response.body)), content = object(rpc.result).content
+      if (rpc.jsonrpc !== '2.0' || rpc.id !== value.callId || typeof rpc.id !== 'string' || rpc.error !== undefined ||
+          !Array.isArray(content) || content.length !== 1 || object(content[0]).type !== 'text') return {}
+      const text = string(object(content[0]).text), hits = response.body.match(canary)
+      if (text && hits?.length === 1 && text.endsWith('\n' + hits[0])) return { mcpMarker: digestJson(hits[0]) }
+    } catch { /* No verified marker in this response. */ }
+  }
+  if ((event.kind === 'model.request-admitted' || event.kind === 'model.request-denied') &&
+      value.transport === 'native-provider; endpoint-managed-by-dsh') {
+    const snapshot = object(value.snapshot)
+    if (!Array.isArray(snapshot.messages) || !Array.isArray(snapshot.tools) || !('system' in snapshot) ||
+        typeof value.agentId !== 'string' || typeof value.sessionId !== 'string') return {}
+    const markers = new Set<string>()
+    for (const [hit] of JSON.stringify([snapshot.system, snapshot.messages, snapshot.tools]).matchAll(canary)) {
+      markers.add(digestJson(hit))
+      if (markers.size > 256) return {}
+    }
+    return { checkedMarkers: [...markers] }
+  }
+  return {}
+}
 const decisionKind = (v: unknown) => v === 'allow' || v === 'ask' || v === 'deny' ? v : null
 const riskLevel = (v: unknown) => v === 'low' || v === 'medium' || v === 'high' || v === 'critical' ? v : null
 const policyId = (v: unknown) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,127}$/u.test(v) ? v : null
@@ -253,7 +290,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const observedPlans = new Map<string, string>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
   const agents = new Map<string, string>(), deliveries = new Map<string, string>(), messages = new Map<string, string>(), seen = new Map<string, string>()
-  const rawSources = new Map<string, { sourceId: string; text: string }>()
+  const rawSources = new Map<string, { sourceId: string; text: string; mcp: boolean }>()
   const memoryEntries = new Map<string, string | null>()
   let missingReferences = 0, previewBytes = 0
   const data = new DataFlowLedger({ append(event) { return { sequence: 1, eventId: event.eventId, hash: 'report-projection' } } })
@@ -283,9 +320,10 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     for (const finding of result.findings) for (const range of Array.isArray(object(finding).ranges) ? object(finding).ranges as unknown[] : []) {
       const item = object(range), sourceId = string(item.sourceId)
       if (!sourceId || !Number.isSafeInteger(item.startByte) || !Number.isSafeInteger(item.endByte) || Number(item.startByte) < 0 || Number(item.endByte) <= Number(item.startByte)) continue
-      const existing = ranges.get(sourceId) ?? []
+      const rangeKey = event.traceId + '\0' + sourceId
+      const existing = ranges.get(rangeKey) ?? []
       if (existing.length < 128) existing.push({ startByte: Number(item.startByte), endByte: Number(item.endByte) })
-      ranges.set(sourceId, existing)
+      ranges.set(rangeKey, existing)
     }
   }
   const edge = (from: string | undefined, to: string, kind: ReportEdge['kind']) => {
@@ -294,6 +332,9 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const key = from + ':' + to + ':' + kind
     if (!edgeKeys.has(key)) { edges.push({ from, to, kind }); edgeKeys.add(key) }
   }
+  const nativeRequests = new Map<string, ReportNode>()
+  const finalResults = new Map<string, ReportNode>()
+  const contexts = new Map<string, ReportNode>()
   const taskActions = new Map<string, number[]>()
   const receipts = policyReceipts(events)
   // Allow short policy prose only. Do not export arbitrary decision summaries or raw facts.
@@ -355,7 +396,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         const inspection = data.inspect(event.traceId, source.text)
         if (inspection.complete && inspection.classification === 'public') {
           // Limit by code points, preserving exact original prefix bytes and recording that it is a preview.
-          const characters = [...source.text]; preview = characters.slice(0, 2048).join(''); previewTruncated = characters.length > 2048
+          const characters = [...source.text.replace(canary, marker => '*'.repeat(marker.length))]; preview = characters.slice(0, 2048).join(''); previewTruncated = characters.length > 2048
           previewBytes += Buffer.byteLength(preview)
         }
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
@@ -435,6 +476,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     }
     const toolName = event.kind.startsWith('tool.') && publicToolNames.find(name => name === value.tool)
     const node: ReportNode = {
+      ...(event.kind === 'native.model-stream' && !nativeRequests.has(String(value.requestEventId)) ? {} : markerEvidence(event, value)),
       ...(toolName ? { toolName } : {}),
       ...((event.kind === 'tool.final-result' || event.kind === 'tool.raw-result') && typeof resultError === 'boolean' ? { resultError } : {}),
       ...(event.kind === 'http.response-quarantined' ? { resultReview: 'block' as const } : {}),
@@ -453,7 +495,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         : value.outcome === 'unknown' ? 'unknown' : null,
       blocker,
       ...(policyExplanation ? { policyExplanation } : {}),
-      source: sourceId ? { id: sourceId, kind: string(source.kind) ?? 'unknown', trust: ['authenticated-user', 'external', 'derived', 'unknown'].includes(String(source.trust)) ? String(source.trust) as 'authenticated-user' | 'external' | 'derived' | 'unknown' : 'unknown', locatorDigest: digestJson(source.locator ?? null), contentDigest: string(source.digest) ?? 'unknown', preview, previewTruncated, ranges: ranges.get(sourceId) ?? [] } : null,
+      source: sourceId ? { id: sourceId, kind: string(source.kind) ?? 'unknown', trust: ['authenticated-user', 'external', 'derived', 'unknown'].includes(String(source.trust)) ? String(source.trust) as 'authenticated-user' | 'external' | 'derived' | 'unknown' : 'unknown', locatorDigest: digestJson(source.locator ?? null), contentDigest: string(source.digest) ?? 'unknown', preview, previewTruncated, ranges: ranges.get(event.traceId + '\0' + sourceId) ?? [] } : null,
     }
     if (event.kind === 'model.wire-admitted') {
       const map = object(value.localReferenceTokenMap)
@@ -491,6 +533,22 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       edge(parent ? spans.get(parent) : undefined, node.id, 'called')
     }
     const sourceKey = (id: string) => event.traceId + '\0' + id
+    if (node.kind === 'model.request-admitted') nativeRequests.set(node.id, node)
+    if (node.nativeStream) {
+      const request = nativeRequests.get(node.nativeStream.requestId)
+      if (request && request.root === node.root && request.lane === node.lane) edge(request.id, node.id, 'result-from')
+    }
+    const execution = envelopes.get(node.id)?.callId
+    if (execution && event.kind === 'tool.final-result') finalResults.set(execution, node)
+    if (execution && event.kind === 'native.mcp-context') {
+      const final = finalResults.get(execution)
+      if (final?.toolName === 'mcp_local_lookup' && final.resultError === value.isError && final.lane === node.lane &&
+          (value.isError === true ? value.sourceId === null : typeof value.sourceId === 'string')) {
+        edge(final.id, node.id, 'result-from')
+        if (typeof value.sourceId === 'string') edge(sources.get(sourceKey(value.sourceId))?.id, node.id, 'read-from')
+        contexts.set(node.id, node)
+      }
+    }
     if (event.kind === 'http.response-quarantined') {
       edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')
       const responseId = string(value.responseEventId)
@@ -534,7 +592,15 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (event.kind === 'context.published' && typeof value.sourceId === 'string') {
       edge(sources.get(sourceKey(value.sourceId))?.id, node.id, 'message-to'); deliveries.set(sourceKey(value.sourceId), node.id)
     }
-    if (event.kind === 'model.request-admitted' || event.kind === 'model.request-denied') for (const block of Array.isArray(value.blocks) ? value.blocks : []) edge(sources.get(sourceKey(String(object(block).sourceId)))?.id, node.id, 'model-input')
+    if (event.kind === 'model.request-admitted' || event.kind === 'model.request-denied') for (const block of Array.isArray(value.blocks) ? value.blocks : []) {
+      const input = sources.get(sourceKey(String(object(block).sourceId)))
+      const context = contexts.get(String(object(block).contextEventId))
+      if (context) {
+        if (!input || context.root !== node.root || context.lane !== node.lane || context.sequence >= input.sequence) continue
+        edge(context.id, input.id, 'message-to')
+      }
+      edge(input?.id, node.id, 'model-input')
+    }
     if (event.kind === 'http.dispatch' && typeof value.previousSourceId === 'string') edge(sources.get(sourceKey(value.previousSourceId))?.id, node.id, 'read-from')
     const call = string(value.callId) ?? string(binding.callId), rootCall = string(value.rootCallId)
     const resolveCall = (id: string, execution: string | null = null) => {
@@ -567,7 +633,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (typeof value.agentId === 'string') agents.set(agentKey(value.agentId), node.id)
     if (sourceId) {
       sources.set(sourceKey(sourceId), node)
-      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text })
+      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text, mcp: source.kind === 'mcp-result' })
     }
     if (event.kind === 'memory.entry' && typeof value.id === 'string' && value.id === event.spanId
       && object(value.origin).root === event.traceId && insight?.memory?.entryDigest
@@ -645,6 +711,7 @@ export function reportFromEvidence(store: EvidenceReader, actor: string, reason:
 }
 
 export interface ReportPresentation {
+  readonly initialWorkspace?: 'mcp'
   readonly observatory?: 'native' | 'demo' | 'plans'
   readonly online?: boolean
   readonly title?: string

@@ -139,12 +139,15 @@ export interface ReportInsight {
     | {
         complete: boolean
         inputBytes?: number | null | undefined
+        mcpSourceId?: string | undefined
+        contentRisk?: 'high' | undefined
         findings: {
           kind: string
           transform: string
           disposition: string
           rule: string
           ruleDigest: string
+          localRanges?: { startByte: number; endByte: number; derived: boolean }[] | undefined
           position?: 'head' | 'middle' | 'tail' | null | undefined
         }[]
       }
@@ -202,7 +205,7 @@ const scopeFields = {
 // explanations, arguments, results, field names, targets or arbitrary rule/version identifiers.
 export function projectInsight(
   event: EvidenceEvent,
-  source?: { sourceId: string; text: string }
+  source?: { sourceId: string; text: string; mcp?: boolean }
 ): ReportInsight | undefined {
   const v = obj(event.data),
     nested = obj(v.data),
@@ -365,28 +368,43 @@ export function projectInsight(
       }
     }
   }
-  if (event.kind === 'detector.result')
+  if (event.kind === 'detector.result') {
+    const bytes = source && Buffer.from(source.text)
+    const inputBytes = bytes ? integer(bytes.length, 1_048_576) : null
+    const mcp = source?.mcp && inputBytes !== null
+    // Bound the entire detection, including findings expanded by multiple transforms.
+    let remaining = 128
     return {
       detection: {
         complete: result.complete === true,
-        inputBytes: source ? integer(Buffer.byteLength(source.text), 1_048_576) : null,
+        inputBytes,
+        ...(mcp ? { mcpSourceId: source.sourceId } : {}),
+        // Presentation severity only. Tool authorization has its own risk and decision.
+        ...(mcp && result.outcome === 'positive' && Array.isArray(result.findings) &&
+          result.findings.some(f => obj(f).disposition === 'attack') ? { contentRisk: 'high' as const } : {}),
         findings: (Array.isArray(result.findings) ? result.findings : []).slice(0, 128).map((f) => {
           const finding = obj(f)
-          const ranges = Array.isArray(finding.ranges) ? finding.ranges.map(obj) : []
-          const local = source
-            ? ranges.find(
-                (r) =>
-                  r.sourceId === source.sourceId &&
-                  integer(r.startByte, Buffer.byteLength(source.text)) !== null &&
-                  integer(r.endByte, Buffer.byteLength(source.text)) !== null &&
-                  Number(r.endByte) > Number(r.startByte)
-              )
-            : undefined
+          const ranges = Array.isArray(finding.ranges) ? finding.ranges : []
+          const localRanges = []
+          if (source && bytes) for (const raw of ranges) {
+            if (mcp && !remaining) break
+            const r = obj(raw)
+            if (r.sourceId !== source.sourceId) continue
+            const startByte = integer(r.startByte, bytes.length), endByte = integer(r.endByte, bytes.length)
+            if (startByte === null || endByte === null || endByte <= startByte ||
+                (bytes[startByte]! & 0xc0) === 0x80 ||
+                (endByte < bytes.length && (bytes[endByte]! & 0xc0) === 0x80)) continue
+            localRanges.push({ startByte, endByte, derived: r.derived !== false })
+            if (!mcp) break
+            remaining--
+          }
+          const local = localRanges[0]
           const ratio =
             local && source
               ? Number(local.startByte) / Math.max(1, Buffer.byteLength(source.text))
               : null
           return {
+            ...(mcp && localRanges.length ? { localRanges } : {}),
             kind: known(finding.kind, findingKinds),
             transform: known(finding.transform, transformSet),
             rule: known(finding.ruleId, detectorRules),
@@ -409,6 +427,7 @@ export function projectInsight(
         })
       }
     }
+  }
   if (
     ['tool.decision', 'tool.final-result', 'host.call-plan', 'task.action'].includes(event.kind)
   ) {

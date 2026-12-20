@@ -63,11 +63,13 @@ import { useHydratedFlag } from './vendor/aihot/hydration.js'
 import { ThemeSwitch, transitionAppearance, type Choice } from './vendor/aihot/ThemeSwitch.js'
 import { validateReport } from './import.js'
 import { AgentWorkspace } from './components/AgentWorkspace.js'
+import { McpWorkspace } from './components/McpWorkspace.js'
 import { NativeFeed, consumeNativeLink } from './components/NativeFeed.js'
 import { AlignmentComparison } from './components/AlignmentComparison.js'
 import { dismissRuntimeReport, notifyRuntimeNavigation } from './runtime-view.js'
 
 interface Context {
+  initialWorkspace?: 'mcp'
   observatory?: 'native' | 'demo' | 'plans'
   online?: boolean
   modelLabel?: string
@@ -135,6 +137,8 @@ const kindName: Record<string, string> = {
   'tool.approval-outcome': '审批答复',
   'tool.dispatched': '工具已派发',
   'tool.final-result': '工具结果回执',
+  'native.model-stream': '原生 dsh 模型流观察',
+  'native.mcp-context': 'MCP 工具消息已写入上下文',
   'tool.unadmitted-result': '准入前工具回执',
   'tool.approval': '单次审批回执',
   'host.call-plan': '实际动作与目标',
@@ -144,6 +148,7 @@ const kindName: Record<string, string> = {
   'alignment.assessment': '意图偏离研判',
   'agent.created': '受保护子 Agent 已创建',
   'http.response': '网络请求结果',
+  'mcp.call-response': 'MCP 服务回执',
   'mcp.proxy-dispatch': 'MCP 代理派发',
   'context.imported': '外部上下文摄入',
   'http.response-quarantined': '返回内容隔离回执',
@@ -201,6 +206,7 @@ const nav = [
   { id: 'observatory', label: '任务观测', icon: IconChart, group: '工作台' },
   { id: 'overview', label: '任务研判', icon: IconList, group: '工作台' },
   { id: 'comparison', label: '研判对照', icon: IconChart, group: '工作台' },
+  { id: 'mcp', label: 'MCP 安全溯源', icon: IconPlug, group: '工作台' },
   { id: 'timeline', label: '事件记录', icon: IconBolt, group: '证据与策略' },
   { id: 'trace', label: '调用链路', icon: IconPlug, group: '证据与策略' },
   { id: 'impacts-section', label: '影响对象', icon: IconFlame, group: '证据与策略' },
@@ -364,6 +370,8 @@ function App() {
         initial.nodes[0]?.id ??
         null
     )
+  const lockNative = useRef<((root: string) => void) | null>(null)
+  const [mcpFocus, setMcpFocus] = useState('')
   const [callFocus, setCallFocus] = useState<string | null>(null)
   const [eventPage, setEventPage] = useState(0)
   const disconnectNative = useCallback(() => {
@@ -478,7 +486,7 @@ function App() {
   }, [])
   const [activeNav, setActiveNav] = useState(() =>
     nav.some((item) => item.id === location.hash.slice(1)) ? location.hash.slice(1)
-      : native ? 'timeline' : context.opening ? 'overview' : runtimeEnabled ? 'agent' : 'home'
+      : native ? 'timeline' : context.initialWorkspace === 'mcp' ? 'mcp' : context.opening ? 'overview' : runtimeEnabled ? 'agent' : 'home'
   )
   useEffect(() => {
     if (activeNav !== 'timeline') setDetailOpen(false)
@@ -987,6 +995,7 @@ function App() {
                   observatory: '证据扫描与任务全景',
                   overview: rootOptions.filter((t) => t.hasUser).length + ' 个任务',
                   comparison: '对照意图、计划与工具行为',
+                  mcp: '服务调用、内容检测与处置',
                   timeline: report.nodes.length + ' 个事件',
                   trace:
                     report.edges.filter((e) => e.kind !== 'recorded-after').length + ' 条显式关联',
@@ -1076,11 +1085,20 @@ function App() {
             </button>
           </div>
         </header>
-        {context.observatory && <NativeFeed demo={!native} planDemo={planDemo} openingMode={!!context.opening?.walkthrough} imported={imported}
+        {context.observatory && <NativeFeed lockRef={lockNative} demo={!native} planDemo={planDemo} openingMode={!!context.opening?.walkthrough} imported={imported}
           report={report} selectedRoot={root} selectedNodeId={selected} ready={report !== initial}
           onChange={updateNative} onDisconnect={disconnectNative}
-          onSelectSession={selectNativeSession}
-          onOpenCall={(sessionRoot, decisionId) => {
+          onSelectSession={(id, node, navigate) => {
+            if (navigate && activeNav === 'mcp') setMcpFocus('')
+            selectNativeSession(id, node, navigate && activeNav !== 'mcp')
+          }}
+          onOpenCall={(sessionRoot, decisionId, mcp) => {
+            if (mcp) {
+              selectNativeSession(sessionRoot, decisionId, false)
+              setMcpFocus(decisionId)
+              go('mcp')
+              return
+            }
             setDetailOpen(false)
             selectNativeSession(sessionRoot, decisionId, true)
             setCallFocus(decisionId)
@@ -1115,7 +1133,7 @@ function App() {
         {(!native || report !== initial) && <>
         <div
           className="stats"
-          hidden={(activeNav === 'overview' && report === initial && !!context.opening?.walkthrough) || ['home', 'comparison', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
+          hidden={(activeNav === 'overview' && report === initial && !!context.opening?.walkthrough) || ['home', 'comparison', 'mcp', 'observatory', 'n12', 'n14', 'n15', 'agent', 'environments'].includes(activeNav)}
         >
           {[
             {
@@ -1247,6 +1265,20 @@ function App() {
             selectEvent(node)
           }} />
         </div>
+        {activeNav === 'mcp' && <McpWorkspace report={report} root={root} live={native && !imported}
+          focus={mcpFocus} time={beijing} labels={decisionName} kindName={kindName}
+          onPick={(node, follow) => {
+            if (native && !imported && !follow) lockNative.current?.(node.root)
+            selectNativeSession(node.root, node.id, false)
+            setMcpFocus(follow ? '' : node.id)
+          }}
+          onInspect={(node, trace) => {
+            reset()
+            setRoot(node.root)
+            setSelected(node.id)
+            if (trace) go('trace')
+            else selectEvent(node)
+          }} />}
         <section id="timeline" className="workbench-page" hidden={activeNav !== 'timeline'}>
           <div className="section-head">
             <div>

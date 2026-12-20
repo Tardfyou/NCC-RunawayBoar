@@ -61,6 +61,9 @@ export interface HostOptions {
   readonly data: DataFlowLedger
   readonly resources: ResourceResolver
   readonly maximumDestinations?: readonly string[]
+  /** This local endpoint is authorized only for MCP, never for general web requests. */
+  readonly localMcpEndpoint?: string
+  onMcpFinal?(receipt: { callId: string; executionId: string; sourceId: string | null; contentDigest: string; isError: boolean }): void
   readonly trustedOrigins: readonly string[]
   readonly permitNewPublicDestinations?: boolean
   /** Actual scope-aware registry lookup, e.g. (name, agent) => ctx.tools.get(name, agent). */
@@ -86,6 +89,7 @@ interface CallState {
   readonly dataSourceIds: readonly string[]
   approvalRejected?: true
   injectionSourceId?: string
+  mcpResponse?: { sourceId: string; quarantined: boolean; renderedDigest?: string }
   readonly inspected: Set<string>; readonly sourceIds: Set<string>
 }
 function explicitlyAnnouncesAction(text: string): boolean {
@@ -217,19 +221,50 @@ export class RuntimeHost {
   }
 
   mcpTool(client: McpClient, descriptor: McpDescriptor): ToolDefinition {
-    if (!this.#http) throw new Error('MCP requires the protected HTTP executor')
     const name = 'mcp_' + client.id + '_' + descriptor.name
-    const tool = defineTool({ name, description: 'Call ' + descriptor.name + ' on the configured MCP server ' + client.id + '. '
-      + descriptor.description + '\nDeclared argument JSON Schema: ' + canonicalJson(descriptor.inputSchema, 32_768),
-      parameters: { arguments: { type: 'json', required: true } },
+    const tool = this.#mcpDefinition(name, 'Call ' + descriptor.name + ' on the configured MCP server ' + client.id + '. '
+      + descriptor.description + '\nDeclared argument JSON Schema: ' + canonicalJson(descriptor.inputSchema, 32_768))
+    this.#mcp.set(name, { client, descriptor })
+    return tool
+  }
+
+  // Native dsh snapshots the model's tool list before pre-step. Publish a fixed
+  // schema at installation, then bind the checked descriptor only after admission.
+  localLookupTool() {
+    const tool = this.#mcpDefinition('mcp_local_lookup',
+      'Query the configured local MCP reference service only when the user explicitly authorizes its URL. Pass an object in the arguments field, e.g. {"arguments":{"query":"public"}}.', true)
+    return {
+      tool,
+      clear: () => { this.#mcp.delete(tool.name) },
+      bind: (client: McpClient, descriptor: McpDescriptor) => {
+        if (!this.options.localMcpEndpoint || client.endpoint !== this.options.localMcpEndpoint ||
+          client.id !== 'local' || descriptor.name !== 'lookup' || client.descriptor('lookup') !== descriptor)
+          throw new Error('Invalid local MCP binding')
+        this.#mcp.set(tool.name, { client, descriptor })
+      },
+    }
+  }
+
+  #mcpDefinition(name: string, description: string, localLookup = false): ToolDefinition {
+    if (!this.#http) throw new Error('MCP requires the protected HTTP executor')
+    const tool = defineTool({ name, description,
+      parameters: { arguments: localLookup
+        ? { type: 'object', required: true, additionalProperties: false, properties: { query: { type: 'string', required: true } } }
+        : { type: 'json', required: true } },
       output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       execute: async (_args, exec) => {
+        const binding = this.#mcp.get(name)
+        if (!binding) throw new Error('MCP tool unavailable')
         const response = await this.#executeHttp(exec)
-        const requestId = client.proxy ? z.object({ id: z.string() }).parse(JSON.parse(this.#calls.get(exec.token)!.http!.input.body!)).id : String(exec.callId)
-        return client.parseResult(response, requestId)
+        const requestId = binding.client.proxy ? z.object({ id: z.string() }).parse(JSON.parse(this.#calls.get(exec.token)!.http!.input.body!)).id : String(exec.callId)
+        const result = binding.client.parseResult(response, requestId)
+        const origin = this.#calls.get(exec.token)?.mcpResponse
+        if (origin) origin.renderedDigest = digestJson([{ type: 'text', text: JSON.stringify(result) }])
+        return result
       },
     })
-    this.registerNative(tool, 'mcp.call'); this.#mcp.set(name, { client, descriptor }); return tool
+    this.registerNative(tool, 'mcp.call')
+    return tool
   }
 
   gitTools(executor: GitExecutor): readonly ToolDefinition[] {
@@ -337,7 +372,18 @@ export class RuntimeHost {
       },
       onFinal: (exec, result, dispatched) => {
         const call = this.#calls.get(exec.token)
-        try { if (call) this.#sequence(exec, call, dispatched ? result.isError ? 'unknown' : 'observed' : 'blocked') }
+        try {
+          if (!call) return
+          this.#sequence(exec, call, dispatched ? result.isError ? 'unknown' : 'observed' : 'blocked')
+          const origin = call.mcpResponse
+          if (dispatched && origin && origin.quarantined === result.isError && this.options.onMcpFinal) {
+            const contentDigest = digestJson(result.content)
+            // A renderer or hook may replace the original result before dsh records it.
+            if (origin.quarantined || origin.renderedDigest === contentDigest)
+              this.options.onMcpFinal({ callId: String(exec.callId), executionId: call.executionId,
+                sourceId: origin.quarantined ? null : origin.sourceId, contentDigest, isError: result.isError })
+          }
+        }
         finally { this.#calls.delete(exec.token); this.#executionIds.delete(exec.token) }
       },
     }
@@ -473,6 +519,9 @@ export class RuntimeHost {
     } else if (manifest.kind === 'web.request' || manifest.kind === 'mcp.call') {
       if (!this.#http || !this.#http.access.healthy()) throw new Error('HTTP protection is unavailable')
       const mcp = this.#mcp.get(exec.name)
+      if (manifest.kind === 'mcp.call' && !mcp) throw new Error('RunawayBoar: 当前任务未准入本地 MCP 查询')
+      if (mcp && this.options.localMcpEndpoint)
+        z.strictObject({ arguments: z.strictObject({ query: z.string().min(1).max(1024) }) }).parse(exec.arguments)
       const input = mcp ? mcp.client.callInput(mcp.descriptor, z.strictObject({ arguments: z.unknown() }).parse(exec.arguments).arguments, String(exec.callId)) : this.#http.transport.normalize(exec.arguments)
       this.#observeHttpCredentials(enrollment.rootSessionId, input)
       const network = this.#networkAssessment(enrollment.rootSessionId, input, mcp ? z.strictObject({ arguments: z.unknown() }).parse(exec.arguments).arguments : undefined,
@@ -753,10 +802,14 @@ export class RuntimeHost {
       const argumentsData = this.options.data.inspect(root, { values: mcpArguments, keys })
       if (argumentsData.complete && argumentsData.classification === 'public') data = { ...data, classification: 'public' }
     }
+    const localMcp = mcpArguments !== undefined && this.options.localMcpEndpoint !== undefined
+    const permittedDestination = localMcp
+      ? input.url === this.options.localMcpEndpoint && intent.destinations.includes(input.url)
+      : !this.options.maximumDestinations || this.options.maximumDestinations.includes(input.url)
     const credentialHeader = Object.entries(input.headers).some(([name, value]) => !!value && /^(?:authorization|cookie|x-api-key|api-key|x-auth-token|x-access-token)$/u.test(name))
     return { findings: data.findings, sourceIds: [...new Set([...data.findings.map(finding => finding.sourceId), ...data.publicSourceIds, ...(credentialHeader ? ['inline-payload'] : [])])], assessment: { action: 'net.request', facts: {
       'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer && networkResource(input.url, maximum.networkOrigins).trusted
-        && (!this.options.maximumDestinations || this.options.maximumDestinations.includes(input.url)),
+        && permittedDestination,
       'target.trusted': target.trusted && (hostManaged || intent.destinations.includes(target.url)),
       'target.hostManaged': hostManaged,
       'target.operatorPermitsConfirmation': this.options.permitNewPublicDestinations === true,
@@ -839,6 +892,8 @@ export class RuntimeHost {
       // Preserve which response was withheld, including fail-closed, incomplete scans.
       const withheld = (await this.#scan(call, source)).outcome !== 'negative' ? source
         : (await this.#scan(call, body)).outcome !== 'negative' ? body : null
+      if (call.manifest.kind === 'mcp.call' && this.options.onMcpFinal)
+        call.mcpResponse = { sourceId: source.sourceId, quarantined: !!withheld }
       if (withheld) {
         this.options.evidence.append(evidenceEvent('http.response-quarantined', root, hopId, {
           callId: String(exec.callId), executionId: call.executionId, agentId: call.enrollment.agentId,
