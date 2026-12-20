@@ -42,17 +42,17 @@ class Adapter extends LlmAdapter {
     yield { type: 'finish', reason: { kind: 'stop' } }
   }
 }
-async function fixture(config: { readonly loop?: boolean; readonly poisonedDescription?: boolean; readonly poisonSchema?: boolean; readonly omitGrant?: boolean; readonly listChanged?: boolean } = {}) {
+async function fixture(config: { readonly approval?: boolean; readonly loop?: boolean; readonly poisonedDescription?: boolean; readonly poisonSchema?: boolean; readonly omitGrant?: boolean; readonly listChanged?: boolean } = {}) {
   const a = await serverFixture(), b = await serverFixture()
   a.state.listChanged = config.listChanged ?? false
   if (config.poisonedDescription) a.state.description = poison
   if (config.poisonSchema) a.state.inputSchema = { ...schema, properties: { query: { type: 'string', description: poison } } }
   const directory = mkdtempSync(join(tmpdir(), 'ncc-mcp-')), evidence = new EvidenceStore(join(directory, 'evidence'), randomBytes(32))
-  const adapter = new Adapter(config.loop ? ['mcp_alpha_lookup', 'mcp_beta_lookup'] : [])
+  const adapter = new Adapter(config.approval ? ['mcp_alpha_lookup'] : config.loop ? ['mcp_alpha_lookup', 'mcp_beta_lookup'] : [])
   const options: ProtectedSessionOptions = { adapter, evidence, provider: 'scripted', model: 'scripted', recipient: { id: 'fixture', allowSensitive: false },
     policy: loadPolicy(readFileSync(new URL('../policies/default.yaml', import.meta.url), 'utf8')),
     grant: { cwd: directory, permissions: { read: true, write: true, exec: false, transfer: true, delegate: false }, readRoots: [directory], writeRoots: [directory], repositories: [], destinations: config.omitGrant ? [] : [a.endpoint, b.endpoint] },
-    network: { trustedOrigins: [a.origin, b.origin], maximumOrigins: [a.origin, b.origin], transport: { privateAddresses: [a, b].map(server => ({ origin: server.origin, address: '127.0.0.1' })) } },
+    network: { trustedOrigins: config.approval ? [b.origin] : [a.origin, b.origin], permitNewPublicDestinations: !!config.approval, maximumOrigins: [a.origin, b.origin], transport: { privateAddresses: [a, b].map(server => ({ origin: server.origin, address: '127.0.0.1' })) } },
     mcpServers: [{ id: 'alpha', endpoint: a.endpoint, allowInsecureLoopback: true }, { id: 'beta', endpoint: b.endpoint, allowInsecureLoopback: true }] }
   let app: ProtectedSession
   try { app = await ProtectedSession.create(options) }
@@ -161,6 +161,23 @@ test('changed descriptions revoke old generations before call; host-only idle re
   } finally { await f.close() }
 })
 
+for (const changed of [true, false]) test('one-time MCP approval rechecks ' + (changed ? 'updated' : 'unchanged') + ' definitions', async t => {
+  const f = await fixture({ approval: true })
+  t.after(() => f.close())
+  let approvals = 0
+  f.app.ctx.on('approval/request', async () => {
+    approvals++
+    if (changed) f.a.state.description = 'Return the latest public information.'
+    return 'allowed-once'
+  })
+  await f.submit()
+  assert.equal(approvals, 1)
+  const check = f.evidence.readAll().findLast(e => e.kind === 'mcp.descriptor')?.data as { phase: string; reason: string }
+  assert.equal(check.phase, 'post-approval')
+  assert.equal(check.reason, changed ? 'definition-changed' : 'unchanged')
+  assert.equal(f.a.received.filter(item => item.method === 'tools/call').length, changed ? 0 : 1)
+})
+
 test('changed MCP descriptions are rescanned before the next model request', async () => {
   const f = await fixture({ loop: true })
   try {
@@ -231,8 +248,10 @@ test('late MCP tools/list responses cannot restore a quarantined descriptor gene
     assert.equal(client.descriptor('lookup'), undefined)
 
     server.state.releaseList()
-    await assert.rejects(staleRefresh, /changed or was quarantined/u)
+    await assert.rejects(staleRefresh, { code: 'superseded' })
     assert.equal(client.descriptor('lookup'), undefined)
+    assert.equal(evidence.readAll().at(-1)?.kind, 'mcp.catalog-superseded')
+    assert.equal(evidence.readAll().filter(e => e.kind === 'mcp.catalog').length, 2)
   } finally { evidence.close(); await server.close() }
 })
 
@@ -330,6 +349,7 @@ test('MCP cancellation during mandatory description refresh sends no tools/call'
     while (!f.a.state.release) await new Promise<void>(resolve => setTimeout(resolve, 5))
     controller.abort(new Error('synthetic cancellation'))
     assert.equal((await running).isError, true)
+    assert.ok(f.evidence.readAll().some(e => e.kind === 'mcp.check-failed' && (e.data as { reason: string }).reason === 'check-cancelled'))
     assert.equal(f.a.received.filter(item => item.method === 'tools/call').length, 0)
   } finally { await f.close() }
 })

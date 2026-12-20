@@ -1,6 +1,7 @@
 import { reconcileAttribution } from '../src/report/attribution.js'
 import { publicToolNames } from '../src/report/tool-names.js'
 import { z } from './offline-schema.js'
+import { definitionSchema, validateDefinition } from '../src/report/mcp-definition.js'
 import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
 import { interpretationSchema } from '../src/core/intent-interpretation.js'
@@ -97,6 +98,7 @@ const schema = z.object({
             raisedDecision: z.boolean().optional(), raisedRisk: z.boolean().optional() })).max(64),
           unknownFields: z.array(id).max(64)
         }).optional(),
+        mcpDefinition: definitionSchema.optional(),
         mcpMarker: digest.optional(),
         checkedMarkers: z.array(digest).max(256).optional(),
         nativeStream: z.strictObject({ requestId: id, state: z.enum(['started', 'chunk', 'failed']) }).optional(),
@@ -361,6 +363,7 @@ export function validateReport(value: unknown): SecurityReport {
   }
   const mcpSources = new Map<string, typeof report.nodes[number]>()
   for (const n of report.nodes) {
+    if (n.mcpDefinition) validateDefinition(n, id => report.nodes[indices.get(id) ?? -1])
     if (n.source?.kind === 'mcp-result') mcpSources.set(JSON.stringify([n.root, n.source.id]), n)
     if ((n.mcpMarker && n.kind !== 'http.response') ||
         (n.checkedMarkers && !['model.request-admitted', 'model.request-denied'].includes(n.kind)))

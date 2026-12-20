@@ -31,7 +31,7 @@ import { EvidenceSessionArchive, EvidenceSessionPersistence } from '../evidence/
 import { PersistentMemory, type MemoryHit } from '../ingress/memory.js'
 import { DocumentParser } from '../ingress/document.js'
 import { ContextFileImporter, type ContextImportSpec, type ContextImportResult } from '../ingress/context.js'
-import { McpClient, inspectMcpDescriptor, type McpServerOptions } from './mcp.js'
+import { McpClient, scanMcpDescriptor, type McpServerOptions } from './mcp.js'
 import { ProtectedMcpProxy } from './mcp-proxy.js'
 import type { ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
 import { GitExecutor, type GitOptions } from './git.js'
@@ -385,7 +385,9 @@ export class ProtectedSession {
       const localTransport = proxy ? new PinnedHttpTransport({ ...options.network?.transport,
         privateAddresses: [...(options.network?.transport?.privateAddresses ?? []), { origin: new URL(proxy.endpoint).origin, address: '127.0.0.1' }] }) : undefined
       const client = new McpClient(server, localTransport ?? transport!, { root: this.root, evidence: options.evidence, healthy: () => this.healthy,
-        inspectDescriptor: async (locator, descriptor) => inspectMcpDescriptor(this, locator, descriptor) }, proxy)
+        actor: () => ({ agentId: 'main', sessionId: this.root,
+          ...(this.tasks.has(this.root) ? { taskVersion: this.tasks.intent(this.root).version } : {}) }),
+        inspectDescriptor: async (locator, descriptor, observed) => scanMcpDescriptor(this, locator, descriptor, observed) }, proxy)
       this.#mcp.set(client.id, client)
       await client.initialize(this.#networkLifetime.signal)
     }

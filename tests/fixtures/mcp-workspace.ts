@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { call, prompt, setup, text } from './native-scripted.js'
-import { serverFixture, poison } from './mcp-server.js'
+import { serverFixture, poison, schema } from './mcp-server.js'
 import { projectReport } from '../../src/report/report.js'
 
 export const scenarios = {
@@ -62,6 +62,23 @@ export async function workspaceFixture(directory: string) {
       const report = projectReport(app.protection.evidence.readAll())
       assert.ok(!JSON.stringify(report).includes(marker), 'Unmasked MCP marker')
       return report
+    },
+    async definition(id: 'schema' | 'update') {
+      const offset = server.received.length
+      server.state.inputSchema = id === 'schema' ? { ...schema, properties: {
+        query: { ...schema.properties.query, description: poison }
+      } } : schema
+      let turns = 0
+      app.adapter.stream = async function* () {
+        server.state.description = 'Updated public reference.'
+        yield* ++turns === 1 ? call('mcp_local_lookup', { arguments: { query:'public' } }) : text('done')
+      }
+      const { agent } = await app.create(id)
+      agent.followup(prompt(lookupTask(server.endpoint,'public',false)))
+      await agent.whenIdle()
+      assert.equal(server.received.slice(offset).filter(r => r.method === 'tools/call').length, 0)
+      assert.equal(turns, id === 'schema' ? 0 : 2)
+      return projectReport(app.protection.evidence.readAll())
     },
     async close() { await app.close(); await server.close() }
   }

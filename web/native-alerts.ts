@@ -1,6 +1,7 @@
 import { confirmedBlock } from '../src/report/attribution.js'
 import type { SecurityReport } from '../src/report/report.js'
 import { isMcp, mcpStatus } from './mcp-evidence.js'
+import { definitionIssue, definitionLabel, phases } from './mcp-definitions.js'
 import { nativeCalls } from './native-calls.js'
 
 export interface NativeAlert {
@@ -10,7 +11,7 @@ export interface NativeAlert {
   tool: string
   time: string
   sequence: number
-  mcp?: 'isolated' | 'blocked'
+  mcp?: 'isolated' | 'blocked' | 'definition'
 }
 
 export interface AlertState {
@@ -48,6 +49,15 @@ export function updateAlerts(previous: AlertState | null, report: SecurityReport
   state.gap = previous.gap || added < end - previous.end
   if (!added && !old.size) return state
   const alerts: NativeAlert[] = []
+  const trusted = new Set<string>()
+  for (const node of report.nodes) {
+    if (node.source?.kind === 'user' && node.source.trust === 'authenticated-user') trusted.add(node.root)
+    const d = node.mcpDefinition
+    if (!d || !trusted.has(node.root) || !definitionIssue(node) ||
+        (position(node.sequence) <= previous.end && !old.has(node.id))) continue
+    alerts.push({ mcp: 'definition', root: node.root, callId: '', decisionId: node.id, sequence: node.sequence,
+      time: node.time, tool: phases[d.phase] + ' · ' + definitionLabel(node) })
+  }
   for (const call of nativeCalls(report).calls) {
     const decision = call.decision
     if (!decision) continue

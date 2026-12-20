@@ -23,6 +23,7 @@ export interface PreparedAdmission {
   /** Host-resolved action details shown with the policy reason at the real confirmation channel. */
   readonly approvalReason?: string
   /** Host-owned live versions and resolved target. Must never read authority from model text. */
+  recheckAfterApproval?(): Promise<void>
   currentBinding(): ExecutionBinding
   readonly kind: 'leaf' | 'composite'
 }
@@ -215,6 +216,7 @@ export default class RunawayBoar {
           catch { this.#healthy = false; throw new Error('Approval rejection persistence unavailable') }
         }
         if (exec.signal.aborted) this.#ledger.cancel(exec.token)
+        else if (outcome === 'allowed-once') await prepared.recheckAfterApproval?.()
         this.#ledger.resolve(exec.token, this.#current(exec, active), outcome)
         this.#record(exec, active, 'tool.approval', { outcome, state: this.#ledger.state(exec.token) })
       }

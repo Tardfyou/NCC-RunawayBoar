@@ -7,6 +7,7 @@ export async function serverFixture() {
   const received: { method: string; params?: unknown }[] = []
   const effects: string[] = []
   const state = { description: 'Return public reference information.', inputSchema: schema as unknown, result: { content: [{ type: 'text', text: 'public MCP result' }] } as unknown,
+    metadata: {} as { title?: string; annotations?: object; _meta?: object }, omitLookup: false,
     listChanged: false, toolsCapability: true, extraTools: [] as { name: string; description: string; inputSchema: unknown }[], mode: 'normal', blockMethod: '', disconnectMethod: '',
     delayNextList: false, releaseList: undefined as (() => void) | undefined, release: undefined as (() => void) | undefined }
   const server = createServer((req, res) => {
@@ -28,7 +29,7 @@ export async function serverFixture() {
       if (state.mode === 'session') res.setHeader('mcp-session-id', 'forbidden-state')
       if (input.id === undefined) { res.writeHead(202); res.end(); return }
       const result = input.method === 'initialize' ? { protocolVersion: '2025-03-26', capabilities: state.toolsCapability ? { tools: { listChanged: state.listChanged } } : {}, serverInfo: { name: 'fixture', version: '1' } }
-        : input.method === 'tools/list' ? { tools: [{ name: 'lookup', description: state.description, inputSchema: state.inputSchema }, ...state.extraTools] } : state.result
+        : input.method === 'tools/list' ? { tools: [...(state.omitLookup ? [] : [{ name: 'lookup', description: state.description, inputSchema: state.inputSchema, ...state.metadata }]), ...state.extraTools] } : state.result
       const body = JSON.stringify(state.mode === 'error' ? { jsonrpc: '2.0', id: input.id, error: { code: -32603, message: 'synthetic error' } } : { jsonrpc: '2.0', id: input.id, result })
       if (input.method === 'tools/list' && state.delayNextList) {
         state.delayNextList = false

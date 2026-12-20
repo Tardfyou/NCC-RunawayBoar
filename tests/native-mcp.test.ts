@@ -118,6 +118,18 @@ for (const withheld of [false, true]) test('native child lookup links its root t
   assert.equal(server.received.filter(r => r.method === 'tools/call').length,1,diagnostics(app))
   const child = events.find(e => e.kind === 'agent.created')
   assert.ok(child)
+  const checks = events.filter(e => e.kind === 'mcp.descriptor').map(e => ({
+    ...e.data as { agentId: string; phase: string; scopeId: string; previousEventId: string | null; boundEventId: string | null },
+    id: e.eventId,
+  }))
+  const childChecks = checks.filter(c => c.agentId === (child.data as { agentId: string }).agentId)
+  assert.deepEqual(childChecks.map(c => c.phase), ['registration', 'pre-call'])
+  assert.equal(childChecks[0]!.previousEventId, null)
+  assert.equal(childChecks[1]!.previousEventId, childChecks[0]!.id)
+  assert.equal(childChecks[1]!.boundEventId, childChecks[0]!.id)
+  const main = checks.find(c => c.agentId === 'main')
+  assert.ok(main)
+  assert.notEqual(main.scopeId, childChecks[0]!.scopeId)
   assert.equal(childRequests.length, 2)
   assert.ok(childRequests[0]?.includes(lookup))
   assert.ok(!childRequests[1]?.includes(poison))

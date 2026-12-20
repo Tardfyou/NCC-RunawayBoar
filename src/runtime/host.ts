@@ -22,6 +22,7 @@ import { currentProxyExecutionContext } from './proxy-execution-context.js'
 import { LinuxSandbox, type SandboxPlan } from './sandbox.js'
 import { PinnedHttpTransport, redirectedHttpInput, type HttpInput, type HttpPlan, type HttpResponse, type HttpTransport } from './http.js'
 import { DocumentParser } from '../ingress/document.js'
+import { McpAdmissionError } from './mcp-admission.js'
 import { McpClient, type McpDescriptor } from './mcp.js'
 import { GitExecutor, type GitPlan, type GitOperation } from './git.js'
 import { PersistentMemory, type MemoryIngress } from '../ingress/memory.js'
@@ -356,8 +357,10 @@ export class RuntimeHost {
             this.options.evidence.append(evidenceEvent('host.prepare-error', enrollment.rootSessionId, identity?.executionId ?? String(exec.callId), {
               ...(identity ? { agentId: identity.agentId, sessionId: identity.sessionId, executionId: identity.executionId } : {}),
               callId: String(exec.callId), rootCallId: String(exec.rootCallId), tool: exec.name,
+              ...(error instanceof McpAdmissionError ? { mcp: { reason: error.code, businessDispatch: 'not-dispatched' } } : {}),
               message: error instanceof Error ? error.message.slice(0, 4096) : 'Unknown host admission failure' }))
           }
+          if (error instanceof McpAdmissionError) throw new ToolInputError(error.message)
           throw error
         }
       }, inspectResult: (exec, result, dispatched) => this.inspectResult(exec, result, dispatched),
@@ -429,6 +432,7 @@ export class RuntimeHost {
     const targets: string[] = []
     let shell: SandboxPlan | undefined
     let http: HttpPlan | undefined
+    let recheckAfterApproval: (() => Promise<void>) | undefined
     let git: GitPlan | undefined
     let delegation: DelegationPlan | undefined
     let findings: readonly DataFinding[] = []
@@ -519,7 +523,7 @@ export class RuntimeHost {
     } else if (manifest.kind === 'web.request' || manifest.kind === 'mcp.call') {
       if (!this.#http || !this.#http.access.healthy()) throw new Error('HTTP protection is unavailable')
       const mcp = this.#mcp.get(exec.name)
-      if (manifest.kind === 'mcp.call' && !mcp) throw new Error('RunawayBoar: 当前任务未准入本地 MCP 查询')
+      if (manifest.kind === 'mcp.call' && !mcp) throw new McpAdmissionError('task-expired')
       if (mcp && this.options.localMcpEndpoint)
         z.strictObject({ arguments: z.strictObject({ query: z.string().min(1).max(1024) }) }).parse(exec.arguments)
       const input = mcp ? mcp.client.callInput(mcp.descriptor, z.strictObject({ arguments: z.unknown() }).parse(exec.arguments).arguments, String(exec.callId)) : this.#http.transport.normalize(exec.arguments)
@@ -531,10 +535,23 @@ export class RuntimeHost {
       assessments.push(network.assessment); dataSourceIds = network.sourceIds; findings = network.findings; targets.push(input.url)
       // Secrets in the URL/DNS name and headers/body must be rejected before even resolving a name.
       if (assessActions(this.options.policy, assessments).decision !== 'deny') {
-        if (mcp) await mcp.client.validateGeneration(mcp.descriptor, AbortSignal.any([exec.signal, this.#http.access.signal]))
+        if (mcp) {
+          const signal = AbortSignal.any([exec.signal, this.#http.access.signal])
+          const actor = { agentId: enrollment.agentId, sessionId: enrollment.sessionId, taskVersion: intent.version,
+            callId: String(exec.callId), executionId }
+          await mcp.client.validateGeneration(mcp.descriptor, signal, actor)
+          recheckAfterApproval = async () => {
+            try { await mcp.client.validateGeneration(mcp.descriptor, signal, actor, true) }
+            catch (error) {
+              if (error instanceof McpAdmissionError) throw new ToolInputError(error.message)
+              throw error
+            }
+          }
+        }
         const state = this.#networkState(enrollment.rootSessionId, exec.agent)
         const transport = mcp?.client.proxy ? mcp.client.transport : this.#http.transport
         http = await transport.plan(input, AbortSignal.any([exec.signal, this.#http.access.signal]))
+        if (mcp && this.#mcp.get(exec.name) !== mcp) throw new McpAdmissionError('registration-expired')
         if (state !== this.#networkState(enrollment.rootSessionId, exec.agent) || !this.#http.access.healthy()) throw new Error('HTTP authority changed during address resolution')
       }
     } else if (manifest.kind === 'web.fetch') {
@@ -600,7 +617,7 @@ export class RuntimeHost {
     const trustedForward = proxyContext?.operation === 'mcp_forward'
       && proxyContext.targetTool === exec.name && proxyContext.effectCallId === String(exec.callId)
       && proxyContext.agentId === enrollment.agentId
-    return { executionId, anomaly: alignment.anomaly, policyContext: policyContext(alignment, this.options.tasks.history(enrollment.rootSessionId), findings), binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
+    return { ...(recheckAfterApproval ? { recheckAfterApproval } : {}), executionId, anomaly: alignment.anomaly, policyContext: policyContext(alignment, this.options.tasks.history(enrollment.rootSessionId), findings), binding: currentBinding(), currentBinding, actions: assessments.map(item => item.action), assessments, facts: {},
       kind: delegation || this.#mcp.get(exec.name)?.client.proxy || trustedForward ? 'composite' : 'leaf',
       ...(http ? { approvalReason: '当前任务：' + intent.currentRequest.slice(0, 512) + '\n' + http.input.method + ' ' + http.input.url
         + '\n固定连接地址：' + http.addresses.map(entry => entry.address).join(', ') + '\n数据类别：' + String(assessments[0]!.facts['data.classification']) }
@@ -747,7 +764,10 @@ export class RuntimeHost {
   #assertTool(exec: Readonly<ToolExecution>, manifest: NativeManifest): void {
     if (!exec.agent || this.options.tool(exec.name, exec.agent) !== manifest.definition || this.#definitionDigest(manifest.definition) !== manifest.digest) throw new Error('Tool definition/semantic manifest changed')
     const mcp = this.#mcp.get(exec.name)
-    if (manifest.kind === 'mcp.call' && (!mcp || !mcp.client.healthy || mcp.client.descriptor(mcp.descriptor.name)?.version !== mcp.descriptor.version)) throw new Error('MCP descriptor changed or was quarantined')
+    if (manifest.kind === 'mcp.call') {
+      if (!mcp) throw new McpAdmissionError('task-expired')
+      mcp.client.registrationId(mcp.descriptor)
+    }
   }
   #binding(exec: Readonly<ToolExecution>, call: CallState): ExecutionBinding {
     const enrolled = this.#enrollment(exec)
@@ -756,7 +776,7 @@ export class RuntimeHost {
     const intent = this.options.tasks.intent(enrolled.rootSessionId)
     const mcp = this.#mcp.get(exec.name)
     const target = call.delegation ? this.#delegation!.binding(call.delegation) : call.manifest.kind.startsWith('memory.') ? { namespace: call.targets[0], entries: this.#memory!.store.size, bytes: this.#memory!.store.retainedBytes }
-      : call.git ? this.#git!.binding(call.git) : mcp ? { http: call.http ?? { url: mcp.client.endpoint, isolation: 'not-admitted' }, serverId: mcp.client.id, tool: mcp.descriptor.name, descriptorVersion: mcp.client.descriptor(mcp.descriptor.name)?.version ?? 'unavailable' }
+      : call.git ? this.#git!.binding(call.git) : mcp ? { http: call.http ?? { url: mcp.client.endpoint, isolation: 'not-admitted' }, serverId: mcp.client.id, tool: mcp.descriptor.name, descriptorVersion: mcp.descriptor.version, registrationId: mcp.client.registrationId(mcp.descriptor) }
       : call.manifest.kind === 'web.request' ? call.http ?? { url: this.#http!.transport.normalize(exec.arguments).url, transportVersion: this.#http!.transport.version, isolation: 'not-admitted' }
       : call.manifest.kind === 'shell.exec' ? call.shell ? this.#sandbox!.plan(shellArgs.parse(exec.arguments).command, enrolled.cwd) : { command: shellArgs.parse(exec.arguments).command, isolation: 'not-admitted' }
       : call.filePath === undefined ? networkResource(fetchArgs.parse(exec.arguments).url, this.options.trustedOrigins) : this.#file(call.filePath, enrolled)

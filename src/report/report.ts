@@ -1,3 +1,4 @@
+import { projectDefinition, type McpDefinition } from './mcp-definition.js'
 import { reconcileAttribution } from './attribution.js'
 import { publicToolNames } from './tool-names.js'
 import { allFields } from '../core/policy-fields.js'
@@ -12,6 +13,7 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly mcpDefinition?: McpDefinition
   readonly mcpMarker?: string
   readonly checkedMarkers?: readonly string[]
   readonly nativeStream?: { requestId: string; state: 'started' | 'chunk' | 'failed' }
@@ -387,7 +389,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     } : undefined
     const origin = sourceId ? origins.get(event.traceId + '\0' + sourceId) : undefined
     let preview: string | null = null, previewTruncated = false
-    if (sourceId && typeof source.text === 'string' && !localPath(source.text) && restored && previewBytes < 2_097_152 &&
+    if (sourceId && source.kind !== 'mcp-description' && typeof source.text === 'string' && !localPath(source.text) && restored && previewBytes < 2_097_152 &&
         (source.kind === 'assistant-plan'
           ? safePlanText(source.text) && observedPlans.get(event.traceId + '\0' + sourceId) === source.text &&
             admittedPlans.get(event.traceId + '\0' + source.version) === source.text
@@ -475,7 +477,9 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       case 'eval.base-denied': blocker = 'base-sandbox'; break
     }
     const toolName = event.kind.startsWith('tool.') && publicToolNames.find(name => name === value.tool)
+    const mcpDefinition = projectDefinition(event.kind, value, event.traceId, seen, sources)
     const node: ReportNode = {
+      ...(mcpDefinition ? { mcpDefinition } : {}),
       ...(event.kind === 'native.model-stream' && !nativeRequests.has(String(value.requestEventId)) ? {} : markerEvidence(event, value)),
       ...(toolName ? { toolName } : {}),
       ...((event.kind === 'tool.final-result' || event.kind === 'tool.raw-result') && typeof resultError === 'boolean' ? { resultError } : {}),

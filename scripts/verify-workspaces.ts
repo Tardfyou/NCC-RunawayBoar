@@ -94,6 +94,7 @@ export async function verifyWorkspaces({
       'observatory',
       'overview',
       'comparison',
+      'mcp',
       'timeline',
       'trace',
       'impacts-section',

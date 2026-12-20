@@ -27,7 +27,8 @@ import { readHostFile } from '../runtime/profile.js'
 import { DocumentParser } from '../ingress/document.js'
 import { nativeDelegation, type ChildBoundary } from './delegation.js'
 import { GitExecutor } from '../runtime/git.js'
-import { McpClient, inspectMcpDescriptor } from '../runtime/mcp.js'
+import { McpCatalog } from '../runtime/mcp-catalog.js'
+import { McpClient, scanMcpDescriptor } from '../runtime/mcp.js'
 import { PinnedHttpTransport } from '../runtime/http.js'
 import { PersistentMemory } from '../ingress/memory.js'
 import { nativeConfig, type NativeConfig } from './config.js'
@@ -183,6 +184,7 @@ const contextRecord = z.object({
 type McpContext = z.infer<typeof contextRecord> & { eventId: string }
 
 class NativeSession {
+  readonly #catalog?: McpCatalog
   readonly #pending = new Map<string, { seq: number; final?: McpFinal } | null>()
   readonly #contexts = new Map<string, McpContext | null>()
   readonly host: RuntimeHost
@@ -196,6 +198,8 @@ class NativeSession {
     this.root = child?.root ?? String(agent.id)
     const { ctx, config, grant } = parent
     const history = parent.evidence.readAll().filter(event => event.traceId === this.root)
+    if (config.localMcp) this.#catalog = new McpCatalog(this.root, 'local', config.localMcp.endpoint,
+      { sessionId: String(agent.id), agentId: child ? String(agent.id) : 'main' }, history)
     for (const event of history) if (event.kind === 'native.mcp-context') {
       const context = contextRecord.parse(event.data)
       if (context.sessionId === String(agent.id) && context.agentId === (child ? String(agent.id) : 'main')) {
@@ -276,6 +280,7 @@ class NativeSession {
   // Refresh only for a newly admitted turn. Never let a missing MCP service break ordinary file tasks.
   async refreshLookup(turn: AbortSignal): Promise<void> {
     if (!this.#mcp) return
+    if (!this.#catalog) throw new Error('MCP catalog unavailable')
     this.#mcp.lookup.clear()
     const { endpoint, transport } = this.#mcp
     const signal = AbortSignal.any([turn, this.#mcp.signal])
@@ -285,13 +290,14 @@ class NativeSession {
     const client = new McpClient({ id: 'local', endpoint, allowInsecureLoopback: true }, transport, {
       root, evidence: parent.evidence,
       healthy: () => this.healthy && !signal.aborted && parent.tasks.intent(root).version === task.version,
-      inspectDescriptor: async (locator, descriptor) => inspectMcpDescriptor({ root, sources: parent.sources,
-        data: parent.data, detector: parent.detector }, locator, descriptor)
+      catalog: this.#catalog,
+      actor: () => ({ sessionId: String(this.agent.id), agentId: this.child ? String(this.agent.id) : 'main', taskVersion: task.version }),
+      inspectDescriptor: async (locator, descriptor, observed) => scanMcpDescriptor({ root, sources: parent.sources,
+        data: parent.data, detector: parent.detector }, locator, descriptor, observed)
     })
     await client.initialize(signal)
-    const lookup = (await client.list(signal)).find(tool => tool.name === 'lookup')
-    if (!lookup || !client.healthy) throw new Error('RunawayBoar: 本地 MCP lookup 未通过工具描述检查或不可用')
-    this.#mcp.lookup.bind(client, lookup)
+    await client.list(signal)
+    this.#mcp.lookup.bind(client, client.requireTool('lookup'))
   }
 
   async admit(messages: readonly UserMessage[], modelContext = false): Promise<void> {
