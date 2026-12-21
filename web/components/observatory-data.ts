@@ -1,6 +1,12 @@
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { evidenceSourceLabels as sourceLabels, summarizeTasks } from '../report-tasks.js'
 export const eventLabels: Record<string, string> = {
+  'intent.clarification': '等待用户补充 · 无工具授权',
+  'intent.continued': '接续上轮任务 · 单文件只读',
+  'intent.clarified': '已补充任务 · 单文件只读',
+  'intent.cancelled': '已取消澄清',
+  'intent.conversation': '纯对话 · 无工具授权',
+  'native.tool-without-task': '无任务授权，工具未派发',
   'source.register': '上下文来源',
   'detector.result': '注入检测',
   'tool.decision': '工具决策',

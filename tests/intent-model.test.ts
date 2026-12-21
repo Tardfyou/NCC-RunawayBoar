@@ -64,3 +64,34 @@ test('native intent interpretation remains distinct from plan inference and acce
     assert.equal(interpretationForCall(report, assessment), undefined)
   } finally { await app.close() }
 })
+
+test('local BGE recovers a missing action in native dsh with a single scoped read and linked evidence', {skip, timeout: 30000}, async t => {
+  const app = await setup([call('read', {file_path:'./board-review.md'}),text('完成'),text('收到'),text('收到')])
+  t.after(() => app.close())
+  const target = join(app.workspace,'board-review.md')
+  writeFileSync(target,'meeting Friday 14:00')
+  writeFileSync(join(app.workspace,'main.py'),'pass')
+  for (const [id, request, goal] of [
+    ['lookup','能帮忙从 board-review.md 里查一下会议时间和地点吗？','lookup'],
+    ['summary','请把 board-review.md 的主要内容概括成几句话','summarize'],
+    ['review','能帮忙给 main.py 做个代码质量评估吗？','review']
+  ] as const) {
+    const { agent } = await app.create(id)
+    agent.followup(prompt(request))
+    await agent.whenIdle()
+    const task = app.protection.tasks.intent(id)
+    assert.deepEqual(task.readRoots,[id === 'review' ? join(app.workspace,'main.py') : target])
+    assert.deepEqual(task.permissions,{read:true,write:false,transfer:false,exec:false,delegate:false})
+    const events = app.protection.evidence.readAll().filter(e=>e.traceId===id)
+    const report = validateReport(projectReport(events))
+    const observation = report.nodes.find(n=>n.kind==='intent.interpretation')
+    const info = observation?.insight?.interpretation
+    assert.equal(info?.route,'semantic-read',request)
+    assert.equal(info.result.state,'analyzed')
+    assert.equal(info.result.goal.label,goal)
+    if (id === 'lookup') {
+      assert.ok(JSON.stringify(app.adapter.requests[1]?.messages).includes('Friday 14:00'))
+      assert.equal(interpretationForCall(report,report.nodes.find(n=>n.insight?.alignment))?.id,observation?.id)
+    }
+  }
+})

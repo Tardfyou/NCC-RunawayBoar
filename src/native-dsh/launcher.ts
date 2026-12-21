@@ -36,6 +36,7 @@ export function protectedPatch(config: NativeConfig): unknown[] {
       { id: 'ncc-filesystem', name: fileURLToPath(new URL('./filesystem.js', import.meta.url)), config: { workspace: config.workspace } },
       { id: 'ncc-protection', name: fileURLToPath(new URL('./plugin.js', import.meta.url)), config },
       { id: 'ncc-workspace', name: fileURLToPath(new URL('./workspace.js', import.meta.url)) },
+      { id: 'ncc-stable-entry', name: fileURLToPath(new URL('./stable-entry.js', import.meta.url)) },
     ] },
   ]
 }
@@ -88,6 +89,7 @@ export async function launch(argv: readonly string[]): Promise<number> {
   const launchDirectory = mkdtempSync(join(home, 'launch-')), overlay = join(launchDirectory, 'protection.yml')
   writeFileSync(overlay, stringify(protectedPatch(config)), { flag: 'wx', mode: 0o600 })
   process.stderr.write('RunawayBoar：正在启动原生 dsh Web 交互界面（交互开发模式）。\n工作区：' + workspace + '\n证据目录：' + config.stateDirectory + '\n')
+  process.stderr.write('本机固定入口 http://127.0.0.1:' + port + '/\n')
   const args = ['--nonblock', '--conflict-exit-code', '75', '--no-fork', lock, process.execPath, dshBin, '--profile', profile, '--patch', overlay, '--port', String(port), ...(values['no-open'] ? ['--no-open'] : [])]
   return await new Promise<number>((resolveExit, reject) => {
     const child = spawn('/usr/bin/flock', args, { cwd: workspace, env: { ...process.env, DSH_HOME: home, DSH_TELEMETRY_DISABLED: '1' }, stdio: 'inherit' })

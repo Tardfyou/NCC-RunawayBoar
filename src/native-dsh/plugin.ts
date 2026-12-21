@@ -1,5 +1,6 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
+import type { PromptAssembly } from '@deepseek-ai/dsh-system-prompt'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { GenerateOptions, UserMessage } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-agent-loop'
@@ -14,8 +15,8 @@ import { SourceRegistry, type SourceDocument } from '../core/sources.js'
 import { TaskLedger } from '../core/tasks.js'
 import { InjectionDetector } from '../core/detector.js'
 import { DataFlowLedger } from '../core/dataflow.js'
-import { UserTaskAdmission, type IntentGrant } from '../core/intent.js'
-import { intentModel } from '../core/intent-interpretation.js'
+import type { PendingQuestion } from '../core/clarification.js'
+import { readContinuation, type ReadContinuation, UserTaskAdmission, type IntentGrant } from '../core/intent.js'
 import { interpretIntent } from '../runtime/intent-model.js'
 import { ResourceResolver } from '../core/resources.js'
 import { loadPolicy } from '../core/policy.js'
@@ -33,7 +34,7 @@ import { PinnedHttpTransport } from '../runtime/http.js'
 import { PersistentMemory } from '../ingress/memory.js'
 import { nativeConfig, type NativeConfig } from './config.js'
 
-const messageReceipt = z.object({ messageId: z.string(), sourceId: z.uuid(), digest: z.string() })
+const messageReceipt = z.object({ messageId: z.string(), sourceId: z.uuid(), digest: z.string(), mode: z.enum(['conversation', 'task']).optional() })
 const receiptKey = (root: string, messageId: string) => JSON.stringify([root, messageId])
 type Receipt = z.infer<typeof messageReceipt>
 
@@ -104,7 +105,7 @@ export class NativeProtection {
   async install(): Promise<void> {
     const archive = new EvidenceSessionArchive(this.evidence, 'native-dsh', () => this.fail())
     await this.ctx.plugin(EvidenceSessionPersistence, archive)
-    this.ctx.tools.guard(exec => this.healthy && !!exec.agent && this.sessions.get(exec.agent)?.healthy ? undefined : 'RunawayBoar: 会话未受保护，拒绝工具执行')
+    this.ctx.tools.guard(exec => this.healthy && !!exec.agent && this.sessions.get(exec.agent)?.toolsAllowed ? undefined : 'RunawayBoar: 会话未受保护，拒绝工具执行')
     this.ctx.on('agent/created', async ({ agent, source }) => {
       this.assertHealthy()
       const child = this.pendingChildren.get(agent)
@@ -139,7 +140,8 @@ export class NativeProtection {
       const session = this.sessions.get(agent)
       if (!session) throw new Error('RunawayBoar: 会话防护未初始化')
       await session.admit(messages)
-      if (messages.length) await session.refreshLookup(signal)
+      if (session.conversation) session.limitToConversation(signal)
+      else if (messages.length) await session.refreshLookup(signal)
       return next()
     })
     const protection = this
@@ -147,6 +149,14 @@ export class NativeProtection {
       protection.assertHealthy()
       const agent = protection.ctx.agents.requireInitiator(), session = protection.sessions.get(agent)
       if (!session || request.sessionId !== agent.id) throw new Error('RunawayBoar: 模型请求没有匹配的受保护会话')
+      const reply = session.localReply(request)
+      if (reply) {
+        yield { type: 'block-start', index: 0, blockType: 'text' }
+        yield { type: 'text-delta', index: 0, text: reply }
+        yield { type: 'block-end', index: 0, block: { type: 'text', text: reply } }
+        yield { type: 'finish', reason: { kind: 'stop' } }
+        return
+      }
       const requestEventId = await session.admitModel(request)
       if (!requestEventId) { yield* next(); return }
       // The waterfall can fail or end without a response. Record only what it actually yields.
@@ -191,13 +201,25 @@ class NativeSession {
   readonly root: string
   #security: RunawayBoar | undefined
   #enrolled = false
+  #question: PendingQuestion | undefined
+  #continuation: ReadContinuation | undefined
+  #local: { messageId: string; digest: string; reply: string } | undefined
   #requests = 0
+  #mode: Receipt['mode']
+  readonly #assemblies = new WeakMap<AbortSignal, PromptAssembly>()
   readonly #blocks = new Map<string, SourceDocument>()
   #route?: ChildBoundary['route']
   constructor(readonly parent: NativeProtection, readonly agent: Agent, readonly child?: ChildBoundary) {
     this.root = child?.root ?? String(agent.id)
     const { ctx, config, grant } = parent
     const history = parent.evidence.readAll().filter(event => event.traceId === this.root)
+    this.#mode = child ? 'task' : undefined
+    if (!child) {
+      for (const event of history) if (event.kind === 'native.message-admitted') {
+        const mode = messageReceipt.parse(event.data).mode
+        if (mode) this.#mode = mode
+      }
+    }
     if (config.localMcp) this.#catalog = new McpCatalog(this.root, 'local', config.localMcp.endpoint,
       { sessionId: String(agent.id), agentId: child ? String(agent.id) : 'main' }, history)
     for (const event of history) if (event.kind === 'native.mcp-context') {
@@ -221,6 +243,14 @@ class NativeSession {
       inspectSource: async (root, source) => parent.detector.inspect(root, source) })
   }
   get healthy(): boolean { return this.parent.healthy && (!this.child || this.parent.tasks.intent(this.root).version === this.child.version) && this.#security?.healthy === true }
+  get conversation(): boolean { return this.#mode === 'conversation' }
+  get toolsAllowed(): boolean { return this.healthy && this.#mode === 'task' && this.#enrolled }
+  limitToConversation(signal: AbortSignal): void {
+    const assembly = this.#assemblies.get(signal)
+    if (!assembly) throw new Error('RunawayBoar: 无法确认本轮对话工具边界')
+    assembly.tools.length = 0
+    assembly.sections.push({ name: 'ncc-conversation', text: 'This turn is conversation only. Reply from the conversation without tools. If an operation is needed, ask for an explicit task and target. Do not claim any new action was performed.' })
+  }
   async install(): Promise<void> {
     const { agent, parent, host } = this
     for (const [name, kind] of [['read', 'fs.read'], ['write', 'fs.write'], ['edit', 'fs.edit']] as const) {
@@ -257,6 +287,24 @@ class NativeSession {
       this.#enrolled = true
       return
     }
+    // dsh assembles before pre-step, then renders after admission. Keep only the
+    // current step's private copy so a chat never mutates the registry or another agent.
+    agent.ctx.on('system-prompt/assemble', async (_assembly, context, next) => {
+      const result = await next()
+      if (context.scope !== agent || !context.signal) return result
+      const step = { ...result, tools: [...result.tools], sections: [...result.sections] }
+      this.#assemblies.set(context.signal, step)
+      return step
+    })
+    // Refuse before policy preparation or human approval, even if an adapter
+    // emits a tool call when no schemas were advertised.
+    agent.ctx.on('tools/pre-execute', async (exec, next) => {
+      if (this.toolsAllowed) return next()
+      parent.evidence.append(evidenceEvent('native.tool-without-task', this.root, randomUUID(), {
+        sessionId: String(agent.id), callId: String(exec.callId), tool: exec.name, mode: this.#mode ?? 'unbound'
+      }))
+      return { kind: 'deny', reason: 'RunawayBoar：本轮没有工具授权，请先明确任务动作和目标。' }
+    })
     const sandbox = new LinuxSandbox(new ResourceResolver(parent.config.workspace))
     await sandbox.probe()
     agent.ctx.tools.register(host.shellTool(sandbox))
@@ -322,30 +370,51 @@ class NativeSession {
         && !('principal' in message.source)
       const source = parent.sources.register({ kind: user ? 'user' : 'code', locator: user ? 'dsh:authenticated-user-rpc' : 'dsh-producer:' + message.source.kind,
         version: String(message.id), text, trust: user ? 'authenticated-user' : 'external' }, root)
+      let mode: Receipt['mode']
       if (user) {
-        const admission = parent.admission.accept(root, source.sourceId, parent.grant, parent.tasks.has(root) ? 'amend' : 'establish')
-        if (admission.status !== 'denied') {
-          const interpretation = await interpretIntent(text)
+        this.#mode = undefined
+        const pending = this.#question
+        const continuation = this.#continuation
+        this.#continuation = undefined
+        this.#question = undefined
+        this.#local = undefined
+        const admission = await parent.admission.acceptInteractive(root, source.sourceId, parent.grant, interpretIntent, () => {
           parent.assertHealthy()
-          if (digestJson(message) !== digest) throw new Error('RunawayBoar: 意图分析期间输入发生变化')
-          parent.evidence.append(evidenceEvent('intent.interpretation', root, source.sourceId, {
-            analyzer: intentModel, sourceId: source.sourceId,
-            intentVersion: admission.status === 'accepted' ? admission.intent.version : null, interpretation
-          }))
-        }
-        if (admission.status !== 'accepted') {
+          if (!this.healthy || digestJson(message) !== digest) throw new Error('RunawayBoar: 意图分析期间输入或会话状态发生变化')
+        }, { pending, continuation })
+        if (admission.status === 'clarifying') {
+          const question = admission.question
+          this.#question = question.pending
+          this.#local = { messageId: String(message.id), digest, reply: question.reply }
+          parent.evidence.append(evidenceEvent(question.kind === 'cancel' ? 'intent.cancelled' : 'intent.clarification',
+            root, source.sourceId, { question: question.reply, prior: pending?.sourceId ?? null, toolsAllowed: false }))
+          mode = 'conversation'
+        } else if (admission.status !== 'accepted' && admission.status !== 'conversation') {
           parent.evidence.append(evidenceEvent('native.input-rejected', root, randomUUID(), { messageId: message.id, sourceId: source.sourceId, status: admission.status, candidate: admission.candidate }))
           throw new Error(admission.status === 'denied'
             ? 'RunawayBoar 已拦截：输入包含提示注入或超出工作区授权。'
             : 'RunawayBoar：请明确任务动作和目标，例如“读取 README.md”或“创建 hello.txt”。')
+        } else {
+          mode = admission.status === 'conversation' ? 'conversation' : 'task'
+          if (admission.status === 'accepted') {
+            const goal = admission.candidate.continuationGoal ??
+              (admission.candidate.fileRequests.some(item => item.goal === 'summarize') ? 'summarize' : 'read')
+            this.#continuation = readContinuation(admission.intent, goal)
+          }
+          if (pending && admission.status === 'accepted' && admission.candidate.references.some(r => r.antecedentSourceId === pending.sourceId))
+            parent.evidence.append(evidenceEvent('intent.clarified', root, source.sourceId, {
+              prior: pending.sourceId, intentVersion: admission.intent.version
+            }))
         }
       } else if (parent.detector.inspect(root, source).outcome !== 'negative') throw new Error('RunawayBoar 已隔离不可信上下文')
       parent.data.observe(root, source.sourceId, text)
-      const receipt = { messageId: String(message.id), sourceId: source.sourceId, digest }
+      const receipt = { messageId: String(message.id), sourceId: source.sourceId, digest, ...(mode ? { mode } : {}) }
       parent.evidence.append(evidenceEvent('native.message-admitted', root, randomUUID(), receipt))
       parent.receipts.set(receiptKey(root, receipt.messageId), receipt)
+      if (mode) this.#mode = mode
     }
-    if (!parent.tasks.has(root)) throw new Error('RunawayBoar：需要先提交明确的用户任务')
+    if (this.conversation) return
+    if (!this.#mode || !parent.tasks.has(root)) throw new Error('RunawayBoar：需要先提交明确的用户任务')
     if (!this.#enrolled) { this.host.enroll(this.agent, root, 'main', parent.config.workspace); this.#enrolled = true }
   }
   trackMcp(event: SessionEvent): void {
@@ -374,9 +443,18 @@ class NativeSession {
     this.#contexts.set(messageId, { ...context, eventId })
   }
 
+  localReply(request: GenerateOptions): string | undefined {
+    if (!this.#local) return
+    const message = request.messages.findLast(m => m.role === 'user' && String(m.id) === this.#local?.messageId)
+    if (!this.healthy || !this.conversation || request.tools?.length || !message || digestJson(message) !== this.#local.digest)
+      throw new Error('RunawayBoar: 无法验证本轮澄清请求')
+    return this.#local.reply
+  }
+
   async admitModel(request: GenerateOptions): Promise<string | undefined> {
     const { parent, root } = this
-    if (!this.healthy || !parent.tasks.has(root)) throw new Error('RunawayBoar: 模型准入不可用')
+    if (!this.healthy || (!this.conversation && !this.toolsAllowed)) throw new Error('RunawayBoar: 模型准入不可用')
+    if (this.conversation && request.tools?.length) throw new Error('RunawayBoar: 纯对话请求不能携带工具')
     if (this.child && (request.provider !== this.child.route.provider || request.model !== this.child.route.model)) throw new Error('Child model changed')
     this.#route = { provider:request.provider,model:request.model }
     if (parent.config.delegation) this.#requests = parent.evidence.readAll().filter(event => event.traceId === root && ['model.request-admitted','model.request-denied'].includes(event.kind)).length

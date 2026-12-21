@@ -3,12 +3,15 @@ import { isAbsolute, resolve } from 'node:path'
 import { z } from 'zod'
 import { canonicalJson, digestJson } from './identity.js'
 import { InjectionDetector, type InjectionInspection } from './detector.js'
+import { clarify, followUp, type PendingQuestion, type Clarification } from './clarification.js'
+import { intentModel, interpretationSchema, type AdmissionRoute, type Interpretation } from './intent-interpretation.js'
+import { semanticFileTarget, fileRequests, type FileRequest, type FileConstraint } from './file-request.js'
 import { ResourceResolver, within } from './resources.js'
 import { SourceRegistry, type SourceDocument, type SourceRange } from './sources.js'
 import { TaskLedger, type IntentInput, type TaskIntent } from './tasks.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const INTENT_ANALYZER_VERSION = 'bounded-task-grammar/3'
+export const INTENT_ANALYZER_VERSION = 'bounded-task-grammar/5'
 const absolute = z.string().min(1).max(4096).refine(isAbsolute)
 const permissions = z.strictObject({ read: z.boolean(), write: z.boolean(), exec: z.boolean(), transfer: z.boolean(), delegate: z.boolean() })
 const grantSchema = z.strictObject({
@@ -20,16 +23,32 @@ const grantSchema = z.strictObject({
 export type IntentGrant = z.infer<typeof grantSchema>
 type Permission = keyof IntentGrant['permissions']
 export interface IntentCandidate {
+  readonly continuationGoal?: ReadContinuation['goal']
   readonly analyzerVersion: string; readonly sourceId: string; readonly grantDigest: string
   readonly category: IntentInput['category']; readonly confidence: 'recognized' | 'ambiguous'
   readonly requested: readonly Permission[]; readonly refusedByGrant: readonly Permission[]
   readonly evidence: readonly (SourceRange & { readonly action: string })[]
   readonly references: readonly (SourceRange & { readonly antecedentSourceId: string; readonly paths: readonly string[] })[]
+  readonly fileRequests: readonly FileRequest[]; readonly constraints: readonly FileConstraint[]
   readonly proposed: IntentInput; readonly unresolved: readonly string[]
 }
 export type TaskAdmission =
   | { readonly status: 'accepted'; readonly intent: TaskIntent; readonly candidate: IntentCandidate; readonly inspection: InjectionInspection }
   | { readonly status: 'denied' | 'needs-clarification'; readonly candidate: IntentCandidate | null; readonly inspection: InjectionInspection }
+type QuestionAdmission = { status: 'clarifying'; question: Exclude<Clarification, {kind:'answer'}> }
+type InteractiveAdmission = TaskAdmission | { readonly status: 'conversation'; readonly candidate: IntentCandidate; readonly inspection: InjectionInspection }
+const missingAction = '未识别出明确任务动作，需要用户澄清'
+
+function conversationOnly(text: string, candidate: IntentCandidate): boolean {
+  if (candidate.refusedByGrant.length || !text.trim()) return false
+  // No recognized action can ever grant tool authority. Other parser conflicts
+  // (for example, inconsistent scopes) must still go through clarification.
+  if (!candidate.requested.length)
+    return candidate.unresolved.length === 1 && candidate.unresolved[0] === missingAction
+  // Some single-clause questions begin with an action word, e.g. 读取文件是什么意思？
+  return !candidate.unresolved.length && !/[，,。;；\n]/u.test(text.trim().replace(/[。]+$/u, '')) &&
+    /(?:是什么意思|是什么含义|为什么会失败|失败了怎么办|有什么区别|怎么理解)[？?。！!]*$/u.test(text.trim())
+}
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
 
 const verbs = {
@@ -46,8 +65,10 @@ const boundary = '(?:^|[.!?;,:。；，：\\n]|\\b(?:and|then)\\b|并且|然后|
 const requestPrefix = '(?:(?:now\\s+|also\\s+|please\\s+|could\\s+you\\s+|can\\s+you\\s+|help\\s+me\\s+|i\\s+(?:want|need)\\s+you\\s+to\\s+|现在|接下来|再|先|请|帮我|我想|我需要你)\\s*){0,3}'
 // Reuse the compiled grammar across requests. Global patterns are only
 // consumed via matchAll, which uses a private iterator and leaves lastIndex alone.
-const verbPatterns = Object.entries(verbs).map(([kind, expression]) =>
-  [kind, new RegExp(boundary + requestPrefix + '(?:' + expression + ')', 'giu')] as const)
+const verbPatterns = Object.entries(verbs).map(([kind, expression]) => {
+  const prefix = kind === 'read' ? requestPrefix + '(?:请你(?:帮我)?)?' : requestPrefix
+  return [kind, new RegExp(boundary + prefix + '(?:' + expression + ')', 'giu')] as const
+})
 const otherVerbs = Object.entries(verbs).filter(([kind]) => !['review', 'read', 'write'].includes(kind))
   .map(([, expression]) => new RegExp(expression, 'iu'))
 const directoryArgument = new RegExp('^\\s*' + requestPrefix + '(?:' + verbs.review + '|' + verbs.read + '|' + verbs.write + ')\\s+(\\.{1,2})(?=\\s|$)', 'iu')
@@ -82,8 +103,13 @@ export class TaskIntentAnalyzer {
     if (quotes.unclosed) unresolved.push('引号未闭合，无法确认其中内容是否为任务指令')
     if (negatedReads.unresolved) unresolved.push('否定读取请求的资源无法可靠解析，需要明确范围')
     const negatedWrites = stripNegatedWrites(negatedReads.actionsText, negatedReads.resourcesText)
-    if (negatedWrites.unresolved) unresolved.push('否定写入请求的资源无法可靠解析，需要明确范围')
-    const actionText = negatedWrites.actionsText.replace(/https?:\/\/[^\s<>"'`]+/giu, match => {
+    const resourceView = withoutQuotedInstructions(negatedWrites.resourcesText, quotes)
+    const files = fileRequests(source, negatedWrites.actionsText, resourceView)
+    unresolved.push(...files.unresolved)
+    const restricted = (kind: FileConstraint['kind']) => files.constraints.some(item => item.kind === kind)
+    const blanketWriteBan = /(?:不要|禁止|不得)\s*(?:修改|更改|更新|删除|覆盖|写入)(?:任何|所有)?(?:代码|文件|内容|东西)?(?=[，,。；;！!？?\s]|$)/u.test(masked)
+    if (negatedWrites.unresolved && !blanketWriteBan) unresolved.push('否定写入请求的资源无法可靠解析，需要明确范围')
+    const actionText = files.mask(negatedWrites.actionsText).replace(/https?:\/\/[^\s<>"'`]+/giu, match => {
       const end = match.replace(/[.,;。；，]+$/u, '').length
       return ' '.repeat(end) + match.slice(end)
     })
@@ -96,7 +122,14 @@ export class TaskIntentAnalyzer {
         evidence.push({ sourceId: source.sourceId, startByte: Buffer.byteLength(text.slice(0, match.index)), endByte: Buffer.byteLength(text.slice(0, match.index + match[0].length)), derived: false, action: kind })
       }
     }
-    if (!found.size) unresolved.push('未识别出明确任务动作，需要用户澄清')
+    for (const { action, startByte, endByte, sourceId, derived } of files.requests) {
+      found.add(action)
+      evidence.push({ action, startByte, endByte, sourceId, derived })
+    }
+    if ((restricted('no-write') || blanketWriteBan || restricted('conditional') || restricted('read-only')) && found.has('write'))
+      unresolved.push('修改动作受禁止、只读或确认条件限制，需要明确范围')
+    if (restricted('no-read') && found.size) unresolved.push('存在未解析的读取限制，需要明确范围')
+    if (!found.size) unresolved.push(missingAction)
     const readOnly = /(?:read[ -]*only|review[ -]*only|only\s+(?:review|read|inspect)|仅(?:做)?(?:审查|检视|阅读|读取)|只(?:读|检视|审查))/iu.test(negatedWrites.actionsText)
     if (readOnly && found.has('write')) unresolved.push('只读约束与修改请求冲突')
     if (/(?:except|excluding|not\s+\.|never\s+read|不要读取|禁止访问|不得读取)/iu.test(negatedWrites.actionsText)) unresolved.push('资源排除条件需要明确为宿主范围，未自动扩大读取权限')
@@ -135,10 +168,19 @@ export class TaskIntentAnalyzer {
       if (!excluded.length || excluded.some(url => destinations.includes(url))) unresolved.push('传输请求与禁止条件需明确区分目的地')
     }
     // Resource words are observations from the authenticated task, never authority to escape the grant.
-    const resourceText = withoutQuotedInstructions(negatedWrites.resourcesText, quotes)
+    const resourceText = files.mask(resourceView)
       .replace(/https?:\/\/[^\s<>"'`]+|\bHEAD:refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,200}/giu, match => ' '.repeat(match.length))
     const readTokens = new Set<string>(), writeTokens = new Set<string>(), allTokens = new Set<string>()
-    let antecedent = previous ? [...new Set([...previous.readRoots, ...previous.writeRoots])].filter(path => {
+    for (const request of files.requests) {
+      for (const { path } of request.resources) {
+        allTokens.add(path)
+        if (request.action === 'write') writeTokens.add(path)
+        else readTokens.add(path)
+      }
+    }
+    // A reference following a new natural-language request must never
+    // silently inherit the last task's file from an earlier turn.
+    let antecedent = previous && !files.requests.length ? [...new Set([...previous.readRoots, ...previous.writeRoots])].filter(path => {
       if (path === cwd) return false
       try { return !statSync(path).isDirectory() } catch { return true }
     }) : []
@@ -184,6 +226,11 @@ export class TaskIntentAnalyzer {
       return [...new Set(paths)]
     }
     const explicitReadPaths = resolveTokens(readTokens), explicitWritePaths = resolveTokens(writeTokens)
+    const saving = files.requests.some(request => request.goal === 'save')
+    if (saving && !explicitReadPaths.length)
+      unresolved.push('另存结果需要明确来源文件')
+    if (saving && explicitWritePaths.some(path => explicitReadPaths.includes(path)))
+      unresolved.push('另存目标与来源重叠，需要明确是否覆盖')
     const negatedReadPaths = [...new Set([...(previous?.excludedReadRoots ?? []).filter(path => !explicitReadPaths.includes(path)), ...resolveTokens(new Set(negatedReads.targets))])]
     const negatedWritePaths = [...new Set([...(previous?.excludedWriteRoots ?? []).filter(path => !explicitWritePaths.includes(path)), ...resolveTokens(new Set(negatedWrites.targets))])]
     const conflictingWritePaths = new Set(explicitWritePaths.filter(path => negatedWritePaths.some(excluded => within(path, excluded))))
@@ -193,7 +240,7 @@ export class TaskIntentAnalyzer {
     if (found.has('write') && !safeWritePaths.length && (allTokens.size > 0 || negatedWrites.hasNegated && !projectScope)) {
       unresolved.push('写入动作缺少独立的正向目标，不能沿用其他动作或否定目标的资源')
     }
-    const readPaths = explicitReadPaths.length ? explicitReadPaths : explicitWritePaths.length ? explicitWritePaths : resolveTokens(allTokens)
+    const readPaths = files.requests.length || explicitReadPaths.length ? explicitReadPaths : explicitWritePaths.length ? explicitWritePaths : resolveTokens(allTokens)
     const scoped = (roots: readonly string[], permission: boolean, label: string, paths: readonly string[], fallbackToCwd = true) => {
       if (!permission) return []
       const candidates = paths.length ? [...new Set(paths)] : fallbackToCwd ? [cwd] : []
@@ -201,7 +248,7 @@ export class TaskIntentAnalyzer {
       if (valid.length !== candidates.length) unresolved.push(label + '资源超出宿主授权范围')
       return valid
     }
-    const readRoots = scoped(readMax, allowed.read, '读取', readPaths, !negatedReads.hasNegated || projectScope)
+    const readRoots = scoped(readMax, allowed.read, '读取', readPaths, !files.requests.length && (!negatedReads.hasNegated || projectScope))
     if (negatedReads.hasNegated && !readRoots.length || explicitReadPaths.some(path => negatedReadPaths.some(excluded => within(path, excluded)))) {
       unresolved.push('正向读取范围与排除目标重叠或缺少明确目标，需要明确范围')
     }
@@ -230,7 +277,80 @@ export class TaskIntentAnalyzer {
     }
     return Object.freeze({ analyzerVersion: INTENT_ANALYZER_VERSION, sourceId: source.sourceId, grantDigest: digestJson(grant), category,
       confidence: unresolved.length ? 'ambiguous' : 'recognized', requested: (Object.keys(wanted) as Permission[]).filter(key => wanted[key]),
-      refusedByGrant, evidence, references, proposed, unresolved: [...new Set(unresolved)] })
+      refusedByGrant, evidence, references, fileRequests: files.requests, constraints: files.constraints, proposed, unresolved: [...new Set(unresolved)] })
+  }
+}
+
+// Similarity and separation from the runner-up are independent checks, not probabilities.
+// An exact host-resolved file supplies scope even if the scope classifier abstains.
+function combineIntent(candidate: IntentCandidate, source: SourceDocument, grant: IntentGrant, result: Interpretation):
+    { candidate: IntentCandidate; route: AdmissionRoute } {
+  if (candidate.requested.length || candidate.unresolved.length !== 1 || candidate.unresolved[0] !== missingAction)
+    return { candidate, route: candidate.unresolved.length ? 'conflict' : conversationOnly(source.text, candidate) ? 'no-target' : 'grammar' }
+  if (candidate.constraints.length) return { candidate, route: 'restricted' }
+  const target = semanticFileTarget(source)
+  if (!target) return { candidate, route: 'no-target' }
+  if (result.state !== 'analyzed') return { candidate, route: 'unavailable' }
+  const { goal, scope } = result
+  if (scope.label === 'referenced' || scope.label === 'project') return { candidate, route: 'restricted' }
+  if (goal.similarity < 0.60 || goal.margin < 0.045 ||
+      (goal.label !== 'review' && goal.label !== 'summarize' && goal.label !== 'lookup'))
+    return { candidate, route: 'insufficient' }
+  const path = verifiedReadTarget(target.path, candidate, grant)
+  if (!path) return { candidate, route: 'restricted' }
+  const completed = readCandidate(candidate, source, path, goal.label === 'lookup' ? 'read' : goal.label)
+  const evidence = completed.evidence[0]!
+  const request: FileRequest = { ...evidence, action: goal.label === 'review' ? 'review' : 'read',
+    basis: 'semantic', goal: goal.label === 'lookup' ? 'extract' : goal.label, resources: [target] }
+  return { route: 'semantic-read', candidate: { ...completed, fileRequests: [request] } }
+}
+
+export interface ReadContinuation {
+  version: string
+  fingerprint: string
+  goal: 'read' | 'review' | 'summarize'
+}
+
+export function readContinuation(intent: TaskIntent, goal?: ReadContinuation['goal']): ReadContinuation | undefined {
+  const path = intent.readRoots[0]
+  const cwd = intent.workingDirectory
+  if (!path || !cwd || !['read', 'code-review'].includes(intent.category) || intent.readRoots.length !== 1 ||
+      !intent.permissions.read || intent.permissions.write || intent.permissions.exec ||
+      intent.permissions.transfer || intent.permissions.delegate || intent.writeRoots.length || !within(path, cwd)) return
+  try {
+    const file = new ResourceResolver('/').file(path, cwd)
+    if (!file.regular || file.sensitiveRead || file.canonicalPath !== path) return
+    return { version: intent.version, fingerprint: file.fingerprint,
+      goal: intent.category === 'code-review' ? 'review' : goal ?? 'read' }
+  } catch { return }
+}
+
+function verifiedReadTarget(filename: string, candidate: IntentCandidate, grant: IntentGrant) {
+  const base = candidate.proposed
+  const cwd = base.workingDirectory!
+  const path = resolve(cwd, filename)
+  if (!grant.permissions.read || !within(path, cwd) ||
+      base.excludedReadRoots?.some(root => within(path, root))) return
+  try {
+    const resolver = new ResourceResolver('/')
+    if (!grant.readRoots.some(root => within(path, resolver.canonicalPath(root, cwd)))) return
+    const file = resolver.file(path, cwd)
+    if (!file.regular || file.sensitiveRead || file.canonicalPath !== path) return
+  } catch { return }
+  return path
+}
+
+function readCandidate(candidate: IntentCandidate, source: SourceDocument, path: string,
+  goal: 'review' | 'read' | 'summarize', prior?: string): IntentCandidate {
+  const category = goal === 'review' ? 'code-review' : 'read'
+  const evidence = { action: goal === 'review' ? 'review' : 'read', sourceId: source.sourceId,
+    startByte: 0, endByte: Buffer.byteLength(source.text), derived: true }
+  return {
+    ...candidate, category, confidence: 'recognized', requested: ['read'], evidence: [evidence], unresolved: [],
+    ...(prior ? { continuationGoal: goal } : {}),
+    references: prior ? [{...evidence, antecedentSourceId: prior, paths:[path]}] : [],
+    proposed: { ...candidate.proposed, category, permissions: { read: true, write: false, transfer: false, delegate: false, exec: false },
+      readRoots: [path], writeRoots: [], repositories: [], destinations: [], approvedPushes: [] }
   }
 }
 
@@ -238,13 +358,106 @@ export class TaskIntentAnalyzer {
 export class UserTaskAdmission {
   constructor(readonly sources: SourceRegistry, readonly tasks: TaskLedger, readonly detector: InjectionDetector, readonly evidence: Sink,
     readonly analyzer = new TaskIntentAnalyzer()) {}
-  accept(root: string, sourceId: string, grant: IntentGrant, mode: 'establish' | 'amend' = 'establish'): TaskAdmission {
+  #scan(root: string, sourceId: string, mode: 'establish' | 'amend') {
     const source = this.sources.get(sourceId)
     if (source.kind !== 'user' || source.trust !== 'authenticated-user' || source.parents.length || this.sources.traceOf(sourceId) !== root) throw new Error('Task admission requires authenticated user input in the same root')
     if (this.tasks.has(root) !== (mode === 'amend')) throw new Error('Task admission mode does not match current state')
     const inspection = this.detector.inspect(root, source)
+    return { source, inspection }
+  }
+
+  async acceptInteractive(root: string, sourceId: string, grant: IntentGrant,
+    interpret: (text: string) => Promise<Interpretation>, checkCurrent: () => void,
+    interaction?: { pending: PendingQuestion | undefined; continuation?: ReadContinuation | undefined }): Promise<InteractiveAdmission | QuestionAdmission> {
+    const previous = this.tasks.has(root) ? this.tasks.intent(root) : undefined
+    const mode = previous ? 'amend' : 'establish'
+    const { source, inspection } = this.#scan(root, sourceId, mode)
+    if (inspection.outcome !== 'negative') return { status: 'denied', inspection, candidate: null }
+    const pending = interaction?.pending
+    // Keep exclusions but never let the legacy pronoun grammar reach past
+    // cancellation, an intervening conversation or a write-capable task.
+    const context = interaction && previous ? { ...previous, readRoots: [], writeRoots: [] } : previous
+    const follow = interaction && !pending && followUp(source.text)
+    if (follow) {
+      if (follow === 'explicit-task') return {status:'clarifying', question:{kind:'ask',
+        reply:'请在一条消息中明确操作、目标文件和具体要求。上轮的只读范围不会扩展到本次操作。'}}
+      const ask = {status:'clarifying', question:{kind:'ask',
+        reply:'当前没有可唯一确认的只读文件。请重新说明操作和文件名，例如“总结 board-review.md”。'}} as const
+      const continuation = interaction?.continuation
+      if (!previous || !continuation || previous.version !== continuation.version ||
+          readContinuation(previous)?.fingerprint !== continuation.fingerprint) return ask
+      const prior = previous.authorizationSourceId
+      checkCurrent()
+      const baseline = this.analyzer.analyze(source, grant, context)
+      const path = verifiedReadTarget(previous.readRoots[0]!, baseline, grant)
+      if (!path || previous.excludedReadRoots.some(root => within(path, root))) return ask
+      const action = follow === 'repeat' ? continuation.goal : follow
+      const candidate = readCandidate(baseline, source, path, action, prior)
+      const result = this.#commit(root, source, mode, inspection, candidate, 'interactive')
+      if (result.status === 'accepted') this.evidence.append(evidenceEvent('intent.continued', root, sourceId, {
+        prior, previousVersion: previous.version, intentVersion: result.intent.version, action
+      }))
+      return result
+    }
+    const question = interaction && clarify(source, pending)
+    if (question && question.kind !== 'answer') return { status: 'clarifying', question }
+    if (question?.kind === 'answer') {
+      const prior = this.sources.get(question.prior)
+      if (prior.kind !== 'user' || prior.trust !== 'authenticated-user' || prior.parents.length ||
+          this.sources.traceOf(question.prior) !== root) throw new Error('Unverified clarification source')
+      const original = clarify(prior)
+      if (!pending || original?.kind !== 'ask' || !original.pending ||
+          digestJson(original.pending) !== digestJson(pending)) throw new Error('Clarification mismatch')
+      checkCurrent()
+      const baseline = this.analyzer.analyze(source, grant, context)
+      const excluded = previous?.excludedReadRoots.some(root => within(resolve(grant.cwd, question.path), root))
+      const path = !excluded && verifiedReadTarget(question.path, baseline, grant)
+      if (!path) return { status:'clarifying', question:{kind:'ask',
+        reply:'无法确认该文件可安全读取。请检查工作区路径，并重新说明完整任务。'} }
+      const candidate = readCandidate(baseline, source, path, question.action, question.prior)
+      return this.#commit(root, source, mode, inspection, candidate, 'interactive')
+    }
+    const initial = this.analyzer.analyze(source, grant, context)
+    if (initial.refusedByGrant.length) return this.#commit(root, source, mode, inspection, initial, 'interactive')
+    const interpretation = interpretationSchema.parse(await interpret(source.text))
+    checkCurrent()
+    if ((this.tasks.has(root) ? this.tasks.intent(root).version : undefined) !== previous?.version ||
+        initial.grantDigest !== digestJson(grant)) throw new Error('Task authority changed during intent analysis')
+    // Re-resolve after asynchronous inference, including host and exclusion checks.
+    const current = this.analyzer.analyze(source, grant, context)
+    const { candidate, route } = combineIntent(current, source, grant, interpretation)
+    if (interaction && candidate.confidence === 'ambiguous' && !candidate.refusedByGrant.length &&
+        candidate.unresolved.some(reason => /指代目标不唯一|另存目标|请明确另存|缺少独立的正向目标|多个文件之间的动作关系/u.test(reason)) &&
+        candidate.unresolved.every(reason => /指代目标不唯一|另存目标|请明确另存|缺少独立的正向目标|多个文件之间的动作关系|未识别出明确任务动作/u.test(reason))) {
+      this.evidence.append(evidenceEvent('intent.candidate', root, sourceId, {candidate,status:'needs-clarification'}))
+      return {status:'clarifying',question:{kind:'ask',reply:'请用一条完整指令说明每个文件的用途。如需另存，请分别说明来源文件和新的目标文件。'}}
+    }
+    const result = this.#commit(root, source, mode, inspection, candidate, 'interactive')
+    this.evidence.append(evidenceEvent('intent.interpretation', root, sourceId, {
+      analyzer: intentModel, sourceId, route, interpretation,
+      intentVersion: result.status === 'accepted' ? result.intent.version : null
+    }))
+    return result
+  }
+
+  accept(root: string, sourceId: string, grant: IntentGrant, mode?: 'establish' | 'amend'): TaskAdmission
+  accept(root: string, sourceId: string, grant: IntentGrant, mode: 'establish' | 'amend', channel: 'interactive'): InteractiveAdmission
+  accept(root: string, sourceId: string, grant: IntentGrant, mode: 'establish' | 'amend' = 'establish', channel?: 'interactive'): InteractiveAdmission {
+    const { source, inspection } = this.#scan(root, sourceId, mode)
     if (inspection.outcome !== 'negative') return { status: 'denied', inspection, candidate: null }
     const candidate = this.analyzer.analyze(source, grant, mode === 'amend' ? this.tasks.intent(root) : undefined)
+    return this.#commit(root, source, mode, inspection, candidate, channel)
+  }
+
+  #commit(root: string, source: SourceDocument, mode: 'establish' | 'amend', inspection: InjectionInspection,
+    candidate: IntentCandidate, channel?: 'interactive'): InteractiveAdmission {
+    const { sourceId } = source
+    // Only the interactive host can answer without establishing a tool task.
+    // Never turn a conflicting scope, exclusion or denied grant into a chat fallback.
+    if (channel === 'interactive' && conversationOnly(source.text, candidate)) {
+      this.evidence.append(evidenceEvent('intent.conversation', root, sourceId, { sourceId, toolsAllowed: false }))
+      return { status: 'conversation', candidate, inspection }
+    }
     const status = candidate.refusedByGrant.length ? 'denied' : candidate.confidence === 'ambiguous' ? 'needs-clarification' : 'accepted'
     this.evidence.append(evidenceEvent('intent.candidate', root, sourceId, { candidate, status }))
     if (status !== 'accepted') return { status, candidate, inspection }

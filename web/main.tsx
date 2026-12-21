@@ -114,6 +114,12 @@ const decisionName: Record<string, string> = {
   critical: '严重风险'
 }
 const kindName: Record<string, string> = {
+  'intent.clarification': '等待用户补充 · 无工具授权',
+  'intent.continued': '接续上轮任务 · 单文件只读',
+  'intent.clarified': '已补充任务 · 单文件只读',
+  'intent.cancelled': '已取消澄清',
+  'intent.conversation': '纯对话 · 无工具授权',
+  'native.tool-without-task': '无任务授权，工具未派发',
   'native.input-rejected': '用户任务准入未通过',
   'model.transport-failure': '模型传输失败',
   'model.transport-response': '模型响应',

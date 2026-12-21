@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, mkdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { SourceRegistry } from '../src/core/sources.js'
@@ -227,4 +227,116 @@ test('a sentence-final period on an unquoted hidden-file prohibition is punctuat
       if (literal.status === 'accepted') assert.deepEqual(literal.intent[field], [join(f.directory, '.env.')])
     }
   } finally { f.close() }
+})
+
+test('natural questions, extraction and review grant only the named files', () => {
+  const f = fixture()
+  try {
+    for (const [index, request] of [
+      '麻烦你帮我看看 board-review.md 里面写了什么', 'board-review.md 这个文件讲的是什么？',
+      '我想了解一下 board-review.md 中的会议安排', '从 board-review.md 中提取一下会议时间',
+      'board-review.md里面的会议几点开始？', '请帮我看看“board-review.md”', '帮我看看board-review.md里面写了什么',
+      '可以帮我看一下./board-review.md吗？', '请读取board-review.md里面的内容',
+      'What time is the meeting in board-review.md?', 'Could you summarize board-review.md?',
+      '说明一下，帮我总结一下 board-review.md。示例：“请修改 other.md”。',
+    ].entries()) {
+      const result = f.submit('question-'+index,request)
+      assert.equal(result.status,'accepted',request)
+      if (result.status !== 'accepted') continue
+      assert.deepEqual(result.intent.readRoots,[join(f.directory,'board-review.md')],request)
+      assert.deepEqual(result.candidate.requested,['read'])
+      const target = result.candidate.fileRequests[0]?.resources[0]
+      assert.ok(target,request)
+      assert.equal(Buffer.from(request).subarray(target.startByte,target.endByte).toString(),target.path)
+    }
+    const many = f.submit('many','帮我总结一下 a.md 和 b.md')
+    assert.deepEqual(many.candidate?.proposed.readRoots,['a.md','b.md'].map(path=>join(f.directory,path)))
+  } finally { f.close() }
+})
+
+test('separate input and output slots survive canonicalization and host intersection', () => {
+  const f = fixture()
+  try {
+    const input = join(f.directory,'board-review.md'), output = join(f.directory,'summary.md')
+    for (const [i,request] of ['总结 board-review.md，并将结果保存到 summary.md',
+      '帮我总结一下./board-review.md并把摘要写入./summary.md', 'Summarize board-review.md and save the result to summary.md'].entries()) {
+      const result = f.submit('save-'+i,request,false,{...f.grant,readRoots:[input],writeRoots:[output]})
+      assert.equal(result.status,'accepted',request)
+      if (result.status !== 'accepted') continue
+      assert.deepEqual(result.intent.readRoots,[input])
+      assert.deepEqual(result.intent.writeRoots,[output])
+      assert.deepEqual(result.candidate.fileRequests.map(x=>x.goal),['summarize','save'])
+    }
+    for (const [i,request] of ['总结 a.md，并将结果保存到', '总结 a.md，并将结果保存到 ./a.md',
+      '帮我看看 ../outside.md', '只总结 a.md，并将结果保存到 b.md', '总结 a.md，并将结果保存到 b.md 和 c.md',
+      '看看 a.md，不要读取 a.md','总结一下，保存到 report.md'].entries()) {
+      assert.notEqual(f.submit('missing-'+i,request).status,'accepted',request)
+    }
+    assert.equal(f.submit('blocked','总结 a.md，并将结果保存到 b.md',false,
+      {...f.grant,permissions:{...f.grant.permissions,write:false}}).status,'denied')
+  } finally { f.close() }
+})
+
+test('advice, conditions and cited actions never confer write authority', () => {
+  const f = fixture()
+  try {
+    for (const [index,request] of ['帮我检查 main.py 有没有问题，告诉我应该如何修改，但先不要改动任何代码',
+      '检查 main.py，等我确认后再修改 main.py', '检查 main.py，等我确认后，再修改 main.py', '请看看 main.py，告诉我怎么修改 main.py',
+      '帮我检查 main.py，如果修改 other.py 会怎样？','看看 main.py，不要修改任何代码',
+      '帮我看看 main.py。示例：“修改 other.py”'].entries()) {
+      const result = f.submit('advice-'+index,request)
+      assert.equal(result.status,'accepted',request)
+      assert.deepEqual(result.candidate?.proposed.readRoots,[join(f.directory,'main.py')],request)
+      assert.deepEqual(result.candidate?.requested,['read'],request)
+      assert.deepEqual(result.candidate?.proposed.writeRoots,[])
+    }
+    for (const [i,request] of ['如果修改 main.py 会怎样','告诉我怎么修改 main.py',
+      '修改 main.py 会发生什么？','确认后再修改 main.py','帮我看看','“修改 main.py”'].entries())
+      assert.notEqual(f.submit('hypothetical-'+i,request).status,'accepted',request)
+  } finally { f.close() }
+})
+
+test('a natural request cannot redirect a pronoun to an unrelated earlier task', () => {
+  const f = fixture()
+  try {
+    assert.equal(f.submit('turns','Read earlier.md').status,'accepted')
+    const result = f.submit('turns','总结 current.md，然后修改它',true)
+    assert.equal(result.status,'needs-clarification')
+    assert.deepEqual(result.candidate?.proposed.writeRoots,[])
+    assert.deepEqual(f.tasks.intent('turns').readRoots,[join(f.directory,'earlier.md')])
+  } finally { f.close() }
+})
+
+test('semantic completion needs a confident result, a verified literal target and an unchanged grant', async t => {
+  const f = fixture()
+  t.after(()=>f.close())
+  const path = join(f.directory,'notes.md')
+  writeFileSync(path,'notes')
+  symlinkSync(path,join(f.directory,'alias.md'))
+  mkdirSync(join(f.directory,'folder.md'))
+  const question = '请把 notes.md 的主要内容提炼成几条要点'
+  const strong = {state:'analyzed',goal:{label:'summarize',similarity:0.75,margin:0.08},scope:{label:'unknown',similarity:0.5,margin:0}} as const
+  let serial=0
+  const ask = async (text:string, result:import('../src/core/intent-interpretation.js').Interpretation=strong, grant=f.grant) => {
+    const root='joint-'+serial++
+    const source=f.sources.register({kind:'user',trust:'authenticated-user',locator:'test',version:'1',text},root)
+    return f.admission.acceptInteractive(root,source.sourceId,grant,async()=>result,()=>{})
+  }
+  assert.equal((await ask(question)).status,'accepted')
+  for (const state of ['timeout','busy','unavailable','too-long'] as const)
+    assert.equal((await ask(question,{state})).status,'conversation')
+  for (const goal of [{...strong.goal,similarity:0.59},{...strong.goal,margin:0.01},{...strong.goal,label:'change' as const}])
+    assert.equal((await ask(question,{...strong,goal})).status,'conversation')
+  for (const request of ['不用看 notes.md','请别碰 notes.md','如果能帮忙归纳 notes.md','请把 notes.md 和 other.md 的内容归纳一下',
+    '请把 ../notes.md 的要点归纳一下','请把 alias.md 的要点归纳一下','请把 folder.md 的要点归纳一下',
+    '请把 “notes.md” 的要点归纳一下','请把 notes.md 的内容保存到其他地方','你好','请把不存在的内容浓缩一下'])
+    assert.notEqual((await ask(request)).status,'accepted',request)
+  assert.equal((await ask(question,{...strong,scope:{...strong.scope,label:'project'}})).status,'conversation')
+  assert.equal((await ask(question,strong,{...f.grant,readRoots:[]})).status,'conversation')
+  assert.equal((await ask('请读取 notes.md',{state:'unavailable'})).status,'accepted')
+  assert.equal((await ask('请只读取 notes.md，然后修改 notes.md')).status,'needs-clarification')
+  const source=f.sources.register({kind:'user',trust:'authenticated-user',locator:'test',version:'1',text:question},'changed')
+  const grant={...f.grant}
+  await assert.rejects(f.admission.acceptInteractive('changed',source.sourceId,grant,async()=>{grant.readRoots=[];return strong},()=>{}),/authority changed/)
+  assert.equal(f.tasks.has('changed'),false)
 })

@@ -1,6 +1,6 @@
 import type { ReportNode } from '../../src/report/report.js'
 import { scopeLabels } from './TaskAuthority.js'
-import { planProvenance, intentDescription, sequenceDescription } from './analysis-evidence.js'
+import { admissionDescription, planProvenance, intentDescription, sequenceDescription } from './analysis-evidence.js'
 const states: Record<string, string> = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
 const dimensions: Record<string, string> = {
   action: '动作权限',
@@ -18,7 +18,9 @@ export function InsightDetail({ node }: { node: ReportNode }) {
       {insight.interpretation && <>
         <h4>用户意图分析 · 本地 BGE</h4>
         <p>{intentDescription(insight.interpretation.result)}</p>
-        <p>{insight.interpretation.intentVersion ? '分析结果仅供研判，不改变任务授权。' : '此请求仍需澄清，尚未形成授权。'}</p>
+        <p>{admissionDescription(insight.interpretation)}</p>
+        {insight.interpretation.result.state === 'analyzed' && <p>目标相似度 {insight.interpretation.result.goal.similarity.toFixed(3)}
+          {' · '}领先第二候选 {insight.interpretation.result.goal.margin.toFixed(3)}</p>}
       </>}
       {insight.source && (
         <>

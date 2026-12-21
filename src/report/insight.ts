@@ -2,7 +2,7 @@ import { anomalyProjection } from '../core/anomaly-projection.js'
 import { predictor } from '../core/behavior-weights.js'
 import { digestJson } from '../core/identity.js'
 import type { Behavior } from '../core/behavior.js'
-import { intentObservationSchema, type Interpretation } from '../core/intent-interpretation.js'
+import { intentObservationSchema, type AdmissionRoute, type Interpretation } from '../core/intent-interpretation.js'
 import { semanticEvidenceSchema, type SemanticEvidence } from '../core/semantic-evidence.js'
 import type { EvidenceEvent } from '../evidence/store.js'
 export const alignmentDimensions = [
@@ -92,7 +92,7 @@ export interface ReportMemory {
   origin: 'same-task' | 'other-task' | 'unknown'
 }
 export interface ReportInsight {
-  interpretation?: { intentVersion: string | null; result: Interpretation } | undefined
+  interpretation?: { intentVersion: string | null; result: Interpretation; route?: AdmissionRoute | undefined } | undefined
   approvalRejected?: boolean | undefined
   intent?:
     | {
@@ -215,7 +215,7 @@ export function projectInsight(
   if (event.kind === 'intent.interpretation') {
     const observation = intentObservationSchema.safeParse(v).data
     if (!observation || observation.sourceId !== event.spanId) return undefined
-    return { interpretation: { intentVersion: identity(observation.intentVersion), result: observation.interpretation } }
+    return { interpretation: { intentVersion: identity(observation.intentVersion), result: observation.interpretation, ...(observation.route ? { route: observation.route } : {}) } }
   }
   if (event.kind === 'source.register') {
     const s = obj(v.source)

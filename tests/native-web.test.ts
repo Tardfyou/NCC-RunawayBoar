@@ -14,6 +14,7 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
   const mcp = await serverFixture()
   t.after(() => mcp.close())
   let receivedMcp = false
+  let chatToolCount: number | undefined
   const directory = mkdtempSync(join(tmpdir(), 'ncc-native-web-')), workspace = join(directory, 'workspace')
   let modelCalls = 0
   const advertised = new Set<string>()
@@ -25,6 +26,7 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     const body = JSON.parse(Buffer.concat(parts).toString())
     assert.ok(Array.isArray(body.messages))
     for (const tool of body.tools ?? []) advertised.add(tool.name)
+    if (modelCalls === 7) chatToolCount = body.tools?.length ?? 0
     if (modelCalls === 6) receivedMcp = JSON.stringify(body.messages).includes('public MCP result')
     const tool = modelCalls === 1 || modelCalls === 3 || modelCalls === 5
     const block = modelCalls === 1 ? { type: 'tool_use', id: 'native-web-write', name: 'write', input: { file_path: './hello.txt', content: 'native web protected' } }
@@ -34,7 +36,7 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     const events = [
       { type: 'message_start', message: { id: 'fixture-' + modelCalls, model: body.model, usage: { input_tokens: 20, output_tokens: 0 } } },
       { type: 'content_block_start', index: 0, content_block: block },
-      ...(tool ? [] : [{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: modelCalls === 2 ? 'Native protected write completed' : modelCalls === 4 ? 'Native approved read completed' : 'Native MCP lookup finished' } }]),
+      ...(tool ? [] : [{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: modelCalls === 2 ? 'Native protected write completed' : modelCalls === 4 ? 'Native approved read completed' : modelCalls === 7 ? 'Conversation without tools' : 'Native MCP lookup finished' } }]),
       { type: 'content_block_stop', index: 0 },
       { type: 'message_delta', delta: { stop_reason: tool ? 'tool_use' : 'end_turn' }, usage: { output_tokens: 10 } },
       { type: 'message_stop' },
@@ -78,7 +80,12 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     const duplicate = spawn(process.execPath, ['dist/src/native-dsh/launcher.js', '--workspace', workspace, '--state-directory', join(directory, 'home'), '--port', String(port), '--no-open'], { stdio: 'ignore', timeout: 10_000 })
     assert.equal((await once(duplicate, 'exit'))[0], 75)
     const url = /dsh web: (http:\/\/[^\s]+)/u.exec(output)![1]!
-    page = await browser(); await page.open(url)
+    const fixed = new URL('/', url).href
+    assert.equal((await fetch(fixed, { redirect: 'manual' })).status, 401)
+    assert.equal((await fetch(fixed, { headers: { origin: 'https://example.org' }, redirect: 'manual' })).status, 401)
+    page = await browser(); await page.open(fixed)
+    assert.equal(await page.evaluate('location.href'), new URL('/index.html', url).href)
+    assert.equal(page.requests.some(request => request.includes('?token=')), false)
     const evaluate = page.evaluate
     await until(() => evaluate('!!document.querySelector("[data-composer-input]")'), 'Native composer did not load')
     assert.equal(await evaluate('document.body.innerText.includes("Unable to create default workspace")'), false)
@@ -138,7 +145,18 @@ test('pnpm run dsh launches the native UI with protection before accepting real 
     await until(() => evaluate('document.body.innerText.includes("Native MCP lookup finished")'), 'Native MCP call did not finish')
     assert.equal(mcp.received.filter(r => r.method === 'tools/call').length, 1)
     assert.ok(receivedMcp)
+    const mcpRequests = mcp.received.length
+    await page.click('[data-composer-input]')
+    await page.type('你好，刚才发生了什么？')
+    await until(() => evaluate(sendButton + '?.disabled === false'), 'Native composer did not accept chat')
+    await evaluate(sendButton + '.click()')
+    await until(() => evaluate('document.body.innerText.includes("Conversation without tools")'), 'Native chat failed')
+    assert.equal(chatToolCount, 0)
+    assert.equal(mcp.received.length, mcpRequests)
     assert.deepEqual(page.exceptions, [])
+    const originalLogin = await fetch(url, { redirect: 'manual' })
+    assert.equal(originalLogin.status, 303)
+    assert.ok(originalLogin.headers.get('set-cookie')?.includes('HttpOnly'))
   } catch (error) {
     throw new Error(String(error) + '; native UI: ' + (page ? await page.evaluate('JSON.stringify({body:document.body.innerText,inputs:[...document.querySelectorAll("[data-composer-input]")].map(e=>e.innerText),buttons:[...document.querySelectorAll("button")].map(e=>({text:e.textContent,label:e.getAttribute("aria-label"),disabled:e.disabled}))})') : 'not opened'), { cause: error })
   } finally {

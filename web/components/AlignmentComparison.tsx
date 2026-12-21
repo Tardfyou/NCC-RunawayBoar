@@ -101,7 +101,7 @@ export function AlignmentComparison({report, view, onInspect}: {
           <dl>
             <dt>用户授权请求</dt><dd>{intent || '未公开请求原文'}</dd>
             {item.interpretation?.insight?.interpretation && <>
-              <dt>用户意图分析 · 本地模型</dt><dd>{intentDescription(item.interpretation.insight.interpretation.result)}</dd>
+              <dt>用户意图分析 · {item.interpretation.insight.interpretation.route === 'semantic-read' ? 'BGE 补全 · 单文件只读' : '本地模型'}</dt><dd>{intentDescription(item.interpretation.insight.interpretation.result)}</dd>
             </>}
             <dt>Agent 执行计划</dt><dd>{provenance.declaration}{alignment.planObserved && <div>{plan || '原文未公开'}</div>}</dd>
             <dt>行为推断 · 工具请求</dt><dd>{provenance.inference}</dd>

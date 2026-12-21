@@ -11,7 +11,9 @@ export const interpretationSchema = z.discriminatedUnion('state', [
   z.strictObject({ state: z.enum(['too-long', 'unavailable', 'timeout', 'busy']) })
 ])
 export type Interpretation = z.infer<typeof interpretationSchema>
+export const admissionRoute = z.enum(['grammar', 'semantic-read', 'insufficient', 'restricted', 'no-target', 'unavailable', 'conflict'])
+export type AdmissionRoute = z.infer<typeof admissionRoute>
 export const intentObservationSchema = z.strictObject({
   analyzer: z.literal(intentModel), sourceId: z.uuid(), intentVersion: z.uuid().nullable(),
-  interpretation: interpretationSchema
+  route: admissionRoute.optional(), interpretation: interpretationSchema
 })

@@ -4,7 +4,7 @@ import { z } from './offline-schema.js'
 import { definitionSchema, validateDefinition } from '../src/report/mcp-definition.js'
 import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
-import { interpretationSchema } from '../src/core/intent-interpretation.js'
+import { admissionRoute, interpretationSchema } from '../src/core/intent-interpretation.js'
 import { behaviorSchema } from '../src/core/behavior.js'
 import type { SecurityReport } from '../src/report/report.js'
 
@@ -109,7 +109,7 @@ const schema = z.object({
         insight: z
           .object({
             approvalRejected: z.boolean().optional(),
-            interpretation: z.strictObject({ intentVersion: digest.nullable(), result: interpretationSchema }).optional(),
+            interpretation: z.strictObject({ intentVersion: digest.nullable(), result: interpretationSchema, route: admissionRoute.optional() }).optional(),
             intent: z
               .object({
                 category: id,

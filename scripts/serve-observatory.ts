@@ -4,6 +4,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { gzipSync } from 'node:zlib'
+import { localBrowser } from '../src/native-dsh/local-browser.js'
 import { NativeObservatory } from './native-observatory.js'
 import { projectReport, renderReport } from '../src/report/report.js'
 import { handoffOpening } from '../src/report/case-evidence.js'
@@ -94,7 +95,8 @@ const server = createServer(async (req, res) => {
     if ((manage ? !['POST', 'DELETE'].includes(req.method ?? '') || req.headers['x-ncc-request'] !== 'native' : req.method !== 'GET')
       || (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)
       || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')
-      || !live.authorized(req.headers.authorization)) {
+      || (!live.authorized(req.headers.authorization) &&
+          (manage || req.headers.authorization !== undefined || !await localBrowser(req, 'feed')))) {
       res.writeHead(403).end()
       return
     }

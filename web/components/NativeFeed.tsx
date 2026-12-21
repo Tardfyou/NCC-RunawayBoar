@@ -39,6 +39,7 @@ export function NativeFeed({ lockRef, demo, planDemo, openingMode, imported, rep
   const [locked, setLocked] = useState(false)
   const [retry, setRetry] = useState(0)
   const [remembered, setRemembered] = useState(false)
+  const [local, setLocal] = useState(false)
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
   const cursor = useRef<AlertState | null>(null)
@@ -107,27 +108,33 @@ export function NativeFeed({ lockRef, demo, planDemo, openingMode, imported, rep
     let timer: number | undefined
     let etag = ''
     const direct = sessionStorage.getItem(storageKey)
-    const token = direct || localStorage.getItem(browserKey)
+    let token = direct || localStorage.getItem(browserKey)
     setRemembered(Boolean(token && !direct))
-    if (!token) { setLocked(true); setStatus('当前浏览器尚未连接实时证据库。'); return }
+    setLocal(!token)
     setLocked(false)
     let lastStatus = ''
     async function poll() {
       try {
         const response = await fetch('/api/native', {
-          headers: { Authorization: 'Bearer ' + token, ...(etag ? { 'If-None-Match': etag } : {}) },
+          headers: { ...(token ? { Authorization: 'Bearer ' + token } : { 'X-NCC-Request': 'native' }), ...(etag ? { 'If-None-Match': etag } : {}) },
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
           cache: 'no-store', redirect: 'error'
         })
         if (controller.signal.aborted) return
         if (response.status === 403) {
-          if (direct) sessionStorage.removeItem(storageKey)
-          else if (localStorage.getItem(browserKey) === token) localStorage.removeItem(browserKey)
+          if (token) {
+            if (direct && sessionStorage.getItem(storageKey) === token) sessionStorage.removeItem(storageKey)
+            if (localStorage.getItem(browserKey) === token) localStorage.removeItem(browserKey)
+            token = null
+            setRemembered(false)
+            setLocal(true)
+            return void poll()
+          }
           cursor.current = null
           setAlerts(null)
           onDisconnect()
           setLocked(true)
-          setStatus('访问已过期，请使用最新链接重新连接。')
+          setStatus('未能确认本机用户身份。请使用个人端口转发，或通过私有链接连接。')
           return
         }
         if (response.status === 304) {
@@ -157,6 +164,7 @@ export function NativeFeed({ lockRef, demo, planDemo, openingMode, imported, rep
   if (!demo && !imported && locked) return <section className="native-connect" aria-label="连接原生 dsh">
     <h2>连接原生 dsh 事件记录</h2>
     <p role="status">{status}</p>
+    <button className="btn round" onClick={() => setRetry(n => n + 1)}>重试本机连接</button>
     <p>在服务器的项目目录执行以下命令。复制输出的完整链接，在浏览器打开或粘贴到下方。</p>
     <code>cat .runtime/observatory/native-url.txt</code>
     <form onSubmit={event => {
@@ -203,7 +211,7 @@ export function NativeFeed({ lockRef, demo, planDemo, openingMode, imported, rep
         {' · 最近活动 '}{activityTime.format(new Date(target.activity))}
       </small>}
     </section>}
-    {!demo && !imported && ready && <button className="text-link" disabled={saving}
+    {!demo && !imported && ready && !local && <button className="text-link" disabled={saving}
       onClick={changeRemembered}>{remembered ? '忘记此浏览器' : '记住此浏览器 8 小时'}</button>}
     {!demo && !imported && ready && alerts && <>
       {alerts.gap && <span role="status">实时证据不连续，部分提醒可能缺失。</span>}

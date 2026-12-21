@@ -14,6 +14,19 @@ export function intentDescription(result: Interpretation) {
   return goal + ' · ' + scope
 }
 
+export function admissionDescription(observation: NonNullable<ReportInsight['interpretation']>) {
+  if (!observation.route) return observation.intentVersion ? '分析结果仅供研判，不改变任务授权。' : '此请求未形成授权。'
+  return {
+    grammar: '规则已识别任务，本地模型仅提供解释。',
+    'semantic-read': 'BGE 补全读取意图，宿主已核验用户点名的单个文件。本轮仅授权读取该文件。',
+    insufficient: '模型未给出足够明确的只读目标，本轮无工具授权。',
+    restricted: '操作限制或文件范围检查未通过，本轮无工具授权。',
+    'no-target': '未识别到适合语义补全的单文件请求，本轮无工具授权。',
+    unavailable: '未获得模型结果，本轮无工具授权。',
+    conflict: '任务范围存在歧义，模型不能替代用户确认。'
+  }[observation.route]
+}
+
 export function interpretationForCall(report: SecurityReport, assessment?: ReportNode) {
   const version = assessment?.insight?.alignment?.intentVersion
   if (!assessment || !version) return undefined

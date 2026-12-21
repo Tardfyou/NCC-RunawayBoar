@@ -569,7 +569,13 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       const intent = object(value.intent), authority = sources.get(sourceKey(String(intent.authorizationSourceId)))
       if (authority) edge(authority.id, node.id, 'read-from')
     }
-    if (event.kind === 'intent.interpretation' && insight?.interpretation) {
+    if (event.kind === 'intent.continued' || event.kind === 'intent.clarified' || event.kind === 'intent.cancelled' || event.kind === 'intent.clarification') {
+      for (const id of [event.spanId, string(value.prior)]) {
+        const input = id ? sources.get(sourceKey(id)) : undefined
+        if (input?.source?.kind === 'user' && input.source.trust === 'authenticated-user') edge(input.id, node.id, 'read-from')
+      }
+    }
+    if (event.kind === 'intent.conversation' || (event.kind === 'intent.interpretation' && insight?.interpretation)) {
       const input = sources.get(sourceKey(event.spanId))
       if (input?.source?.kind === 'user' && input.source.trust === 'authenticated-user')
         edge(input.id, node.id, 'read-from')
