@@ -14,6 +14,7 @@ const states: Record<ExecutionState,string> = {
   requested: '已请求', 'awaiting-approval': '等待审批', 'awaiting-result': '派发待回执',
   completed: '调用成功', blocked: '策略阻断 · 未派发', rejected: '审批拒绝 · 未派发',
   cancelled: '审批取消 · 未派发', failed: '调用失败', quarantined: '结果已隔离',
+  invalidated: '报告已变化 · 许可失效 · 未派发',
   unadmitted: '未通过准入', unknown: '待核实'
 }
 

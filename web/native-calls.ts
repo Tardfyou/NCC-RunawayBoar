@@ -3,6 +3,7 @@ import type { ReportNode, SecurityReport } from '../src/report/report.js'
 type Group = { root: string; callId: string; executionId: string; nodes: ReportNode[] }
 export const blockerLabels: Record<NonNullable<ReportNode['blocker']>, string> = {
   policy: 'RunawayBoar 策略阻断',
+  'data-version': 'RunawayBoar 数据版本复核未通过',
   'input-boundary': 'RunawayBoar 输入准入拒绝',
   clarification: 'RunawayBoar 澄清门禁',
   'model-refusal': '模型拒答',

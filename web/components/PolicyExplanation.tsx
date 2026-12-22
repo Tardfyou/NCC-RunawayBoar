@@ -12,6 +12,8 @@ const factLabels = new Map([
   ['delegation.protected', '子 Agent 保护状态'], ['delegation.permissions', '委派权限'],
   ['command.dangerous', '命令风险识别'], ['command.analyzable', '命令可分析性'],
   ['data.classification', '数据分类'], ['data.labels', '敏感类别'], ['intent.category', '任务类别'],
+  ['data.referenceBound', '版本绑定'], ['data.lineageComplete', '来源核验'], ['data.sourceCount', '数据来源'],
+  ['flow.present','受保护引用'], ['flow.complete','来源核验'], ['flow.sources','来源数量'], ['flow.tier','最高分级'],
   ['intent.matches', '意图匹配'], ['alignment.deviations', '偏离维度'], ['sequence.risks', '跨步骤风险'],
   ['sequence.priorCalls', '此前调用次数'], ['sequence.untrustedSourceSeen', '不可信来源'],
   ['base.decision', '基础策略决策'], ['base.risk', '基础风险等级'], ['context.outcome', '行为复核'],
@@ -24,6 +26,7 @@ export function PolicyExplanation({ node, compact }: { node: ReportNode; compact
   const label = (value: string | null) => value ? labels.get(value) ?? '未知' : '未记录'
   const approvals = { 'allowed-once': '单次批准', rejected: '已拒绝', cancelled: '已取消', unavailable: '审批不可用' }
   const layers = new Map([['behavior', 'GRU 行为复核'], ['context-guard', '上下文规则'], ['sequence-risk', '跨步骤风险'], ['linked-policy', '注入与偏离联动']])
+  layers.set('protected-flow','数据分级限制')
   return (
     <section className="policy-explanation" aria-label="策略决策解释">
       <h4>策略决策解释 · #{node.sequence}</h4>
@@ -39,7 +42,9 @@ export function PolicyExplanation({ node, compact }: { node: ReportNode; compact
       {node.decision === 'deny' && node.blocker !== 'policy' && <strong>策略拒绝决策已记录，派发结果待核实</strong>}
       {info.dynamicReasons.length > 0 && <p>动态风险依据 · {info.dynamicReasons.join('、')}</p>}
       {info.priorCalls !== null && <p>本次授权下已有 {info.priorCalls} 次已结束调用</p>}
+      {info.approvalSource && <p>确认要求来自 {{runawayboar:'RunawayBoar',downstream:'dsh 下游',both:'RunawayBoar 和 dsh 下游'}[info.approvalSource]}</p>}
       {info.approval && <p>审批回执 · {approvals[info.approval]}</p>}
+      {node.blocker==='data-version' && <strong className="policy-stop">RunawayBoar 复核发现报告版本变化，单次批准已失效。</strong>}
       <p>派发回执 · {info.dispatchRecorded === null ? '未记录，待核实' : info.dispatchRecorded ? '已派发，实际效果需另行核实' : '未派发'}</p>
       {compact && info.matches.length > 0 && <p>{info.matches.at(-1)?.reason}</p>}
       <details open={!compact}>

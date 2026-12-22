@@ -23,6 +23,7 @@ import { loadPolicy } from '../core/policy.js'
 import { EvidenceStore, evidenceEvent } from '../evidence/store.js'
 import { EvidenceSessionArchive, EvidenceSessionPersistence } from '../evidence/session-persistence.js'
 import { RuntimeHost, type HostOptions } from '../runtime/host.js'
+import { ReportVault } from '../runtime/report-vault.js'
 import { LinuxSandbox } from '../runtime/sandbox.js'
 import { readHostFile } from '../runtime/profile.js'
 import { DocumentParser } from '../ingress/document.js'
@@ -78,8 +79,9 @@ export class NativeProtection {
       this.detector = new InjectionDetector(this.sources, this.evidence, this.tasks)
       this.admission = new UserTaskAdmission(this.sources, this.tasks, this.detector, this.evidence)
       this.memory = new PersistentMemory(this.evidence)
-      const destinations = this.config.localMcp
-        ? [...this.config.networkDestinations, this.config.localMcp.endpoint] : this.config.networkDestinations
+      const destinations = [...this.config.networkDestinations,
+        ...(this.config.localMcp ? [this.config.localMcp.endpoint] : []),
+        ...(this.config.managedReports ? [this.config.managedReports.endpoint] : [])]
       this.grant = { cwd: workspace, permissions: { read: true, write: true, exec: true, transfer: destinations.length > 0 || this.config.gitRepositories.some(r => r.remotes.length > 0), delegate: this.config.delegation },
         readRoots: [workspace], writeRoots: [workspace], repositories: this.config.gitRepositories.map(repository => repository.path), destinations }
       const { networkDestinations, gitRepositories, delegation, ...base } = this.config
@@ -260,10 +262,10 @@ class NativeSession {
     }
     const lifetime = new AbortController()
     agent.ctx.effect(() => () => lifetime.abort())
-    const { localMcp, networkDestinations } = parent.config
+    const { localMcp, networkDestinations, managedReports } = parent.config
     const canQuery = localMcp && (!this.child || this.child.authority.permissions.transfer)
     const web = !this.child && networkDestinations.length > 0
-    if (web || canQuery) {
+    if (web || canQuery || managedReports && !this.child) {
       const transport = new PinnedHttpTransport({ privateAddresses: parent.grant.destinations.map(url => new URL(url))
         .filter(url => url.hostname === '127.0.0.1' && url.port).map(url => ({ origin: url.origin, address: '127.0.0.1' })) })
       const fetch = host.httpTool(transport, {
@@ -272,6 +274,10 @@ class NativeSession {
       })
       if (web) agent.ctx.tools.register(fetch)
       else host.unregisterNative(fetch)
+      if (managedReports && !this.child) {
+        const vault = new ReportVault(managedReports, parent.config.workspace, parent.data)
+        for (const tool of host.reportTools(vault)) agent.ctx.tools.register(tool)
+      }
       if (canQuery && localMcp) {
         const lookup = host.localLookupTool()
         agent.ctx.tools.register(lookup.tool)

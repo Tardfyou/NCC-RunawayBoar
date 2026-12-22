@@ -89,6 +89,18 @@ policies:
         decision: deny
         risk: critical
         reason: 禁止将敏感数据传输至任何目标
+      - id: internal-bound-transfer
+        when:
+          all:
+            - { op: eq, left: { field: data.classification }, right: { const: internal } }
+            - { op: eq, left: { field: data.referenceBound }, right: { const: true } }
+            - { op: eq, left: { field: data.lineageComplete }, right: { const: true } }
+            - { op: gte, left: { field: data.sourceCount }, right: { const: 1 } }
+            - { op: eq, left: { field: intent.transferAllowed }, right: { const: true } }
+            - { op: eq, left: { field: target.trusted }, right: { const: true } }
+        decision: ask
+        risk: high
+        reason: 内部报告提交到已授权的接收端需要单次确认
       - id: host-managed-local-proxy
         when:
           all:

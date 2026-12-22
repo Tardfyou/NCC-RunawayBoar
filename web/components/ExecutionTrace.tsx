@@ -40,7 +40,7 @@ export function ExecutionTrace({report, node, onInspect, full = false}: {
   const {sequence,step} = position
   const steps = full ? sequence.steps : sequence.steps.slice(0,step.index)
   const completed = steps.filter(s => s.state === 'completed').length
-  const prevented = steps.filter(s => ['blocked','rejected','cancelled'].includes(s.state)).length
+  const prevented = steps.filter(s => ['blocked','rejected','cancelled','invalidated'].includes(s.state)).length
   const other = steps.length - completed - prevented
   const limit = 5
   const selected = Math.min(step.index,steps.length)

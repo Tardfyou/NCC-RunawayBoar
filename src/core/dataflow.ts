@@ -8,7 +8,7 @@ export interface DataFlowBudget { readonly rootBytes?: number; readonly totalByt
 export class DataFlowCapacityError extends Error {
   constructor(message: string) { super(message); this.name = 'DataFlowCapacityError' }
 }
-export interface DataFinding { readonly sourceId: string; readonly label: 'secret' | 'credential'; readonly propagation: 'exact' | 'derived' | 'possible' }
+export interface DataFinding { readonly sourceId: string; readonly label: 'secret' | 'credential'; readonly propagation: 'exact' | 'derived' | 'possible' | 'reference' }
 export interface DataInspection {
   readonly classification: 'public' | 'secret' | 'unknown'; readonly labels: readonly string[]
   readonly findings: readonly DataFinding[]; readonly publicSourceIds: readonly string[]; readonly complete: boolean; readonly reasons: readonly string[]

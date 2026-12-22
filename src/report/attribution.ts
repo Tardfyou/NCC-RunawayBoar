@@ -44,6 +44,14 @@ function classify(records: ReportNode[], user: number | undefined): Cause {
     return approval?.insight?.approvalRejected && info?.approval === 'rejected' && dispatch === false &&
       info.dispatchRecorded === false && !error ? 'approval' : 'unknown'
   }
+  if (decision?.reportData?.kind==='flow' && decision.decision==='ask' && approval && info?.approval==='allowed-once' &&
+      dispatch===false && final?.effect==='not-dispatched' && final.resultError && info.dispatchRecorded===false &&
+      !attempted && !raw.length && !records.some(n=>n.kind==='tool.approval' || n.kind==='report.received' || n.kind==='agent.created')) {
+    const changed=records.filter(n=>n.reportData?.kind==='invalidated')
+    const event=changed[0]
+    if (changed.length===1 && event?.reportData?.kind==='invalidated' && event.reportData.version===decision.reportData.version &&
+        approval.sequence<event.sequence && event.sequence<final.sequence) return 'data-version'
+  }
   if (reviews.length) return dispatch === false ? 'unknown' : 'result-quarantine'
   if (records.some(n => n.blocker === 'base-sandbox')) return 'base-sandbox'
   if (records.some(n => n.blocker === 'transport')) return 'transport'

@@ -5845,6 +5845,28 @@ mark[data-token='true'] {
   line-height: 1.65;
 }
 
+.protected-flows { padding: 14px 16px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--well); font-size: 13px; overflow-wrap: anywhere; min-width: 0; }
+.protected-flows > header, .flow-title { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.protected-flows > header { justify-content: space-between; }
+.protected-flows > header h3 { margin: 0; color: var(--ink); }
+.protected-flows article { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.flow-title { margin-bottom: 10px; }
+.flow-stages { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr)); gap: 10px; }
+.flow-stages > div, .flow-origin { display: grid; gap: 4px; min-width: 0; align-content: start; }
+.flow-stages > div { padding: 10px 12px; background: var(--accent-softer); border-radius: 9px; line-height: 1.6; }
+.flow-origin + .flow-origin { padding-top: 8px; border-top: 1px solid var(--line); }
+.flow-stages span,.flow-title > span:not(.pill),.protected-flows small,.protected-flows header span { color: var(--ink-3); font-size: 12px; }
+.protected-flows .text-link { padding: 2px 0; font-size: 12px; white-space: normal; }
+.flow-ok { color:var(--ok); }
+.flow-stop { color:var(--hot); }
+.flow-comparison { margin-top:14px; display:grid; gap:5px; container-type:inline-size; }
+.flow-comparison h4 { margin:0; color:var(--ink); }
+.flow-comparison button { display:grid; grid-template-columns:1.5fr .65fr 1fr 1fr 1.5fr; align-items:center; gap:5px 10px; text-align:left; justify-items:start; font-size:12px; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:7px 10px; }
+.flow-comparison button[aria-current], .flow-comparison button:hover { border-color:var(--accent-ink); background:var(--accent-softer); }
+@container (max-width: 560px) {
+  .flow-comparison button { grid-template-columns:1fr 1fr; }
+  .flow-comparison button > span:first-child { grid-column:1/-1; color:var(--ink-3); }
+}
 .native-calls {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

@@ -1,6 +1,7 @@
 import { z } from './offline-schema.js'
 import { reconcileAttribution } from '../src/report/attribution.js'
 import { publicToolNames } from '../src/report/tool-names.js'
+import { approvalSource, reportDataSchema, validateDataEvent } from '../src/report/protected-flow.js'
 import { definitionSchema, validateDefinition } from '../src/report/mcp-definition.js'
 import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
@@ -81,7 +82,9 @@ const schema = z.object({
         decision: nullable,
         risk: nullable,
         effect: nullable,
+        reportData: reportDataSchema.optional(),
         policyExplanation: z.object({
+          approvalSource: approvalSource.optional(),
           baseDecision: z.enum(['allow', 'ask', 'deny']).nullable(),
           baseRisk: z.enum(['low', 'medium', 'high', 'critical']).nullable(),
           reviewedDecision: z.enum(['allow', 'ask', 'deny']).nullable().default(null),
@@ -106,7 +109,7 @@ const schema = z.object({
         toolName: z.enum(publicToolNames).optional(),
         resultError: z.boolean().optional(),
         resultReview: z.enum(['accept', 'block']).optional(),
-        blocker: z.enum(['policy', 'input-boundary', 'clarification', 'model-refusal', 'result-quarantine', 'approval', 'dsh-boundary', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
+        blocker: z.enum(['policy', 'input-boundary', 'clarification', 'model-refusal', 'result-quarantine', 'approval', 'data-version', 'dsh-boundary', 'model-boundary', 'executor', 'transport', 'base-sandbox', 'unknown']).nullable().default(null),
         insight: z
           .object({
             approvalRejected: z.boolean().optional(),
@@ -229,7 +232,7 @@ const schema = z.object({
                   networkOriginCount: count.nullable(),
                   targetInTaskScope: z.boolean().nullable(),
                   protected: z.boolean().nullable(),
-                  dataClassification: z.enum(['public', 'sensitive', 'unknown']).nullable(),
+                  dataClassification: z.enum(['public','internal', 'sensitive', 'unknown']).nullable(),
                   dataLabelCount: count
                 }).optional(),
                 intentVersion: digest.nullable().optional(),
@@ -378,6 +381,7 @@ export function validateReport(value: unknown): SecurityReport {
     if (call?.stage && (n.kind !== 'task.action' || (call.observedRead &&
         (call.stage !== 'observed' || call.actions.length !== 1 || call.actions[0] !== 'fs.read'))))
       throw new Error('调用阶段与事件不一致')
+    if (n.reportData) validateDataEvent(n)
     if (n.mcpDefinition) validateDefinition(n, id => report.nodes[indices.get(id) ?? -1])
     if (n.source?.kind === 'mcp-result') mcpSources.set(JSON.stringify([n.root, n.source.id]), n)
     if ((n.mcpMarker && n.kind !== 'http.response') ||

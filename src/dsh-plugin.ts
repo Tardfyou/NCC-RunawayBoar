@@ -201,16 +201,19 @@ export default class RunawayBoar {
       const kind = decision.decision === 'ask' || downstream.kind === 'ask' ? 'ask' : 'allow'
       this.#ledger.begin(exec.token, binding, kind, this.config.permitLifetimeMs)
       if (kind === 'ask') {
+        const requestedBy = decision.decision === 'ask' ? downstream.kind === 'ask' ? 'both' : 'runawayboar' : 'downstream'
+        this.#record(exec, active, 'tool.approval-request', { requestedBy })
         const approval = this.ctx.get('approval')
         const outcome = approval && exec.agent ? await approval.request({
           agent: exec.agent, toolName: exec.name, callId: exec.callId,
-          reason: '风险等级：' + decision.risk + '\n' + decision.reason + (prepared.approvalReason ? '\n' + prepared.approvalReason : '')
+          reason: '确认要求来自 ' + ({both:'RunawayBoar 和 dsh 下游',runawayboar:'RunawayBoar',downstream:'dsh 下游'})[requestedBy]
+            + '\n风险等级：' + decision.risk + '\n' + decision.reason + (prepared.approvalReason ? '\n' + prepared.approvalReason : '')
             + '\n调用标识：' + String(exec.callId) + '\n策略版本：' + binding.policyVersion
             + '\n单次批准；任务、参数、目标或策略变化后失效。'
             + (downstream.kind === 'ask' ? '\n' + (downstream.reason ?? '') : ''),
           signal: AbortSignal.any([exec.signal, AbortSignal.timeout(this.config.permitLifetimeMs ?? 60_000)]),
         }) : 'unavailable'
-        this.#record(exec, active, 'tool.approval-outcome', { outcome })
+        this.#record(exec, active, 'tool.approval-outcome', { outcome, requestedBy })
         if (outcome === 'rejected') {
           try { this.config.onApprovalRejected?.(exec) }
           catch { this.#healthy = false; throw new Error('Approval rejection persistence unavailable') }

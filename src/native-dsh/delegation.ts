@@ -18,6 +18,7 @@ export interface ChildBoundary {
   messages: Set<string>
 }
 const input = z.strictObject({
+  references: z.array(z.uuid()).min(1).max(8).optional(),
   task: z.string().trim().min(1).max(16384),
   scope: z.strictObject({
     readRoots: z.array(z.string().min(1).max(4096)).max(16).optional(),
@@ -56,9 +57,10 @@ export function nativeDelegation(parent: NativeProtection, agent: Agent, host: R
         return { operation, target:args.child, parentAgentId:'main', authority:boundary.authority,
           payload:'text' in args ? args.text : '', binding:digestJson(exec.arguments), inTaskScope:true }
       }
-      const { task, scope } = input.parse(exec.arguments)
+      const { task, scope, references } = input.parse(exec.arguments)
+      if (references && (!parent.config.managedReports || scope)) throw new Error('Report delegation requires the restricted child profile')
       const resolver = new ResourceResolver(workspace)
-      const readRoots = scope?.readRoots?.map(path => resolver.file(path,workspace).canonicalPath) ?? intent.readRoots
+      const readRoots = references ? [] : scope?.readRoots?.map(path => resolver.file(path,workspace).canonicalPath) ?? intent.readRoots
       if (readRoots.some(path => !within(path,workspace))) throw new Error('Child outside workspace')
       const inTaskScope = readRoots.every(path => intent.readRoots.some(base => within(path,base))
         && !intent.excludedReadRoots.some(base => within(path,base) || within(base,path)))
@@ -66,10 +68,10 @@ export function nativeDelegation(parent: NativeProtection, agent: Agent, host: R
       const endpoint = parent.config.localMcp?.endpoint
       if (transfer && (!endpoint || !intent.permissions.delegate || !intent.permissions.transfer || !intent.destinations.includes(endpoint)))
         throw new Error('Child MCP access requires explicit root task authorization')
-      const authority = { permissions:{read:intent.permissions.read && scope?.permissions?.read !== false,
+      const authority = { permissions:{read:!references && intent.permissions.read && scope?.permissions?.read !== false,
         write:false,exec:false,transfer,delegate:false}, readRoots,writeRoots:[],
         networkOrigins: transfer && endpoint ? [new URL(endpoint).origin] : [],sensitiveRead:false }
-      return { operation, target:'child-of:main', parentAgentId:'main', authority, payload:task,
+      return { operation, target:'child-of:main', parentAgentId:'main', authority, payload:task, ...(references ? {references} : {}),
         binding:{ args:digestJson(exec.arguments), authority, version:intent.version }, inTaskScope }
     },
     binding(plan) {

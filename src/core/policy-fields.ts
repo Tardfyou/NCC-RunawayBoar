@@ -5,9 +5,10 @@ export const fields = [
   'target.sensitive', 'target.inTaskScope', 'target.trusted', 'target.operatorPermitsConfirmation',
   'target.hostManaged',
   'target.path', 'target.root', 'data.labels', 'data.classification',
+  'data.referenceBound', 'data.sourceCount', 'data.lineageComplete',
   'command.dangerous', 'command.analyzable', 'authorization.pushApproved',
   'delegation.protected', 'delegation.permissions', 'sequence.untrustedSourceSeen',
 ] as const
 export const contextFields = ['base.decision', 'base.risk', 'injection.detected', 'alignment.deviations',
-  'sequence.risks', 'sequence.priorCalls'] as const
+  'sequence.risks', 'sequence.priorCalls', 'flow.present', 'flow.tier', 'flow.complete', 'flow.sources'] as const
 export const allFields = [...fields, ...contextFields] as const

@@ -379,6 +379,7 @@ const operationNames: Record<string, string> = {
   wait: '等待结果'
 }
 const dataNames: Record<string, string> = {
+  internal: '内部数据',
   public: '公开数据',
   sensitive: '敏感数据',
   unknown: '数据状态未知'

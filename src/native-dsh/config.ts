@@ -1,4 +1,5 @@
-import { realpathSync } from 'node:fs'
+import { lstatSync, realpathSync } from 'node:fs'
+import { reportVaultSchema } from '../runtime/report-vault.js'
 import { resolve } from 'node:path'
 import { z } from 'zod'
 import { within } from '../core/resources.js'
@@ -6,6 +7,7 @@ import { packageDirectory } from '../ingress/document.js'
 import { isAbsolute } from 'node:path'
 
 export const capabilitiesSchema = z.strictObject({
+  managedReports: reportVaultSchema.optional(),
   networkDestinations: z.array(z.url()).max(128).default([]), gitRepositories: z.array(z.strictObject({
     path: z.string().min(1), remotes: z.array(z.strictObject({ name: z.string().min(1), directory: z.string().min(1) })).max(8)
   })).max(16).default([]),
@@ -42,6 +44,20 @@ export function nativeConfig(input: unknown): NativeConfig {
     path: realpathSync(repository.path), remotes: repository.remotes.map(remote => ({ name: remote.name, directory: realpathSync(remote.directory) }))
   })) }
   const workspace = realpathSync(config.workspace), stateDirectory = resolve(config.stateDirectory), policyFile = realpathSync(config.policyFile)
+  const reports = config.managedReports
+  if (reports) {
+    const { directory,endpoint } = reports
+    const status = lstatSync(directory)
+    if (!status.isDirectory() || realpathSync(directory) !== directory || status.uid !== process.getuid?.() ||
+        (status.mode & 0o077) !== 0 || [workspace,stateDirectory,...config.gitRepositories.flatMap(r => r.remotes.map(m => m.directory))]
+          .some(root => within(root,directory) || within(directory,root)))
+      throw new Error('Report vault must be a private canonical directory outside the workspace, remotes and state')
+    if (config.networkDestinations.includes(endpoint) || config.networkDestinations.length + Number(!!config.localMcp) >= 128 ||
+        config.localMcp && new URL(config.localMcp.endpoint).origin === new URL(endpoint).origin)
+      throw new Error('Reserve a dedicated submission destination separate from MCP and ordinary web access')
+    for (const item of reports.catalogue) if (lstatSync(resolve(workspace,item.file),{throwIfNoEntry:false}))
+      throw new Error('A workspace file conflicts with a protected report name')
+  }
   const installation = packageDirectory()
   for (const target of [stateDirectory, policyFile, ...['src', 'dist', 'scripts', 'policies', 'vendor', 'node_modules', 'package.json', 'pnpm-lock.yaml', '.runtime/intent-model'].map(path => resolve(installation, path))]) {
     if (within(target, workspace) || within(workspace, target)) throw new Error('Native dsh workspace overlaps protection code or private control storage')

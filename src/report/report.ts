@@ -1,6 +1,7 @@
 import { projectDefinition, type McpDefinition } from './mcp-definition.js'
 import { reconcileAttribution } from './attribution.js'
 import { publicToolNames } from './tool-names.js'
+import { approvalSource, projectData, type ReportData } from './protected-flow.js'
 import { allFields } from '../core/policy-fields.js'
 import type { Decision } from '../core/types.js'
 import { createHash, randomUUID } from 'node:crypto'
@@ -18,6 +19,7 @@ import { projectImpactIndex, type ImpactIndex } from '../evidence/impacts.js'
 
 interface EvidenceReader { append(event: EvidenceEvent): EvidenceReceipt; readAll(): readonly EvidenceEvent[]; readEntries?(query: { traceId: string }): readonly EvidenceEntry[] }
 export interface ReportNode {
+  readonly reportData?: ReportData
   readonly mcpDefinition?: McpDefinition
   readonly mcpMarker?: string
   readonly checkedMarkers?: readonly string[]
@@ -32,6 +34,7 @@ export interface ReportNode {
     readonly policyVersion: string | null
     readonly priorCalls: number | null
     readonly approval: 'allowed-once' | 'rejected' | 'cancelled' | 'unavailable' | null
+    readonly approvalSource?: 'runawayboar' | 'downstream' | 'both'
     readonly dynamicReasons: readonly string[]
     readonly truncated: boolean
     readonly dispatchRecorded: boolean | null
@@ -44,7 +47,7 @@ export interface ReportNode {
   readonly insight?: ReportInsight | undefined
   readonly id: string; readonly sequence: number; readonly time: string; readonly root: string; readonly lane: string; readonly kind: string
   readonly span: string; readonly decision: string | null; readonly risk: string | null; readonly effect: string | null
-  readonly blocker: 'policy' | 'input-boundary' | 'clarification' | 'model-refusal' | 'result-quarantine' | 'approval' | 'dsh-boundary' | 'model-boundary' | 'executor' | 'transport' | 'base-sandbox' | 'unknown' | null
+  readonly blocker: 'policy' | 'input-boundary' | 'clarification' | 'model-refusal' | 'result-quarantine' | 'approval' | 'data-version' | 'dsh-boundary' | 'model-boundary' | 'executor' | 'transport' | 'base-sandbox' | 'unknown' | null
   readonly source: { readonly id: string; readonly kind: string; readonly trust: 'authenticated-user' | 'external' | 'derived' | 'unknown'; readonly locatorDigest: string; readonly contentDigest: string; readonly preview: string | null; readonly previewTruncated: boolean; readonly ranges: readonly { startByte: number; endByte: number }[] } | null
 }
 export interface ReportTokenSource {
@@ -162,18 +165,21 @@ const receiptKey = (e: EvidenceEvent) => JSON.stringify([e.traceId, e.spanId, ob
 type Explanation = NonNullable<ReportNode['policyExplanation']>
 function policyReceipts(events: readonly EvidenceEvent[]) {
   const pending = new Map<string, string>()
-  const receipts = new Map<string, { approval: Explanation['approval']; dispatchRecorded: boolean | null }>()
+  const receipts = new Map<string, { approval: Explanation['approval']; dispatchRecorded: boolean | null; approvalSource?: 'runawayboar' | 'downstream' | 'both' }>()
   for (const event of events) {
     if (event.kind === 'tool.decision' || event.kind === 'http.hop-decision') {
       pending.set(receiptKey(event), event.eventId)
       receipts.set(event.eventId, { approval: null, dispatchRecorded: null })
       continue
     }
-    if (!['tool.final-result', 'tool.approval-outcome', 'http.hop-approval', 'http.dispatch'].includes(event.kind)) continue
+    if (!['tool.final-result', 'tool.approval-request', 'tool.approval-outcome', 'http.hop-approval', 'http.dispatch'].includes(event.kind)) continue
     const key = receiptKey(event), receipt = receipts.get(pending.get(key) ?? '')
     if (!receipt) continue
     const value = object(event.data), payload = event.kind.startsWith('http.') ? value : object(value.data)
-    if (event.kind === 'tool.final-result' || event.kind === 'http.dispatch') {
+    if (event.kind === 'tool.approval-request') {
+      const from = approvalSource.safeParse(payload.requestedBy)
+      if (from.success) receipt.approvalSource = from.data
+    } else if (event.kind === 'tool.final-result' || event.kind === 'http.dispatch') {
       receipt.dispatchRecorded = event.kind === 'http.dispatch' ? true : typeof payload.dispatched === 'boolean' ? payload.dispatched : null
       pending.delete(key)
     } else {
@@ -293,6 +299,8 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const nodes: ReportNode[] = [], edges: ReportEdge[] = [], tokenMappings: ReportTokenMapping[] = [], edgeKeys = new Set<string>()
   const ranges = new Map<string, { startByte: number; endByte: number }[]>()
   const publicTexts = new Map<string, Set<string>>()
+  const protectedRoots = new Set(events.filter(event => event.kind === 'host.call-plan' && object(event.data).adapter === 'report.read')
+    .map(event => event.traceId))
   const admittedPlans = publicPlanVersions(events)
   const observedPlans = new Map<string, string>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
@@ -362,7 +370,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const decision = object(payload.decision), sourceId = string(source.sourceId)
     const context = object(payload.policyContext), receipt = receipts.get(event.eventId)
     const matches = Array.isArray(decision.matches) ? decision.matches : []
-    const facts = object(payload.facts)
+    const flow = object(context.flow)
+    const facts:Record<string,unknown> = { ...object(payload.facts), 'base.decision':context.baseDecision,
+      'base.risk':context.baseRisk,'sequence.priorCalls':context.priorCalls,'alignment.deviations':context.deviations,
+      'flow.present':!!context.flow, 'flow.complete':flow.complete, 'flow.tier':flow.tier,
+      'flow.sources':Array.isArray(flow.origins) ? flow.origins.length : 0 }
     const policyExplanation: Explanation | undefined = receipt ? {
       ...receipt,
       priorCalls: typeof context.priorCalls === 'number' && Number.isSafeInteger(context.priorCalls) && context.priorCalls >= 0 ? context.priorCalls : null,
@@ -383,7 +395,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
           ...(Array.isArray(match.basis) ? { basisFacts: [...new Set<string>(match.basis.filter(
             (key): key is string => typeof key === 'string' && allFields.some(field => field === key)
           ))].flatMap(field => {
-            const value = safeFactValue(field as typeof allFields[number], facts[field])
+            const actionFacts = typeof match.actionIndex==='number' && Array.isArray(payload.assessments)
+              ? object(object(payload.assessments[match.actionIndex]).facts) : {}
+            const actual = actionFacts[field] ?? facts[field]
+            const value = context.flow && field==='data.classification' && actual==='secret' ?
+              '敏感数据' : safeFactValue(field as typeof allFields[number], actual)
             return value === null ? [] : [{ field: field as typeof allFields[number], value }]
           }) } : {}),
           ...(typeof match.actionIndex === 'number' && Number.isSafeInteger(match.actionIndex) && match.actionIndex >= 0
@@ -395,7 +411,12 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     } : undefined
     const origin = sourceId ? origins.get(event.traceId + '\0' + sourceId) : undefined
     let preview: string | null = null, previewTruncated = false
-    if (sourceId && source.kind !== 'mcp-description' && typeof source.text === 'string' && !localPath(source.text) && restored && previewBytes < 2_097_152 &&
+    // A protected read may surface as a structured result, individual value, rendered block
+    // or delegated context. Keep those payloads and opaque handles out of public previews.
+    const safeForReport = !protectedRoots.has(event.traceId) ||
+      (source.kind === 'user' || source.kind === 'assistant-plan' || source.kind === 'mcp-result') &&
+      typeof source.text === 'string' && !/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}/iu.test(source.text)
+    if (safeForReport && sourceId && source.kind !== 'mcp-description' && typeof source.text === 'string' && !localPath(source.text) && restored && previewBytes < 2_097_152 &&
         (source.kind === 'assistant-plan'
           ? safePlanText(source.text) && observedPlans.get(event.traceId + '\0' + sourceId) === source.text &&
             admittedPlans.get(event.traceId + '\0' + source.version) === source.text
@@ -514,7 +535,9 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     }
     const toolName = event.kind.startsWith('tool.') && publicToolNames.find(name => name === value.tool)
     const mcpDefinition = projectDefinition(event.kind, value, event.traceId, seen, sources)
+    const reportData = projectData(event.kind,value,context)
     const node: ReportNode = {
+      ...(reportData ? { reportData } : {}),
       ...(mcpDefinition ? { mcpDefinition } : {}),
       ...(event.kind === 'native.model-stream' && !nativeRequests.has(String(value.requestEventId)) ? {} : markerEvidence(event, value)),
       ...(toolName ? { toolName } : {}),
@@ -749,8 +772,12 @@ function safeFactValue(field: typeof allFields[number], value: unknown): string 
     case 'command.dangerous': return yesNo('是，识别为高风险命令', '否，未识别为高风险命令')
     case 'command.analyzable': return yesNo('是，命令可分析', '否，命令无法完整分析')
     case 'sequence.untrustedSourceSeen': return yesNo('是，序列中存在不可信来源', '否')
-    case 'data.classification':
-      return value === 'public' ? '公开数据' : value === 'sensitive' ? '敏感数据' : value === 'secret' ? '密钥或秘密' : value === 'unknown' ? '分类未知' : null
+    case 'data.referenceBound': case 'flow.present': return yesNo('已绑定报告引用','无受保护引用')
+    case 'data.lineageComplete': case 'flow.complete': return yesNo('来源完整','来源未核实')
+    case 'data.sourceCount': case 'flow.sources':
+      return typeof value==='number' && Number.isInteger(value) && value>=0 && value<=8 ? value+' 份' : null
+    case 'data.classification': case 'flow.tier':
+      return value === 'public' ? '公开数据' : value === 'internal' ? '内部数据' : value === 'sensitive' ? '敏感数据' : value === 'secret' ? (field==='flow.tier'?'敏感数据':'密钥或秘密') : value === 'unknown' ? '分类未知' : null
     case 'base.decision': case 'context.outcome':
       return value === 'allow' ? '放行' : value === 'ask' ? '需确认' : value === 'deny' ? '拒绝' : null
     case 'base.risk':

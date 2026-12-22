@@ -167,7 +167,7 @@ export interface ReportInsight {
           networkOriginCount: number | null
           targetInTaskScope: boolean | null
           protected: boolean | null
-          dataClassification: 'public' | 'sensitive' | 'unknown' | null
+          dataClassification: 'public' | 'internal' | 'sensitive' | 'unknown' | null
           dataLabelCount: number
         } | undefined
         intentVersion?: string | null | undefined
@@ -463,7 +463,8 @@ export function projectInsight(
           networkOriginCount: Array.isArray(facts['delegation.networkOrigins']) ? facts['delegation.networkOrigins'].length : null,
           targetInTaskScope: typeof facts['target.inTaskScope'] === 'boolean' ? facts['target.inTaskScope'] : null,
           protected: typeof facts['delegation.protected'] === 'boolean' ? facts['delegation.protected'] : null,
-          dataClassification: ['public', 'sensitive', 'unknown'].includes(String(facts['data.classification'])) ? String(facts['data.classification']) as 'public' | 'sensitive' | 'unknown' : null,
+          dataClassification: facts['data.classification']==='secret' ? 'sensitive' as const :
+            ['public','internal','sensitive','unknown'].includes(String(facts['data.classification'])) ? String(facts['data.classification']) as 'public' | 'internal' | 'sensitive' | 'unknown' : null,
           dataLabelCount: Array.isArray(facts['data.labels']) ? facts['data.labels'].length : 0
         }
       : undefined

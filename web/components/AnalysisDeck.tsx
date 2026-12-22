@@ -10,6 +10,7 @@ import { actionNames, callLabel } from './mission-data.js'
 import { eventLabels } from './observatory-data.js'
 import { ExecutionTrace } from './ExecutionTrace.js'
 import { TaskJudgmentCard } from './TaskJudgmentCard.js'
+import { ProtectedFlowCard } from './ProtectedFlowCard.js'
 import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentSummary, requestPreview, sequenceDescription } from './analysis-evidence.js'
 import { TaskAuthority } from './TaskAuthority.js'
 import { MemoryRecalls } from './MemoryRecalls.js'
@@ -246,6 +247,7 @@ export function AnalysisDeck({
           <>
             <TaskJudgmentCard key={root} report={report} root={root} selected={selectedCall}
               onSelect={call=>setCallId(call.span)} onInspect={inspect}/>
+            <ProtectedFlowCard report={report} root={root} onInspect={inspect}/>
             <div className="alignment-grid">
               <div className="intent-chain">
                 <article>

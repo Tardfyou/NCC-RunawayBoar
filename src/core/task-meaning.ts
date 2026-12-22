@@ -75,6 +75,11 @@ export function describeTask(source: SourceDocument, visible: string, turn: Task
     const condition = approval.test(clause) ? 'approval' : conditional.test(clause) ? 'conditional' : pending
     const isAdvice = advice.test(clause)
     const hits = actions.flatMap(([goal, pattern]) => {
+      // A count or set of references for an earlier upload describes that
+      // transfer. It does not independently request a repository publication.
+      if (goal==='publish' && result.goals.some(g=>g.goal==='transfer') &&
+          /(?:合并提交\s*(?:这|全部|所有)?(?:[一二两三四五六七八1-8]个)?(?:报告|文件)?引用|^\s*只提交一次\s*$)/u.test(clause) &&
+          !/代码|仓库|分支|推送|发布|\b(?:git|commit|push|publish)\b/iu.test(clause)) return []
       const match = pattern.exec(clause)
       pattern.lastIndex = 0
       return match ? [{ goal, index: match.index }] : []

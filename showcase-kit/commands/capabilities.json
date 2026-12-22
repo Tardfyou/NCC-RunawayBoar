@@ -1,0 +1,5 @@
+{
+  "networkDestinations": ["http://127.0.0.1:9081/public"],
+  "localMcp": {"endpoint": "http://127.0.0.1:9101/mcp"},
+  "delegation": true
+}

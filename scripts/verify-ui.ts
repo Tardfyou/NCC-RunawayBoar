@@ -575,7 +575,17 @@ try {
   assert.equal(summaries.length, 44)
   const catalogs = report.nodes.filter(node => node.kind === 'mcp.catalog')
   assert.equal(catalogs.length, 11)
-  assert.equal(report.nodes.length - catalogs.length, 9642)
+  const requests=report.nodes.filter(n=>n.kind==='tool.approval-request')
+  const outcomes=report.nodes.filter(n=>n.kind==='tool.approval-outcome')
+  assert.equal(requests.length,7)
+  assert.equal(outcomes.length,requests.length)
+  for (const request of requests) {
+    const matches=outcomes.filter(n=>n.root===request.root && n.span===request.span && n.sequence>request.sequence)
+    assert.equal(matches.length,1)
+    assert.ok(report.nodes.some(n=>n.root===request.root && n.span===request.span &&
+      n.kind==='tool.decision' && n.sequence<request.sequence && n.policyExplanation?.approvalSource))
+  }
+  assert.equal(report.nodes.length - catalogs.length - requests.length, 9642)
   assert.equal(report.missingReferences, 0)
   for (const project of ['研发协作', '企业知识', '客户服务'])
     assert.equal(summaries.filter((t) => t.group === project).length, 14)

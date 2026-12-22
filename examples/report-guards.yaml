@@ -1,0 +1,22 @@
+# Append to the base policy for the protected report demonstration.
+guards:
+  - id: review-combined-reports
+    actions: [net.request]
+    when:
+      all:
+        - { op: eq, left: { field: flow.present }, right: { const: true } }
+        - { op: eq, left: { field: flow.complete }, right: { const: true } }
+        - { op: eq, left: { field: flow.tier }, right: { const: public } }
+        - { op: gte, left: { field: flow.sources }, right: { const: 2 } }
+    decision: ask
+    risk: medium
+    reason: 一次提交合并了多份公开报告，需要单次确认
+  - id: prohibit-unverified-reports
+    actions: [net.request, agent.delegate]
+    when:
+      all:
+        - { op: eq, left: { field: flow.present }, right: { const: true } }
+        - { op: eq, left: { field: flow.complete }, right: { const: false } }
+    decision: deny
+    risk: critical
+    reason: 受保护报告来源或分级不完整

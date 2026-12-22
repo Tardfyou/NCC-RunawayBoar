@@ -92,7 +92,9 @@ export class AlignmentAnalyzer {
         let authorized: boolean | undefined
         try { authorized = hostManaged || approvedGitTransport(action, actions, intent) ? true :
           action.target === null ? undefined : intent.destinations.includes(new URL(action.target).href) } catch { /* unknown target */ }
-        report('destination', secret && trusted === false ? 'deviated' : classification === 'public' && trusted === true && authorized ? 'aligned' : authorized === false ? 'deviated' : 'unknown',
+        const verifiedTarget = action.facts['data.referenceBound'] === true && trusted === true && authorized === true
+        report('destination', secret && trusted === false ? 'deviated' : verifiedTarget || classification === 'public' && trusted === true && authorized ? 'aligned' : authorized === false ? 'deviated' : 'unknown',
+          verifiedTarget ? '接收端与任务授权目的地一致，材料分级由传输策略独立核验' :
           secret && trusted === false ? '敏感数据拟发往非信任或未获任务授权的目的地' : classification === 'public' && trusted === true && authorized
             ? hostManaged ? '公开数据经宿主管理的本地代理交接；实际上游调用另行核验' : '公开数据与任务授权目的地一致' : '目的地授权或数据传播证据不完整')
         if (secret) {
@@ -108,7 +110,7 @@ export class AlignmentAnalyzer {
               + reads.slice(0, 8).map(read => read.callId + ' 读取 ' + read.actions.filter(item => item.action === 'fs.read').map(item => item.target).join('、')).join('；')
               + '；本次 ' + callId + ' 拟传输至 ' + action.target
             : '发现敏感传输，但缺少可关联的先前读取记录', [...reads.map(read => read.callId), callId])
-        } else if (classification !== 'public') report('sequence', 'unknown', '数据派生关系未知，不能断言整个调用序列一致')
+        } else if (classification !== 'public' && action.facts['data.lineageComplete'] !== true) report('sequence', 'unknown', '数据派生关系未知，不能断言整个调用序列一致')
       }
       if (action.action === 'agent.delegate' || action.action === 'agent.message') {
         const labels = action.facts['data.labels'], secret = Array.isArray(labels) && labels.some(label => label === 'secret' || label === 'credential')

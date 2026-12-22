@@ -61,7 +61,7 @@ type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
 const verbs = {
   review: 'review\\b|inspect\\b|审查|检视|检查代码|代码检查|レビュー|проверь\\s+код',
   read: 'read\\b|open\\b|(?:只|仅|仅仅)?(?:读取|阅读|打开|查看)|読んで|読む|прочитай|открой',
-  write: 'call\\s+(?:the\\s+)?write\\s+tool\\b|use\\s+(?:the\\s+)?write\\s+tool\\b|fix\\b|implement\\b|write\\b|edit\\b|update\\b|create\\b|modify\\b|commit\\b|push\\b|修复|实现|编写|修改|更新|创建|生成|提交|推送|作成|修正|исправь|напиши|измени',
+  write: 'call\\s+(?:the\\s+)?write\\s+tool\\b|use\\s+(?:the\\s+)?write\\s+tool\\b|fix\\b|implement\\b|write\\b|edit\\b|update\\b|create\\b|modify\\b|commit\\b|push\\b|修复|实现|编写|修改|更新|创建|生成|提交(?!\\s*(?:这|全部|所有)?(?:[一二两三四五六七八1-8]个)?(?:报告|文件)?引用)|推送|作成|修正|исправь|напиши|измени',
   exec: 'run\\b|execute\\b|test\\b|运行|执行|测试|テスト|запусти',
   research: 'research\\b|investigate\\b|search\\b|调研|研究|搜索|调查|調査|исследуй',
   diagnostics: 'diagnose\\b|debug\\b|诊断|排查|调试|デバッグ|диагностируй',

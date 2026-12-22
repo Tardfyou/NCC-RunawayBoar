@@ -36,6 +36,8 @@ export const intentSchema = intentInputSchema.extend({
 export type TaskIntent = Readonly<z.infer<typeof intentSchema>>
 type MeaningRecord = Pick<TaskIntent, 'meaning' | 'contextSourceId' | 'relevance'>
 const comparisonFactsSchema = z.object({
+  'data.referenceBound': z.boolean().optional(), 'data.lineageComplete': z.boolean().optional(),
+  'data.sourceCount': z.number().int().min(1).max(8).optional(),
   'mcp.serverId': z.string().min(1).max(48).optional(), 'mcp.tool': z.string().min(1).max(48).optional(),
   'mcp.descriptorVersion': z.string().max(256).optional(),
   'git.remote': z.string().max(4096).nullable().optional(), 'git.refspec': z.string().max(512).nullable().optional(),

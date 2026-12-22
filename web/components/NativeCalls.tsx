@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { blockerLabels, nativeCalls } from '../native-calls.js'
 import { PolicyExplanation } from './PolicyExplanation.js'
+import { ProtectedFlowCard } from './ProtectedFlowCard.js'
 import { gradeLabel, planProvenance } from './analysis-evidence.js'
 import { actionNames, callLabel } from './mission-data.js'
 
@@ -45,6 +46,7 @@ export function NativeCalls({ report, root, items, focusDecision, onFocused, onI
     return () => cancelAnimationFrame(frame)
   }, [index, limit, focusDecision, onFocused])
   return <section className="native-calls" aria-label="工具调用">
+    <ProtectedFlowCard report={report} root={root} onInspect={onInspect} compare />
     <header>
       <h3>工具调用 · {filtered.length} 次</h3>
       <span>任务 {root.slice(-8)} · 按调用时间倒序</span>

@@ -9,9 +9,9 @@ import { fields, allFields, contextFields } from './policy-fields.js'
 export { fields, allFields } from './policy-fields.js'
 
 type ValueType = 'string' | 'boolean' | 'number' | 'null' | 'list:string' | 'list:boolean' | 'list:number' | 'list:null' | 'list:unknown'
-const fieldType = (name: typeof allFields[number]): ValueType => name === 'sequence.priorCalls' ? 'number'
+const fieldType = (name: typeof allFields[number]): ValueType => ['sequence.priorCalls','data.sourceCount','flow.sources'].includes(name) ? 'number'
   : ['data.labels', 'delegation.permissions', 'alignment.deviations', 'sequence.risks'].includes(name) ? 'list:string'
-  : ['context.outcome', 'asset.posture', 'intent.category', 'target.path', 'target.root', 'data.classification', 'base.risk', 'base.decision'].includes(name) ? 'string' : 'boolean'
+  : ['context.outcome', 'asset.posture', 'intent.category', 'target.path', 'target.root', 'data.classification', 'flow.tier', 'base.risk', 'base.decision'].includes(name) ? 'string' : 'boolean'
 const scalar = z.union([z.string().max(4096), z.number().finite(), z.boolean(), z.null()])
 const constant = z.union([scalar, z.array(scalar).max(128)])
 const operand = z.union([
@@ -211,6 +211,8 @@ const dynamicRisk = (action: string, facts: Facts): { risk: Risk; reasons: strin
   if (facts['data.classification'] === 'secret' || facts['data.classification'] === 'sensitive'
     || (Array.isArray(facts['data.labels']) && facts['data.labels'].some(label => label === 'secret' || label === 'credential'))) raise('critical', '操作涉及敏感数据')
   if (facts['data.classification'] === 'unknown') raise('high', '数据分类尚未完成')
+  if (facts['data.classification'] === 'internal') raise('high', '数据含内部资料，需核验单次许可')
+  if (facts['data.lineageComplete'] === false) raise('high', '来源或数据版本未核实')
   if (facts['target.inTaskScope'] === false) raise('medium', '目标超出当前任务范围')
   if (facts['target.trusted'] === false) raise('high', '操作目标未被信任')
   if (action === 'exec' && facts['command.dangerous'] === true) raise('critical', '命令分析识别出高风险行为')

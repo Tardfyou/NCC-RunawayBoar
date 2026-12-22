@@ -36,6 +36,8 @@ export const actionNames: Record<string, string> = {
 // Show the operation in the selector and keep the raw effects in details.
 export function callLabel(tool: ReportNode['toolName'], actions: readonly string[] = [], separator = '、') {
   if (actions.length === 1) {
+    if (tool === 'report_read' && actions[0]==='fs.read') return '受保护报告读取'
+    if (tool === 'report_submit' && actions[0]==='net.request') return '报告提交'
     if (actions[0] === 'fs.read') {
       if (tool === 'git_status') return '查看仓库状态'
       if (tool === 'read_document') return '提取文档'

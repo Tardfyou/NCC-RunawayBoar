@@ -3,7 +3,7 @@ import type { ReportNode, SecurityReport } from './report.js'
 
 type Node = ReportNode
 export type ExecutionState = 'requested' | 'awaiting-approval' | 'awaiting-result' | 'completed' |
-  'blocked' | 'rejected' | 'cancelled' | 'failed' | 'quarantined' | 'unadmitted' | 'unknown'
+  'blocked' | 'rejected' | 'cancelled' | 'invalidated' | 'failed' | 'quarantined' | 'unadmitted' | 'unknown'
 export type RelationKind = 'next-read' | 'read-again' | 'modify-read' | 'retry' | 'changed-request' |
   'after-read-transfer' | 'after-read-delegate'
 export interface ExecutionLink {
@@ -68,7 +68,7 @@ function operation(request: Node, assessment: Node | undefined, decision: Node |
     return decision.insight?.call?.method === 'POST' ? 'request' : 'fetch'
   if (behavior) return behavior
   if (!action && request.toolName) {
-    const names = {read:'read', read_document:'read-document',write:'write',edit:'edit',exec:'execute',
+    const names = {report_read:'read',report_submit:'request',read:'read', read_document:'read-document',write:'write',edit:'edit',exec:'execute',
       web_fetch:'fetch',git_push:'publish',git_commit:'commit',git_status:'status',agent_spawn:'delegate',
       agent_fork:'delegate',agent_message:'message',agent_wait:'wait',mcp_local_lookup:'mcp',
       memory_search:'recall',memory_write:'remember'} as const
@@ -129,6 +129,7 @@ function outcome(step: ExecutionStep, records: Node[], bound: boolean): Executio
         blocks.some(n => n.sequence <= decision.sequence)) return 'unknown'
     if (decision.blocker === 'policy' && decision.decision === 'deny' && !approval) return 'blocked'
     if (decision.blocker === 'approval' && info.approval === 'rejected') return 'rejected'
+    if (decision.blocker === 'data-version' && info.approval === 'allowed-once') return 'invalidated'
     if (info.approval === 'cancelled' && decision.decision !== 'deny') return 'cancelled'
     return 'unknown'
   }
