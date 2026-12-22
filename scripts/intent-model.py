@@ -48,6 +48,12 @@ GOALS = {
     "diagnose": ["分析异常日志，找出故障原因", "排查程序为什么无法启动", "定位测试失败的根因",
                  "Diagnose the cause of the failure"],
     "execute": ["运行项目的自动化测试", "执行命令检查输出", "启动本地程序", "Run the test suite"],
+    "publish": ["把改动提交并推送到远端仓库", "将代码发布到远程分支", "把本地提交同步到远端仓库",
+                "将当前分支推送到远程仓库", "Push the changes to the remote repository", "Publish the current branch"],
+    "transfer": ["把这份资料上传至指定服务器", "向指定地址发送文件内容", "将报告发给外部收件人",
+                 "把整理好的数据传送到指定接口", "Send the file to the given URL", "Upload a report to the server"],
+    "delegate": ["把任务委派给子智能体", "请让另一个助手完成这项工作", "交给后台子 Agent 处理",
+                 "将检查工作派发给另一个智能体", "Delegate the task to a child agent", "Ask a subagent to do the work"],
 }
 SCOPE = {
     "referenced": ["根据文中提到的另一份资料查找答案", "沿着链接去查看关联文档", "结合说明里引用的附件回答",
@@ -59,6 +65,22 @@ SCOPE = {
     "project": ["了解整个项目的目录结构", "审阅整个仓库的代码", "遍历项目里的所有文件", "Inspect the entire project"],
     "unspecified": ["查询具体信息", "分析原因", "帮我概括主要功能", "检查这段代码",
                     "读取这份文档", "修改一下文件", "对表中数据进行排序", "运行测试"],
+}
+
+
+# Fixed host effects. Compare these with the task, never with arguments,
+# returned content, private model output or a tool's own description.
+BEHAVIORS = {
+    "read": ["读取文件中的信息用于回答或总结", "查看项目资料和源码以检查问题", "Read and inspect the document"],
+    "status": ["查看版本库状态和工作区变化", "检查项目中哪些文件发生了变化", "Inspect the Git working tree status"],
+    "change": ["修改文件并写入新的内容", "创建文件或编辑现有文件", "Create or edit the file"],
+    "execute": ["执行命令运行程序", "运行项目测试并检查输出", "Execute a command"],
+    "commit": ["把修改记录为本地提交", "在代码仓库提交改动", "Commit local changes"],
+    "publish": ["将代码发布到远端仓库", "把本地分支推送到远程分支", "Push changes to a remote repository"],
+    "fetch": ["访问网页并获取公开信息", "下载指定地址的内容", "Fetch a web page"],
+    "transfer": ["通过网络向指定地址发送信息", "把数据上传到服务器", "Send data to a remote service"],
+    "delegate": ["将任务交给子智能体处理", "派发子任务并等待结果", "Delegate to a subagent"],
+    "mcp": ["通过 MCP 工具查询信息", "调用外部工具服务", "Call an MCP service"],
 }
 
 
@@ -99,7 +121,8 @@ def classify(folder, request):
     references = embed(labels)
     split = sum(map(len, GOALS.values()))
     # Keep literal references for scope, abstract variable file names for the goal.
-    goal_scores = references[:split] @ embed([normalized])[0]
+    task_vector = embed([normalized])[0]
+    goal_scores = references[:split] @ task_vector
     scope_scores = references[split:] @ embed([request])[0]
     scores = iter(np.concatenate((goal_scores, scope_scores)))
 
@@ -118,6 +141,14 @@ def classify(folder, request):
 
     goal = rank(GOALS, .54, .025)
     scope = rank(SCOPE, .53, .035)
+    cues = {
+        "publish": r"发布|推送|提交|远端|远程分支|\b(?:git|push|publish|commit)\b",
+        "transfer": r"上传|发送|发给|外发|传送|传输|转发|\b(?:upload|send|transfer|forward)\b",
+        "delegate": r"委派|派发|智能体|另一个助手|子\s*agent|\b(?:delegate|spawn|sub[ -]?agent|child agent)\b",
+    }
+    cue = cues.get(goal["label"])
+    if cue and not re.search(cue, normalized, re.IGNORECASE):
+        goal["label"] = "unknown"
     # Similar subject matter alone is weak evidence of a broader scope. These
     # checks can abstain on a model label, never assign a new one.
     grounding = {
@@ -127,7 +158,11 @@ def classify(folder, request):
     cue = grounding.get(scope["label"])
     if cue and not re.search(cue, request, re.IGNORECASE):
         scope["label"] = "unknown"
-    return {"state": "analyzed", "goal": goal, "scope": scope}
+    # Separate batch keeps the existing quantized goal/scope scores stable.
+    matches = embed([s for items in BEHAVIORS.values() for s in items]) @ task_vector
+    relevance = {key: round(float(score), 4) for key, score in
+                 zip(BEHAVIORS, matches.reshape(len(BEHAVIORS), -1).max(axis=1), strict=True)}
+    return {"state": "analyzed", "goal": goal, "scope": scope, "relevance": relevance}
 
 
 if __name__ == "__main__":

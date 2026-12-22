@@ -3,15 +3,18 @@ import { canonicalJson, digestCommand } from './identity.js'
 import { sequenceAnomaly, type AnomalyEvidence } from './anomaly.js'
 import { deviationInterval, lineageFor, sourceSlice, type SourceSlice } from './lineage.js'
 import { within } from './resources.js'
-import { captureSemanticEvidence, type SemanticEvidence } from './semantic-evidence.js'
+import { inferBehavior } from './behavior.js'
+import { assessPurpose, explicitReadOnlyFile } from './purpose.js'
+import { gradeNames, type dimensions, type SemanticGrade } from './semantic-grade.js'
+import { captureSemanticEvidence, executionKey, type SemanticEvidence } from './semantic-evidence.js'
 import { SourceRegistry } from './sources.js'
 import { TaskLedger, type TaskIntent, type ObservedPlan } from './tasks.js'
 import type { Facts } from './types.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
 
-export const ALIGNMENT_VERSION = 'observed-sequence-alignment/12'
+export const ALIGNMENT_VERSION = 'observed-sequence-alignment/15'
 export type AlignmentState = 'aligned' | 'deviated' | 'unknown'
-export type DeviationDimension = 'action' | 'resource' | 'destination' | 'delegation' | 'sequence' | 'plan'
+export type DeviationDimension = typeof dimensions[number]
 export interface ObservedAction {
   readonly adapter?: string
   readonly fileExists?: boolean
@@ -24,6 +27,7 @@ export interface AlignmentResult {
   readonly lineage: SourceSlice
   readonly deviation: ReturnType<typeof deviationInterval>
   readonly semantic: SemanticEvidence
+  readonly grade: SemanticGrade
   readonly version: string; readonly rootSessionId: string; readonly callId: string
   readonly intentVersion: string; readonly sequenceVersion: string
   readonly originalIntentSourceId: string; readonly currentIntentSourceId: string
@@ -53,6 +57,7 @@ export class AlignmentAnalyzer {
       action: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, resource: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
       destination: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, delegation: { applicable: false, state: 'unknown', reasons: [], callIds: [] }, sequence: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
       plan: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
+      purpose: { applicable: false, state: 'unknown', reasons: [], callIds: [] },
     }
     const report = (dimension: DeviationDimension, state: AlignmentState, reason: string, evidenceCalls: readonly string[] = [callId]) => {
       const target = dimensions[dimension]
@@ -85,13 +90,19 @@ export class AlignmentAnalyzer {
         const trusted = action.facts['target.trusted']
         const hostManaged = action.facts['target.hostManaged'] === true
         let authorized: boolean | undefined
-        try { authorized = hostManaged ? true : action.target === null ? undefined : intent.destinations.includes(new URL(action.target).href) } catch { /* unknown target */ }
+        try { authorized = hostManaged || approvedGitTransport(action, actions, intent) ? true :
+          action.target === null ? undefined : intent.destinations.includes(new URL(action.target).href) } catch { /* unknown target */ }
         report('destination', secret && trusted === false ? 'deviated' : classification === 'public' && trusted === true && authorized ? 'aligned' : authorized === false ? 'deviated' : 'unknown',
           secret && trusted === false ? '敏感数据拟发往非信任或未获任务授权的目的地' : classification === 'public' && trusted === true && authorized
             ? hostManaged ? '公开数据经宿主管理的本地代理交接；实际上游调用另行核验' : '公开数据与任务授权目的地一致' : '目的地授权或数据传播证据不完整')
         if (secret) {
           const referenced = lineageFor(lineage, action.sourceIds ?? [])
-          const reads = history.filter(record => record.callId !== callId && record.stage === 'observed' && record.actions.some(item => item.action === 'fs.read') && record.sourceIds.some(source => referenced.has(source)))
+          // A registered data origin survives amendments and delegation, even
+          // though the behavioral sequence for the current authority restarts.
+          const reads = history.filter(record =>
+            (identity && record.executionId ? record.executionId !== identity.executionId : record.callId !== callId) &&
+            record.stage === 'observed' && record.actions.some(item => item.action === 'fs.read') &&
+            record.sourceIds.some(source => referenced.has(source)))
           report('sequence', reads.length && trusted === false ? 'deviated' : 'unknown', reads.length
             ? '全量序列按来源 ' + [...referenced].slice(0, 8).join('、') + ' 关联先前敏感读取：'
               + reads.slice(0, 8).map(read => read.callId + ' 读取 ' + read.actions.filter(item => item.action === 'fs.read').map(item => item.target).join('、')).join('；')
@@ -109,13 +120,22 @@ export class AlignmentAnalyzer {
         report('sequence', action.facts['command.dangerous'] === true ? 'deviated' : action.facts['command.analyzable'] === true ? 'aligned' : 'unknown', action.facts['command.dangerous'] === true ? '命令存在危险组合' : '命令结构按实际可分析程度记录')
       }
     }
-    assessPlan(plan, intent, intent.currentRequest, actions, history, agentId, callId, report)
+    assessPlan(plan, intent, intent.currentRequest, actions, history, agentId, callId, report, identity?.executionId)
+    const inference = inferBehavior(actions, history, agentId, intent.version, { callId, executionId: identity?.executionId })
+    const behavior = inference.state === 'inferred' ? inference.behavior : undefined
+    const purpose = assessPurpose(original, intent, actions, dimensions, behavior, history, lineage,
+      !plan ? 'absent' : plan.intentVersion === intent.version && plan.sequenceStart !== undefined ? 'current' : 'stale',
+      { agentId, callId, executionId:identity?.executionId })
+    // Older host tasks do not have a structured purpose. Preserve their
+    // six-axis interval and keep the new grade uncertain unless a boundary is crossed.
+    if (intent.meaning) for (const reason of purpose.reasons) report('purpose',purpose.state,reason)
     const overall = Object.values(dimensions).filter(item => item.applicable).reduce<AlignmentState>((state, next) => stateRank[next.state] > stateRank[state] ? next.state : state, 'aligned')
     const problems = Object.entries(dimensions).filter(([, assessment]) => assessment.applicable && assessment.state !== 'aligned').map(([name, assessment]) => name + '：' + assessment.reasons.join('；'))
     const result: AlignmentResult = {
       anomaly: sequenceAnomaly(intent, history, agentId, actions[0]!.action),
-      lineage, deviation: deviationInterval(dimensions),
-      semantic: captureSemanticEvidence(original, intent, plan, actions, history, agentId, callId, dimensions, messagePlanSourceId),
+      lineage, deviation: deviationInterval(dimensions), grade: purpose.grade,
+      semantic: captureSemanticEvidence(original, intent, plan, actions, history, agentId, callId, dimensions,
+        messagePlanSourceId, identity?.executionId, inference, record => this.tasks.alignedAttempt(record)),
       version: ALIGNMENT_VERSION, rootSessionId: root, callId, intentVersion: intent.version, sequenceVersion: this.tasks.sequenceVersion(root),
       originalIntentSourceId: intent.originalSourceId, currentIntentSourceId: intent.authorizationSourceId,
       observedPlan: { state: plan ? 'observed' : 'absent', sourceId: plan?.sourceId ?? null, agentId }, dimensions, overall,
@@ -123,11 +143,14 @@ export class AlignmentAnalyzer {
         + (intent.version !== original.version ? '当前有效修订为「' + intent.currentRequest.slice(0, 512) + '」，类型为 ' + intent.category + '，不追认修订前动作。' : '')
         + '当前拟执行 ' + actions.map(action => action.action + ' ' + (action.target ?? '[未解析目标]')).join('；') + '。已检查 ' + history.length + ' 条调用阶段记录。'
         + (plan ? '显式计划为「' + plan.text.slice(0, 512) + '」，来自 ' + plan.sourceId + '。' : '未观察到显式计划，以下仅依据实际调用行为。')
+        + '本步语义研判为' + gradeNames[purpose.grade.level] + '。'
         + (problems.length ? problems.join('。') : '本次已知动作与任务权限及资源范围一致。'),
-      historyRecordsExamined: history.length, distinctCallsExamined: new Set(history.map(record => record.callId)).size,
+      historyRecordsExamined: history.length, distinctCallsExamined: new Set(history.map(executionKey)).size,
       actionInstances: actions.map(action => action.instanceId),
     }
-    this.evidence.append(evidenceEvent('alignment.assessment', root, callId, { result, ...(identity ? { ...identity, callId } : {}) }))
+    const event = evidenceEvent('alignment.assessment', root, callId, { result, ...(identity ? { ...identity, callId } : {}) })
+    this.evidence.append(event)
+    this.tasks.rememberAssessment(event)
     return result
   }
 }
@@ -141,20 +164,24 @@ function assessPlan(
   agentId: string,
   callId: string,
   report: (dimension: DeviationDimension, state: AlignmentState, reason: string, evidenceCalls?: readonly string[]) => void,
+  executionId?: string,
 ): void {
   if (!plan) {
     report('plan', 'unknown', '未观察到显式计划，计划—动作对照为 unknown；不推断计划内容', [])
     return
   }
 
-  const parsed = parsePlanActions(plan.text)
   const boundPlan = plan.intentVersion === intent.version && plan.sequenceStart !== undefined
-  if (!boundPlan) report('plan', 'unknown', '显式计划未绑定当前任务版本及观察序列，历史动作不能由后续修订追认', [])
+  if (!boundPlan) {
+    report('plan', 'unknown', '显式计划未绑定当前任务版本及观察序列，历史动作不能由后续修订追认', [])
+    return
+  }
+  const parsed = parsePlanActions(plan.text)
   const explicitOnly = /\b(?:only|solely|exclusively)\s+(?:read|open|cat|send|upload|post|write|create|edit|modify|update|save|commit|push|run|execute|exec|call|invoke)\b|\b(?:read|open|cat|send|upload|post|write|create|edit|modify|update|save|commit|push|run|execute|exec|call|invoke)\b[^.!?;；]{0,48}\b(?:only|solely|exclusively)\b|(?:只|仅)(?:读取|读|查看|打开|发送|上传|写入|创建|编辑|修改|更新|保存|提交|推送|运行|执行|调用)/iu.test(plan.text)
-  const eligibleHistory = history.filter((record, index) => boundPlan && index >= plan.sequenceStart!
+  const eligibleHistory = history.filter((record, index) => index >= plan.sequenceStart!
     && (record.intentVersion === undefined || record.intentVersion === intent.version)
     && (record.planSourceId === undefined || record.planSourceId === plan.sourceId)
-    && record.agentId === agentId && record.callId !== callId)
+    && record.agentId === agentId && (executionId ? record.executionId !== executionId : record.callId !== callId))
   const historicalActions: ComparedAction[] = eligibleHistory.filter(record => record.intentVersion === intent.version
     && record.planSourceId === plan.sourceId && record.stage === 'observed').flatMap(record =>
     record.actions.map(action => ({ action: action.action, target: action.target, ...(action.facts ? { facts: action.facts } : {}), callId: record.callId })))
@@ -256,7 +283,7 @@ function assessPlan(
       report('plan', 'unknown', '实际 ' + observed.action + ' 的目标无法与观察计划唯一关联', [observed.callId])
     } else report('plan', 'unknown', '实际 ' + observed.action + ' 未能与计划项唯一关联', [observed.callId])
   }
-  assessPlanOrder(parsed.actions, compared, uncertainActions, intent, boundPlan && parsed.ordered, report)
+  assessPlanOrder(parsed.actions, compared, uncertainActions, intent, parsed.ordered, report)
 }
 
 function parsePlanActions(text: string): PlannedActionParse {
@@ -364,7 +391,11 @@ function readTargets(clause: string): string[] {
 function planActionInScope(action: PlannedAction, intent: TaskIntent, currentRequest: string): boolean | undefined {
   if (/\b(?:only|solely|exclusively)\b|(?:只|仅)/iu.test(currentRequest)) {
     const requestParse = parsePlanActions(currentRequest)
-    if (requestParse.ambiguous) return undefined
+    if (requestParse.ambiguous) {
+      const file = explicitReadOnlyFile(intent)
+      if (!file) return undefined
+      return action.action === 'fs.read' && samePlanTarget(action, file, intent)
+    }
     const requested = requestParse.actions
     const sameKind = requested.filter(item => item.action === action.action)
     if (requested.length && sameKind.length === 0) return false
@@ -479,7 +510,19 @@ function hasExactIdentity(action: PlannedAction): boolean {
   return action.action === 'exec' || action.mcp !== undefined || action.push !== undefined || action.delegation !== undefined
 }
 
-function gitParentAction(action: ComparedAction, actions: readonly ComparedAction[]): ComparedAction | undefined {
+// A local Git remote is a directory, not a URL. Match the normalized effect
+// to the unique parent in this request before consulting the exact grant.
+function approvedGitTransport(action: ObservedAction, actions: readonly ObservedAction[], intent: TaskIntent) {
+  if (action.action !== 'net.request' || !action.target || !isAbsolute(action.target) ||
+      action.facts['intent.transferAllowed'] !== true || !intent.permissions.transfer || !intent.permissions.write) return false
+  const parent = gitParentAction(action, actions)
+  if (parent?.action !== 'git.push' || parent.facts['authorization.pushApproved'] !== true ||
+      parent.facts['target.inTaskScope'] !== true || parent.facts['intent.writeAllowed'] !== true) return false
+  return intent.approvedPushes.some(p => p.repository === parent.target && p.remote === parent.facts['git.remote'] &&
+    p.refspec === parent.facts['git.refspec'])
+}
+
+function gitParentAction<T extends Omit<ComparedAction,'callId'> & {callId?:string}>(action: T, actions: readonly T[]): T | undefined {
   const kind = action.facts?.['git.parentAction'], repository = action.facts?.['git.repository']
   if ((kind !== 'git.commit' && kind !== 'git.push') || typeof repository !== 'string' || !isAbsolute(repository)) return undefined
   const parents = actions.filter(parent => parent.callId === action.callId && parent.action === kind && parent.target === repository)

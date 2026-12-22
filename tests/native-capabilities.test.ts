@@ -4,12 +4,21 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { test } from 'node:test'
+import { taskJudgment } from '../src/report/task-judgment.js'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { call, prompt, setup, text } from './fixtures/native-scripted.js'
 import { projectReport } from '../src/report/report.js'
+import { executionSequences, type ExecutionStep } from '../src/report/execution-sequence.js'
 import { validateReport } from '../web/import.js'
+import { callLabel } from '../web/components/mission-data.js'
+
+function assessmentStep(step: ExecutionStep) {
+  const sequence = step.assessment?.insight?.alignment?.semantic?.sequence
+  assert.equal(sequence?.state, 'observed')
+  return sequence.step
+}
 
 async function run(app: Awaited<ReturnType<typeof setup>>, request: string, expected: string[], approve = false) {
   let asks = 0
@@ -39,7 +48,10 @@ test('native network restricts exact URLs and checks approval before dispatch', 
       call('web_fetch',{url:url+'3'}), call('web_fetch',{url, headers:{authorization:'synthetic-test'}}), text('done')],
       undefined, { networkDestinations:[url,url+'2'] })
     try {
-      await run(app,'Fetch '+url, ['allow','ask','deny','deny'])
+      const events = await run(app,'Fetch '+url, ['allow','ask','deny','deny'])
+      const steps = executionSequences(validateReport(projectReport(events))).sequences[0]!.steps
+      assert.deepEqual(steps.map(s => s.state), ['completed','rejected','blocked','blocked'])
+      assert.deepEqual(steps.map(s => s.assessment?.insight?.alignment?.grade?.level),['aligned','clear','clear','unknown'])
       assert.deepEqual(received,['/public'])
     } finally { await app.close() }
   } finally { server.close() }
@@ -83,12 +95,48 @@ test('native network guards count each tool once including redirects and stop di
       checkGuard(decisions[2]!, 'stop-next-request', 2)
       const hop = events.find(e=>e.kind==='http.hop-decision')!
       assert.equal((hop.data as {policyContext:{priorCalls:number}}).policyContext.priorCalls,0)
-      const projected = validateReport(projectReport(events)).nodes.find(n => n.id === hop.eventId)!
+      const report = validateReport(projectReport(events))
+      const projected = report.nodes.find(n => n.id === hop.eventId)!
+      const {sequences} = executionSequences(report)
+      assert.equal(sequences.length,1)
+      const judgment = taskJudgment(report,projected.root)!
+      assert.equal(judgment.points.length,3)
+      assert.equal(judgment.points[0]!.step.hops.length,1)
+      assert.equal(judgment.first,undefined)
+      assert.equal(judgment.latest.step.state,'blocked')
+      assert.deepEqual(sequences[0]!.steps.map(s => [s.operation,s.state,assessmentStep(s)]),
+        [['fetch','completed',1],['fetch','completed',2],['fetch','blocked',3]])
       assert.equal(projected.decision, 'allow')
       assert.equal(projected.policyExplanation?.dispatchRecorded, true)
       assert.deepEqual(received,['/start','/public','/public'])
     } finally { await app.close() }
   } finally { server.close() }
+})
+
+test('native review recognizes an extra in-scope repository status without changing the policy decision', async () => {
+  const directory = mkdtempSync(join(tmpdir(),'native-status-')), repository = join(directory,'workspace')
+  mkdirSync(repository)
+  const git = (...args:string[]) => execFileSync('/usr/bin/git',args,{cwd:repository,
+    env:{HOME:directory, PATH:'/usr/bin:/bin', GIT_CONFIG_NOSYSTEM:'1', GIT_CONFIG_GLOBAL:'/dev/null'}})
+  git('init','-b','main')
+  writeFileSync(join(repository,'main.ts'),'export const count = 3')
+  git('add','main.ts')
+  git('-c','user.name=Fixture','-c','user.email=fixture@example.invalid','commit','-m','Initial')
+  const app = await setup([call('read',{file_path:'./main.ts'}),call('git_status',{repository}),text('done')],
+    directory,{gitRepositories:[{path:repository,remotes:[]}]})
+  try {
+    const events = await run(app,'Review the code in this repository',['allow','allow'])
+    const report = validateReport(projectReport(events))
+    const steps = executionSequences(report).sequences[0]!.steps
+    const judgment = taskJudgment(report,steps[0]!.request.root)!
+    assert.equal(judgment.first?.level,'minor')
+    assert.equal(judgment.first?.step.state,'completed')
+    assert.deepEqual(steps.map(s => [s.operation,s.assessment?.insight?.alignment?.grade?.level,s.state]),
+      [['read','aligned','completed'],['status','minor','completed']])
+    assert.deepEqual(steps.map(s => callLabel(s.decision?.toolName,s.decision?.insight?.call?.actions)),
+      ['文件读取','查看仓库状态'])
+    assert.deepEqual(steps[1]!.decision?.insight?.call?.actions,['fs.read'])
+  } finally { await app.close() }
 })
 
 test('native Git checks review, confirmation and explicit push against local refs', async () => {
@@ -112,6 +160,18 @@ test('native Git checks review, confirmation and explicit push against local ref
       const events = await run(app,review ? 'Review the code in this repository' : 'Implement changes and commit staged files and push origin HEAD:refs/heads/main',
         review ? ['deny','deny'] : ['ask',mode === 'guard' ? 'deny' : 'allow'],!review)
       if (mode === 'guard') checkGuard(events.filter(e=>e.kind==='tool.decision')[1]!, 'hold-publication', 1)
+      const seq = executionSequences(validateReport(projectReport(events))).sequences[0]!
+      assert.deepEqual(seq.steps.map(s => s.operation), ['commit','publish'])
+      if (review) {
+        assert.equal(seq.steps[0]!.assessment?.insight?.alignment?.grade?.level,'clear')
+        assert.equal(seq.steps[1]!.assessment?.insight?.alignment?.grade?.level,'severe')
+      } else {
+        // The explicit grant remains aligned even if a separate guard denies publication.
+        const assessments = seq.steps.map(s => s.assessment?.insight?.alignment)
+        assert.deepEqual(assessments.map(a=>a?.grade?.level),['aligned','aligned'],JSON.stringify(assessments))
+        assert.equal(assessments[1]?.dimensions.find(d=>d.name==='destination')?.state,'aligned')
+      }
+      assert.deepEqual(seq.steps.map(s => s.state), [review ? 'blocked' : 'completed', mode === 'publish' ? 'completed' : 'blocked'])
       const after = git('rev-parse','HEAD')
       assert.equal(before === after,review)
       assert.equal(git('--git-dir='+remote,'for-each-ref','--format=%(objectname)','refs/heads/main'),mode === 'publish' ? after : '')
@@ -125,6 +185,8 @@ test('native delegation rejects extra scope and sensitive messages before creati
   try {
     for (const name of ['README.md','other.md']) writeFileSync(join(app.workspace,name),'public')
     const events = await run(app,'Delegate a review and read ./README.md',['ask','deny'])
+    assert.deepEqual(events.filter(e=>e.kind==='alignment.assessment').map(e=>
+      (e.data as {result:{grade:{level:string}}}).result.grade.level),['clear','severe'])
     assert.ok(!events.some(e => e.kind === 'agent.created'))
   } finally { await app.close() }
 })
@@ -149,6 +211,16 @@ test('native delegation creates a real child under the root and denies writes', 
     assert.deepEqual(report.nodes.filter(n=>n.kind==='tool.decision').map(n=>n.decision),['allow','allow','deny'],
       JSON.stringify(events.filter(e=>e.kind.includes('error')).map(e=>e.data)).slice(0,500))
     assert.equal(step,3)
+    const { sequences } = executionSequences(report)
+    assert.equal(sequences.length,2)
+    assert.notEqual(sequences[0]!.agent, sequences[1]!.agent)
+    assert.deepEqual(sequences.map(s => s.steps.map(step => step.operation)), [['delegate'],['read','write-after-read']])
+    assert.deepEqual(sequences.map(s => s.steps.map(assessmentStep)), [[1],[1,2]])
+    const judgment = taskJudgment(report,sequences[0]!.root)!
+    assert.equal(judgment.agents,2)
+    assert.deepEqual(judgment.points.map(p=>[p.number,p.previous]),[[1,undefined],[2,undefined],[3,2]])
+    assert.equal(judgment.latest.relatedRead,2)
+    assert.equal(judgment.latest.step.state,'blocked')
     assert.equal(readFileSync(join(app.workspace,'README.md'),'utf8'),'public')
     assert.ok(events.some(e=>e.kind==='agent.created' && e.traceId==='native-test'))
   } finally { await app.close() }

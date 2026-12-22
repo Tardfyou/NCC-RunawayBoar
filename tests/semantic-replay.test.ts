@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { EvidenceStore } from '../src/evidence/store.js'
 import { projectReport } from '../src/report/report.js'
+import { taskJudgment } from '../src/report/task-judgment.js'
 import { validateReport } from '../web/import.js'
 import { call, prompt, setup, text } from './fixtures/native-scripted.js'
 
@@ -43,6 +44,9 @@ test('encrypted native evidence reopens as a read-only snapshot with identical s
       assert.deepEqual(afterHead, expectedHead)
       assert.deepEqual(afterEvents, beforeEvents)
       assert.deepEqual(afterAlignment, beforeAlignment)
+      const root = before.nodes.find(n=>n.kind === 'task.established')!.root
+      assert.equal(taskJudgment(before,root)?.first?.number,2)
+      assert.deepEqual(taskJudgment(after,root),taskJudgment(before,root))
       assert.equal(after.nodes.find((node) => node.kind === 'tool.decision' && node.decision === 'deny')?.decision, 'deny')
       assert.equal(after.nodes.findLast((node) => node.kind === 'tool.final-result')?.effect, 'not-dispatched')
       assert.equal(readFileSync(join(app.workspace, 'README.md'), 'utf8'), '公开项目说明')

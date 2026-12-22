@@ -4,6 +4,11 @@ import { publicToolNames } from './tool-names.js'
 import { allFields } from '../core/policy-fields.js'
 import type { Decision } from '../core/types.js'
 import { createHash, randomUUID } from 'node:crypto'
+import { isAbsolute, resolve } from 'node:path'
+import { taskMeaningSchema, validMeaningRanges } from '../core/intent-interpretation.js'
+import { association, goalsOf } from '../core/purpose.js'
+import { intentSchema, type TaskIntent } from '../core/tasks.js'
+import { gradeMatches } from '../core/semantic-grade.js'
 import { reportCss, reportScript } from './ui-assets.js'
 import { projectInsight, type ReportInsight } from './insight.js'
 import { DataFlowLedger } from '../core/dataflow.js'
@@ -292,7 +297,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const observedPlans = new Map<string, string>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
   const agents = new Map<string, string>(), deliveries = new Map<string, string>(), messages = new Map<string, string>(), seen = new Map<string, string>()
-  const rawSources = new Map<string, { sourceId: string; text: string; mcp: boolean }>()
+  const rawSources = new Map<string, { sourceId: string; text: string; mcp: boolean; authenticated: boolean }>()
   const memoryEntries = new Map<string, string | null>()
   let missingReferences = 0, previewBytes = 0
   const data = new DataFlowLedger({ append(event) { return { sequence: 1, eventId: event.eventId, hash: 'report-projection' } } })
@@ -338,6 +343,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const finalResults = new Map<string, ReportNode>()
   const contexts = new Map<string, ReportNode>()
   const taskActions = new Map<string, number[]>()
+  const authorities = new Map<string, {current:TaskIntent; original:TaskIntent}>()
   const receipts = policyReceipts(events)
   // Allow short policy prose only. Do not export arbitrary decision summaries or raw facts.
   function policyReason(trace: string, reason: unknown) {
@@ -403,11 +409,29 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         }
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
     }
-    const insight = projectInsight(event, rawSources.get(event.traceId + '\0' + event.spanId))
+    const insight = projectInsight(event, rawSources.get(event.traceId + '\0' + event.spanId),
+      event.kind === 'intent.interpretation' && typeof value.contextSourceId === 'string'
+        ? rawSources.get(event.traceId + '\0' + value.contextSourceId) : undefined)
     if (event.kind === 'task.action') {
       const indices = taskActions.get(event.traceId) ?? []
       indices.push(index)
       taskActions.set(event.traceId, indices)
+    }
+    if (event.kind === 'task.established' || event.kind === 'task.amended') {
+      const intent = intentSchema.safeParse(value.intent).data
+      const user = intent && rawSources.get(event.traceId + '\0' + intent.authorizationSourceId)
+      const context = intent?.contextSourceId && rawSources.get(event.traceId + '\0' + intent.contextSourceId)
+      const previous = authorities.get(event.traceId)
+      authorities.delete(event.traceId)
+      if (intent && user?.authenticated && intent.currentRequest === user.text && intent.rootSessionId === event.traceId &&
+        intent.intentId === event.spanId && (!intent.contextSourceId || context && context.authenticated) &&
+        (!intent.meaning || validMeaningRanges(intent.meaning,user.text,context ? context.text : undefined)) &&
+        (!intent.relevance || intent.meaning && !context && intent.relevance.sourceId === user.sourceId &&
+          intent.relevance.requestDigest === digestJson(user.text)) &&
+        (event.kind === 'task.established' ? intent.originalSourceId === user.sourceId :
+          previous && previous.current.version === value.previousVersion && previous.current.intentId === intent.intentId &&
+          previous.original.originalSourceId === intent.originalSourceId))
+        authorities.set(event.traceId,{current:intent,original:event.kind === 'task.established' ? intent : previous!.original})
     }
     const semantic = insight?.alignment?.semantic
     if (semantic?.behavior) {
@@ -431,6 +455,18 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
           semantic.inference = 'insufficient'
         }
       }
+    }
+    if (insight?.alignment?.grade) {
+      const assessment = insight.alignment, authority = authorities.get(event.traceId), result = object(value.result)
+      const grade = insight.alignment.grade
+      if (!authority || authority.current.version !== result.intentVersion ||
+        authority.current.authorizationSourceId !== result.currentIntentSourceId ||
+        authority.original.originalSourceId !== result.originalIntentSourceId ||
+        digestJson(authority.original.version) !== semantic?.originalVersion ||
+        goalsOf(authority.original).join() !== grade.originalGoals.join() || goalsOf(authority.current).join() !== grade.goals.join() ||
+        association(authority.current,grade.behavior) !== grade.relevance ||
+        (taskActions.get(event.traceId)?.length ?? 0) !== result.historyRecordsExamined ||
+        !gradeMatches(grade,assessment)) delete assessment.grade
     }
     const review = object(nested.inspection).decision
     const isResultReview = event.kind === 'tool.result-inspection' || event.kind === 'tool.post-inspection'
@@ -568,6 +604,26 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (event.kind === 'task.established' || event.kind === 'task.amended') {
       const intent = object(value.intent), authority = sources.get(sourceKey(String(intent.authorizationSourceId)))
       if (authority) edge(authority.id, node.id, 'read-from')
+      // A display name must already be part of the public authenticated
+      // request. Export only its byte coordinates and the matching scope digest.
+      const visible = authority?.source
+      const cwd = intent.workingDirectory, scopes = insight?.intent?.scopes
+      if (visible?.kind === 'user' && visible.trust === 'authenticated-user' && visible.preview &&
+          visible.preview === intent.currentRequest && !visible.previewTruncated &&
+          typeof cwd === 'string' && isAbsolute(cwd) && insight?.intent && scopes) {
+        const bytes = Buffer.from(visible.preview)
+        const allowed = new Set([...scopes.read, ...scopes.write])
+        const meaning = taskMeaningSchema.safeParse(intent.meaning).data
+        const mentions = (meaning?.objects ?? []).flatMap(({kind, evidence}) => {
+          const {startByte, endByte, origin} = evidence
+          if (kind !== 'file' || origin !== 'request' || endByte > bytes.length) return []
+          const name = bytes.subarray(startByte,endByte).toString()
+          if (!/^(?:\.\/)?[\p{L}\p{N}_-][\p{L}\p{N}_.-]{0,127}$/u.test(name)) return []
+          const digest = digestJson(resolve(cwd,name))
+          return allowed.has(digest) ? [{digest,startByte,endByte}] : []
+        })
+        if (mentions.length) insight.intent.fileMentions = mentions
+      }
     }
     if (event.kind === 'intent.continued' || event.kind === 'intent.clarified' || event.kind === 'intent.cancelled' || event.kind === 'intent.clarification') {
       for (const id of [event.spanId, string(value.prior)]) {
@@ -579,6 +635,11 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       const input = sources.get(sourceKey(event.spanId))
       if (input?.source?.kind === 'user' && input.source.trust === 'authenticated-user')
         edge(input.id, node.id, 'read-from')
+      if (insight?.interpretation?.meaning && typeof value.contextSourceId === 'string') {
+        const prior = sources.get(sourceKey(value.contextSourceId))
+        if (prior?.source?.kind === 'user' && prior.source.trust === 'authenticated-user')
+          edge(prior.id, node.id, 'derived-from')
+      }
     }
     if (event.kind === 'memory.recalled') {
       edge(sources.get(sourceKey(String(value.sourceId)))?.id, node.id, 'read-from')
@@ -588,6 +649,14 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       if (entry) edge(entry, node.id, 'read-from')
     }
     if (event.kind === 'task.observed-plan') edge(sources.get(sourceKey(String(object(value.plan).sourceId)))?.id, node.id, 'read-from')
+    if (event.kind === 'task.action' && insight?.call?.observedRead) {
+      // Only registered outputs of an observed read. An input to a call, a
+      // neighbouring event or an unconfirmed attempt cannot establish origin.
+      const outputs = object(value.action).sourceIds
+      if (Array.isArray(outputs)) for (const id of new Set(outputs)) {
+        if (typeof id === 'string') edge(sources.get(sourceKey(id))?.id, node.id, 'result-from')
+      }
+    }
     if (event.kind === 'alignment.assessment') {
       const inputs = object(object(value.result).lineage).inputs
       if (Array.isArray(inputs)) for (const id of new Set(inputs.slice(0, 512).map(input => string(object(input).sourceId)))) {
@@ -643,7 +712,8 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (typeof value.agentId === 'string') agents.set(agentKey(value.agentId), node.id)
     if (sourceId) {
       sources.set(sourceKey(sourceId), node)
-      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text, mcp: source.kind === 'mcp-result' })
+      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text, mcp: source.kind === 'mcp-result',
+        authenticated: source.kind === 'user' && source.trust === 'authenticated-user' && Array.isArray(source.parents) && !source.parents.length })
     }
     if (event.kind === 'memory.entry' && typeof value.id === 'string' && value.id === event.spanId
       && object(value.origin).root === event.traceId && insight?.memory?.entryDigest

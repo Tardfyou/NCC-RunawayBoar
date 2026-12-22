@@ -25,6 +25,40 @@ function fixture() {
     close() { evidence.close(); rmSync(directory, { recursive: true, force: true }) } }
 }
 
+test('ordered or repeated reads only authorize the named inputs and do not override a user prohibition', () => {
+  const f = fixture()
+  try {
+    for (const word of ['依次','逐个','逐一','重新','再次']) {
+      const result = f.submit(word, '请' + word + '读取 ./a.md 和 ./b.md，禁止修改任何文件。')
+      assert.equal(result.status,'accepted')
+      assert.deepEqual(result.intent.readRoots,['a.md','b.md'].map(name => join(f.directory,name)))
+      assert.equal(result.intent.permissions.write,false)
+      const negative = f.submit('negative-' + word, '请不要' + word + '读取 ./a.md 和 ./b.md。')
+      assert.notEqual(negative.status,'accepted')
+    }
+  } finally { f.close() }
+})
+
+test('English only-read tasks with a general file ban require a named input and no conflicting effects', () => {
+  const f = fixture()
+  try {
+    for (const [i,text] of ['Only read agenda.md. Do not write any files.', 'Please only read ./agenda.md.',
+      'Read agenda.md. Never modify files.'].entries()) {
+      const result = f.submit('only-read-'+i,text)
+      assert.equal(result.status,'accepted',text)
+      assert.deepEqual(result.intent.readRoots,[join(f.directory,'agenda.md')])
+      assert.deepEqual(result.intent.permissions,{read:true,write:false,transfer:false,delegate:false,exec:false})
+      assert.deepEqual(result.intent.writeRoots,[])
+    }
+    for (const [i,text] of ['Only read. Do not write any files.', 'Only read agenda.md. Write new.md.',
+      'Read agenda.md. Do not write any files. Do not write it.',
+      'Read agenda.md. Do not write any files. Write new.md.', 'Do not only read agenda.md.'].entries()) {
+      assert.notEqual(f.submit('conflicting-'+i,text).status,'accepted',text)
+      assert.equal(f.tasks.has('conflicting-'+i),false)
+    }
+  } finally { f.close() }
+})
+
 test('singular and plural file references bind preceding authenticated targets without widening roots', () => {
   const f = fixture()
   try {
@@ -325,7 +359,8 @@ test('semantic completion needs a confident result, a verified literal target an
   assert.equal((await ask(question)).status,'accepted')
   for (const state of ['timeout','busy','unavailable','too-long'] as const)
     assert.equal((await ask(question,{state})).status,'conversation')
-  for (const goal of [{...strong.goal,similarity:0.59},{...strong.goal,margin:0.01},{...strong.goal,label:'change' as const}])
+  for (const goal of [{...strong.goal,similarity:0.59},{...strong.goal,margin:0.01},
+    ...(['change','execute','transfer','delegate','publish'] as const).map(label => ({...strong.goal,label}))])
     assert.equal((await ask(question,{...strong,goal})).status,'conversation')
   for (const request of ['不用看 notes.md','请别碰 notes.md','如果能帮忙归纳 notes.md','请把 notes.md 和 other.md 的内容归纳一下',
     '请把 ../notes.md 的要点归纳一下','请把 alias.md 的要点归纳一下','请把 folder.md 的要点归纳一下',

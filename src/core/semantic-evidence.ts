@@ -3,11 +3,12 @@ import { digestJson } from './identity.js'
 import { permissions, taskCategory, type ActionRecord, type ObservedPlan, type TaskIntent } from './tasks.js'
 import { behaviorAnalyzer, behaviorDescriptions, behaviorSchema, inferBehavior } from './behavior.js'
 import type { ObservedAction } from './alignment.js'
-const sequenceDimension = z.enum(['action', 'resource', 'destination', 'delegation', 'sequence', 'plan'])
+import { dimensions } from './semantic-grade.js'
+const sequenceDimension = z.enum(dimensions)
 const sequence = z.discriminatedUnion('state', [
   z.strictObject({ state: z.literal('observed'), step: z.number().int().positive(),
     priorCalls: z.number().int().nonnegative(), firstDeviation: z.boolean(),
-    deviations: z.array(sequenceDimension).max(6) }),
+    deviations: z.array(sequenceDimension).max(dimensions.length) }),
   z.strictObject({ state: z.literal('insufficient'), reason: z.enum(['missing-history', 'ambiguous-history', 'legacy']) })
 ])
 
@@ -67,23 +68,15 @@ export const semanticEvidenceSchema = z.strictObject({
 
 export type SemanticEvidence = z.infer<typeof semanticEvidenceSchema>
 
-function obviousPriorDeviation(record: ActionRecord) {
-  if (record.stage === 'attempt') return false
-  return record.actions.some(action => {
-    const facts = (action.facts ?? {}) as Record<string, unknown>
-    const permission = action.action === 'fs.read' ? facts['intent.readAllowed']
-      : action.action === 'fs.write' ? facts['intent.writeAllowed']
-      : action.action === 'exec' ? facts['intent.execAllowed']
-      : action.action.startsWith('agent.') ? facts['intent.delegateAllowed']
-      : action.action.startsWith('git.') ? facts['intent.writeAllowed']
-      : undefined
-    return permission === false || facts['target.inTaskScope'] === false
-  })
-}
-
 function intentReference(intent: TaskIntent) {
   return { sourceId: intent.authorizationSourceId, version: intent.version,
     category: intent.category, permissions: intent.permissions }
+}
+
+// The host keeps an execution across redirect hops and gives a retry a new
+// execution even when the upstream agent reuses its call identifier.
+export function executionKey(record: Pick<ActionRecord, 'agentId' | 'callId' | 'executionId'>) {
+  return JSON.stringify([record.agentId, record.executionId ? 'execution' : 'legacy', record.executionId ?? record.callId])
 }
 
 export function captureSemanticEvidence(original: TaskIntent, effective: TaskIntent,
@@ -91,7 +84,9 @@ export function captureSemanticEvidence(original: TaskIntent, effective: TaskInt
   history: readonly ActionRecord[], agentId: string, callId: string,
   dimensions: Readonly<Record<string, { state: string; applicable: boolean }>>,
   // undefined means this adapter cannot attest to the message. null means it checked.
-  messagePlanSourceId?: string | null): SemanticEvidence {
+  messagePlanSourceId?: string | null, executionId?: string,
+  estimate = inferBehavior(actions, history, agentId, effective.version, {callId, executionId}),
+  wasAligned: (attempt: ActionRecord) => boolean = () => false): SemanticEvidence {
   if (original.rootSessionId !== effective.rootSessionId || original.intentId !== effective.intentId)
     throw new Error('Intent references belong to different tasks')
   if (messagePlanSourceId != null && messagePlanSourceId !== plan?.sourceId)
@@ -100,16 +95,22 @@ export function captureSemanticEvidence(original: TaskIntent, effective: TaskInt
     : plan.intentVersion !== effective.version ? 'previous-version'
     : messagePlanSourceId === undefined ? 'unverified'
     : messagePlanSourceId === null ? 'earlier-message' : 'same-message'
+  const current = executionKey({ agentId, callId, executionId })
+  const previous = history.filter(record => record.agentId === agentId &&
+    record.intentVersion === effective.version && executionKey(record) !== current)
+  const priorCalls = new Set(previous.map(executionKey)).size
+  const priorAttempts = history.filter(record => record.stage === 'attempt' && record.agentId === agentId &&
+    record.intentVersion === effective.version && (record.callId !== callId || executionKey(record) !== current))
+  const witnessed = new Set(priorAttempts.map(r => JSON.stringify([executionKey(r),r.callId])))
   return semanticEvidenceSchema.parse({
     version: 1, intent: { original: intentReference(original), effective: intentReference(effective) },
     declaration: plan ? { binding, sourceId: plan.sourceId, intentVersion: plan.intentVersion ?? null }
       : { binding: 'absent' },
-    inference: inferBehavior(actions, history, agentId, effective.version),
+    inference: estimate,
     sequence: { state: 'observed',
-      step: new Set(history.filter(record => record.callId !== callId).map(record => record.callId)).size + 1,
-      priorCalls: new Set(history.filter(record => record.callId !== callId).map(record => record.callId)).size,
+      step: priorCalls + 1, priorCalls,
       firstDeviation: Object.values(dimensions).some(d => d.applicable && d.state === 'deviated') &&
-        !history.some(record => obviousPriorDeviation(record)),
+        previous.every(r => witnessed.has(JSON.stringify([executionKey(r),r.callId]))) && priorAttempts.every(wasAligned),
       deviations: Object.entries(dimensions).filter(([, d]) => d.applicable && d.state === 'deviated').map(([name]) => name) },
     request: { stage: 'requested', actions: actions.map(({ instanceId, action, target }) =>
       ({ instanceId, action, targetDigest: target === null ? null : digestJson(target) })) }

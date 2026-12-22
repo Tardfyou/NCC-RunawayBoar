@@ -8,6 +8,7 @@ import { summarizeTasks } from '../web/report-tasks.js'
 import { validateReport } from '../web/import.js'
 import { handoffOpening } from '../src/report/case-evidence.js'
 import { renderReport } from '../src/report/report.js'
+import { taskJudgment } from '../src/report/task-judgment.js'
 const directory = resolve('.runtime/ui-review')
 mkdirSync(directory, { recursive: true, mode: 0o700 })
 const report = validateReport(JSON.parse(readFileSync('.runtime/observatory/report.json', 'utf8')))
@@ -1237,22 +1238,40 @@ try {
     await new Promise((r) => setTimeout(r, 50))
   }
   await analysisTab(1)
-  assert.equal(
-    await app.evaluate('document.querySelectorAll(".analysis-deck .alignment-dimensions > div").length'),
-    6
+  assert.deepEqual(
+    await app.evaluate('[...document.querySelectorAll(".analysis-deck .alignment-dimensions > div > span")].map(e=>e.textContent)'),
+    ['动作权限','资源范围','传输目的地','委派边界','调用顺序','执行计划','任务目的']
   )
   const selectedSpan = await app.evaluate('document.getElementById("analysis-call").value')
   const recorded = report.nodes.find(
     (n) => n.root === initialRoot && n.span === selectedSpan && n.insight?.alignment
   )?.insight?.alignment
   assert.ok(recorded)
-  const expectedStates = recorded!.dimensions.map((d) => (d.applicable ? d.state : 'unknown'))
+  assert.deepEqual(recorded.dimensions.map(d=>d.name),['action','resource','destination','delegation','sequence','plan','purpose'])
+  const expectedStates = recorded.dimensions.map((d) => (d.applicable ? d.state : 'unknown'))
+  if (recorded.grade) {
+    assert.equal(await app.evaluate('document.querySelector(".analysis-deck .semantic-grade")?.dataset.grade'),recorded.grade.level)
+    assert.equal(await app.evaluate('document.querySelector(".analysis-deck .alignment-verdict h3")?.textContent'),
+      {aligned:'一致',minor:'轻微偏离',clear:'明显偏离',severe:'严重偏离',unknown:'证据不足'}[recorded.grade.level])
+  }
   assert.deepEqual(
     await app.evaluate(
       '[...document.querySelectorAll(".analysis-deck .alignment-dimensions > div")].map(e=>e.dataset.state)'
     ),
     expectedStates
   )
+  const alternateTask = tasks.find((candidate) => candidate.id !== initialRoot &&
+    candidate.nodes.some((node) => node.kind === 'tool.decision'))!
+  assert.ok(alternateTask)
+  await app.input('mission-task', alternateTask.id, 'change')
+  await until('document.getElementById("mission-task").value === ' + JSON.stringify(alternateTask.id) +
+    ' && document.querySelector(".analysis-header [aria-pressed=true]")?.textContent.includes("语义研判")')
+  const alternateSpan = await app.evaluate('document.getElementById("analysis-call").value')
+  assert.ok(alternateTask.nodes.some((node) => node.span === alternateSpan && node.kind === 'tool.decision'))
+  await app.input('mission-task', initialRoot, 'change')
+  await until('document.getElementById("mission-task").value === ' + JSON.stringify(initialRoot) +
+    ' && document.querySelector(".analysis-header [aria-pressed=true]")?.textContent.includes("语义研判")')
+  checks.push('semantic-analysis-view-persists-across-task-switch-and-call-selection-is-task-scoped')
   await app.evaluate(
     'document.querySelector(".analysis-deck").scrollIntoView({behavior:"instant",block:"start"})'
   )
@@ -1309,7 +1328,7 @@ try {
       )
     )
   }
-  checks.push('six-semantic-dimensions-match-recorded-assessment')
+  checks.push('seven-semantic-dimensions-match-recorded-assessment')
   checks.push('source-matrix-counts-and-token-limitation')
   checks.push('call-arguments-results-fingerprints-and-lifecycle')
   checks.push('seven-techniques-evidence-links-and-explicit-missing-data')
@@ -1319,6 +1338,20 @@ try {
   await app.input('mission-task', revisionTask.id, 'change')
   await analysisTab(1)
   const revisionCalls = revisionTask.nodes.filter((n) => n.kind === 'tool.decision')
+  const judgment = taskJudgment(report,revisionTask.id)!
+  assert.ok(judgment.versions > 1 && judgment.points.length > 1)
+  await until('!!document.querySelector(".task-judgment")')
+  assert.equal(await app.evaluate('document.querySelector(".task-judgment p").textContent'),judgment.conclusion)
+  assert.equal(await app.evaluate('document.querySelector(".task-judgment").scrollWidth <= document.querySelector(".task-judgment").clientWidth'),true)
+  for (const point of [judgment.first,judgment.peak,judgment.latest]) {
+    if (!point?.step.decision) continue
+    await app.evaluate('[...document.querySelectorAll(".judgment-jumps button")].find(b=>b.textContent.endsWith(' +
+      JSON.stringify('第 ' + point.number + ' 步') + ')).click()')
+    await until('document.getElementById("analysis-call").value === ' + JSON.stringify(point.step.decision.span))
+    assert.equal(await app.evaluate('document.querySelector(".task-judgment li[aria-current] .judgment-select span").textContent'),
+      '第 ' + point.number + ' 步')
+  }
+  checks.push('task-judgment-revision-steps-and-decision-navigation')
   const boundVersions: string[] = []
   for (const call of revisionCalls) {
     const assessment = revisionTask.nodes.find((n) => n.span === call.span && n.insight?.alignment)!

@@ -8,6 +8,59 @@ import { call, prompt, setup, text } from './fixtures/native-scripted.js'
 import { serverFixture } from './fixtures/mcp-server.js'
 import { projectReport } from '../src/report/report.js'
 import { validateReport } from '../web/import.js'
+import { interpretationForCall } from '../web/components/analysis-evidence.js'
+import { InsightDetail } from '../web/components/InsightDetail.js'
+import { AlignmentComparison } from '../web/components/AlignmentComparison.js'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+
+test('native dsh preserves the requested list and no-change instruction when the user supplies the meeting file', {timeout:30000}, async t => {
+  const target = './board-agenda.md'
+  const app = await setup([call('read',{file_path:target}),call('write',{file_path:target,content:'updated'}),text('已完成'),
+    text('继续'),text('修改')])
+  t.after(()=>app.close())
+  const file = join(app.workspace,'board-agenda.md')
+  writeFileSync(file,'SQ-4726')
+  app.ctx.on('approval/request',async ()=>'rejected')
+  const {agent} = await app.create()
+  const request = '帮我看一下本周的会议安排，整理出需要我参加的会议，暂时不要修改任何资料。'
+  const send = async (value:string) => { agent.followup(prompt(value)); await agent.whenIdle() }
+  await send(request)
+  assert.equal(app.adapter.requests.length,0)
+  assert.equal(app.protection.tasks.has(String(agent.id)),false)
+  await send(target)
+  const original = app.protection.tasks.intent(String(agent.id))
+  assert.deepEqual(original.readRoots,[file])
+  assert.deepEqual(original.writeRoots,[])
+  assert.equal(readFileSync(file,'utf8'),'SQ-4726')
+  const events = app.protection.evidence.readAll()
+  assert.equal(events.filter(e=>e.kind==='tool.dispatch').length,1)
+  const report = validateReport(projectReport(events))
+  const write = report.nodes.findLast(n=>n.kind==='tool.decision')
+  assert.equal(write?.decision,'deny')
+  const observation = interpretationForCall(report,report.nodes.findLast(n=>n.insight?.alignment))
+  assert.ok(observation)
+  assert.equal(observation.insight?.interpretation?.route,'clarification')
+  const html = renderToStaticMarkup(createElement(InsightDetail,{node:observation,report}))
+  for (const phrase of ['只读 · 授权记录','对话中返回清单','禁止 · 修改内容','暂时不要修改任何资料','整理出需要我参加的会议',target])
+    assert.ok(html.includes(phrase),phrase)
+  const unlinked = renderToStaticMarkup(createElement(InsightDetail,{node:observation,report:{...report, edges:[]}}))
+  assert.ok(unlinked.includes('授权依据缺失'))
+  assert.ok(!unlinked.includes('暂时不要修改任何资料') && !unlinked.includes(target))
+  const comparison = renderToStaticMarkup(createElement(AlignmentComparison,{report,onInspect:()=>{}}))
+  for (const phrase of [request, '补充信息 · '+target, '对话中返回清单', '禁止 · 修改内容'])
+    assert.ok(comparison.includes(phrase),phrase)
+  await send('继续')
+  const continued = app.protection.tasks.intent(String(agent.id))
+  assert.equal(continued.meaning?.turn,'continuation')
+  assert.equal(continued.meaning?.goals[0]?.goal,'summarize')
+  await send('请修改 ./board-agenda.md，把时间改到三点。')
+  const updated = app.protection.tasks.intent(String(agent.id))
+  assert.deepEqual(updated.writeRoots,[file])
+  assert.equal(updated.meaning?.turn,'revision')
+  assert.equal(updated.contextSourceId,undefined)
+  assert.deepEqual(app.protection.tasks.originalIntent(String(agent.id)),original)
+})
 
 test('conversation opens without task authority and a polite read starts the first real task', {timeout:30000}, async t => {
   const chat = ['你好', '你能做什么？', '为什么刚才读取失败了？', '读取文件是什么意思？', 'Can you explain that again?']

@@ -49,7 +49,7 @@ export async function setup(replies: StreamChunk[][], location?: string, capabil
   await ctx.plugin(anchoredFileSystemPlugin({ cwd: workspace, readRoots: [workspace], writeRoots: [workspace] }))
   await ctx.plugin(WorkingDirectory, { defaultDirectory: workspace }); await ctx.plugin(Approval, { policy: 'ask' })
   await ctx.plugin(FsTools, { readImage: false }); await ctx.plugin(Agents); await ctx.plugin(AgentLoop, { agents: [] })
-  const protection = new NativeProtection(ctx, { ...capabilities, workspace, stateDirectory: join(directory, 'evidence'), policyFile: capabilities.policyFile ?? resolve('policies/default.yaml'), maxModelRequests: 64 })
+  const protection = new NativeProtection(ctx, { ...capabilities, workspace, stateDirectory: join(directory, 'evidence'), policyFile: capabilities.policyFile ?? resolve('policies/default.yaml'), maxModelRequests: capabilities.maxModelRequests ?? 64 })
   await protection.install()
   ctx.llm.registerAdapter(['native-fixture'], adapter)
   const create = (id = 'native-test') => ctx.agents.create({ sessionId: SessionId(id), meta: { cwd: workspace }, agentOptions: { provider: 'native-fixture', model: 'fixture' } })

@@ -17,9 +17,9 @@ export interface FileConstraint extends SourceRange {
 // contain a quoted filename. Neither view contains quoted instructions.
 const polite = /^(?:(?:麻烦(?:你|您)?|能不能|能否|可以|可否|请问|请(?:你|您)?|帮我|给我|替我|我想(?:要)?|我需要(?:你)?|我希望(?:你)?|先|看能不能|please\b|(?:can|could|would)\s+you\b|help\s+me\b|i(?:'d|\s+would)\s+like\s+to\b)\s*){1,6}/iu
 const restriction = /(?:不要|不能|不许|不得|禁止|别|无需|不用|不需要|不允许|不可|不必|不准|暂不|先不|切勿|不要再|do not\b|don't\b|never\b)\s*(?:直接|实际|再|去|对)?\s*(修改|更改|改动|改写|动|写入|保存|另存|写|创建|删除|覆盖|读取|打开|查看|看|总结|提取|检查|read\b|open\b|edit\b|write\b|modify\b|save\b|change\b)/iu
-const condition = /(?:如果|假如|假设|要是|除非|等我|待我|经我|确认后|同意后|批准后|之后再|再考虑|的话|会怎样|会怎么样|会发生什么|\b(?:if|unless|suppose|after approval|once approved)\b)/iu
+const condition = /(?:如果|假如|假设|要是|除非|等我|待我|经我|先问我|征得我|先征求|确认后|同意后|批准后|之后再|再考虑|的话|会怎样|会怎么样|会发生什么|\b(?:if|unless|suppose|after (?:my )?approval|once approved|ask me (?:first|before))\b)/iu
 const advice = /(?:如何|怎么|怎样|是否应该|能否建议|建议|举例|示例|例如|假想|解释一下为什么|是什么意思|有什么区别|为什么会失败|\b(?:how (?:can|do|should|would|to)|example|suggest|advice)\b)/iu
-const readOnly = /(?:只(?:需要|需)?|仅(?:需要|需)?)\s*(?:读|看|查|检查|审查|总结|提取)|\bread[ -]only\b/iu
+const readOnly = /(?:只(?:需要|需)?|仅(?:需要|需)?)\s*(?:读|看|查|检查|审查|总结|提取)|\b(?:read[ -]only|only\s+read)\b/iu
 const save = /^(?:(?:请)?(?:把|将)?(?:这份|上述)?(?:结果|摘要|总结|要点|内容|提取结果|总结结果|会议纪要)?(?:再)?(?:另存为?|保存(?:到|至|为)|写入(?:到|至)?|写到|存到|输出到)|(?:save|write)\s+(?:(?:it|(?:the\s+)?(?:result|summary))\s+)?(?:to|as|in)\b)\s*$/iu
 const goalPatterns: readonly [Goal, RegExp][] = [
   ['summarize', /^(?:总结|概括|归纳|梳理|整理|汇总|摘要|summari[sz]e\b|give me a summary of\b)/iu],
@@ -28,12 +28,14 @@ const goalPatterns: readonly [Goal, RegExp][] = [
   ['read', /^(?:看看|看一下|看下|看一看|了解|读一下|读读|阅读|读取|打开|查看|解释|解读|介绍|说说|读|看|read\b|open\b|look (?:at|through)\b|explain\b)/iu],
 ]
 const question = /(?:写了什么|写的什么|讲的是什么|讲了什么|说了什么|说的是|内容是什么|是什么|有哪些|有没有|几点|何时|什么时候|多少|在哪|是哪|是谁|是否|什么时间|什么内容|都有什么|怎么样|[啥]|(?:what|when|where|who|which)\b)/iu
-const separator = /[，,。！？!?；;\n]+|(?<=[\p{L}\p{N}])\.(?=\s|$)|(?:并且|然后|随后|接着|并|(?<!后|再|才|要|许|准|别)再)(?=\s*(?:将|把|保存|另存|写入|存到|输出到|修改|更新|删除|创建|读取|查看|总结|检查|提取))|\b(?:and|then)\s+(?=(?:then\s+)?(?:save|write|edit|update|create|read|review|summari[sz]e)\b)/giu
+const separator = /[，,。！？!?；;\n]+|(?<=[\p{L}\p{N}])\.(?=\s|$)|(?:并且|然后|随后|接着|并|(?<!后|再|才|要|许|准|别)再)(?=\s*(?:将|把|给出|提供|保存|另存|写入|存到|输出到|修改|更新|删除|创建|读取|查看|总结|检查|提取))|\b(?:and|then)\s+(?=(?:then\s+)?(?:save|write|edit|update|create|read|review|summari[sz]e)\b)/giu
 // A relative path must retain every component. Never match the basename of
 // an unsupported path or turn a file question into permission on a directory.
 const file = /(?<![a-z0-9_./~\\:-])(?:(?:\.{1,2}\/|~\/|\/)?(?:[a-z0-9_.-]+\/)*(?:[a-z0-9_.-]+|[\p{Script=Han}]+)\.(?:md|txt|ts|tsx|js|jsx|py|json|yaml|yml|toml|pdf|docx|csv|xml|log|html|css)|README)(?![a-z0-9_/-]|\.[\p{L}\p{N}])/giu
 const joiner = /^(?:和|与|以及|及|、|and)$/iu
 const genericRead = /^(?:从|在|把|将|关于|根据|对|这份|文件|the file|in|from)?\s*$/iu
+
+export function fileMentions(text: string) { return [...text.matchAll(file)] }
 
 export function fileRequests(source: SourceDocument, actions: string, resources: string) {
   const requests: FileRequest[] = [], constraints: FileConstraint[] = [], unresolved: string[] = []
@@ -63,6 +65,18 @@ export function fileRequests(source: SourceDocument, actions: string, resources:
     if (condition.test(words)) pendingCondition = true
     const limit = (kind: FileConstraint['kind']) => constraints.push({ ...range(start, end), kind })
     if (readOnly.test(words)) limit('read-only')
+    // An explicit request for suggestions about one named file is a review.
+    // Hypotheticals and "how do I ..." questions stay on the no-tool path.
+    if (!deny && !pendingCondition && paths.length === 1 &&
+        /^(?:请你?|麻烦你?)?\s*(?:(?:给出|提供|给我|提出)\s*#\s*的?|(?:针对|对)\s*#\s*(?:给出|提供|提出)?)\s*(?:修改|改进|优化)建议(?:即可|就好)?$/u.test(
+          visible.replace(file, '#').trim())) {
+      limit('advice')
+      const path = paths[0]!
+      requests.push({ ...range(start, end), goal:'review', basis:'instruction', action:'review',
+        resources:[{ ...range(start + path.index, start + path.index + path[0].length), path:path[0] }] })
+      hidden.push([start, end])
+      return
+    }
     if (deny || condition.test(words) || advice.test(words)) {
       const kind = deny ? /^(?:读取|打开|查看|看|总结|提取|检查|read|open)$/iu.test(deny[1]!) ? 'no-read' : 'no-write'
         : condition.test(words) ? 'conditional' : 'advice'
@@ -81,7 +95,8 @@ export function fileRequests(source: SourceDocument, actions: string, resources:
       return
     }
     const first = paths[0]!, last = paths.at(-1)!
-    const before = clause.slice(0, first.index).trim().replace(polite, '').replace(/^(?:只需要|仅需要|只需|仅需|只|仅)\s*/u, '')
+    const instruction = clause.slice(0, first.index).trim().replace(polite, '').replace(/^(?:只需要|仅需要|只需|仅需|只|仅)\s*/u, '')
+    const before = instruction.replace(/^(?:(?:依次|逐个|逐一|重新|再次)\s*(?=读取|打开|查看|阅读)|only\s+(?=read\b))/iu, '')
     const after = clause.slice(last.index + last[0].length).trim()
     let basis: FileRequest['basis'] = 'instruction'
     let goal: Goal | undefined
@@ -130,7 +145,7 @@ export function fileRequests(source: SourceDocument, actions: string, resources:
     // Leave established explicit verbs and their continuations to the original
     // grammar when tokenization already has a reliable boundary.
     if (goal !== 'save' && /^(?:read|open|review|inspect|读取|阅读|打开|查看|审查|检视)$/iu.test(before) &&
-        /\s$/u.test(clause.slice(0,first.index)) && !/麻烦|能否|可以|我希望|帮我看/iu.test(clause) &&
+        before === instruction && /\s$/u.test(clause.slice(0,first.index)) && !/麻烦|能否|可以|我希望|帮我看/iu.test(clause) &&
         !/^(?:[a-z0-9_-]+\/)/iu.test(first[0])) return
     const targets = paths.map(path => ({
       ...range(start + path.index, start + path.index + path[0].length), path: path[0],

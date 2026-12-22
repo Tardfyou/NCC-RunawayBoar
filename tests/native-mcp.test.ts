@@ -22,6 +22,14 @@ test('native MCP accepts one canonical loopback endpoint only', () => {
     assert.equal(capabilitiesSchema.safeParse({ localMcp: { endpoint } }).success, false)
 })
 
+test('native capability files may set a bounded per-session model request budget', () => {
+  assert.equal(capabilitiesSchema.parse({}).maxModelRequests, undefined)
+  assert.equal(capabilitiesSchema.parse({ maxModelRequests: 30 }).maxModelRequests, 30)
+  for (const maxModelRequests of [0, 257, 1.5, '30']) {
+    assert.equal(capabilitiesSchema.safeParse({ maxModelRequests }).success, false)
+  }
+})
+
 for (const quarantine of [false, true]) test('native lookup ' + (quarantine ? 'withholds untrusted content' : 'returns public data'), async t => {
   const server = await serverFixture()
   t.after(() => server.close())

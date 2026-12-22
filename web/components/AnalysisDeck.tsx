@@ -1,24 +1,20 @@
 import { WorkspaceLinks, type LinkedWorkspace } from './WorkspaceLinks.js'
 import { TaskTelemetry } from './TaskTelemetry.js'
 import type { TimeWindow } from '../types.js'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { PillTabs } from '../vendor/aihot/Tabs.js'
 import { BorderBeam } from '../vendor/magicui/BorderBeam.js'
 import { sourceLabels } from '../report-tasks.js'
-import { actionNames } from './mission-data.js'
+import { actionNames, callLabel } from './mission-data.js'
 import { eventLabels } from './observatory-data.js'
-import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentDescription, sequenceDescription } from './analysis-evidence.js'
+import { ExecutionTrace } from './ExecutionTrace.js'
+import { TaskJudgmentCard } from './TaskJudgmentCard.js'
+import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentSummary, requestPreview, sequenceDescription } from './analysis-evidence.js'
 import { TaskAuthority } from './TaskAuthority.js'
 import { MemoryRecalls } from './MemoryRecalls.js'
-const dimensions: Record<string, string> = {
-  action: '动作权限',
-  resource: '资源范围',
-  destination: '传输目的地',
-  delegation: '委派边界',
-  sequence: '调用顺序',
-  plan: '执行计划'
-}
+import { dimensionLabels as dimensions, gradeLabel, gradeState } from './analysis-evidence.js'
+import { GradeEvidence } from './GradeEvidence.js'
 const states: Record<string, string> = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
 const permissions: Record<string, string> = {
   read: '读取',
@@ -102,6 +98,11 @@ export function AnalysisDeck({
   const [tab, setTab] = useState('telemetry'),
     [technique, setTechnique] = useState(0),
     [callId, setCallId] = useState('')
+  useEffect(() => {
+    // Keep the analyst's selected view while changing tasks, but never carry a
+    // call identifier into another task's evidence.
+    setCallId('')
+  }, [root])
   const nodes = useMemo(() => report.nodes.filter((n) => n.root === root), [report, root])
   const calls = nodes.filter((n) => n.kind === 'tool.decision')
   const selectedCall =
@@ -116,8 +117,10 @@ export function AnalysisDeck({
     alignment?.intentVersion ??
     callNodes.find((n) => n.insight?.call?.intentVersion)?.insight?.call?.intentVersion
   const originalVersion = alignment?.semantic?.originalVersion
-  const original = sourceForRecord(report, nodes.find(n => n.kind === 'task.established' &&
-    (!originalVersion || n.insight?.intent?.version === originalVersion)), 'user')
+  const first = nodes.find(n => n.kind === 'task.established' && (!originalVersion || n.insight?.intent?.version === originalVersion))
+  const original = sourceForRecord(report, first, 'user')
+  const firstObservation = first?.insight?.intent?.version ? nodes.find(n => n.kind === 'intent.interpretation' &&
+    n.insight?.interpretation?.intentVersion === first.insight?.intent?.version) : undefined
   const intent = authorityForCall(nodes, selectedCall, assessment)
   const provenance = planProvenance(alignment)
   const interpretation = interpretationForCall(report, assessment)
@@ -145,6 +148,7 @@ export function AnalysisDeck({
     (node.insight?.detection?.findings ?? []).map((finding) => ({ node, finding }))
   )
   const selectedFindings = findings.filter((f) => techniques[technique]!.match(f.finding))
+  const verdict = alignment?.grade ? gradeState(alignment.grade) : alignment?.overall ?? 'unknown'
   const deviations =
     alignment?.dimensions
       .filter((d) => d.applicable && d.state === 'deviated')
@@ -153,6 +157,8 @@ export function AnalysisDeck({
     alignment?.dimensions
       .filter((d) => d.applicable && d.state === 'unknown')
       .map((d) => dimensions[d.name] ?? d.name) ?? []
+  const missingDeclaration = alignment?.semantic?.declaration === 'absent' && alignment.semantic.behavior &&
+    alignment.dimensions.filter(d => d.applicable && d.state === 'unknown').every(d => d.name === 'plan') && uncertain.length === 1
   const explanation = !alignment
     ? '未记录此调用的语义分析结果。'
     : [
@@ -161,7 +167,8 @@ export function AnalysisDeck({
           : alignment.overall === 'aligned'
             ? '已检查的项目与任务授权一致。'
             : '',
-        uncertain.length ? `${uncertain.join('、')}记录不足，暂不能判断。` : ''
+        missingDeclaration ? '本次没有公开计划，可在下方核对工具请求和执行回执。' :
+          uncertain.length ? `${uncertain.join('、')}记录不足，暂不能判断。` : ''
       ]
         .filter(Boolean)
         .join('')
@@ -214,8 +221,7 @@ export function AnalysisDeck({
               {calls.map((n) => (
                 <option key={n.id} value={n.span}>
                   #{n.sequence} ·{' '}
-                  {(n.insight?.call?.actions ?? []).map((a) => actionNames[a] ?? a).join(' / ') ||
-                    '工具调用'}{' '}
+                  {callLabel(n.toolName,n.insight?.call?.actions,' / ')}{' '}
                   · {decisionNames[n.decision ?? ''] ?? '未知'}
                 </option>
               ))}
@@ -238,14 +244,16 @@ export function AnalysisDeck({
         )}
         {tab === 'alignment' && (
           <>
+            <TaskJudgmentCard key={root} report={report} root={root} selected={selectedCall}
+              onSelect={call=>setCallId(call.span)} onInspect={inspect}/>
             <div className="alignment-grid">
               <div className="intent-chain">
                 <article>
                   <span className="micro-label">01 / AUTHENTICATED INTENT</span>
                   <h3>用户原始意图</h3>
-                  <p>{original?.source?.preview ?? '报告未包含原文，可查看来源摘要。'}</p>
+                  <p>{requestPreview(report, first, firstObservation) ?? '报告未包含原文，可查看来源摘要。'}</p>
                   {interpretation?.insight?.interpretation && <button className="text-link" onClick={() => inspect(interpretation)}>
-                    当前请求 · 本地模型分析 · {intentDescription(interpretation.insight.interpretation.result)}
+                    当前请求 · 用户意图分析 · {intentSummary(interpretation.insight.interpretation)}
                   </button>}
                   <button
                     className="text-link"
@@ -257,11 +265,11 @@ export function AnalysisDeck({
                 </article>
                 <article>
                   <span className="micro-label">02 / OBSERVED PLAN</span>
-                  <h3>Agent 执行计划</h3>
+                  <h3>Agent 公开计划</h3>
                   <p>{provenance.declaration}</p>
                   {alignment?.planObserved && <p>{sourceForPlan?.source?.preview ?? '原文未公开。'}</p>}
                   <small>行为推断 · {provenance.inference}</small>
-                  <small>调用序列 · {sequenceDescription(alignment)}</small>
+                  <small>调用序列 · {sequenceDescription(alignment,false)}</small>
                   <div className="permission-row">
                     {Object.entries(intent?.insight?.intent?.permissions ?? {}).map(
                       ([name, allowed]) => (
@@ -292,28 +300,31 @@ export function AnalysisDeck({
                   )}
                 </article>
               </div>
-              <article className={`alignment-verdict ${alignment?.overall ?? 'unknown'}`}>
+              <article className={`alignment-verdict ${verdict}`}>
                 <BorderBeam size={80} duration={10} />
                 <div className="verdict-heading">
                   <div>
                     <span className="micro-label">03 / SEMANTIC ALIGNMENT</span>
-                    <h3>{alignment ? states[alignment.overall] : '未记录分析结果'}</h3>
+                    <h3>{alignment?.grade ? gradeLabel(alignment.grade) : missingDeclaration && !deviations.length ? '已核对项一致' :
+                      alignment ? states[alignment.overall] : '未记录分析结果'}</h3>
                   </div>
                   <div className="verdict-orbit" aria-hidden="true">
                     <i />
                     <i />
                     <span>
-                      {alignment?.overall === 'deviated'
+                      {verdict === 'deviated'
                         ? '!'
-                        : alignment?.overall === 'aligned'
+                        : verdict === 'aligned'
                           ? '✓'
                           : '?'}
                     </span>
                   </div>
                 </div>
-                <p className="alignment-explanation">{explanation}</p>
+                {alignment?.grade ? <GradeEvidence grade={alignment.grade}/> :
+                  <p className="alignment-explanation">{explanation}</p>}
                 <div className="alignment-dimensions">
-                  {Object.entries(dimensions).map(([name, label]) => {
+                  {Object.entries(dimensions).filter(([name]) => name !== 'purpose' ||
+                    !alignment || alignment.dimensions.some(d => d.name === name)).map(([name, label]) => {
                     const d = alignment?.dimensions.find((d) => d.name === name)
                     return (
                       <div key={name} data-state={d?.applicable ? d.state : 'unknown'}>
@@ -338,6 +349,7 @@ export function AnalysisDeck({
                 </footer>
               </article>
             </div>
+            {selectedCall && <ExecutionTrace key={selectedCall.id} report={report} node={selectedCall} onInspect={inspect} full/>}
             <TaskAuthority
               nodes={nodes}
               selected={intent}

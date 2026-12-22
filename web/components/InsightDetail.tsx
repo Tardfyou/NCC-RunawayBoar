@@ -1,24 +1,61 @@
-import type { ReportNode } from '../../src/report/report.js'
+import type { ReportNode, SecurityReport } from '../../src/report/report.js'
+import type { TaskMeaning } from '../../src/core/intent-interpretation.js'
 import { scopeLabels } from './TaskAuthority.js'
-import { admissionDescription, planProvenance, intentDescription, sequenceDescription } from './analysis-evidence.js'
+import { admissionDescription, planProvenance, intentDescription, meaningLines, meaningAuthority, sequenceDescription } from './analysis-evidence.js'
 const states: Record<string, string> = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
-const dimensions: Record<string, string> = {
-  action: '动作权限',
-  resource: '资源范围',
-  destination: '传输目的地',
-  delegation: '委派边界',
-  sequence: '调用顺序',
-  plan: '执行计划'
+import { dimensionLabels as dimensions, gradeLabel } from './analysis-evidence.js'
+import { GradeEvidence } from './GradeEvidence.js'
+// Reuse only the sanitized previews linked to this exact observation. A
+// missing, ambiguous or truncated source never triggers a raw text lookup.
+function meaningExcerpts(node: ReportNode, report?: SecurityReport) {
+  const inputs = report?.edges.filter(e => e.to === node.id && (e.kind === 'read-from' || e.kind === 'derived-from')) ?? []
+  function bytes(kind: 'read-from' | 'derived-from') {
+    const links = inputs.filter(e => e.kind === kind)
+    if (links.length !== 1) return
+    const source = report?.nodes.find(n => n.id === links[0]!.from && n.root === node.root && n.sequence < node.sequence)?.source
+    if (source?.kind === 'user' && source.trust === 'authenticated-user' && source.preview)
+      return new TextEncoder().encode(source.preview)
+  }
+  const text = { request:bytes('read-from'), context:bytes('derived-from') }
+  return ({origin,startByte,endByte}: TaskMeaning['goals'][number]['evidence']) => {
+    const b = text[origin]
+    if (!b || endByte > b.length || endByte - startByte > 384) return
+    try { return new TextDecoder('utf-8',{fatal:true}).decode(b.subarray(startByte,endByte)) }
+    catch { return }
+  }
 }
-export function InsightDetail({ node }: { node: ReportNode }) {
+export function InsightDetail({ node, report }: { node: ReportNode; report?: SecurityReport }) {
   const insight = node.insight
   if (!insight || !Object.values(insight).some(Boolean)) return null
+  const meaning = insight.interpretation?.meaning
+  const lines = meaning && meaningLines(meaning)
+  const excerpt = meaning && meaningExcerpts(node,report)
   return (
     <section className="insight-detail" aria-label="结构化研判详情">
       {insight.interpretation && <>
-        <h4>用户意图分析 · 本地 BGE</h4>
-        <p>{intentDescription(insight.interpretation.result)}</p>
+        {meaning && lines && <>
+          <h4>用户意图分析 · {lines.title}</h4>
+          <dl>
+            {report && <><dt>本轮权限</dt><dd><strong>{meaningAuthority(report,node)}</strong></dd></>}
+            {lines.goals.length > 0 && <><dt>任务目标</dt><dd>{lines.goals.map((goal,i) => {
+              const original = excerpt?.(meaning.goals[i]!.evidence)
+              return <div key={i}>{goal}{original && <div>“{original}”</div>}</div>
+            })}</dd></>}
+            {lines.objects && <><dt>涉及对象</dt><dd>{lines.objects}
+              {[...new Set(meaning.objects.filter(o => o.kind === 'file').map(o => excerpt?.(o.evidence)))]
+                .map(path => path && <div className="mono" key={path}>{path}</div>)}
+            </dd></>}
+            {lines.outputs && <><dt>预期结果</dt><dd>{lines.outputs}</dd></>}
+            {lines.constraints && <><dt>操作限制</dt><dd>{lines.constraints}</dd></>}
+          </dl>
+          {meaning.partial && <p>仅展示已解析部分，请核对原始请求。</p>}
+          {lines.goals.length > 0 && <details><summary>查看目标依据</summary>
+            {meaning.goals.map(({evidence:e},i) => <p key={i}>第 {i+1} 项 · {e.origin === 'request' ? '本轮原话' : '前序原话'} · UTF-8 字节 [{e.startByte}, {e.endByte})</p>)}
+          </details>}
+        </>}
+        <h4>{meaning ? '准入依据与模型判断' : '用户意图分析 · 本地 BGE'}</h4>
         <p>{admissionDescription(insight.interpretation)}</p>
+        <p>{insight.interpretation.result.state === 'analyzed' && 'BGE 候选目标 · '}{intentDescription(insight.interpretation.result)}</p>
         {insight.interpretation.result.state === 'analyzed' && <p>目标相似度 {insight.interpretation.result.goal.similarity.toFixed(3)}
           {' · '}领先第二候选 {insight.interpretation.result.goal.margin.toFixed(3)}</p>}
       </>}
@@ -181,7 +218,8 @@ export function InsightDetail({ node }: { node: ReportNode }) {
       )}
       {insight.alignment && (
         <>
-          <h4>语义研判 · {states[insight.alignment.overall]}</h4>
+          <h4>语义研判 · {insight.alignment.grade ? gradeLabel(insight.alignment.grade) : states[insight.alignment.overall]}</h4>
+          {insight.alignment.grade && <GradeEvidence grade={insight.alignment.grade}/>}
           <div className="alignment-dimensions">
             {insight.alignment.dimensions.map((d) => (
               <div key={d.name} data-state={d.applicable ? d.state : 'unknown'}>
@@ -196,7 +234,7 @@ export function InsightDetail({ node }: { node: ReportNode }) {
             {planProvenance(insight.alignment).declaration}
           </p>
           <p>行为推断 · {planProvenance(insight.alignment).inference}</p>
-          <p>调用序列 · {sequenceDescription(insight.alignment)}</p>
+          <p>调用序列 · {sequenceDescription(insight.alignment,false)}</p>
           {insight.alignment.anomaly && (
             <p>
               本地 GRU · 依据 {insight.alignment.anomaly.historyLength} 次已完成操作，

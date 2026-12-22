@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,6 +34,41 @@ function read(directory: string, name: string): ObservedAction {
   return { instanceId: name, action: 'fs.read', target: join(directory, name), facts: {} }
 }
 function recorded({ action, target, facts }: ObservedAction) { return { action, target, facts } }
+
+test('execution identities survive reused call IDs, redirects, revisions and encrypted recovery', () => {
+  const f = fixture()
+  try {
+    const action = read(f.directory, 'README.md')
+    const first = randomUUID(), second = randomUUID()
+    const record = (executionId: string, callId: string, agentId = 'main') => {
+      for (const stage of ['attempt','observed'] as const)
+        f.tasks.record('root',{agentId, executionId, callId, stage, actions:[recorded(action)], sourceIds:[]})
+    }
+    record(first,'same')
+    record(first,'same:http:1')
+    record(second,'same')
+    record(randomUUID(),'same','child')
+    const identity = {agentId:'main',executionId:randomUUID(),sessionId:'s'}
+    const before = f.analyzer.analyze('root','same',[action],identity)
+    assert.equal(before.distinctCallsExamined,3)
+    assert.equal(before.semantic.sequence.state,'observed')
+    assert.equal(before.semantic.sequence.step,3)
+    const user = f.sources.register({kind:'user',trust:'authenticated-user',locator:'host:cli',version:'2',text:'Read README.md'},'root')
+    f.tasks.amend('root', user.sourceId, f.input)
+    f.evidence.close()
+    const reopened = new EvidenceStore(f.path, f.key)
+    try {
+      const sources = new SourceRegistry(reopened), tasks = new TaskLedger(sources,reopened)
+      sources.restore(reopened.readAll())
+      tasks.restore(reopened.readAll())
+      const after = new AlignmentAnalyzer(tasks,sources,reopened).analyze('root','same',[action],identity)
+      assert.equal(after.semantic.sequence.state,'observed')
+      assert.equal(after.semantic.sequence.step,1)
+      assert.equal(after.semantic.inference.state,'inferred')
+      assert.equal(after.semantic.inference.behavior,'read')
+    } finally { reopened.close() }
+  } finally { f.close() }
+})
 
 test('MCP plan binds server and tool at the same endpoint, with absent identities kept unknown', () => {
   const f = fixture()

@@ -2,17 +2,11 @@ import { anomalyProjection } from '../core/anomaly-projection.js'
 import { predictor } from '../core/behavior-weights.js'
 import { digestJson } from '../core/identity.js'
 import type { Behavior } from '../core/behavior.js'
-import { intentObservationSchema, type AdmissionRoute, type Interpretation } from '../core/intent-interpretation.js'
+import { intentObservationSchema, validMeaningRanges, type AdmissionRoute, type ObservedInterpretation, type TaskMeaning } from '../core/intent-interpretation.js'
 import { semanticEvidenceSchema, type SemanticEvidence } from '../core/semantic-evidence.js'
 import type { EvidenceEvent } from '../evidence/store.js'
-export const alignmentDimensions = [
-  'action',
-  'resource',
-  'destination',
-  'delegation',
-  'sequence',
-  'plan'
-] as const
+import { dimensions as alignmentDimensions, gradeSchema, type SemanticGrade } from '../core/semantic-grade.js'
+export { alignmentDimensions }
 export const toolActions = [
   'fs.read',
   'fs.write',
@@ -92,7 +86,7 @@ export interface ReportMemory {
   origin: 'same-task' | 'other-task' | 'unknown'
 }
 export interface ReportInsight {
-  interpretation?: { intentVersion: string | null; result: Interpretation; route?: AdmissionRoute | undefined } | undefined
+  interpretation?: { intentVersion: string | null; result: ObservedInterpretation; route?: AdmissionRoute | undefined; meaning?: TaskMeaning } | undefined
   approvalRejected?: boolean | undefined
   intent?:
     | {
@@ -100,6 +94,7 @@ export interface ReportInsight {
         permissions: Record<string, boolean>
         version?: string | null | undefined
         previousVersion?: string | null | undefined
+        fileMentions?: { digest: string; startByte: number; endByte: number }[]
         scopes?: Record<ScopeKind, string[]> | undefined
       }
     | undefined
@@ -116,6 +111,7 @@ export interface ReportInsight {
     | {
         anomaly?: ReturnType<typeof anomalyProjection.parse> | undefined
         overall: AlignmentState
+        grade?: SemanticGrade | undefined
         dimensions: { name: string; state: AlignmentState; applicable: boolean }[]
         history: number
         planObserved: boolean
@@ -158,6 +154,8 @@ export interface ReportInsight {
         argumentsDigest: string | null
         resultDigest: string | null
         dispatched: boolean | null
+        stage?: 'attempt' | 'observed' | 'blocked' | 'unknown' | undefined
+        method?: 'GET' | 'POST'
         observedRead?: true | undefined
         policyDigest: string | null
         delegation?: {
@@ -205,7 +203,8 @@ const scopeFields = {
 // explanations, arguments, results, field names, targets or arbitrary rule/version identifiers.
 export function projectInsight(
   event: EvidenceEvent,
-  source?: { sourceId: string; text: string; mcp?: boolean }
+  source?: { sourceId: string; text: string; mcp?: boolean; authenticated?: boolean },
+  context?: { sourceId: string; text: string; authenticated?: boolean }
 ): ReportInsight | undefined {
   const v = obj(event.data),
     nested = obj(v.data),
@@ -215,7 +214,15 @@ export function projectInsight(
   if (event.kind === 'intent.interpretation') {
     const observation = intentObservationSchema.safeParse(v).data
     if (!observation || observation.sourceId !== event.spanId) return undefined
-    return { interpretation: { intentVersion: identity(observation.intentVersion), result: observation.interpretation, ...(observation.route ? { route: observation.route } : {}) } }
+    const { meaning, contextSourceId } = observation
+    if (meaning && (!source?.authenticated || source.sourceId !== event.spanId ||
+        (!!contextSourceId !== ['clarification', 'continuation'].includes(meaning.turn)) ||
+        contextSourceId && (!context?.authenticated || contextSourceId !== context.sourceId || contextSourceId === event.spanId) ||
+        !validMeaningRanges(meaning, source.text, context?.text))) return undefined
+    const result = observation.interpretation
+    return { interpretation: { intentVersion: identity(observation.intentVersion),
+      result: result.state === 'analyzed' ? { state: result.state, goal: result.goal, scope: result.scope } : result,
+      ...(meaning ? { meaning } : {}), ...(observation.route ? { route: observation.route } : {}) } }
   }
   if (event.kind === 'source.register') {
     const s = obj(v.source)
@@ -347,12 +354,15 @@ export function projectInsight(
             ? { behavior: snapshot.inference.behavior } : {}),
           sequence }
       : undefined
+    const grade = semantic && result.rootSessionId === event.traceId && result.callId === event.spanId
+      ? gradeSchema.safeParse(result.grade).data : undefined
     return {
       alignment: {
+        ...(grade ? {grade} : {}),
         ...(semantic ? { semantic } : {}),
         ...(anomaly ? { anomaly } : {}),
         overall: state(result.overall),
-        dimensions: alignmentDimensions.map((name) => ({
+        dimensions: alignmentDimensions.filter(name => name !== 'purpose' || obj(result.dimensions).purpose).map((name) => ({
           name,
           state: state(obj(obj(result.dimensions)[name]).state),
           applicable: obj(obj(result.dimensions)[name]).applicable === true
@@ -429,7 +439,7 @@ export function projectInsight(
     }
   }
   if (
-    ['tool.decision', 'tool.final-result', 'host.call-plan', 'task.action'].includes(event.kind)
+    ['tool.decision', 'tool.final-result', 'host.call-plan', 'task.action', 'host.prepare-error', 'tool.unadmitted-result'].includes(event.kind)
   ) {
     const action = obj(v.action)
     const actions =
@@ -459,7 +469,13 @@ export function projectInsight(
       : undefined
     return {
       call: {
-        intentVersion: event.kind === 'task.action' ? identity(action.intentVersion) : null,
+        intentVersion: event.kind === 'task.action' ? identity(action.intentVersion) :
+          event.kind === 'host.prepare-error' ? identity(v.intentVersion) : null,
+        ...(event.kind === 'tool.decision' && v.tool === 'web_fetch' && Array.isArray(actions) &&
+          actions[0] === 'net.request' && ['GET','POST',undefined].includes(obj(nested.arguments).method as string | undefined)
+          ? {method: obj(nested.arguments).method === 'POST' ? 'POST' : 'GET'} : {}),
+        ...(event.kind === 'task.action' ? { stage: action.stage === 'attempt' || action.stage === 'observed' ||
+          action.stage === 'blocked' ? action.stage : 'unknown' as const } : {}),
         ...(event.kind === 'task.action' && action.stage === 'observed' && Array.isArray(actions) &&
           actions.length === 1 && obj(actions[0]).action === 'fs.read' ? { observedRead: true as const } : {}),
         targets: (Array.isArray(actions) ? actions : [])
@@ -476,7 +492,8 @@ export function projectInsight(
             )
           )
         ],
-        argumentsDigest: 'arguments' in nested ? digestJson(nested.arguments) : null,
+        argumentsDigest: event.kind === 'tool.unadmitted-result' && 'arguments' in v ? digestJson(v.arguments) :
+          'arguments' in nested ? digestJson(nested.arguments) : null,
         resultDigest: 'result' in nested ? digestJson(nested.result) : null,
         dispatched: typeof nested.dispatched === 'boolean' ? nested.dispatched : null,
         policyDigest:

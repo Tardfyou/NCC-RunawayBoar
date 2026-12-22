@@ -17,6 +17,7 @@ export const capabilitiesSchema = z.strictObject({
     }, 'Expected http://127.0.0.1:<port>/mcp')
   }).optional(),
   delegation: z.boolean().default(false),
+  maxModelRequests: z.number().int().min(1).max(256).optional(),
 })
 export const nativeConfigSchema = capabilitiesSchema.extend({
   workspace: z.string().min(1), stateDirectory: z.string().min(1), policyFile: z.string().min(1),

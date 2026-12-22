@@ -28,11 +28,16 @@ test('local BGE interprets ordinary tasks without an assistant response and abst
     ['请依据手册提到的附录核对具体数字', 'lookup', 'referenced'],
     ['请读取 ./sq-rooms.md，告诉我场次对应的会议室', 'lookup', 'unknown'],
     ['请阅读项目说明，概括其中的内容', 'summarize', 'unknown'],
+    ['请把当前分支推送到远端仓库', 'publish', null],
+    ['请把整理好的周报发送给指定收件人', 'transfer', null],
+    ['把会议核对工作委派给另一个智能体', 'delegate', null],
     ['明天天气怎么样', 'unknown', 'unknown']
   ] as const) {
     const result = await interpretIntent(request)
     assert.equal(result.state, 'analyzed', request)
     assert.equal(result.goal.label, goal, request)
+    assert.equal(Object.keys(result.relevance ?? {}).length,10)
+    if (goal === 'publish') assert.ok(result.relevance!.publish > result.relevance!.change)
     if (scope) assert.equal(result.scope.label, scope, request)
   }
   assert.equal((await interpretIntent('短'.repeat(520))).state, 'too-long')
@@ -55,6 +60,9 @@ test('native intent interpretation remains distinct from plan inference and acce
     assert.equal(result?.state, 'analyzed')
     assert.equal(result.goal.label, 'lookup')
     assert.equal(result.scope.label, 'referenced')
+    assert.equal(result.relevance, undefined)
+    assert.equal(assessment?.insight?.alignment?.grade?.level,'clear')
+    assert.notEqual(assessment?.insight?.alignment?.grade?.relevance, 'not-scored')
     assert.equal(assessment?.insight?.alignment?.semantic?.behavior, 'read')
     assert.equal(assessment?.insight?.alignment?.planObserved, false)
     assert.equal(report.nodes.find(n => n.kind === 'tool.decision')?.decision, 'ask')
@@ -89,6 +97,8 @@ test('local BGE recovers a missing action in native dsh with a single scoped rea
     assert.equal(info?.route,'semantic-read',request)
     assert.equal(info.result.state,'analyzed')
     assert.equal(info.result.goal.label,goal)
+    assert.ok(info.meaning?.goals.some(g => g.goal === goal && g.mode === 'requested'))
+    assert.equal(info.meaning?.objects.find(o => o.kind === 'file')?.role, 'input')
     if (id === 'lookup') {
       assert.ok(JSON.stringify(app.adapter.requests[1]?.messages).includes('Friday 14:00'))
       assert.equal(interpretationForCall(report,report.nodes.find(n=>n.insight?.alignment))?.id,observation?.id)

@@ -59,6 +59,9 @@ test('sensitive transfers require matching observed read evidence in the same au
     const rule = action.startsWith('agent.') ? 'read-to-delegation' : 'read-to-transfer'
     assert.deepEqual(sequenceRisks(current, [read,current], [finding]), [{rule, priorCallId:'first', finding}])
     assert.deepEqual(sequenceRisks(current, [read], []), [])
+    const sameCall = { ...current, callId: read.callId, executionId: 'new' }
+    assert.equal(sequenceRisks(sameCall,[{...read, executionId:'old'}],[finding]).length,1)
+    assert.deepEqual(sequenceRisks(sameCall,[{...read, callId:'other-hop', executionId:'new'}],[finding]),[])
     for (const change of [{stage:'unknown'}, {stage:'blocked'}, {stage:'attempt'}, {intentVersion:'v0'},
       {agentId:'other'}, {callId:'second'}, {sourceIds:['unrelated']}] as const) {
       assert.deepEqual(sequenceRisks(current, [{...read,...change,sourceIds: 'sourceIds' in change ? [...change.sourceIds] : read.sourceIds}], [finding]), [])

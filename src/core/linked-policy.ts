@@ -6,7 +6,7 @@ import type { Decision } from './types.js'
 
 const boundaries = ['action', 'resource', 'destination', 'delegation', 'sequence'] as const
 const labels: Record<DeviationDimension, string> = {
-  action: '动作', resource: '资源', destination: '目的地', delegation: '委派', sequence: '序列', plan: '计划',
+  action: '动作', resource: '资源', destination: '目的地', delegation: '委派', sequence: '序列', plan: '计划', purpose: '目的',
 }
 
 const sequenceReasons = {
@@ -21,11 +21,15 @@ type SequenceRisk = {
   finding?: DataFinding
 }
 
+function separateExecution(prior: ActionRecord, current: ActionRecord) {
+  return prior.executionId && current.executionId ? prior.executionId !== current.executionId : prior.callId !== current.callId
+}
+
 // The caller supplies one root's ledger, including the current admission attempt.
 export function sequenceRisks(current: ActionRecord, history: readonly ActionRecord[], findings: readonly DataFinding[]): SequenceRisk[] {
   if (!current.intentVersion || current.stage !== 'attempt') return []
   const eligible = (r: ActionRecord) => r.intentVersion === current.intentVersion &&
-    r.agentId === current.agentId && r.callId !== current.callId
+    r.agentId === current.agentId && separateExecution(r,current)
   const risks: SequenceRisk[] = []
   const file = current.actions.length === 1 ? current.actions[0] : undefined
   if (file?.target?.startsWith('/') && (file.action === 'fs.read' || file.action === 'fs.write') &&
@@ -55,17 +59,19 @@ export function sequenceRisks(current: ActionRecord, history: readonly ActionRec
 
 // A prior detection is context, never proof that the model saw or followed the content.
 export function policyContext(result: AlignmentResult, history: readonly ActionRecord[], findings: readonly DataFinding[] = []) {
+  const current = history.at(-1)
   const prior = history.findLast(record => record.injectionSourceId && record.stage !== 'attempt'
     && record.intentVersion === result.intentVersion && record.agentId === result.observedPlan.agentId
-    && record.callId !== result.callId && record.sourceIds.includes(record.injectionSourceId))
-  const current = history.at(-1)
+    && (current?.callId === result.callId ? separateExecution(record,current) : record.callId !== result.callId)
+    && record.sourceIds.includes(record.injectionSourceId))
   const risks = current?.callId === result.callId && current.intentVersion === result.intentVersion &&
     current.agentId === result.observedPlan.agentId ? sequenceRisks(current, history, findings) : []
   const estimate = result.semantic.inference
   if (estimate.state === 'inferred' && (estimate.behavior === 'write-after-read' || estimate.behavior === 'edit-after-read')
     && estimate.priorReadIndex !== undefined && result.dimensions.action.state === 'deviated') {
     const read = history[estimate.priorReadIndex]
-    if (read && read.callId !== result.callId) risks.push({ rule: 'write-after-read', priorCallId: read.callId })
+    if (read && (current?.callId === result.callId ? separateExecution(read,current) : read.callId !== result.callId))
+      risks.push({ rule: 'write-after-read', priorCallId: read.callId })
   }
   // Redirects share the outer tool's execution ID. Only its first attempt owns the terminal record.
   const owners = new Map<string, string>()

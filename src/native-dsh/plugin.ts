@@ -398,7 +398,8 @@ class NativeSession {
           mode = admission.status === 'conversation' ? 'conversation' : 'task'
           if (admission.status === 'accepted') {
             const goal = admission.candidate.continuationGoal ??
-              (admission.candidate.fileRequests.some(item => item.goal === 'summarize') ? 'summarize' : 'read')
+              (admission.candidate.fileRequests.some(item => item.goal === 'summarize') ||
+               admission.candidate.meaning.goals.some(item => item.goal === 'summarize' && item.mode === 'requested') ? 'summarize' : 'read')
             this.#continuation = readContinuation(admission.intent, goal)
           }
           if (pending && admission.status === 'accepted' && admission.candidate.references.some(r => r.antecedentSourceId === pending.sourceId))

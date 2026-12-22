@@ -27,7 +27,7 @@ export const behaviorDescriptions: Record<Behavior, string> = {
 
 /** The host supplies normalized effects in request order. Never infer that the tool succeeded. */
 export function inferBehavior(actions: readonly ObservedAction[], history: readonly ActionRecord[],
-  agentId: string, intentVersion: string) {
+  agentId: string, intentVersion: string, current?: { callId: string; executionId?: string | undefined }) {
   const first = actions[0]
   const abstain = { state: 'insufficient' as const, analyzer: behaviorAnalyzer }
   if (!first || actions.some(a => !a.target)) return abstain
@@ -61,6 +61,7 @@ export function inferBehavior(actions: readonly ObservedAction[], history: reado
       // uncertain results cannot establish that a previous read took place.
       const previous = history.findLastIndex(record => record.agentId === agentId &&
         record.intentVersion === intentVersion && record.stage === 'observed' &&
+        (!current || (record.executionId && current.executionId ? record.executionId !== current.executionId : record.callId !== current.callId)) &&
         record.actions.length === 1 && record.actions[0]?.action === 'fs.read' &&
         record.actions[0].target === first.target)
       if (first.action === 'fs.read') return previous < 0 ? infer('read') : infer('read-again', previous)

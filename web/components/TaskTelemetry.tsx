@@ -3,7 +3,7 @@ import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { HeatChart } from '../vendor/aihot/HeatChart.js'
 import { BorderBeam } from '../vendor/magicui/BorderBeam.js'
 import { sourceLabels } from '../report-tasks.js'
-import { actionNames } from './mission-data.js'
+import { callLabel } from './mission-data.js'
 import { taskPulse } from './task-pulse.js'
 import type { TimeWindow } from '../types.js'
 const decisionLabels: Record<string, string> = {
@@ -194,8 +194,7 @@ export function TaskTelemetry({
               <i />
             </span>
             <strong>
-              {node.insight?.call?.actions.map((a) => actionNames[a] ?? a).join(' / ') ||
-                '工具调用'}
+              {callLabel(node.toolName,node.insight?.call?.actions,' / ')}
             </strong>
             <span>
               {decisionLabels[node.decision ?? ''] ?? '未知'}

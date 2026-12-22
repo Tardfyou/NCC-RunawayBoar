@@ -647,7 +647,6 @@ export function MissionControl({
         </div>
       </Sheet>
       <AnalysisDeck
-        key={task.id}
         report={report}
         root={task.id}
         event={event}

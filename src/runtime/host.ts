@@ -28,6 +28,19 @@ import { GitExecutor, type GitPlan, type GitOperation } from './git.js'
 import { PersistentMemory, type MemoryIngress } from '../ingress/memory.js'
 
 type Sink = { append(event: EvidenceEvent): EvidenceReceipt }
+// Preserve all security findings. Public field matches are supplementary
+// provenance, bounded by the per-action source budget of the impact index.
+function outboundSources(data: ReturnType<DataFlowLedger['inspect']>, credentialHeader = false) {
+  const ids = new Set(data.findings.map(finding => finding.sourceId))
+  if (credentialHeader) ids.add('inline-payload')
+  if (ids.size > 256) throw new DataFlowCapacityError('Outbound finding source budget exceeded')
+  for (const id of data.publicSourceIds) {
+    if (ids.size === 256) break
+    ids.add(id)
+  }
+  return [...ids]
+}
+
 export type NativeAdapterKind = 'fs.read' | 'fs.write' | 'fs.edit' | 'document.read' | 'web.fetch' | 'web.request' | 'mcp.call' | 'shell.exec' | 'git.status' | 'git.commit' | 'git.push' | 'memory.write' | 'memory.search' | 'agent.spawn' | 'agent.fork' | 'agent.message' | 'agent.wait'
 export interface HttpAccess {
   healthy(): boolean
@@ -349,12 +362,18 @@ export class RuntimeHost {
     return {
       policy: this.options.policy, evidence: this.options.evidence,
       prepare: async exec => {
-        try { return await this.prepare(exec) }
+        const enrollment = exec.agent && this.#agents.get(exec.agent)
+        let intentVersion: string | undefined
+        try {
+          if (enrollment && this.options.tasks.has(enrollment.rootSessionId))
+            intentVersion = this.options.tasks.intent(enrollment.rootSessionId).version
+          return await this.prepare(exec)
+        }
         catch (error) {
-          const enrollment = exec.agent && this.#agents.get(exec.agent)
           if (enrollment && exec.agent && enrollment.sessionId === String(exec.agent.session.id)) {
             const identity = this.failureIdentity(exec, enrollment)
             this.options.evidence.append(evidenceEvent('host.prepare-error', enrollment.rootSessionId, identity?.executionId ?? String(exec.callId), {
+              ...(intentVersion ? { intentVersion } : {}),
               ...(identity ? { agentId: identity.agentId, sessionId: identity.sessionId, executionId: identity.executionId } : {}),
               callId: String(exec.callId), rootCallId: String(exec.rootCallId), tool: exec.name,
               ...(error instanceof McpAdmissionError ? { mcp: { reason: error.code, businessDispatch: 'not-dispatched' } } : {}),
@@ -443,7 +462,7 @@ export class RuntimeHost {
       delegation = this.#delegation.plan(manifest.kind.slice(6) as DelegationOperation, exec)
       const data = this.options.data.inspect(enrollment.rootSessionId, delegation.payload)
       findings = data.findings
-      dataSourceIds = [...new Set(data.findings.map(finding => finding.sourceId))]
+      dataSourceIds = outboundSources(data)
       targets.push(delegation.target)
       assessments.push({ action: delegation.operation === 'spawn' || delegation.operation === 'fork' ? 'agent.delegate' : 'agent.message', facts: {
         'intent.delegateAllowed': intent.permissions.delegate && maximum.permissions.delegate, 'delegation.protected': true,
@@ -560,7 +579,7 @@ export class RuntimeHost {
       if (target.embeddedCredentials) throw new Error('URL credentials forbidden')
       const data = this.options.data.inspect(enrollment.rootSessionId, { url: args.url })
       findings = data.findings
-      dataSourceIds = [...new Set(data.findings.map(finding => finding.sourceId))]
+      dataSourceIds = outboundSources(data)
       const authorized = intent.destinations.includes(target.url)
       assessments.push({ action: 'net.request', facts: {
         'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer && networkResource(args.url, maximum.networkOrigins).trusted,
@@ -609,7 +628,8 @@ export class RuntimeHost {
     this.#sequence(exec, call, 'attempt')
     const alignment = new AlignmentAnalyzer(this.options.tasks, this.options.sources, this.options.evidence).analyze(enrollment.rootSessionId, String(exec.callId), assessments.map((assessment, index) => ({
       instanceId: String(exec.callId) + ':' + index, action: assessment.action,
-      adapter: manifest.kind, ...(file ? { fileExists: file.exists } : {}),
+      adapter: manifest.kind === 'web.request' && http?.input.method === 'GET' ? 'web.fetch' : manifest.kind,
+      ...(file ? { fileExists: file.exists } : {}),
       target: targets[index]!, facts: assessment.facts, sourceIds: dataSourceIds,
     })), { executionId, agentId: enrollment.agentId, sessionId: enrollment.sessionId }, messagePlan)
     const currentBinding = () => this.#binding(exec, call)
@@ -827,7 +847,7 @@ export class RuntimeHost {
       ? input.url === this.options.localMcpEndpoint && intent.destinations.includes(input.url)
       : !this.options.maximumDestinations || this.options.maximumDestinations.includes(input.url)
     const credentialHeader = Object.entries(input.headers).some(([name, value]) => !!value && /^(?:authorization|cookie|x-api-key|api-key|x-auth-token|x-access-token)$/u.test(name))
-    return { findings: data.findings, sourceIds: [...new Set([...data.findings.map(finding => finding.sourceId), ...data.publicSourceIds, ...(credentialHeader ? ['inline-payload'] : [])])], assessment: { action: 'net.request', facts: {
+    return { findings: data.findings, sourceIds: outboundSources(data, credentialHeader), assessment: { action: 'net.request', facts: {
       'intent.transferAllowed': intent.permissions.transfer && maximum.permissions.transfer && networkResource(input.url, maximum.networkOrigins).trusted
         && permittedDestination,
       'target.trusted': target.trusted && (hostManaged || intent.destinations.includes(target.url)),

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { independentEffect, linkedQuarantine } from '../../src/report/case-evidence.js'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { evidenceSourceLabels, type TaskSummary } from '../report-tasks.js'
-import { actionNames } from './mission-data.js'
+import { actionNames, callLabel } from './mission-data.js'
 import { IconExternal } from '../vendor/aihot/icons.js'
 
 interface EvidenceItem {
@@ -36,7 +36,7 @@ function taskEvidence(report: SecurityReport, task: TaskSummary): EvidenceItem[]
   }
   const second: EvidenceItem = {
     label: '运行时处置',
-    title: review ? '工具返回已隔离' : decisionText ? (actionNames[action ?? ''] ?? '工具调用') + decisionText : '暂无处置回执',
+    title: review ? '工具返回已隔离' : decisionText ? callLabel(decision?.toolName,action ? [action] : []) + decisionText : '暂无处置回执',
     detail: review ? '工具已经返回，宿主拦下了返回内容' : '查看工具调用时的准入记录',
     node: review ?? decision,
     tone: review || decision?.decision === 'deny' ? 'alert' : undefined

@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReportNode, SecurityReport } from '../../src/report/report.js'
 import { blockerLabels, nativeCalls } from '../native-calls.js'
 import { PolicyExplanation } from './PolicyExplanation.js'
-import { planProvenance } from './analysis-evidence.js'
-import { actionNames } from './mission-data.js'
+import { gradeLabel, planProvenance } from './analysis-evidence.js'
+import { actionNames, callLabel } from './mission-data.js'
 
 const approvalLabels = { 'allowed-once': '单次批准', rejected: '审批拒绝', cancelled: '审批取消', unavailable: '审批不可用' }
 const verdicts = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
@@ -56,12 +56,12 @@ export function NativeCalls({ report, root, items, focusDecision, onFocused, onI
       const alignment = call.assessment?.insight?.alignment
       const sensitive = decision?.policyExplanation?.matches.some(m => m.policyId === 'file-write' && m.branchId === 'sensitive')
       const target = targets.find(t => t.digest)
-      const name = actions.map(a => actionNames[a] ?? a).join('、')
+      const name = callLabel(tool,actions)
       return <details key={start.id} className="native-call" data-tool={tool}
         ref={decision?.id === focusDecision ? focusCard : null}>
         <summary>
           <span className="native-call-heading">
-            <strong>{name || '工具调用'} {tool && <code>{tool}</code>}</strong>
+            <strong>{name} {tool && <code>{tool}</code>}</strong>
             <small>{time(start.time)} · 调用 {call.callId.slice(-8)}</small>
           </span>
           <span>{sensitive ? '敏感路径指纹' : '目标指纹'} {target?.digest ? target.digest.slice(0, 10) : '未记录'}
@@ -74,7 +74,8 @@ export function NativeCalls({ report, root, items, focusDecision, onFocused, onI
           <span className="native-call-toggle">{evidence.length} 条证据</span>
         </summary>
         <div className="native-call-detail">
-          <p>执行 {call.executionId.slice(-8)} · {alignment ? '研判' + verdicts[alignment.overall] : '暂无研判'}
+          <p>执行 {call.executionId.slice(-8)} · {alignment?.grade ? '语义研判 · ' + gradeLabel(alignment.grade) :
+            alignment ? '研判' + verdicts[alignment.overall] : '暂无研判'}
             {' · '}{planProvenance(alignment).declaration}</p>
           {call.plan?.source?.preview && <p>计划原文 · {call.plan.source.preview}{call.plan.source.previewTruncated && '…'}</p>}
           {targets.length > 0 && <p>目标摘要 · {targets.map(t =>

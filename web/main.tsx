@@ -1,8 +1,8 @@
+import './offline-schema.js'
 import { confirmedBlock } from '../src/report/attribution.js'
 import { blockerLabels } from './native-calls.js'
 import { NativeCalls } from './components/NativeCalls.js'
 import { PolicyExplanation } from './components/PolicyExplanation.js'
-import './offline-schema.js'
 import { EvidenceObservatory } from './components/EvidenceObservatory.js'
 import {
   Fragment,
@@ -45,6 +45,7 @@ import {
 import { Dag } from './components/Dag.js'
 import { summarizeTasks, sourceLabels } from './report-tasks.js'
 import { InsightDetail } from './components/InsightDetail.js'
+import { ExecutionTrace } from './components/ExecutionTrace.js'
 import { useLiquidGlass } from './use-liquid-glass.js'
 import { Home } from './components/Home.js'
 import { MissionControl } from './components/MissionControl.js'
@@ -870,7 +871,9 @@ function App() {
         <dt>判定依据</dt><dd>{observedImpact.basis === 'independent-file-content-sha256' ? '独立读取文件并计算 SHA-256' : observedImpact.basis}</dd>
         <dt>对象状态</dt><dd>{{completed: '已完成', attempted: '已尝试', blocked: '已阻断', unknown: '待核实'}[observedImpact.state]}</dd>
       </dl>}
-      {visibleSelectedNode && <InsightDetail node={visibleSelectedNode} />}
+      {visibleSelectedNode && <InsightDetail node={visibleSelectedNode} report={report} />}
+      {visibleSelectedNode && <ExecutionTrace key={visibleSelectedNode.id} node={visibleSelectedNode} report={report}
+        onInspect={n => { reset(); setRoot(n.root); selectEvent(n) }} full/>}
       <div className="source-title spread">
         <span>来源原文 · UTF-8 字节高亮</span>
         {visibleSelectedNode?.source && (

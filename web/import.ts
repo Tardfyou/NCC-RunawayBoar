@@ -1,11 +1,12 @@
+import { z } from './offline-schema.js'
 import { reconcileAttribution } from '../src/report/attribution.js'
 import { publicToolNames } from '../src/report/tool-names.js'
-import { z } from './offline-schema.js'
 import { definitionSchema, validateDefinition } from '../src/report/mcp-definition.js'
 import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
-import { admissionRoute, interpretationSchema } from '../src/core/intent-interpretation.js'
+import { admissionRoute, observedInterpretationSchema, taskMeaningSchema } from '../src/core/intent-interpretation.js'
 import { behaviorSchema } from '../src/core/behavior.js'
+import { dimensions, gradeMatches, gradeSchema } from '../src/core/semantic-grade.js'
 import type { SecurityReport } from '../src/report/report.js'
 
 const id = z.string().min(1).max(512),
@@ -109,13 +110,15 @@ const schema = z.object({
         insight: z
           .object({
             approvalRejected: z.boolean().optional(),
-            interpretation: z.strictObject({ intentVersion: digest.nullable(), result: interpretationSchema, route: admissionRoute.optional() }).optional(),
+            interpretation: z.strictObject({ intentVersion: digest.nullable(), result: observedInterpretationSchema,
+              route: admissionRoute.optional(), meaning: taskMeaningSchema.optional() }).optional(),
             intent: z
               .object({
                 category: id,
                 version: digest.nullable().optional(),
                 previousVersion: digest.nullable().optional(),
                 scopes: scopes.optional(),
+                fileMentions: z.array(z.strictObject({ digest, startByte: byteOffset, endByte: byteOffset })).max(32).optional(),
                 permissions: z.record(
                   z.enum(['read', 'write', 'exec', 'transfer', 'delegate']),
                   z.boolean()
@@ -155,23 +158,17 @@ const schema = z.object({
             alignment: z
               .object({
                 overall: alignmentState,
+                grade: gradeSchema.optional(),
                 anomaly: anomalyProjection.optional(),
                 dimensions: z
                   .array(
                     z.object({
-                      name: z.enum([
-                        'action',
-                        'resource',
-                        'destination',
-                        'delegation',
-                        'sequence',
-                        'plan'
-                      ]),
+                      name: z.enum(dimensions),
                       state: alignmentState,
                       applicable: z.boolean()
                     })
                   )
-                  .max(6),
+                  .max(dimensions.length),
                 history: count,
                 planObserved: z.boolean(),
                 semantic: z.strictObject({
@@ -183,7 +180,7 @@ const schema = z.object({
                   priorReadSequence: count.optional()
                   ,sequence: z.strictObject({
                     state: z.enum(['observed', 'insufficient']), step: count.optional(), priorCalls: count.optional(),
-                    firstDeviation: z.boolean().optional(), deviations: z.array(z.string()).max(6).optional()
+                    firstDeviation: z.boolean().optional(), deviations: z.array(z.enum(dimensions)).max(dimensions.length).optional()
                   }).optional()
                 }).optional(),
                 intentVersion: digest.nullable().optional(),
@@ -219,6 +216,8 @@ const schema = z.object({
                 argumentsDigest: nullable,
                 resultDigest: nullable,
                 dispatched: z.boolean().nullable(),
+                stage: z.enum(['attempt', 'observed', 'blocked', 'unknown']).optional(),
+                method: z.enum(['GET','POST']).optional(),
                 observedRead: z.literal(true).optional(),
                 policyDigest: nullable,
                 delegation: z.object({
@@ -362,7 +361,23 @@ export function validateReport(value: unknown): SecurityReport {
       throw new Error('图中存在缺失节点、逆向关系或环')
   }
   const mcpSources = new Map<string, typeof report.nodes[number]>()
+  const actors = new Map(report.impacts.envelopes.map(e => [e.eventId, e.agentId]))
+  const authorities = new Map<string,{original:string; current:string}>()
+  const actionCounts = new Map<string, number>()
   for (const n of report.nodes) {
+    if (n.kind === 'task.established' || n.kind === 'task.amended') {
+      const intent = n.insight?.intent, previous = authorities.get(n.root)
+      authorities.delete(n.root)
+      if (intent?.version && (n.kind === 'task.established' || previous && intent.previousVersion === previous.current))
+        authorities.set(n.root,{original:n.kind === 'task.established' ? intent.version : previous!.original, current:intent.version})
+    }
+    if (n.kind === 'task.action') actionCounts.set(n.root,(actionCounts.get(n.root) ?? 0) + 1)
+    const call = n.insight?.call
+    if (call?.method && (n.kind !== 'tool.decision' || n.toolName !== 'web_fetch' || call.actions[0] !== 'net.request'))
+      throw new Error('网络请求方法与工具不一致')
+    if (call?.stage && (n.kind !== 'task.action' || (call.observedRead &&
+        (call.stage !== 'observed' || call.actions.length !== 1 || call.actions[0] !== 'fs.read'))))
+      throw new Error('调用阶段与事件不一致')
     if (n.mcpDefinition) validateDefinition(n, id => report.nodes[indices.get(id) ?? -1])
     if (n.source?.kind === 'mcp-result') mcpSources.set(JSON.stringify([n.root, n.source.id]), n)
     if ((n.mcpMarker && n.kind !== 'http.response') ||
@@ -407,12 +422,18 @@ export function validateReport(value: unknown): SecurityReport {
         throw new Error('序列研判证据不一致')
       if (priorReadSequence !== undefined) {
         const prior = report.nodes[priorReadSequence - 1]
+        const actor = actors.get(n.id)
         if (!prior || prior.root !== n.root || prior.sequence !== priorReadSequence || prior.sequence >= n.sequence ||
+          (actor && actors.get(prior.id) && actor !== actors.get(prior.id)) ||
           prior.kind !== 'task.action' || prior.insight?.call?.intentVersion !== a.intentVersion ||
           !prior.insight?.call?.observedRead || !prior.insight.call.actions.includes('fs.read'))
           throw new Error('行为推断的读取依据无效')
       }
     }
+    const authority = authorities.get(n.root)
+    if (a?.grade && (n.kind !== 'alignment.assessment' || !authority || authority.current !== a.intentVersion ||
+      authority.original !== a.semantic?.originalVersion || a.history !== (actionCounts.get(n.root) ?? 0) ||
+      !gradeMatches(a.grade,a))) throw new Error('语义偏离等级与授权或研判依据不一致')
   }
   return reconcileAttribution(report)
 }

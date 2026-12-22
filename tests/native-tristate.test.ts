@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { projectReport } from '../src/report/report.js'
+import { executionSequences } from '../src/report/execution-sequence.js'
 import { validateReport } from '../web/import.js'
 import { call, prompt, setup, text } from './fixtures/native-scripted.js'
 
@@ -117,10 +118,18 @@ for (const tool of Object.keys(policies) as (keyof typeof policies)[]) {
         await agent.whenIdle()
         await Promise.all([...app.protection.sessions.keys()].map(a => a.whenIdle()))
         const events = app.protection.evidence.readAll()
-        const nodes = validateReport(projectReport(events)).nodes
+        const report = validateReport(projectReport(events))
+        const nodes = report.nodes
         const decisions = nodes.filter(n => n.kind === 'tool.decision')
         assert.deepEqual(decisions.map(n => n.decision), [expected])
         const decision = decisions[0]!
+        const position = executionSequences(report).byEvent.get(decision.id)
+        assert.equal(position?.sequence.steps.length,1)
+        assert.equal(position?.step.state,execute ? 'completed' : mode === 'deny' ? 'blocked' : mode)
+        if (approval) {
+          const pending = validateReport(projectReport(events.slice(0,decision.sequence)))
+          assert.equal(executionSequences(pending).byEvent.get(decision.id)?.step.state,'awaiting-approval')
+        }
         const info = decision.policyExplanation
         assert.ok(info?.policyVersion && info.baseRisk && decision.risk)
         assert.equal(info.baseDecision, expected)

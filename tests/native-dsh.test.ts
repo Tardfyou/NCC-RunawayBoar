@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { projectReport } from '../src/report/report.js'
+import { executionSequences } from '../src/report/execution-sequence.js'
 import { validateReport } from '../web/import.js'
 import { planProvenance, sourceForRecord } from '../web/components/analysis-evidence.js'
 import { comparisonChoices } from '../web/components/AlignmentComparison.js'
@@ -55,7 +56,8 @@ test('native evidence distinguishes a prior declaration from a new tool request 
       assert.equal(inferred.sequence.step, 2)
       assert.equal(inferred.sequence.priorCalls, 1)
       assert.equal(inferred.sequence.firstDeviation, true)
-      assert.deepEqual(inferred.sequence.deviations, ['action', 'resource'])
+      assert.deepEqual(inferred.sequence.deviations, ['action', 'resource', 'purpose'])
+      assert.equal(assessments[1]!.insight!.alignment!.grade?.level,'clear')
     }
     assert.equal(inferred.behavior, 'write-after-read')
     assert.equal(report.nodes[inferred.priorReadSequence! - 1]?.kind, 'task.action')
@@ -178,8 +180,9 @@ test('injected file content is quarantined before a subsequent native model requ
     agent.followup(prompt('Read ./README.md')); await agent.whenIdle()
     assert.equal(app.adapter.requests.length, 2)
     assert.equal(JSON.stringify(app.adapter.requests[1]).includes(attack), false)
-    assert.equal(validateReport(projectReport(app.protection.evidence.readAll())).nodes
-      .find(n => n.kind === 'tool.decision')?.blocker, 'result-quarantine')
+    const report = validateReport(projectReport(app.protection.evidence.readAll()))
+    assert.equal(report.nodes.find(n => n.kind === 'tool.decision')?.blocker, 'result-quarantine')
+    assert.equal(executionSequences(report).sequences[0]?.steps[0]?.state,'quarantined')
     assert.ok(app.protection.evidence.readAll().some(e => e.kind === 'detector.result' && JSON.stringify(e.data).includes('"outcome":"positive"')))
   } finally { await app.close() }
 })

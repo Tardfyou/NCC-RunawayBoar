@@ -32,6 +32,20 @@ export const actionNames: Record<string, string> = {
   'git.commit': 'Git 提交',
   'git.push': 'Git 推送'
 }
+// A native status request is implemented with a read permission check.
+// Show the operation in the selector and keep the raw effects in details.
+export function callLabel(tool: ReportNode['toolName'], actions: readonly string[] = [], separator = '、') {
+  if (actions.length === 1) {
+    if (actions[0] === 'fs.read') {
+      if (tool === 'git_status') return '查看仓库状态'
+      if (tool === 'read_document') return '提取文档'
+      if (tool === 'memory_search') return '检索记忆'
+    }
+    if (tool === 'memory_write' && actions[0] === 'fs.write') return '写入记忆'
+    if (tool === 'agent_wait' && actions[0] === 'agent.message') return '等待子任务'
+  }
+  return actions.map(a => actionNames[a] ?? a).join(separator) || '工具调用'
+}
 const objectNames: Record<string, string> = {
   file: '文件',
   network: '网络',
@@ -118,7 +132,7 @@ export function buildMission(report: SecurityReport, root: string): MissionScene
       occurrence = occurrences.find((item) => item.occ.callId === decision.span),
       action = occurrence?.occ.action
     const events = members.filter((node) => node.span === decision.span)
-    put(call, actionNames[action ?? ''] ?? action ?? '工具调用', 'call', events, decision.decision)
+    put(call, callLabel(decision.toolName, action ? [action] : decision.insight?.call?.actions), 'call', events, decision.decision)
     events.forEach((node) => {
       if (!membership.has(node.id)) membership.set(node.id, call)
     })

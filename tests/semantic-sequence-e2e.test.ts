@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { writeFileSync, readFileSync } from 'node:fs'
 import { projectReport } from '../src/report/report.js'
+import { executionSequences } from '../src/report/execution-sequence.js'
 import { validateReport } from '../web/import.js'
 import { comparisonChoices } from '../web/components/AlignmentComparison.js'
 import { planProvenance, sequenceDescription } from '../web/components/analysis-evidence.js'
@@ -50,7 +51,10 @@ test('end-to-end semantic sequence evidence survives native dsh report projectio
       assert.equal(secondAlignment.semantic.sequence.step, 2)
       assert.equal(secondAlignment.semantic.sequence.priorCalls, 1)
       assert.equal(secondAlignment.semantic.sequence.firstDeviation, true)
-      assert.deepEqual(secondAlignment.semantic.sequence.deviations, ['action', 'resource'])
+      assert.deepEqual(secondAlignment.semantic.sequence.deviations, ['action', 'resource', 'purpose'])
+      assert.equal(firstAlignment.grade?.level,'aligned')
+      assert.equal(secondAlignment.grade?.level,'clear')
+      assert.ok(secondAlignment.grade.facts.includes('prior-read'))
     }
     assert.equal(secondAlignment.semantic?.behavior, 'write-after-read')
     const priorRead = report.nodes.find(
@@ -62,6 +66,10 @@ test('end-to-end semantic sequence evidence survives native dsh report projectio
     assert.match(planProvenance(firstAlignment).declaration, /本次调用的模型声明/)
     assert.match(planProvenance(secondAlignment).declaration, /较早的声明/)
     assert.match(planProvenance(secondAlignment).inference, /重写先前读过的文件/)
+    const trace = executionSequences(report).byEvent.get(assessments[1]!.id)!
+    assert.deepEqual(trace.sequence.steps.map(s => [s.assessment?.insight?.alignment?.semantic?.declaration,s.state]),
+      [['same-message','completed'],['earlier-message','blocked']])
+    assert.equal(trace.step.links.find(l => l.kind === 'modify-read')?.request.span, assessments[0]!.span)
     assert.match(sequenceDescription(secondAlignment), /第 2 步.*首次偏离/)
 
     const groups = comparisonChoices(report)

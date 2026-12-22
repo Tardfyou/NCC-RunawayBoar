@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { isAbsolute } from 'node:path'
 import { z } from 'zod'
-import { canonicalJson } from './identity.js'
+import { canonicalJson, digestJson } from './identity.js'
+import { intentModel, relevanceSchema, taskMeaningSchema, validMeaningRanges } from './intent-interpretation.js'
+import { dimensions, gradeMatches, gradeSchema } from './semantic-grade.js'
+import { behaviorSchema } from './behavior.js'
 import { SourceRegistry } from './sources.js'
 import { ResourceResolver } from './resources.js'
 import { evidenceEvent, type EvidenceEvent, type EvidenceReceipt } from '../evidence/store.js'
@@ -22,11 +25,16 @@ const intentInputSchema = z.strictObject({
   approvedPushes: z.array(z.strictObject({ repository: root, remote: z.string().min(1).max(4096), refspec: z.string().min(1).max(512) })).max(128).default([]),
 })
 export type IntentInput = z.input<typeof intentInputSchema>
-const intentSchema = intentInputSchema.extend({
+export const intentSchema = intentInputSchema.extend({
+  meaning: taskMeaningSchema.optional(), contextSourceId: z.uuid().optional(),
+  // Private, descriptive and bound to this message. Never part of IntentInput.
+  relevance: z.strictObject({ analyzer: z.literal(intentModel), sourceId: z.uuid(),
+    requestDigest: z.string().regex(/^[a-f0-9]{64}$/u), scores: relevanceSchema }).optional(),
   intentId: z.uuid(), version: z.uuid(), rootSessionId: z.string().min(1).max(256),
   originalSourceId: z.uuid(), authorizationSourceId: z.uuid(), originalRequest: z.string(), currentRequest: z.string(),
 })
 export type TaskIntent = Readonly<z.infer<typeof intentSchema>>
+type MeaningRecord = Pick<TaskIntent, 'meaning' | 'contextSourceId' | 'relevance'>
 const comparisonFactsSchema = z.object({
   'mcp.serverId': z.string().min(1).max(48).optional(), 'mcp.tool': z.string().min(1).max(48).optional(),
   'mcp.descriptorVersion': z.string().max(256).optional(),
@@ -55,6 +63,24 @@ export const actionRecordSchema = z.strictObject({
   sourceIds: z.array(z.string().min(1).max(256)).max(256),
 })
 export type ActionRecord = Readonly<z.infer<typeof actionRecordSchema>>
+// Only an actually recorded, fully graded predecessor can establish the
+// absence of an earlier deviation. Older or incomplete events remain unknown.
+const assessmentWitness = z.object({
+  agentId: z.string(), executionId: z.uuid(), callId: z.string(),
+  result: z.object({
+    rootSessionId: z.string(), callId: z.string(), intentVersion: z.uuid(), historyRecordsExamined: z.number(),
+    observedPlan: z.object({agentId:z.string(),sourceId:z.uuid().nullable()}),
+    dimensions: z.record(z.enum(dimensions), z.object({applicable:z.boolean(), state:z.enum(['aligned','unknown','deviated'])})),
+    grade: gradeSchema,
+    semantic: z.object({
+      intent: z.object({original:z.object({version:z.uuid(),sourceId:z.uuid()}), effective:z.object({version:z.uuid(),sourceId:z.uuid()})}),
+      request: z.object({actions:z.array(z.object({action:z.string(),targetDigest:z.string().nullable()})).max(256)}),
+      declaration: z.object({binding:z.string()}),
+      inference: z.object({behavior:behaviorSchema.optional()}),
+      sequence: z.object({state:z.literal('observed'), deviations:z.array(z.enum(dimensions))})
+    })
+  })
+})
 const actionInputSchema = actionRecordSchema.omit({ intentVersion: true, planSourceId: true })
 const observedPlanSchema = z.strictObject({ sourceId: z.uuid(), text: z.string(), intentVersion: z.uuid().optional(), sequenceStart: z.number().int().nonnegative().optional() })
 export type ObservedPlan = Readonly<z.infer<typeof observedPlanSchema>>
@@ -72,6 +98,7 @@ function snapshot<T>(value: T): T {
 /** Host authority only. Calling these methods is not an agent tool; role=user alone cannot call them. */
 export class TaskLedger {
   readonly #roots = new Map<string, RootTask>()
+  readonly #assessed = new WeakMap<ActionRecord, boolean>()
   readonly #scopeResolver = new ResourceResolver('/')
   readonly limits: Readonly<Required<TaskLimits>>
   readonly #failedRoots = new Set<string>()
@@ -98,22 +125,26 @@ export class TaskLedger {
     try { this.evidence.append(event) } catch (error) { this.#failedRoots.add(root); throw error }
   }
 
-  establish(rootSessionId: string, authenticatedSourceId: string, input: IntentInput): TaskIntent {
+  establish(rootSessionId: string, authenticatedSourceId: string, input: IntentInput, description?: MeaningRecord): TaskIntent {
     if (this.#roots.has(rootSessionId)) throw new Error('Task already exists; use an authenticated amendment')
     if (this.#roots.size >= 4096) throw new Error('Task root capacity exceeded')
     const source = this.#authenticatedSource(authenticatedSourceId, rootSessionId)
     const body = this.#normalize(input)
-    const intent = snapshot(intentSchema.parse({ ...body, intentId: randomUUID(), version: randomUUID(), rootSessionId,
+    const intent = snapshot(intentSchema.parse({ ...body, ...this.#description(description), intentId: randomUUID(), version: randomUUID(), rootSessionId,
       originalSourceId: source.sourceId, authorizationSourceId: source.sourceId, originalRequest: source.text, currentRequest: source.text }))
+    this.#checkMeaning(intent)
     const bytes = Buffer.byteLength(canonicalJson(intent)); this.#reserve(rootSessionId, bytes)
     this.#append(rootSessionId, evidenceEvent('task.established', rootSessionId, intent.intentId, { intent }))
     this.#roots.set(rootSessionId, { originalIntent: intent, intent, history: [], observedPlans: new Map(), bytes, currentBytes: 0, planBytes: 0 }); this.#bytes += bytes
     return intent
   }
 
-  amend(rootSessionId: string, authenticatedSourceId: string, input: IntentInput): TaskIntent {
+  amend(rootSessionId: string, authenticatedSourceId: string, input: IntentInput, description?: MeaningRecord): TaskIntent {
     const task = this.#task(rootSessionId), source = this.#authenticatedSource(authenticatedSourceId, rootSessionId)
-    const intent = snapshot(intentSchema.parse({ ...task.intent, ...this.#normalize(input), version: randomUUID(), authorizationSourceId: source.sourceId, currentRequest: source.text }))
+    const { meaning: _oldMeaning, contextSourceId: _oldContext, relevance: _oldRelevance, ...previous } = task.intent
+    const intent = snapshot(intentSchema.parse({ ...previous, ...this.#normalize(input), ...this.#description(description),
+      version: randomUUID(), authorizationSourceId: source.sourceId, currentRequest: source.text }))
+    this.#checkMeaning(intent)
     const currentBytes = Buffer.byteLength(canonicalJson(intent)), added = currentBytes - task.currentBytes
     this.#reserve(rootSessionId, added)
     this.#append(rootSessionId, evidenceEvent('task.amended', rootSessionId, intent.intentId, { previousVersion: task.intent.version, intent }))
@@ -127,6 +158,32 @@ export class TaskLedger {
   has(rootSessionId: string): boolean { return this.#roots.has(rootSessionId) }
   sequenceVersion(rootSessionId: string): string { return String(this.#task(rootSessionId).history.length) }
   history(rootSessionId: string): readonly ActionRecord[] { return Object.freeze([...this.#task(rootSessionId).history]) }
+  alignedAttempt(action: ActionRecord): boolean { return this.#assessed.get(action) === true }
+  rememberAssessment(event: EvidenceEvent): void {
+    if (event.kind !== 'alignment.assessment') return
+    const task = this.#roots.get(event.traceId)
+    const attempt = task?.history.at(-1)
+    if (!task || attempt?.stage !== 'attempt' || !attempt.executionId || attempt.callId !== event.spanId) return
+    const data = assessmentWitness.safeParse(event.data).data
+    if (!data || data.agentId !== attempt.agentId || data.executionId !== attempt.executionId || data.callId !== attempt.callId) return
+    const r = data.result, s = r.semantic
+    if (r.rootSessionId !== event.traceId || r.callId !== attempt.callId || r.observedPlan.agentId !== attempt.agentId ||
+        r.historyRecordsExamined !== task.history.length || r.intentVersion !== attempt.intentVersion ||
+        r.intentVersion !== task.intent.version || s.intent.effective.version !== r.intentVersion ||
+        s.intent.original.version !== task.originalIntent.version ||
+        s.intent.original.sourceId !== task.originalIntent.authorizationSourceId ||
+        s.intent.effective.sourceId !== task.intent.authorizationSourceId ||
+        r.observedPlan.sourceId !== attempt.planSourceId || s.request.actions.length !== attempt.actions.length ||
+        s.request.actions.some((a,i) => {
+          const target = attempt.actions[i]!.target
+          return a.action !== attempt.actions[i]!.action || a.targetDigest !== (target === null ? null : digestJson(target))
+        })) return
+    const aligned = !this.#assessed.has(attempt) && r.grade.level === 'aligned' &&
+      gradeMatches(r.grade, {intentVersion:r.intentVersion, dimensions:dimensions.map(name=>({name,...r.dimensions[name]})),
+        semantic:{originalVersion:s.intent.original.version, declaration:s.declaration.binding, sequence:s.sequence,
+          behavior:s.inference.behavior}})
+    this.#assessed.set(attempt, aligned)
+  }
   record(rootSessionId: string, input: Omit<ActionRecord, 'intentVersion' | 'planSourceId'>): void {
     const task = this.#task(rootSessionId), proposed = actionInputSchema.parse(input)
     // Completion keeps the authority and plan observed at admission, even if a user amends meanwhile.
@@ -170,6 +227,7 @@ export class TaskLedger {
         this.#authenticatedSource(intent.authorizationSourceId, event.traceId)
         const original = this.#authenticatedSource(intent.originalSourceId, event.traceId)
         if (intent.originalRequest !== original.text || intent.currentRequest !== this.sources.get(intent.authorizationSourceId).text) throw new Error('Task source text mismatch')
+        this.#checkMeaning(intent)
         if (event.kind === 'task.established') {
           if (existing) throw new Error('Duplicate restored task')
           if (this.#roots.size >= 4096) throw new Error('Restored task root capacity exceeded')
@@ -195,6 +253,8 @@ export class TaskLedger {
         for (const id of data.action.sourceIds) if (this.sources.traceOf(id) !== event.traceId) throw new Error('Restored action source belongs to another root')
         const bytes = Buffer.byteLength(canonicalJson(data.action)); this.#reserve(event.traceId, bytes, true)
         task.history.push(snapshot(data.action)); task.bytes += bytes; this.#bytes += bytes; this.#actions++
+      } else if (event.kind === 'alignment.assessment') {
+        this.rememberAssessment(event)
       } else if (event.kind === 'task.observed-plan') {
         const data = z.strictObject({ plan: observedPlanSchema, agentId: z.string().min(1).max(256).optional() }).parse(event.data)
         const source = this.sources.get(data.plan.sourceId)
@@ -210,6 +270,23 @@ export class TaskLedger {
     }
   }
 
+  #description(record?: MeaningRecord) {
+    return record?.meaning ? { meaning: record.meaning, ...(record.contextSourceId ? { contextSourceId: record.contextSourceId } : {}),
+      ...(record.relevance ? { relevance: record.relevance } : {}) } : {}
+  }
+  #checkMeaning(intent: TaskIntent) {
+    const { meaning, contextSourceId, rootSessionId, relevance } = intent
+    if (relevance && (!meaning || contextSourceId || relevance.sourceId !== intent.authorizationSourceId ||
+      relevance.requestDigest !== digestJson(intent.currentRequest))) throw new Error('Invalid task relevance source')
+    if (!meaning && !contextSourceId) return // Older snapshots have no interpretation.
+    const context = contextSourceId ? this.#authenticatedSource(contextSourceId, rootSessionId) : undefined
+    const prior = this.#roots.get(rootSessionId)?.intent
+    if (!meaning || (meaning.turn === 'clarification' || meaning.turn === 'continuation') !== !!context ||
+        contextSourceId === intent.authorizationSourceId || meaning.turn === 'initial' && prior || meaning.turn === 'revision' && !prior ||
+        meaning.turn === 'continuation' && contextSourceId !== prior?.authorizationSourceId ||
+        !validMeaningRanges(meaning, intent.currentRequest, context?.text))
+      throw new Error('Invalid task meaning source or range')
+  }
   #authenticatedSource(id: string, rootSessionId: string) {
     const source = this.sources.get(id)
     if (source.kind !== 'user' || source.trust !== 'authenticated-user' || source.parents.length || this.sources.traceOf(id) !== rootSessionId) throw new Error('Task authorization requires an authenticated host user source in the same root')

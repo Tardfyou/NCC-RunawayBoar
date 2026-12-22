@@ -1,10 +1,12 @@
 import { PolicyExplanation } from './PolicyExplanation.js'
+import { ExecutionTrace } from './ExecutionTrace.js'
 import { useMemo, useState } from 'react'
 import type { ReportNode, ReportPresentation, SecurityReport } from '../../src/report/report.js'
-import { actionNames } from './mission-data.js'
-import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentDescription, sequenceDescription } from './analysis-evidence.js'
+import { callLabel } from './mission-data.js'
+import { authorityForCall, planProvenance, sourceForRecord, interpretationForCall, intentSummary, requestPreview, sequenceDescription } from './analysis-evidence.js'
 
-const labels = { action: '动作权限', resource: '资源范围', destination: '传输目的地', delegation: '委派边界', sequence: '调用顺序', plan: '执行计划' }
+import { dimensionLabels as labels, gradeLabel } from './analysis-evidence.js'
+import { GradeEvidence } from './GradeEvidence.js'
 const verdicts = { aligned: '一致', deviated: '偏离', unknown: '证据不足' }
 const decisions: Record<string, string> = { allow: '放行', ask: '需确认', deny: '阻断' }
 const modes = ['一致', '资源偏离', '动作偏离'] as const
@@ -22,11 +24,11 @@ export function comparisonChoices(report: SecurityReport) {
     const assessment = byTask.get(call.root)?.get(call.span)
     const alignment = assessment?.insight?.alignment
     if (!assessment || !alignment || assessment.sequence > call.sequence) return []
-    const action = call.insight?.call?.actions.map(a => actionNames[a] ?? a).join('、') || '工具调用'
+    const action = callLabel(call.toolName,call.insight?.call?.actions)
     return [{ call, assessment, alignment, action }]
   })
   return [
-    calls.filter(({alignment: a}) => a.overall === 'aligned' ||
+    calls.filter(({alignment: a}) => a.grade ? a.grade.level === 'aligned' : a.overall === 'aligned' ||
       (a.overall === 'unknown' && !a.planObserved && a.semantic?.behavior &&
         a.dimensions.some(d => d.name === 'action' && d.applicable && d.state === 'aligned') &&
         a.dimensions.every(d => !d.applicable || (d.name === 'plan' ? d.state === 'unknown' : d.state === 'aligned')))),
@@ -45,9 +47,10 @@ function evidence(report: SecurityReport, choice: Choice) {
   const approval = related.find(n => n.kind === 'tool.approval-outcome' || n.insight?.approvalRejected)
   const dispatch = related.find(n => n.kind === 'tool.dispatch')
   const receipt = related.find(n => n.kind === 'tool.final-result')
+  const interpretation = interpretationForCall(report, assessment)
   return {
-    interpretation: interpretationForCall(report, assessment),
-    ...choice, intent: sourceForRecord(report, intent, 'user')?.source?.preview,
+    interpretation,
+    ...choice, intent: requestPreview(report, intent, interpretation),
     plan: choice.alignment.planObserved ? sourceForRecord(report, assessment, 'assistant-plan')?.source?.preview : null,
     target: target?.length === 1 ? target[0]?.digest : null,
     approval, dispatch, receipt
@@ -66,6 +69,7 @@ export function AlignmentComparison({report, view, onInspect}: {
     return choice && evidence(report, choice)
   }), [groups, selected, report])
   const [left, right] = cards
+  const sameDeviation = right && right.call.id === cards[2]?.call.id
   const recentIntent = report.nodes.findLast(n => n.kind === 'intent.interpretation' && n.insight?.interpretation)
   const shared = left?.target && right?.target === left.target && left.action === right.action
   return <section id="comparison" className="workbench-page">
@@ -76,9 +80,10 @@ export function AlignmentComparison({report, view, onInspect}: {
         <p>{view === 'plans' ? '脚本模型在临时工作区发起三次请求，目标均为 weekly.md。对照计划中的文件名和操作，查看偏离原因。' :
           shared ? '前两次调用的工具动作和目标相同。对照用户授权范围，查看决策为何不同。' :
           '按研判结果对照不同任务。每列默认显示最近一次符合条件的调用。'}</p>
+        {sameDeviation && <p>决策 #{right.call.sequence} 同时涉及资源和动作偏离，两栏展示同一次调用。</p>}
         {(view === 'native' || view === 'demo') && <a className="text-link" href="/plan-demo#comparison">查看带计划示例（脚本模型）</a>}
         {recentIntent?.insight?.interpretation && <p><button className="text-link" onClick={() => onInspect(recentIntent)}>
-          最近的用户意图分析 #{recentIntent.sequence} · {intentDescription(recentIntent.insight.interpretation.result)}
+          最近的用户意图分析 #{recentIntent.sequence} · {intentSummary(recentIntent.insight.interpretation)}
         </button></p>}
       </div>
       <button className="btn round" onClick={() => setSelected({})}>恢复最近调用</button>
@@ -100,12 +105,18 @@ export function AlignmentComparison({report, view, onInspect}: {
           </span>
           <dl>
             <dt>用户授权请求</dt><dd>{intent || '未公开请求原文'}</dd>
-            {item.interpretation?.insight?.interpretation && <>
-              <dt>用户意图分析 · {item.interpretation.insight.interpretation.route === 'semantic-read' ? 'BGE 补全 · 单文件只读' : '本地模型'}</dt><dd>{intentDescription(item.interpretation.insight.interpretation.result)}</dd>
+            {alignment.grade && <>
+              <dt>本步语义研判 · {gradeLabel(alignment.grade)}</dt>
+              <dd><GradeEvidence grade={alignment.grade}/></dd>
             </>}
-            <dt>Agent 执行计划</dt><dd>{provenance.declaration}{alignment.planObserved && <div>{plan || '原文未公开'}</div>}</dd>
+            {item.interpretation?.insight?.interpretation && <>
+              <dt>用户意图分析 · {item.interpretation.insight.interpretation.route === 'semantic-read' ? 'BGE 补全 · 单文件只读' :
+                item.interpretation.insight.interpretation.meaning ? '任务与限制' : '本地模型'}</dt><dd>{intentSummary(item.interpretation.insight.interpretation)}</dd>
+            </>}
+            <dt>Agent 公开计划</dt><dd>{provenance.declaration}{alignment.planObserved && <div>{plan || '原文未公开'}</div>}</dd>
+            <dt>工具调用记录</dt><dd><ExecutionTrace key={call.id} report={report} node={call} onInspect={onInspect}/></dd>
             <dt>行为推断 · 工具请求</dt><dd>{provenance.inference}</dd>
-            <dt>调用序列研判</dt><dd>{sequenceDescription(alignment)}</dd>
+            <dt>调用序列研判</dt><dd>{sequenceDescription(alignment,false)}</dd>
             <dt>实际调用请求</dt><dd>{item.action}{target && <code>目标 #{target.slice(0,10)}</code>}</dd>
           </dl>
           <div className="alignment-dimensions">
