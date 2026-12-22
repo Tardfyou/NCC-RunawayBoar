@@ -136,7 +136,10 @@ function prepare() {
       throw new Error('配置文件权限异常')
     prior = readFileSync(path,'utf8')
     const current = JSON.stringify(capabilitiesSchema.parse(JSON.parse(prior)))
-    if (![JSON.stringify(baseline),JSON.stringify(config)].includes(current)) throw new Error('保留自定义配置，请按文档显式配置报告目录和接收端')
+    const legacy=capabilitiesSchema.parse({networkDestinations:['http://127.0.0.1:9081/public'],
+      localMcp:{endpoint:'http://127.0.0.1:9101/mcp'},delegation:true})
+    const legacyReports=capabilitiesSchema.parse({...legacy,managedReports:demoConfig(dir)})
+    if (![baseline,config,legacy,legacyReports].some(c=>JSON.stringify(c)===current)) throw new Error('保留自定义配置，请按文档显式配置报告目录和接收端')
   }
   for (const file of [reportName,appendix])
     if (lstatSync(join(root,'.runtime/workspace',file),{throwIfNoEntry:false})) throw new Error('已有同名工作区文件，请核对 '+file)

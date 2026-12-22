@@ -1,3 +1,4 @@
+import { lookupService } from '../src/core/native-mcp.js'
 import type { ReportNode, SecurityReport } from '../src/report/report.js'
 import { confirmedBlock } from '../src/report/attribution.js'
 import { nativeCalls } from './native-calls.js'
@@ -5,7 +6,7 @@ import { nativeCalls } from './native-calls.js'
 type Call = ReturnType<typeof nativeCalls>['calls'][number]
 export const mcpLabels = { normal: '正常返回', isolated: '内容隔离', blocked: '策略阻断', unknown: '待核实' }
 export function isMcp(call: Call) {
-  return call.tool === 'mcp_local_lookup' || call.actions.includes('mcp.call')
+  return !!lookupService(call.tool) || call.actions.includes('mcp.call')
 }
 
 export function mcpStatus(call: Call): keyof typeof mcpLabels {
@@ -44,6 +45,7 @@ export function mcpEvidence(report: SecurityReport) {
   const origins = new Map<string, ReportNode[]>(), parents = new Map<string, ReportNode[]>()
   const findings = new Map<string, ReportNode[]>(), children = new Map<string, ReportNode[]>()
   const subjects = new Map<string, ReportNode[]>()
+  const grants = new Map<string, ReportNode[]>()
   const derived = new Map<string, ReportNode[]>(), responses = new Map<string, ReportNode[]>()
   const key = (root: string, id: string) => JSON.stringify([root, id])
   for (const n of report.nodes) {
@@ -52,6 +54,8 @@ export function mcpEvidence(report: SecurityReport) {
       const id = key(n.root, n.mcpMarker)
       markerUses.set(id, (markerUses.get(id) ?? 0) + 1)
     }
+    if (n.insight?.intent?.version && (n.kind==='task.established'||n.kind==='task.amended'))
+      add(grants,key(n.root,n.insight.intent.version),n)
     if (n.kind === 'agent.created') add(children, key(n.root, n.lane), n)
     if (n.kind === 'detector.result') add(findings, key(n.root, n.span), n)
   }
@@ -66,7 +70,8 @@ export function mcpEvidence(report: SecurityReport) {
     if (e.kind === 'message-to' && a.kind === 'native.mcp-context' && b.source?.kind === 'code') add(messages, a.id, b)
     if (e.kind === 'result-from' && b.kind === 'native.mcp-context') add(finals, b.id, a)
     if ((e.kind === 'derived-from' || e.kind === 'read-from') && a.source) add(sources, b.id, a)
-    if (e.kind === 'delegated-to' && b.kind === 'agent.created') add(parents, b.id, a)
+    if (e.kind === 'delegated-to' && b.kind === 'agent.created' &&
+        (a.kind!=='tool.decision' || a.lane==='main')) add(parents, b.id, a)
     if (e.kind === 'derived-from' && a.source?.kind === 'mcp-result' && b.source?.kind === 'mcp-result') add(derived, b.id, a)
     if (e.kind === 'result-from' && a.kind === 'http.response' && b.kind === 'http.response-quarantined') add(responses, b.id, a)
     if (e.kind !== 'read-from') continue
@@ -95,7 +100,12 @@ export function mcpEvidence(report: SecurityReport) {
     const server = [envelope, result].find(n => n && /^mcp-[a-f0-9]{12}$/.test(n.lane))
     const finding = source && single(findings.get(key(root, source.span))?.filter(n =>
       n.sequence > source.sequence && (!result || n.sequence < result.sequence)))
-    const user = call.assessment && single(subjects.get(call.assessment.id))
+    // On amendments lineage may list only fresh external inputs. Resolve the
+    // authenticated request through the exact authorization in this assessment.
+    const version=call.assessment?.insight?.alignment?.intentVersion
+    const grant=version && single(grants.get(key(root,version)))
+    const user = grant && grant.sequence<start.sequence ? single(subjects.get(grant.id))
+      : call.assessment && !version ? single(subjects.get(call.assessment.id)) : undefined
     const status = mcpStatus(call)
     const record = single(nodes.filter(n => n.kind === 'native.mcp-context'))
     const identity = audit.get(actor.id)
@@ -113,6 +123,15 @@ export function mcpEvidence(report: SecurityReport) {
     const blocks = context ? (messages.get(context.id) ?? []).filter(matches) : []
     const requests = [...new Set(blocks.flatMap(block => inputs.get(block.id) ?? []).filter(sameAgent))]
       .sort((a, b) => a.sequence - b.sequence)
+    // A definition rejection has an error receipt but no business response or response marker.
+    // Follow only the same execution's verified tool message and its own model inputs.
+    const rejected = single(nodes.filter(n => n.kind === 'tool.unadmitted-result' || n.kind === 'tool.final-result'))
+    const independent = !nodes.some(n => n.kind === 'http.response') && !result && rejected?.resultError && record &&
+      rejected.span === actor.span && record.span === actor.span && rejected.sequence < record.sequence &&
+      sameAgent(rejected) && sameAgent(record) && single(finals.get(record.id)) === rejected &&
+      !sources.has(record.id) ? record : undefined
+    const errorBlocks = independent ? (messages.get(independent.id) ?? []).filter(n => !sources.has(n.id)) : []
+    const errorRequests = [...new Set(errorBlocks.flatMap(n => inputs.get(n.id) ?? []).filter(sameAgent))]
     const marker = response?.mcpMarker
     const taskRequests = model.get(root) ?? []
     const ambiguous = !!marker && !!response && (markerUses.get(key(root, marker)) !== 1 ||
@@ -132,6 +151,7 @@ export function mcpEvidence(report: SecurityReport) {
       : error ? 'absent' : admitted.every(c => c.present) ? 'present' : 'mismatch'
     return { ...call, parent, child, user, receipt, source, envelope, server, finding, result, status,
       verification: { marker, checks, verdict },
+      rejection: { receipt:rejected, context:independent, blocks:errorBlocks, requests:errorRequests },
       propagation: { context, blocks, requests } }
   })
 }

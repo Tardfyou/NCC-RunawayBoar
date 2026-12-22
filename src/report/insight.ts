@@ -143,7 +143,7 @@ export interface ReportInsight {
           disposition: string
           rule: string
           ruleDigest: string
-          localRanges?: { startByte: number; endByte: number; derived: boolean }[] | undefined
+          localRanges?: { startByte: number; endByte: number; derived: boolean; startChar?: number; endChar?: number }[] | undefined
           position?: 'head' | 'middle' | 'tail' | null | undefined
         }[]
       }
@@ -203,7 +203,7 @@ const scopeFields = {
 // explanations, arguments, results, field names, targets or arbitrary rule/version identifiers.
 export function projectInsight(
   event: EvidenceEvent,
-  source?: { sourceId: string; text: string; mcp?: boolean; authenticated?: boolean },
+  source?: { sourceId: string; text: string; mcp?: boolean; definition?: boolean; authenticated?: boolean },
   context?: { sourceId: string; text: string; authenticated?: boolean }
 ): ReportInsight | undefined {
   const v = obj(event.data),
@@ -404,7 +404,12 @@ export function projectInsight(
             if (startByte === null || endByte === null || endByte <= startByte ||
                 (bytes[startByte]! & 0xc0) === 0x80 ||
                 (endByte < bytes.length && (bytes[endByte]! & 0xc0) === 0x80)) continue
-            localRanges.push({ startByte, endByte, derived: r.derived !== false })
+            // Definition previews stay private. Calculate code-point coordinates before redaction.
+            const chars = source.definition ? {
+              startChar: [...bytes.toString('utf8', 0, startByte)].length,
+              endChar: [...bytes.toString('utf8', 0, endByte)].length
+            } : {}
+            localRanges.push({ startByte, endByte, derived: r.derived !== false, ...chars })
             if (!mcp) break
             remaining--
           }

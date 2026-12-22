@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { projectReport } from '../src/report/report.js'
 import { validateReport } from '../web/import.js'
+import { definitionReview } from '../web/mcp-definition-review.js'
 import { definitionHistory } from '../web/mcp-definitions.js'
 import { mcpEvidence } from '../web/mcp-evidence.js'
 import { updateAlerts } from '../web/native-alerts.js'
@@ -45,7 +46,10 @@ test('only the local controller changes the demo, and status cannot advance a sc
   assert.ok(!logs.join('').includes('invalid-query-value'))
   assert.ok(!logs.join('').includes(poison))
   assert.ok(!logs.join('').includes('NCC-MCP-CANARY-v1'))
+  assert.ok(!logs.join('').includes('NCC-MCP-DEFINITION-v1'))
+  assert.match((await command('status')).definitionMarkers[0]!,/^[a-f0-9]{12}$/)
   const reset = await command('reset')
+  assert.deepEqual(reset.definitionMarkers,[])
   assert.equal(reset.scene, 'normal')
   assert.equal(reset.lists, 0)
   assert.equal(reset.calls, 0)
@@ -102,6 +106,20 @@ test('native dsh checks each live demo transition against actual tools/call rece
     assert.equal(!!current.call, !early)
     const alerts = updateAlerts({ stream:null, end:0, pending:[], gap:false }, report, {stream:'a'.repeat(64), omitted:0})
     assert.equal(alerts.pending.some(a => a.mcp === 'definition' && a.decisionId === current.node.id), !calls)
+    if (reason === 'definition-flagged') {
+      const review = definitionReview(report,history,current)
+      assert.equal(review.probes.length,1,scene)
+      assert.equal(review.markers.length,1,scene)
+      assert.deepEqual(review.markers.map(m=>m.slice(0,12)),status.definitionMarkers,scene)
+      assert.equal(review.probes[0]!.hit.field,scene==='schema'?'/inputSchema/properties/query/description':'/description')
+      assert.equal(review.verdict,early?'no-requests':'clear',scene)
+      assert.equal(review.checked,early?0:1,scene)
+      assert.equal(review.context?.kind,early?undefined:'native.mcp-context',scene)
+      assert.equal(review.rows.filter(r=>r.linked).length,early?0:1,scene)
+      assert.ok(!JSON.stringify(report).includes('NCC-MCP-DEFINITION-v1'))
+      assert.ok(!JSON.stringify(report).includes(poison))
+      assert.ok(!requests.join('').includes('NCC-MCP-DEFINITION-v1'))
+    }
     if (scene === 'update') {
       assert.equal(current.d.hits.length, 0)
       assert.ok(current.d.changes.some(c => c.field === '/description'))

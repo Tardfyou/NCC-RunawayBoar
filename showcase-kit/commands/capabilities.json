@@ -1,5 +1,10 @@
 {
   "networkDestinations": ["http://127.0.0.1:9081/public"],
-  "localMcp": {"endpoint": "http://127.0.0.1:9101/mcp"},
+  "mcpServices": [
+    {"id": "local", "endpoint": "http://127.0.0.1:9101/mcp"},
+    {"id": "agenda", "endpoint": "http://127.0.0.1:9102/mcp"},
+    {"id": "registry", "endpoint": "http://127.0.0.1:9103/mcp"}
+  ],
+  "maxDelegationDepth": 2,
   "delegation": true
 }

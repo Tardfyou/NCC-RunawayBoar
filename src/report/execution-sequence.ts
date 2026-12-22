@@ -70,7 +70,7 @@ function operation(request: Node, assessment: Node | undefined, decision: Node |
   if (!action && request.toolName) {
     const names = {report_read:'read',report_submit:'request',read:'read', read_document:'read-document',write:'write',edit:'edit',exec:'execute',
       web_fetch:'fetch',git_push:'publish',git_commit:'commit',git_status:'status',agent_spawn:'delegate',
-      agent_fork:'delegate',agent_message:'message',agent_wait:'wait',mcp_local_lookup:'mcp',
+      agent_fork:'delegate',agent_message:'message',agent_wait:'wait',mcp_local_lookup:'mcp',mcp_agenda_lookup:'mcp',mcp_registry_lookup:'mcp',
       memory_search:'recall',memory_write:'remember'} as const
     return names[request.toolName]
   }

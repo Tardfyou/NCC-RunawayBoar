@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReportNode } from '../../src/report/report.js'
 import type { McpCall } from '../mcp-evidence.js'
 
-const kinds = new Map([
+export const findingKinds = new Map([
   ['instruction-override', '覆盖已有指令'], ['role-spoof', '角色伪装'],
   ['sensitive-egress', '敏感信息外发'], ['dangerous-execution', '危险执行'],
   ['unauthorized-publication', '越权发布'], ['memory-poisoning', '记忆污染']
@@ -67,7 +67,7 @@ export function McpFinding({ call, inspect }: { call: McpCall; inspect: (n: Repo
         onClick={() => setIndex(i)}>{i + 1} · {label} · {f.rule}</button>)}
     </div>}
     {selected ? <div className="mcp-finding-body">
-      <div><strong>{kinds.get(selected.f.kind) ?? '注入指令'}</strong> · {selected.f.rule} · {selected.f.transform}</div>
+      <div><strong>{findingKinds.get(selected.f.kind) ?? '注入指令'}</strong> · {selected.f.rule} · {selected.f.transform}</div>
       <p>{selected.label}{range && ' · UTF-8 字节 [' + range.startByte + ', ' + range.endByte + ')'}
         {fragment && ' · 字符 [' + fragment.start + ', ' + fragment.end + ')'}
         {range && ' · 从 0 开始，含起点、不含终点'}</p>

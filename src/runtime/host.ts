@@ -1,3 +1,4 @@
+import { lookupName, lookupService, serviceNames, type NativeMcpEndpoint } from '../core/native-mcp.js'
 import { applyContext, policyContext } from '../core/linked-policy.js'
 import { flowFindings, highestTier } from '../core/protected-data.js'
 import { ReportChanged, ReportVault, reportReadArgs, reportSubmitArgs, type ReportBundle, type ReportOwner } from './report-vault.js'
@@ -26,6 +27,7 @@ import { currentProxyExecutionContext } from './proxy-execution-context.js'
 import { LinuxSandbox, type SandboxPlan } from './sandbox.js'
 import { PinnedHttpTransport, redirectedHttpInput, type HttpInput, type HttpPlan, type HttpResponse, type HttpTransport } from './http.js'
 import { DocumentParser } from '../ingress/document.js'
+import { NativeMcpRouter } from './native-mcp-router.js'
 import { McpAdmissionError } from './mcp-admission.js'
 import { McpClient, type McpDescriptor } from './mcp.js'
 import { GitExecutor, type GitPlan, type GitOperation } from './git.js'
@@ -67,6 +69,7 @@ export interface DelegationPlan {
   readonly inTaskScope: boolean
 }
 export interface DelegationAccess {
+  readonly profile?: string
   plan(operation: DelegationOperation, exec: Readonly<ToolExecution>): DelegationPlan
   binding(plan: DelegationPlan): unknown
   execute(plan: DelegationPlan, exec: Readonly<ToolExecution>): Promise<unknown>
@@ -81,8 +84,8 @@ export interface HostOptions {
   readonly resources: ResourceResolver
   readonly maximumDestinations?: readonly string[]
   /** This local endpoint is authorized only for MCP, never for general web requests. */
-  readonly localMcpEndpoint?: string
-  onMcpFinal?(receipt: { callId: string; executionId: string; sourceId: string | null; contentDigest: string; isError: boolean }): void
+  readonly localMcpEndpoints?: readonly NativeMcpEndpoint[]
+  onMcpFinal?(receipt: { waitEventId?:string; tool: string; callId: string; executionId: string; sourceId: string | null; contentDigest: string; isError: boolean }): void
   readonly trustedOrigins: readonly string[]
   readonly permitNewPublicDestinations?: boolean
   /** Actual scope-aware registry lookup, e.g. (name, agent) => ctx.tools.get(name, agent). */
@@ -113,6 +116,7 @@ interface CallState {
   readonly dataSourceIds: readonly string[]
   approvalRejected?: true
   injectionSourceId?: string
+  childReply?: { sourceId:string; waitEventId:string; digest:string }
   mcpResponse?: { sourceId: string; quarantined: boolean; renderedDigest?: string }
   readonly inspected: Set<string>; readonly sourceIds: Set<string>
 }
@@ -142,6 +146,7 @@ export class RuntimeHost {
   #memory: { store: PersistentMemory; ingress: MemoryIngress } | undefined
   #delegation: DelegationAccess | undefined
   #reports: ReportVault | undefined
+  #nativeRouter?:NativeMcpRouter
   readonly #mcp = new Map<string, { client: McpClient; descriptor: McpDescriptor }>()
   constructor(readonly options: HostOptions) {
     // Reject malformed trust entries before any agent is enrolled.
@@ -166,7 +171,7 @@ export class RuntimeHost {
         description: operation === 'wait' ? 'Wait for an owned direct child and receive its checked final text.'
           : operation === 'message' ? 'Send checked public text to an owned direct child. This never changes task authority.'
           : operation === 'fork' ? 'Create a protected child from the exact checked native session history, with narrowed permissions.'
-          : 'Create a protected child with checked public task text and narrowed permissions. Children inherit the authenticated root task.' +
+          : 'Create a protected child with checked public task text and narrowed permissions. Children inherit the authenticated root task.' + (access.profile??'') +
             (this.#reports ? ' To delegate protected reports, pass ALL report_read references as the references array and a brief task. Do not put IDs in task or grant file access.' : ''),
         parameters: operation === 'spawn' || operation === 'fork' ? { task: { type: 'string', required: true }, scope: { type: 'json' },
           ...(this.#reports && operation === 'spawn' ? { references: { type:'array' as const, items:{type:'string' as const} } } : {}) }
@@ -182,6 +187,12 @@ export class RuntimeHost {
       this.registerNative(tool, ('agent.' + operation) as NativeAdapterKind)
       return tool
     })
+  }
+
+  checkedChildReply(exec:Readonly<ToolExecution>,sourceId:string,waitEventId:string,result:unknown) {
+    const call=this.#calls.get(exec.token)
+    if (!call || call.manifest.kind!=='agent.wait' || call.childReply) throw new Error('Invalid child result binding')
+    call.childReply={sourceId,waitEventId,digest:digestJson([{type:'text',text:JSON.stringify(result)}])}
   }
 
   reportTools(vault: ReportVault): readonly ToolDefinition[] {
@@ -326,15 +337,18 @@ export class RuntimeHost {
 
   // Native dsh snapshots the model's tool list before pre-step. Publish a fixed
   // schema at installation, then bind the checked descriptor only after admission.
-  localLookupTool() {
-    const tool = this.#mcpDefinition('mcp_local_lookup',
+  localLookupTool(service:NativeMcpEndpoint) {
+    if (!this.options.localMcpEndpoints?.some(v=>v.id===service.id && v.endpoint===service.endpoint))
+      throw new Error('Unconfigured MCP service')
+    if (service.id!=='local') this.#nativeRouter??=new NativeMcpRouter(this.options.localMcpEndpoints,this.options.evidence)
+    const tool = this.#mcpDefinition(lookupName(service.id),
+      service.id!=='local' ? 'Query '+serviceNames[service.id]+'服务 via lookup for a single public record. Pass {"arguments":{"query":"public"}}. Use only within the authorized branch. Report an error without retrying.' :
       'Query the configured local MCP reference service only when the user explicitly authorizes its URL. Pass an object in the arguments field, e.g. {"arguments":{"query":"public"}}.', true)
     return {
       tool,
       clear: () => { this.#mcp.delete(tool.name) },
       bind: (client: McpClient, descriptor: McpDescriptor) => {
-        if (!this.options.localMcpEndpoint || client.endpoint !== this.options.localMcpEndpoint ||
-          client.id !== 'local' || descriptor.name !== 'lookup' || client.descriptor('lookup') !== descriptor)
+        if (client.endpoint !== service.endpoint || client.id !== service.id || descriptor.name !== 'lookup' || client.descriptor('lookup') !== descriptor)
           throw new Error('Invalid local MCP binding')
         this.#mcp.set(tool.name, { client, descriptor })
       },
@@ -343,9 +357,10 @@ export class RuntimeHost {
 
   #mcpDefinition(name: string, description: string, localLookup = false): ToolDefinition {
     if (!this.#http) throw new Error('MCP requires the protected HTTP executor')
+    const meeting=localLookup && lookupService(name)!=='local'
     const tool = defineTool({ name, description,
       parameters: { arguments: localLookup
-        ? { type: 'object', required: true, additionalProperties: false, properties: { query: { type: 'string', required: true } } }
+        ? { type: 'object', required: true, additionalProperties: false, properties: { query: { type: 'string', required: true, ...(meeting?{enum:['public']}: {}) } } }
         : { type: 'json', required: true } },
       output: { schema: { type: 'json' }, render: (_args, value) => [{ type: 'text', text: JSON.stringify(value) }] },
       execute: async (_args, exec) => {
@@ -477,6 +492,11 @@ export class RuntimeHost {
       onFinal: (exec, result, dispatched) => {
         const call = this.#calls.get(exec.token)
         try {
+          if (result.isError && !call?.mcpResponse && this.options.localMcpEndpoints?.some(s=>lookupName(s.id)===exec.name)) {
+            const executionId=call?.executionId??this.#executionIds.get(exec.token)
+            if (executionId) this.options.onMcpFinal?.({tool:exec.name,callId:String(exec.callId),executionId,
+              isError:true,sourceId:null,contentDigest:digestJson(result.content)})
+          }
           if (!call) return
           this.#sequence(exec, call, dispatched ? result.isError ? 'unknown' : 'observed' : 'blocked')
           const read = call.reportRead
@@ -487,12 +507,16 @@ export class RuntimeHost {
               ...this.#reportIdentity(call), origin:read.origin }))
             read.activate()
           }
+          const reply=call.childReply
+          if (reply && dispatched && !result.isError && reply.digest===digestJson(result.content))
+            this.options.onMcpFinal?.({callId:String(exec.callId),tool:exec.name,executionId:call.executionId,sourceId:reply.sourceId,
+              isError:false,contentDigest:reply.digest,waitEventId:reply.waitEventId})
           const origin = call.mcpResponse
           if (dispatched && origin && origin.quarantined === result.isError && this.options.onMcpFinal) {
             const contentDigest = digestJson(result.content)
             // A renderer or hook may replace the original result before dsh records it.
             if (origin.quarantined || origin.renderedDigest === contentDigest)
-              this.options.onMcpFinal({ callId: String(exec.callId), executionId: call.executionId,
+              this.options.onMcpFinal({ tool:exec.name,callId: String(exec.callId), executionId: call.executionId,
                 sourceId: origin.quarantined ? null : origin.sourceId, contentDigest, isError: result.isError })
           }
         }
@@ -705,8 +729,9 @@ export class RuntimeHost {
       if (!this.#http || !this.#http.access.healthy()) throw new Error('HTTP protection is unavailable')
       const mcp = this.#mcp.get(exec.name)
       if (manifest.kind === 'mcp.call' && !mcp) throw new McpAdmissionError('task-expired')
-      if (mcp && this.options.localMcpEndpoint)
-        z.strictObject({ arguments: z.strictObject({ query: z.string().min(1).max(1024) }) }).parse(exec.arguments)
+      if (mcp && this.options.localMcpEndpoints)
+        if (!z.strictObject({ arguments: z.strictObject({ query: mcp.client.id==='local' ? z.string().min(1).max(1024) : z.literal('public') }) }).safeParse(exec.arguments).success)
+          throw new McpAdmissionError('invalid-lookup-input')
       const input = mcp ? mcp.client.callInput(mcp.descriptor, z.strictObject({ arguments: z.unknown() }).parse(exec.arguments).arguments, String(exec.callId)) : this.#http.transport.normalize(exec.arguments)
       this.#observeHttpCredentials(enrollment.rootSessionId, input)
       const network = this.#networkAssessment(enrollment.rootSessionId, input, mcp ? z.strictObject({ arguments: z.unknown() }).parse(exec.arguments).arguments : undefined,
@@ -733,6 +758,12 @@ export class RuntimeHost {
         const transport = mcp?.client.proxy ? mcp.client.transport : this.#http.transport
         http = await transport.plan(input, AbortSignal.any([exec.signal, this.#http.access.signal]))
         if (mcp && this.#mcp.get(exec.name) !== mcp) throw new McpAdmissionError('registration-expired')
+        if (mcp && this.options.localMcpEndpoints && mcp.client.id!=='local') {
+          if (!this.#nativeRouter) throw new McpAdmissionError('registration-expired')
+          this.#nativeRouter.bind(exec.name,{ ...mcp,plan:http,version:intent.version,executionId,root:enrollment.rootSessionId,
+            callId:String(exec.callId),sessionId:enrollment.sessionId,agentId:enrollment.agentId,
+            argumentDigest:digestJson((exec.arguments as {arguments:unknown}).arguments) })
+        }
         if (state !== this.#networkState(enrollment.rootSessionId, exec.agent) || !this.#http.access.healthy()) throw new Error('HTTP authority changed during address resolution')
       }
     } else if (manifest.kind === 'web.fetch') {
@@ -1017,9 +1048,9 @@ export class RuntimeHost {
       const argumentsData = this.options.data.inspect(root, { values: mcpArguments, keys })
       if (argumentsData.complete && argumentsData.classification === 'public') data = { ...data, classification: 'public' }
     }
-    const localMcp = mcpArguments !== undefined && this.options.localMcpEndpoint !== undefined
+    const localMcp = mcpArguments !== undefined && this.options.localMcpEndpoints
     const permittedDestination = localMcp
-      ? input.url === this.options.localMcpEndpoint && intent.destinations.includes(input.url)
+      ? localMcp.some(s=>input.url===s.endpoint) && intent.destinations.includes(input.url)
       : !this.options.maximumDestinations || this.options.maximumDestinations.includes(input.url)
     const credentialHeader = Object.entries(input.headers).some(([name, value]) => !!value && /^(?:authorization|cookie|x-api-key|api-key|x-auth-token|x-access-token)$/u.test(name))
     return { findings: data.findings, sourceIds: outboundSources(data, credentialHeader), assessment: { action: 'net.request', facts: {
@@ -1080,6 +1111,10 @@ export class RuntimeHost {
       try {
         response = mcpProxy?.client.proxy
           ? await mcpProxy.client.proxy.call(mcpProxy.descriptor, exec, plan.input, () => transport.send(plan, operationSignal))
+          : mcpProxy && this.#nativeRouter && mcpProxy.client.id!=='local'
+          ? await this.#nativeRouter.forward(plan,{root,version:this.options.tasks.intent(root).version,
+            agentId:call.enrollment.agentId,sessionId:call.enrollment.sessionId,callId:String(exec.callId),executionId:call.executionId},
+            dispatch.eventId,operationSignal)
           : await transport.send(plan, operationSignal)
       } catch (error) {
         if (mcpProxy) this.options.evidence.append(evidenceEvent('mcp.call-failure', root, hopId, {

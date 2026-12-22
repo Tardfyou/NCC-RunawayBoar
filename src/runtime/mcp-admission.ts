@@ -1,4 +1,5 @@
 export const reasons = {
+  'invalid-lookup-input': '查询参数与登记工具不匹配，未派发业务请求',
   'definition-flagged': '工具定义命中注入检测，已隔离',
   'definition-changed': '工具定义已更新，原授权失效，请重新登记',
   'tool-removed': '服务已移除该工具，原授权失效',

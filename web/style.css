@@ -5943,7 +5943,7 @@ mark[data-token='true'] {
 
 /* MCP call evidence */
 .mcp-definition-layout { display:grid; grid-template-columns:minmax(220px,.85fr) minmax(0,1.6fr); gap:16px; min-width:0; }
-.mcp-definition-list { display:grid; align-content:start; gap:6px; max-height:380px; overflow:auto; min-width:0; }
+.mcp-definition-list { display:grid; grid-auto-rows:max-content; align-content:start; gap:6px; max-height:380px; overflow:auto; min-width:0; }
 .mcp-definition-list button { display:grid; gap:5px; text-align:left; min-height:48px; padding:10px 12px; border:1px solid var(--line); border-left:3px solid var(--tone,var(--line-strong)); border-radius:8px; background:var(--surface); color:var(--ink); min-width:0; overflow-wrap:anywhere; }
 .mcp-definition-list button[aria-pressed=true] { background:var(--tint,var(--accent-softer)); border-color:var(--tone,var(--accent)); }
 .mcp-definition-list button strong { font-size:13px; }
@@ -5972,6 +5972,11 @@ mark[data-token='true'] {
 .mcp-heading h3 { color:var(--ink); }
 .mcp-stats,.mcp-panel { border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:var(--shadow-card); min-width:0; }
 .mcp-stats { display:grid; grid-template-columns:repeat(5,1fr); padding:15px 0; }
+.mcp-stats[data-has-rejection="true"] { grid-template-columns:repeat(6,minmax(0,1fr)); }
+@container (max-width:850px) {
+  .mcp-stats[data-has-rejection="true"] { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:15px; }
+  .mcp-stats[data-has-rejection="true"] div:nth-child(4) { border:0; }
+}
 .mcp-stats div { display:grid; gap:4px; padding:0 20px; border-left:1px solid var(--line); }
 .mcp-stats div:first-child { border:0; }
 .mcp-stats strong { font:600 24px/1.15 var(--font-display); font-variant-numeric:tabular-nums; }
@@ -6038,7 +6043,11 @@ mark[data-token='true'] {
 
 .mcp-verification p,.mcp-check { color:var(--ink-3); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
 .mcp-check { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr)); gap:8px; align-items:center; border-top:1px solid var(--line); padding-top:10px; }
-.mcp-check b { color:var(--ink); }
+.mcp-check b { color:var(--tone,var(--ink)); }
+.mcp-finding .mcp-hit-list button, .mcp-verdict dd, .mcp-propagation strong { overflow-wrap:anywhere; }
+.mcp-verdict dl div { gap:12px; }
+.mcp-verdict dd { text-align:right; }
+.mcp-verdict dt { flex-shrink:0; }
 .mcp-check .text-link { justify-self:start; font-size:12px; padding:2px 0; }
 
 .mcp-summary { gap:12px; }
@@ -6056,4 +6065,47 @@ mark[data-token='true'] {
 .mcp-detail summary { color:var(--accent-ink); cursor:pointer; }
 @container (max-width:700px) {
   .mcp-summary-grid { grid-template-columns:minmax(0,1fr); }
+}
+
+/* Keep every link actionable and readable without requiring hover. */
+.mt-tree { font-size:13px; container-type:inline-size; }
+.mt-tabs,.mt-branches,.mt-banner,.mt-hops { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.mt-tabs button,.mt-branches button,.mt-event { background:var(--well); color:var(--ink-2); padding:8px 11px; border:1px solid var(--line); border-radius:9px; font-size:12px; }
+.mt-tree button:is(:focus-visible,:hover,[aria-pressed="true"]) { border-color:var(--accent-ink); color:var(--accent-ink); background:var(--accent-softer); }
+.mt-banner .mcp-links { margin:0; border-top:0; padding:0; }
+.mt-banner { padding:10px 14px; justify-content:space-between; border-radius:10px; background:var(--tint); }
+.mt-tree small { font:11px var(--font-mono); color:var(--ink-3); }
+.mt-branches strong { margin:0 6px; }
+.mt-graph,.mt-row,.mt-root { display:flex; align-items:center; }
+.mt-graph { overflow:auto; padding:5px 0; }
+.mt-fork { display:grid; gap:10px; position:relative; flex:1; }
+@container (min-width:851px) { .mt-row span { flex:1; } .mt-row .mt-event { width:100%; } }
+.mt-row { position:relative; gap:17px; margin-left:26px; padding:8px 10px; border:1px solid transparent; border-radius:12px; }
+.mt-row[aria-current="true"] { background:var(--accent-softer); border-color:var(--line); }
+.mt-row:before,.mt-root:after,.mt-row span+span:before,.mt-hops span:before { content:''; width:14px; height:1px; background:var(--line-strong); }
+.mt-row:before { position:absolute; left:-27px; width:26px; }
+.mt-row:after { content:''; position:absolute; left:-27px; border-left:1px solid var(--line-strong); top:-7px; bottom:-7px; }
+.mt-row:first-child:after { top:50%; }
+.mt-row:last-child:after { bottom:50%; }
+.mt-row span,.mt-hops span { position:relative; display:flex; align-items:center; }
+.mt-row span+span:before,.mt-hops span:before { position:absolute; left:-16px; }
+.mt-row span:after,.mt-hops span:after { content:''; position:absolute; left:-6px; width:5px; height:5px; border-top:1px solid var(--accent-ink); border-right:1px solid var(--accent-ink); transform:rotate(45deg); }
+.mt-event { display:grid; gap:4px; padding:9px 8px; background:var(--surface); white-space:nowrap; }
+.mt-event strong { font-weight:550; }
+.mt-hops { gap:17px; }
+.mt-outcome { display:grid; grid-template-columns:1.15fr 1fr; gap:14px; }
+.mt-outcome>div { display:grid; gap:7px; align-content:start; justify-items:start; padding:12px 14px; border-radius:10px; background:var(--well); }
+.mt-outcome p,.mt-clock time,.mt-clock span { color:var(--ink-3); line-height:1.55; font-size:12px; }
+.mt-clock { padding:0 0 0 15px; max-height:290px; overflow:auto; margin:0; list-style:none; }
+.mt-clock li { position:relative; border-left:1px solid var(--line-strong); }
+.mt-clock li:before { content:''; position:absolute; top:14px; left:-4px; width:7px; height:7px; border-radius:50%; background:var(--accent-ink); }
+.mt-clock button { display:grid; grid-template-columns:1fr 1.5fr auto; width:100%; gap:8px; padding:7px 14px; text-align:left; color:var(--ink); font-size:12px; }
+@container (max-width:850px) {
+  .mt-outcome { grid-template-columns:1fr; }
+  .mt-graph { display:grid; gap:5px; }
+  .mt-root:after { display:none; }
+  .mt-row { flex-wrap:wrap; margin-left:10px; padding:6px; }
+  .mt-row:before,.mt-row:after { left:-10px; }
+  .mt-row:before { width:9px; }
+  .mt-row:first-child:after { top:-6px; }
 }

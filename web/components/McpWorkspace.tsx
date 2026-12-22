@@ -1,3 +1,7 @@
+import { McpTree } from './McpTree.js'
+import { McpDefinitionReview, DefinitionRequestDetail } from './McpDefinitionReview.js'
+import { definitionReview, type DefinitionReview } from '../mcp-definition-review.js'
+import { mcpWindow, treeSelection } from '../mcp-tree.js'
 import { McpFinding } from './McpFinding.js'
 import { Sheet } from '../vendor/aihot/Sheet.js'
 import { InsightDetail } from './InsightDetail.js'
@@ -23,7 +27,7 @@ type Props = {
 }
 
 const anchor = (call: McpCall) => call.decision ?? call.start
-const actor = (call: McpCall) => call.child ? '子 Agent' : anchor(call).lane === 'main' ? '主 Agent' : 'Agent'
+const actor = (call: McpCall) => call.parent?.kind==='agent.created' ? '孙 Agent' : call.child ? '子 Agent' : anchor(call).lane === 'main' ? '主 Agent' : 'Agent'
 function admission(c: McpCall) {
   switch (c.decision?.decision) {
     case 'allow': return '放行'
@@ -65,7 +69,8 @@ function Path({ call: c, time, labels, onInspect }: Pick<Props, 'time' | 'labels
       <div className="mcp-heading"><h3>调用路径</h3><span>{time(start.time)} · 调用 {c.callId.slice(-8)}</span></div>
       <div className="mcp-path" aria-label="MCP 调用路径">
         {parent?.lane === 'main' && node(parent, '主 Agent', '发起委派', IconUser)}
-        {child ? node(child, '子 Agent', child.lane, IconUser) : node(start, actor(c), '发起调用', IconUser)}
+        {parent?.kind==='agent.created' && node(parent,'子 Agent','发起委派',IconUser)}
+        {child ? node(child, actor(c), child.lane, IconUser) : node(start, actor(c), '发起调用', IconUser)}
         {node(decision ?? start, c.tool ?? 'MCP 工具', '准入 · ' + admission(c), IconCode, status === 'blocked' ? status : '')}
         {node(server, 'MCP 服务', server?.lane ?? '', IconPlug)}
         {node(finding, '返回检测', detection, IconSearch, finding?.decision === 'positive' ? 'isolated' : '')}
@@ -195,9 +200,9 @@ function McpSummary({ call: c, inspect }: { call: McpCall; inspect: (node: Repor
   </article>
 }
 
-function McpDetail({ report, call, node, time, labels, kindName, onInspect, close }:
+function McpDetail({ report, call, review, node, time, labels, kindName, onInspect, close }:
   Pick<Props, 'report' | 'time' | 'labels' | 'kindName' | 'onInspect'> &
-  { call: McpCall | undefined; node: ReportNode; close: () => void }) {
+  { call: McpCall | undefined; review: DefinitionReview | undefined; node: ReportNode; close: () => void }) {
   const audit = report.impacts.envelopes.find(e => e.eventId === node.id)
   const check = call?.verification.checks.find(c => [c.request, c.started, c.observed].includes(node))
   const context = call?.propagation.context === node
@@ -211,6 +216,7 @@ function McpDetail({ report, call, node, time, labels, kindName, onInspect, clos
         {node.decision && <><dt>判定</dt><dd>{labels[node.decision] ?? node.decision}</dd></>}
         {node.resultReview && <><dt>返回检查</dt><dd>{node.resultReview === 'block' ? '已隔离' : '通过'}</dd></>}
         {context && <><dt>上下文</dt><dd>{call.status === 'isolated' ? '隔离后的独立错误回执' : '正常工具消息'}</dd></>}
+        {review && <DefinitionRequestDetail review={review} node={node}/>}
         {node.nativeStream && <><dt>流状态</dt><dd>{{ started: '已调用下游流', chunk: '收到下游流事件', failed: '下游流报错或中止' }[node.nativeStream.state]}</dd></>}
         {check && <>
           <dt>模型请求</dt><dd>#{check.request.sequence} · {check.linked ? '引用本次工具消息' : '同任务其他请求'}</dd>
@@ -234,14 +240,16 @@ export function McpWorkspace({ report, root, live, focus, time, labels, kindName
   const historyData = useMemo(() => definitionHistory(report, all), [report, all])
   const { records, byCallId, byId } = historyData
   const task = root || ((records[0]?.node.sequence ?? 0) > (all[0]?.start.sequence ?? 0) ? records[0]?.node.root : all[0]?.root)
-  const calls = all.filter(c => c.root === task)
-  const local = records.filter(r => r.node.root === task)
+  const {scope,inScope}=mcpWindow(report,task,byId.get(focus))
+  const calls = all.filter(c => inScope(c.start))
+  const local = records.filter(r => inScope(r.node))
   const selectedCall = calls.find(c => anchor(c).id === focus || c.start.id === focus)
   const explicit = local.find(r => r.node.id === focus)
+  const tree=useMemo(()=>treeSelection(report,all,historyData,task,byId.get(focus)),[report,all,historyData,task,byId,focus])
   const latest = local[0]
-  const standalone = explicit ?? (!selectedCall && latest && latest.node.sequence > (calls[0]?.start.sequence ?? 0)
+  const standalone = explicit ?? (!selectedCall && !tree && latest && latest.node.sequence > (calls[0]?.start.sequence ?? 0)
     ? latest : undefined)
-  const current = standalone ? standalone.call : selectedCall ?? calls[0]
+  const current = standalone ? standalone.call : selectedCall ?? tree?.highlighted ?? calls[0]
   const entry = standalone ?? (current && byCallId.get(current.start.id))
   const active = entry?.node ?? current?.start
   const [selection, setSelection] = useState<{ call: string; event: string }>()
@@ -255,8 +263,17 @@ export function McpWorkspace({ report, root, live, focus, time, labels, kindName
   const prevented = (c: McpCall) => byCallId.get(c.start.id)?.outcome.prevented
   const count = (status: McpCall['status']) => calls.filter(c => c.status === status && !prevented(c)).length
   const services = new Set([...calls.flatMap(c => c.server ? [c.server.lane] : []), ...local.map(r => r.node.lane)])
-  const showCall = current && !entry?.outcome.prevented
+  const branch=tree?.branches.find(b=>b.call===current)
+  const review = useMemo(()=>entry && (entry.d.reason==='definition-flagged' || entry.d.dispatch==='not-dispatched' ||
+    (!current && entry.d.reason!=='registered' && entry.d.reason!=='observed-only' && entry.d.reason!=='unchanged'))
+      ? definitionReview(report,historyData,entry,branch) : undefined,[report,historyData,entry,current,branch])
+  const showCall = current && !review
+  const disconnected=tree?.branches.some(b=>b.call===current && b.stage==='disconnect')
   const pick = (c: McpCall) => onPick(anchor(c), false)
+  const preventedCount = calls.filter(prevented).length
+  const stopped = entry?.outcome.prevented ? entry : local.find(r=>r.outcome.prevented)
+  const compareDefinition = review || (current?.status==='normal' && stopped && !calls.some(c=>c.status==='isolated'))
+  const counterpart = calls.find(c=>c.status==='normal' && !prevented(c))
   const history = <span className="glass-control"><select id="mcp-history" aria-label="MCP 调用历史" value={current ? anchor(current).id : ''}
     onChange={event => {
       const next = all.find(c => anchor(c).id === event.currentTarget.value)
@@ -270,39 +287,51 @@ export function McpWorkspace({ report, root, live, focus, time, labels, kindName
   return <section id="mcp" className="workbench-page mcp-workspace" aria-label="MCP 安全溯源">
     <div className="section-head">
       <div><div className="kicker">MCP SECURITY TRACE</div><h2>MCP 安全溯源</h2>
-        <p>{live ? '原生 dsh' : '报告快照'}{task && ' · 任务 ' + task.slice(-8)} · 调用统计仅含当前任务的业务尝试</p></div>
+        <p>{live ? '原生 dsh' : '报告快照'}{task && ' · 任务 ' + task.slice(-8)}{scope ? ' · 授权 #'+scope.sequence+' · 仅统计本轮业务尝试' : ' · 仅统计当前任务的业务尝试'}</p></div>
       {all.length > 0 && <div className="mcp-picker"><label htmlFor="mcp-history">调用历史</label>{history}
         {focus && calls[0] && <button className="text-link" onClick={() => onPick(anchor(calls[0]!), true)}>跟随本任务最新调用</button>}</div>}
     </div>
-    <div className="mcp-stats" aria-label="当前任务 MCP 概览">
+    <div className="mcp-stats" data-has-rejection={preventedCount>0} aria-label="当前任务 MCP 概览">
       <div><span>已观察服务</span><strong>{services.size}</strong></div>
-      <div><span>工具调用</span><strong>{calls.length}</strong></div>
+      <div><span>调用尝试</span><strong>{calls.length}</strong></div>
       {(['normal', 'isolated', 'blocked'] as const).map(status =>
         <div key={status} data-tone={status}><span>{mcpLabels[status]}</span><strong>{count(status)}</strong></div>)}
+      {preventedCount>0 && <div data-tone="blocked"><span>定义准入拒绝</span><strong>{preventedCount}</strong></div>}
     </div>
     {count('unknown') > 0 && <p className="muted">另有 {count('unknown')} 次调用待核实，未计入三类处置。</p>}
-    {calls.some(prevented) && <p className="muted">其中 {calls.filter(prevented).length} 次在工具定义准入阶段停止，单独统计。</p>}
-    <McpDefinitionTimeline history={historyData} task={task} selected={entry} time={time}
+    {tree && current && <McpTree tree={tree} current={current} pick={pick} inspect={inspect} time={time}
+      review={review} reveal={reveal} />}
+    <McpDefinitionTimeline history={historyData} current={local} selected={entry} time={time} reveal={reveal}
       pick={node => onPick(node, false)} inspect={inspect} />
-    {showCall && <McpSummary call={current} inspect={inspect} />}
+    {review && <McpDefinitionReview review={review} inspect={inspect} reveal={reveal}
+      actor={current?actor(current):review.d.actor==='main'?'主 Agent':review.d.actor==='child'?'下级 Agent':'主体待核实'}/>}
+    {showCall && !disconnected && <McpSummary call={current} inspect={inspect} />}
     {showCall ? <Path call={current} time={time} labels={labels} onInspect={inspect} /> : entry ? null :
       <div className="mcp-panel mcp-empty"><IconDoc /><h3>当前任务尚无可关联的 MCP 工具调用</h3>
         <p>{all.length ? '可从调用历史中选择其他任务。' : live
           ? '请在已启用本地 MCP 的原生 dsh 会话中使用 mcp_local_lookup 查询 public 或 review。'
           : '请导入包含 MCP 调用与执行标识的报告，或切换至原生 dsh 实时证据。'}</p></div>}
-    {showCall && <McpPropagation call={current} onInspect={inspect} />}
-    {showCall && <McpVerification call={current} onInspect={inspect} />}
-    {current?.finding?.decision === 'positive' && current.source?.source &&
+    {showCall && !disconnected && <McpPropagation call={current} onInspect={inspect} />}
+    {showCall && !disconnected && <McpVerification call={current} onInspect={inspect} />}
+    {showCall && current.finding?.decision === 'positive' && current.source?.source &&
       <McpFinding key={current.finding.id} call={current} inspect={inspect} />}
-    {detail && detail.root === task && <McpDetail call={current} node={detail} report={report} time={time}
+    {detail && detail.root === task && <McpDetail call={current} review={review} node={detail} report={report} time={time}
       labels={labels} kindName={kindName} close={() => setSelection(undefined)} onInspect={onInspect} />}
-    {all.length > 0 && <article className="mcp-panel">
-      <div className="mcp-heading"><h3>返回对照</h3><span>优先显示当前任务，缺少时取其他任务最近记录</span></div>
+    {compareDefinition ? stopped?.call && counterpart && <article className="mcp-panel">
+      <div className="mcp-heading"><h3>本轮分支对照</h3><span>任务 {task?.slice(-8)} · 仅展示同一轮授权下的调用</span></div>
+      <div className="mcp-pair">{[counterpart,stopped.call].map(c=><button type="button" key={c.start.id}
+        data-tone={c===counterpart?'normal':'blocked'} aria-pressed={c===current} onClick={()=>pick(c)}>
+        <strong>{c===counterpart?'正常返回':'定义准入拒绝'} · #{anchor(c).sequence}</strong>
+        <span>{actor(c)} · {c.tool} · {time(c.start.time)}</span>
+        <span>{c===counterpart?'服务已响应':'业务请求未派发'}</span>
+      </button>)}</div>
+    </article> : all.length > 0 && <article className="mcp-panel">
+      <div className="mcp-heading"><h3>返回对照</h3><span>优先显示本轮，缺少时标明历史记录</span></div>
       <div className="mcp-pair">{(['normal', 'isolated'] as const).map(status => {
         const c = current?.status === status ? current : calls.find(x => x.status === status) ?? all.find(x => x.status === status)
         return c ? <button key={status} data-tone={status} aria-pressed={c === current} onClick={() => pick(c)}>
           <strong>{mcpLabels[status]} · #{anchor(c).sequence}</strong>
-          <span>{c.root === task ? '当前任务' : '其他任务'} {c.root.slice(-8)} · {actor(c)}</span>
+          <span>{inScope(c.start) ? '当前任务' : c.root===task ? '其他授权轮次' : '其他任务'} {c.root.slice(-8)} · {actor(c)}</span>
           <span>{c.tool ?? 'MCP 工具'} · 准入{admission(c)} · {time(c.start.time)}</span>
           <span data-tone={verificationTone(c.verification.verdict)}><strong>{verdicts[c.verification.verdict]}</strong></span>
         </button> : <p key={status}>暂无{mcpLabels[status]}记录</p>

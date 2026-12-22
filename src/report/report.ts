@@ -1,4 +1,6 @@
-import { projectDefinition, type McpDefinition } from './mcp-definition.js'
+import { lookupService } from '../core/native-mcp.js'
+import { projectDefinition, type McpDefinition, type DefinitionCheck } from './mcp-definition.js'
+import { projectDefinitionChecks, allMcpMarkers } from './definition-probes.js'
 import { reconcileAttribution } from './attribution.js'
 import { publicToolNames } from './tool-names.js'
 import { approvalSource, projectData, type ReportData } from './protected-flow.js'
@@ -23,6 +25,7 @@ export interface ReportNode {
   readonly mcpDefinition?: McpDefinition
   readonly mcpMarker?: string
   readonly checkedMarkers?: readonly string[]
+  readonly definitionChecks?: readonly DefinitionCheck[]
   readonly nativeStream?: { requestId: string; state: 'started' | 'chunk' | 'failed' }
   readonly toolName?: typeof publicToolNames[number]
   readonly resultError?: boolean
@@ -149,7 +152,7 @@ function markerEvidence(event: EvidenceEvent, value: RecordValue) {
     if (!Array.isArray(snapshot.messages) || !Array.isArray(snapshot.tools) || !('system' in snapshot) ||
         typeof value.agentId !== 'string' || typeof value.sessionId !== 'string') return {}
     const markers = new Set<string>()
-    for (const [hit] of JSON.stringify([snapshot.system, snapshot.messages, snapshot.tools]).matchAll(canary)) {
+    for (const [hit] of JSON.stringify([snapshot.system, snapshot.messages, snapshot.tools]).matchAll(allMcpMarkers)) {
       markers.add(digestJson(hit))
       if (markers.size > 256) return {}
     }
@@ -305,7 +308,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
   const observedPlans = new Map<string, string>()
   const origins = new Map<string, { eventId: string; serverId: string | null }>()
   const agents = new Map<string, string>(), deliveries = new Map<string, string>(), messages = new Map<string, string>(), seen = new Map<string, string>()
-  const rawSources = new Map<string, { sourceId: string; text: string; mcp: boolean; authenticated: boolean }>()
+  const rawSources = new Map<string, { sourceId: string; text: string; mcp: boolean; definition: boolean; authenticated: boolean }>()
   const memoryEntries = new Map<string, string | null>()
   let missingReferences = 0, previewBytes = 0
   const data = new DataFlowLedger({ append(event) { return { sequence: 1, eventId: event.eventId, hash: 'report-projection' } } })
@@ -348,6 +351,15 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (!edgeKeys.has(key)) { edges.push({ from, to, kind }); edgeKeys.add(key) }
   }
   const nativeRequests = new Map<string, ReportNode>()
+  const nativeData = new Map<string,RecordValue>()
+  const creations = new Map<string,ReportNode|null>()
+  const answers = new Map<string,ReportNode|null>()
+  const waits = new Map<string,ReportNode>()
+  const proxyReplies = new Map<string,ReportNode>()
+  const proxyStarts = new Map<string,ReportNode>()
+  const prologue = new Map<string,ReportNode>()
+  const spawnRequests = new Map<string,ReportNode>()
+  const taskScopes = new Map<string,string>()
   const finalResults = new Map<string, ReportNode>()
   const contexts = new Map<string, ReportNode>()
   const taskActions = new Map<string, number[]>()
@@ -425,7 +437,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
         const inspection = data.inspect(event.traceId, source.text)
         if (inspection.complete && inspection.classification === 'public') {
           // Limit by code points, preserving exact original prefix bytes and recording that it is a preview.
-          const characters = [...source.text.replace(canary, marker => '*'.repeat(marker.length))]; preview = characters.slice(0, 2048).join(''); previewTruncated = characters.length > 2048
+          const characters = [...source.text.replace(allMcpMarkers, marker => '*'.repeat(marker.length))]; preview = characters.slice(0, 2048).join(''); previewTruncated = characters.length > 2048
           previewBytes += Buffer.byteLength(preview)
         }
       } catch { /* A root that cannot be reconstructed has no exported plaintext. */ }
@@ -491,7 +503,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     }
     const review = object(nested.inspection).decision
     const isResultReview = event.kind === 'tool.result-inspection' || event.kind === 'tool.post-inspection'
-    const resultError = object(nested.result).isError
+    const resultError = object(event.kind==='tool.unadmitted-result'?value.result:nested.result).isError
     const errorInfo = object(object(object(nested.result).error).info)
     let blocker: ReportNode['blocker'] = null
     switch (event.kind) {
@@ -536,12 +548,13 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const toolName = event.kind.startsWith('tool.') && publicToolNames.find(name => name === value.tool)
     const mcpDefinition = projectDefinition(event.kind, value, event.traceId, seen, sources)
     const reportData = projectData(event.kind,value,context)
+    if (event.kind==='task.established' || event.kind==='task.amended') taskScopes.set(event.traceId,event.eventId)
     const node: ReportNode = {
       ...(reportData ? { reportData } : {}),
       ...(mcpDefinition ? { mcpDefinition } : {}),
       ...(event.kind === 'native.model-stream' && !nativeRequests.has(String(value.requestEventId)) ? {} : markerEvidence(event, value)),
       ...(toolName ? { toolName } : {}),
-      ...((event.kind === 'tool.final-result' || event.kind === 'tool.raw-result') && typeof resultError === 'boolean' ? { resultError } : {}),
+      ...((event.kind === 'tool.final-result' || event.kind === 'tool.raw-result' || event.kind==='tool.unadmitted-result' && lookupService(value.tool)) && typeof resultError === 'boolean' ? { resultError } : {}),
       ...(event.kind === 'http.response-quarantined' ? { resultReview: 'block' as const } : {}),
       ...(isResultReview && (review === 'accept' || review === 'block') ? { resultReview: review } : {}),
       ...(insight ? { insight } : {}),
@@ -597,15 +610,46 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     }
     const sourceKey = (id: string) => event.traceId + '\0' + id
     if (node.kind === 'model.request-admitted') nativeRequests.set(node.id, node)
+    const scopeId=taskScopes.get(event.traceId)
+    const actorKey=(id:string)=>JSON.stringify([event.traceId,scopeId,id])
+    if (node.kind==='model.request-admitted' || node.kind==='agent.created' || node.kind==='native.child-answer' ||
+      node.kind==='agent.wait-completed' || node.kind==='mcp.proxy-dispatch' || node.kind==='mcp.proxy-completed')
+      nativeData.set(node.id,value)
+    if (node.kind==='native.child-answer' && typeof value.requestEventId==='string') {
+      const request=nativeRequests.get(value.requestEventId), meta=nativeData.get(value.requestEventId)
+      const owned=!!request && request.root===node.root && request.lane===node.lane && request.lane!=='main' &&
+        meta?.agentId===value.agentId && meta?.sessionId===value.sessionId && typeof value.taskVersion==='string' &&
+        value.taskVersion===meta?.taskVersion && typeof value.answerDigest==='string'
+      if (owned) edge(request.id,node.id,'result-from')
+      answers.set(value.requestEventId,owned && !answers.has(value.requestEventId) ? node : null)
+    }
+    if (node.kind==='model.request-admitted' && typeof value.agentId==='string' && value.agentId!=='main') {
+      const target=creations.get(actorKey(value.agentId))
+      if (target && nativeData.get(target.id)?.taskVersion===value.taskVersion &&
+          nativeData.get(target.id)?.sessionId===value.sessionId) edge(target.id,node.id,'delegated-to')
+    }
     if (node.nativeStream) {
       const request = nativeRequests.get(node.nativeStream.requestId)
       if (request && request.root === node.root && request.lane === node.lane) edge(request.id, node.id, 'result-from')
     }
     const execution = envelopes.get(node.id)?.callId
-    if (execution && event.kind === 'tool.final-result') finalResults.set(execution, node)
+    if (execution && (event.kind==='tool.final-result' || event.kind==='tool.unadmitted-result' && lookupService(node.toolName)))
+      finalResults.set(execution, node)
+    if (execution && event.kind==='native.child-context' && value.tool==='agent_wait' && value.isError===false) {
+      const wait=waits.get(String(value.waitEventId)), final=finalResults.get(execution), meta=wait && nativeData.get(wait.id)
+      const source=sources.get(sourceKey(String(value.sourceId)))
+      if (wait && final && wait.root===node.root && wait.span===execution && wait.lane===node.lane &&
+        wait.sequence<final.sequence && final.lane===node.lane && final.toolName==='agent_wait' && final.resultError===false &&
+        meta?.sessionId===value.sessionId && meta?.sourceId===value.sourceId && source?.source?.kind==='subagent-message') {
+        edge(wait.id,node.id,'result-from')
+        edge(final.id,node.id,'result-from')
+        edge(source.id,node.id,'read-from')
+        contexts.set(node.id,node)
+      }
+    }
     if (execution && event.kind === 'native.mcp-context') {
       const final = finalResults.get(execution)
-      if (final?.toolName === 'mcp_local_lookup' && final.resultError === value.isError && final.lane === node.lane &&
+      if (final && lookupService(final.toolName) && (!value.tool || final.toolName===value.tool) && final.resultError === value.isError && final.lane === node.lane &&
           (value.isError === true ? value.sourceId === null : typeof value.sourceId === 'string')) {
         edge(final.id, node.id, 'result-from')
         if (typeof value.sourceId === 'string') edge(sources.get(sourceKey(value.sourceId))?.id, node.id, 'read-from')
@@ -710,6 +754,29 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
       return unique(callAliases.get(aliasKey(event.traceId, id, actor, execution)))
     }
     if (rootCall && rootCall !== call) { const key = resolveCall(rootCall); edge(key ? calls.get(key) : undefined, node.id, 'called') }
+    if (execution && event.kind==='tool.decision' && node.toolName==='agent_spawn')
+      spawnRequests.set(execution,node)
+    if (execution && event.kind==='http.dispatch') prologue.set(execution,node)
+    if (execution && event.kind==='mcp.proxy-dispatch' && value.operation==='native-lookup') {
+      const dispatch=prologue.get(execution)
+      if (dispatch && dispatch.id===value.dispatchEventId && dispatch.root===node.root) {
+        edge(dispatch.id,node.id,'called')
+        proxyStarts.set(execution,node)
+      }
+    }
+    if (execution && event.kind==='mcp.proxy-completed' && value.operation==='native-lookup') {
+      const start=proxyStarts.get(execution)
+      if (start && start.id===value.proxyEventId && start.root===node.root && start.lane===node.lane &&
+        nativeData.get(start.id)?.serverId===value.serverId) {
+        edge(start.id,node.id,'result-from')
+        proxyReplies.set(execution,node)
+      }
+    }
+    if (execution && event.kind==='http.response') {
+      const reply=proxyReplies.get(execution)
+      if (reply && reply.root===node.root && nativeData.get(reply.id)?.responseDigest===digestJson(value.response))
+        edge(reply.id,node.id,'result-from')
+    }
     if (event.kind === 'mcp.proxy-dispatch' && typeof value.parentCallId === 'string') {
       const key = resolveCall(value.parentCallId, string(value.parentExecutionId)); edge(key ? calls.get(key) : undefined, node.id, 'called')
     }
@@ -717,16 +784,49 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const agentKey = (id: string) => event.traceId + '\0' + (id === 'main' ? event.traceId : id)
     if (event.kind === 'agent.created') {
       const parent = string(value.parentAgentId)
-      if (parent && agents.has(agentKey(parent))) edge(agents.get(agentKey(parent)), node.id, 'delegated-to')
+      // The batch host also reports depth. Only the native protocol carries
+      // parent session and authorization bindings. Never downgrade a partial one.
+      if ('parentSessionId' in value || 'taskVersion' in value) {
+        if (typeof value.depth==='number' && parent && typeof value.agentId==='string') {
+          const key=actorKey(value.agentId)
+          const upper=creations.get(actorKey(parent)), owner=upper && nativeData.get(upper.id)
+          const known=parent==='main' ? value.depth===1 && value.parentSessionId===event.traceId :
+            !!upper && value.depth===2 && owner?.depth===1 && owner.taskVersion===value.taskVersion && owner.sessionId===value.parentSessionId
+          const accepted=known && !creations.has(key) && value.sessionId===value.agentId && typeof value.taskVersion==='string' &&
+            authorities.get(event.traceId)?.current.version===value.taskVersion
+          creations.set(key,accepted ? node : null)
+          if (accepted) {
+            const spawn=execution && spawnRequests.get(execution)
+            if (spawn && spawn.root===node.root && scopeId && spawn.lane===(parent==='main'?'main':upper?.lane)) {
+              edge(parent==='main'?scopeId:upper?.id,spawn.id,'called')
+              edge(spawn.id,node.id,'delegated-to')
+              if (upper) edge(upper.id,node.id,'delegated-to')
+            }
+          }
+        }
+      } else if (parent && agents.has(agentKey(parent))) edge(agents.get(agentKey(parent)), node.id, 'delegated-to')
       if (call) { const key = envelopes.get(event.eventId)?.callId; edge(key ? calls.get(key) : undefined, node.id, 'called') }
     }
     if (event.kind === 'agent.message') {
       if (typeof value.sourceId === 'string') { edge(sources.get(sourceKey(value.sourceId))?.id, node.id, 'read-from'); deliveries.set(sourceKey(value.sourceId), node.id) }
-      if (typeof value.targetAgentId === 'string') edge(agents.get(agentKey(value.targetAgentId)), node.id, 'message-to')
+      if (typeof value.targetAgentId === 'string') edge(value.taskVersion ? creations.get(actorKey(value.targetAgentId))?.id :
+        agents.get(agentKey(value.targetAgentId)), node.id, 'message-to')
       if (typeof value.messageId === 'string') messages.set(value.messageId, node.id)
     }
     if (event.kind === 'agent.wait-completed') {
-      if (typeof value.childAgentId === 'string') edge(agents.get(agentKey(value.childAgentId)), node.id, 'result-from')
+      if ('answerRequest' in value) {
+        const created=creations.get(actorKey(String(value.childAgentId))), answer=answers.get(String(value.answerRequest))
+        const owner=created && nativeData.get(created.id), info=answer && nativeData.get(answer.id)
+        const input=rawSources.get(sourceKey(String(value.sourceId)))
+        if (execution && created && answer && owner && info && input && value.reason==='completed' &&
+          created.lane===answer.lane && answer.root===node.root && owner.sessionId===value.childSessionId &&
+          owner.parentAgentId===value.agentId && owner.parentSessionId===value.sessionId && owner.taskVersion===value.taskVersion &&
+          info.sessionId===value.childSessionId && info.taskVersion===value.taskVersion && info.answerDigest===value.answerDigest &&
+          digestJson(input.text)===value.answerDigest) {
+          edge(answer.id,node.id,'result-from')
+          waits.set(node.id,node)
+        }
+      } else if (typeof value.childAgentId === 'string') edge(agents.get(agentKey(value.childAgentId)), node.id, 'result-from')
       if (typeof value.sourceId === 'string') edge(sources.get(sourceKey(value.sourceId))?.id, node.id, 'read-from')
     }
     if (event.kind === 'dsh.event' && typeof nested.id === 'string' && messages.has(nested.id)) edge(messages.get(nested.id), node.id, 'message-to')
@@ -735,7 +835,8 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     if (typeof value.agentId === 'string') agents.set(agentKey(value.agentId), node.id)
     if (sourceId) {
       sources.set(sourceKey(sourceId), node)
-      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text, mcp: source.kind === 'mcp-result',
+      if (typeof source.text === 'string') rawSources.set(sourceKey(sourceId), { sourceId, text: source.text,
+        mcp: source.kind === 'mcp-result' || source.kind === 'mcp-description', definition: source.kind === 'mcp-description',
         authenticated: source.kind === 'user' && source.trust === 'authenticated-user' && Array.isArray(source.parents) && !source.parents.length })
     }
     if (event.kind === 'memory.entry' && typeof value.id === 'string' && value.id === event.spanId
@@ -746,6 +847,7 @@ export function projectReport(events: readonly EvidenceEvent[]): SecurityReport 
     const executionCall = envelopes.get(event.eventId)?.callId
     if (executionCall) calls.set(executionCall, node.id)
   }
+  projectDefinitionChecks(events, nodes, edge)
   const model = projectModelSummary(events, tokenMappings)
   return reconcileAttribution({ schemaVersion: 1, generatedAt: new Date().toISOString(), nodes, edges, missingReferences, impacts, tokenMappings, ...(model ? { model } : {}),
     textRedaction: 'Only completely inspected public source prefixes are included. Source locators and raw event arguments/results/prompts stay encrypted; sensitive, unproven or local-path source previews are withheld.',

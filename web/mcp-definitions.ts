@@ -24,11 +24,12 @@ function business(node: ReportNode, call: McpCall | undefined, superseded: boole
   if (d.dispatch === 'not-requested') return { label: '本次检查未请求业务调用' }
   if (!call || !d.bound) return { label: '派发待核实 · 缺少关联证据' }
   const sent = call.nodes.filter(n => ['tool.dispatch','tool.dispatched','http.dispatch','http.response','http.response-quarantined','mcp.call-response',
+    'mcp.proxy-dispatch','mcp.proxy-completed',
     'mcp.call-failure','tool.raw-result'].includes(n.kind) || n.insight?.call?.dispatched === true)
   const stopped = call.nodes.find(n => n.effect === 'not-dispatched' || n.insight?.call?.dispatched === false)
   const denied = d.dispatch === 'not-dispatched'
   if ((sent.length && (denied || stopped)) || sent.some(n => n.sequence <= node.sequence) ||
-      call.nodes.filter(n => n.kind === 'tool.final-result').length > 1)
+      call.nodes.filter(n => n.kind === 'tool.final-result' || n.kind === 'tool.unadmitted-result').length > 1)
     return { label: '回执冲突，待核实' }
   if (superseded) return { label: '请查看后续复检' }
   if (denied) {

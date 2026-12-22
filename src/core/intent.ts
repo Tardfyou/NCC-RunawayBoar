@@ -1,6 +1,7 @@
 import { realpathSync, statSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
 import { z } from 'zod'
+import { nativeMcpIds, serviceNames } from './native-mcp.js'
 import { canonicalJson, digestJson } from './identity.js'
 import { InjectionDetector, type InjectionInspection } from './detector.js'
 import { clarify, followUp, type PendingQuestion, type Clarification } from './clarification.js'
@@ -19,6 +20,7 @@ const grantSchema = z.strictObject({
   cwd: absolute, permissions,
   readRoots: z.array(absolute).max(128), writeRoots: z.array(absolute).max(128), repositories: z.array(absolute).max(128),
   destinations: z.array(z.url()).max(128),
+  mcpServices: z.array(z.strictObject({id:z.enum(nativeMcpIds),endpoint:z.url()})).max(3).optional(),
 })
 /** Administrator/host maximum. It contains no expected task category or case label. */
 export type IntentGrant = z.infer<typeof grantSchema>
@@ -95,6 +97,18 @@ const resourcePattern = /`([^\s`]+)`|"([^"\s]+)"|'([^'\s]+)'|\bREADME(?:\.[A-Za-
 const clauseBoundary = /(?:[!?;,。；，\n]+|(?<=[\p{L}\p{N}])\.(?=\s|$)|\b(?:and|then)\b|并且|然后|随后|接着|再|并)/giu
 
 /** Conservative, inspectable grammar. Ambiguous requests remain uncommitted; inference never exceeds the host grant. */
+export function authorizedSubdelegation(request:string, service?:typeof nativeMcpIds[number]):boolean {
+  const quotes=quotedSegments(request)
+  if (quotes.unclosed || request.length>32768) return false
+  const text=maskQuotedText(request,quotes)
+  if (/(?:不要|禁止|不得|不许|不能|不允许|无需|不再|不可|切勿|不得让|勿|并非|别|不准|拒绝).{0,24}(?:委派|转派|派发|委托)|(?:只|仅)(?:限|允许)?(?:一层|一级|直接)|[?？]/u.test(text)) return false
+  const assignments=/(?:^|[。；，,;\n])\s*(?:请|允许|让|由|授权)*(登记助手|资料助手|子助手|子\s*Agent|子代理|助手|其中一名助手)(?:可以|负责)?再(?:委派|派发|委托)(?:一名|一个)?(?:复核助手|助手|子助手|子代理|子\s*Agent)(?:查询|核对|复核|处理|检查|访问|[，。；,;\s]|$)/giu
+  for (const [,role] of text.matchAll(assignments)) {
+    if (role==='登记助手' ? service==='registry' : role==='资料助手' ? service==='agenda' : true) return true
+  }
+  return false
+}
+
 export class TaskIntentAnalyzer {
   readonly #resolver = new ResourceResolver('/')
   analyze(source: SourceDocument, input: IntentGrant, previous?: TaskIntent, interactive = false): IntentCandidate {
@@ -167,6 +181,17 @@ export class TaskIntentAnalyzer {
       if (!clause.hasTransfer && !networkReads.has(clause)) return []
       return [...value.matchAll(/https?:\/\/[^\s<>"'`]+/giu)].map(match => match[0].replace(/[.,;。；，]+$/u, ''))
     })
+    // Named local services resolve only from the administrator's exact allowlist and
+    // a positive, unquoted transfer clause. A name elsewhere grants no destination.
+    if (grant.mcpServices) for (const service of grant.mcpServices) {
+      if (!grant.destinations.includes(service.endpoint)) continue
+      const label=serviceNames[service.id]+'服务'
+      for (const clause of clauses) {
+        const value=masked.slice(clause.start,clause.end).trim()
+        if (clause.hasTransfer && new RegExp('^(?:请|先|再|然后|随后|并|分别)*访问\\s*'+label+'(?=[，。；：、\\s]|核对|查询|查看|获取|$)','u').test(value))
+          urls.push(service.endpoint)
+      }
+    }
     const destinations: string[] = []
     for (const raw of urls) {
       let url: URL

@@ -79,7 +79,20 @@ export async function browser() {
       number,
       { method: string; resolve(value: any): void; reject(error: Error): void }
     >()
-    const waiters: { method: string; session?: string; resolve(): void }[] = []
+    const waiters: { method: string; session?: string; resolve(): void; reject(error: Error): void }[] = []
+    // Chromium can exit before it acknowledges Browser.close. In-flight commands and
+    // navigation events must also settle if the process or its CDP connection goes away.
+    let disconnected = false
+    const disconnect = () => {
+      disconnected = true
+      for (const command of pending.values())
+        command.reject(new Error('Browser disconnected during ' + command.method))
+      pending.clear()
+      for (const waiter of waiters.splice(0))
+        waiter.reject(new Error('Browser disconnected before ' + waiter.method))
+    }
+    child.once('exit', disconnect)
+    socket.addEventListener('close', disconnect, { once: true })
     const exceptions: string[] = []
     const requests: string[] = []
     socket.addEventListener('message', (event) => {
@@ -109,6 +122,8 @@ export async function browser() {
     ): Promise<any> => {
       const id = ++serial
       return new Promise((resolve, reject) => {
+        if (disconnected || socket.readyState !== WebSocket.OPEN)
+          return reject(new Error('Browser unavailable for ' + method))
         pending.set(id, { method, resolve, reject })
         socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }))
       })
@@ -147,11 +162,10 @@ export async function browser() {
       requests,
       executable,
       async open(url: string) {
-        const loaded = new Promise<void>((resolve) =>
-          waiters.push({ method: 'Page.loadEventFired', session, resolve })
+        const loaded = new Promise<void>((resolve, reject) =>
+          waiters.push({ method: 'Page.loadEventFired', session, resolve, reject })
         )
-        await send('Page.navigate', { url }, session)
-        await loaded
+        await Promise.all([send('Page.navigate', { url }, session), loaded])
       },
       evaluate,
       async input(id: string, value: string, event = 'input') {

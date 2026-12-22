@@ -33,7 +33,8 @@ import { McpCatalog } from '../runtime/mcp-catalog.js'
 import { McpClient, scanMcpDescriptor } from '../runtime/mcp.js'
 import { PinnedHttpTransport } from '../runtime/http.js'
 import { PersistentMemory } from '../ingress/memory.js'
-import { nativeConfig, type NativeConfig } from './config.js'
+import { lookupName, lookupService, type NativeMcpEndpoint } from '../core/native-mcp.js'
+import { nativeConfig, nativeServices, type NativeConfig } from './config.js'
 
 const messageReceipt = z.object({ messageId: z.string(), sourceId: z.uuid(), digest: z.string(), mode: z.enum(['conversation', 'task']).optional() })
 const receiptKey = (root: string, messageId: string) => JSON.stringify([root, messageId])
@@ -53,6 +54,9 @@ export class NativeProtection {
   readonly grant: IntentGrant
   readonly pendingChildren = new WeakMap<Agent,ChildBoundary>()
   readonly sessions = new Map<Agent, NativeSession>()
+  readonly descendants = new Map<string,number>()
+  // Siblings charge the same root synchronously before reaching the provider.
+  readonly requestCounts = new Map<string,number>()
   readonly receipts = new Map<string, Receipt>()
   readonly fingerprint: string
   #healthy = true
@@ -80,15 +84,20 @@ export class NativeProtection {
       this.admission = new UserTaskAdmission(this.sources, this.tasks, this.detector, this.evidence)
       this.memory = new PersistentMemory(this.evidence)
       const destinations = [...this.config.networkDestinations,
-        ...(this.config.localMcp ? [this.config.localMcp.endpoint] : []),
+        ...nativeServices(this.config).map(s=>s.endpoint),
         ...(this.config.managedReports ? [this.config.managedReports.endpoint] : [])]
       this.grant = { cwd: workspace, permissions: { read: true, write: true, exec: true, transfer: destinations.length > 0 || this.config.gitRepositories.some(r => r.remotes.length > 0), delegate: this.config.delegation },
-        readRoots: [workspace], writeRoots: [workspace], repositories: this.config.gitRepositories.map(repository => repository.path), destinations }
+        readRoots: [workspace], writeRoots: [workspace], repositories: this.config.gitRepositories.map(repository => repository.path), destinations,
+        ...(this.config.mcpServices ? {mcpServices:this.config.mcpServices}: {}) }
       const { networkDestinations, gitRepositories, delegation, ...base } = this.config
       this.fingerprint = digestJson({ config: networkDestinations.length || gitRepositories.length || delegation ? this.config : base, policy: this.policy, grant: this.grant })
       const events = this.evidence.readAll()
       this.sources.restore(events); this.tasks.restore(events); this.data.restore(events); this.detector.restore(events)
-      for (const event of events) if (event.kind === 'native.message-admitted') {
+      for (const event of events) if (event.kind==='agent.created') {
+        this.descendants.set(event.traceId,(this.descendants.get(event.traceId)??0)+1)
+      } else if (event.kind==='model.request-admitted' || event.kind==='model.request-denied') {
+        this.requestCounts.set(event.traceId,(this.requestCounts.get(event.traceId)??0)+1)
+      } else if (event.kind === 'native.message-admitted') {
         const receipt = messageReceipt.parse(event.data)
         this.receipts.set(receiptKey(event.traceId, receipt.messageId), receipt)
       }
@@ -113,7 +122,8 @@ export class NativeProtection {
       const child = this.pendingChildren.get(agent)
       if (child) {
         this.pendingChildren.delete(agent)
-        if (source !== 'startup' || agent.session.header.parentSession !== child.parentSession ||
+        if (source !== 'startup' || String(agent.id)!==child.id || agent.session.header.parentSession !== child.parentSession ||
+          child.depth>(this.config.maxDelegationDepth??1) || this.tasks.intent(child.root).version!==child.version ||
           agent.session.header.cwd !== this.config.workspace || agent.session.header.isSeeded) throw new Error('Invalid protected child')
         const session = new NativeSession(this,agent,child)
         this.sessions.set(agent,session)
@@ -131,7 +141,7 @@ export class NativeProtection {
       await session.install()
       agent.ctx.effect(() => () => { this.sessions.delete(agent) })
     })
-    if (this.config.localMcp) this.ctx.on('session/event', (session, event) => {
+    if (nativeServices(this.config).length || this.config.delegation) this.ctx.on('session/event', (session, event) => {
       if (event.type !== 'tool/call' && event.type !== 'tool/result') return
       for (const [agent, native] of this.sessions) if (agent.session.id === session.id) {
         try { native.trackMcp(event) } catch { this.fail() }
@@ -170,6 +180,8 @@ export class NativeProtection {
         } catch (error) { protection.fail(); throw error }
       }
       const stream = next()
+      session.resetAnswer()
+      const pieces:string[]=[]
       record('started')
       let observed = false
       for await (const chunk of stream) {
@@ -177,6 +189,9 @@ export class NativeProtection {
           observed = true
           record(chunk.type === 'finish' && ['error', 'aborted'].includes(chunk.reason.kind) ? 'failed' : 'chunk')
         }
+        if (chunk.type==='block-end' && chunk.block.type==='text') pieces.push(chunk.block.text)
+        if (chunk.type==='finish' && chunk.reason.kind==='stop' && pieces.length)
+          session.rememberAnswer(requestEventId,pieces.join('\n'))
         yield chunk
       }
     })
@@ -196,8 +211,8 @@ const contextRecord = z.object({
 type McpContext = z.infer<typeof contextRecord> & { eventId: string }
 
 class NativeSession {
-  readonly #catalog?: McpCatalog
-  readonly #pending = new Map<string, { seq: number; final?: McpFinal } | null>()
+  readonly #catalogs = new Map<string,McpCatalog>()
+  readonly #pending = new Map<string, { seq: number; tool:string; final?: McpFinal } | null>()
   readonly #contexts = new Map<string, McpContext | null>()
   readonly host: RuntimeHost
   readonly root: string
@@ -206,7 +221,17 @@ class NativeSession {
   #question: PendingQuestion | undefined
   #continuation: ReadContinuation | undefined
   #local: { messageId: string; digest: string; reply: string } | undefined
-  #requests = 0
+  #answer: { request:string; digest:string } | undefined
+  resetAnswer() { this.#answer=undefined }
+  rememberAnswer(request:string, text:string) {
+    if (!this.child || !this.healthy) return
+    const digest=digestJson(text)
+    this.parent.evidence.append(evidenceEvent('native.child-answer',this.root,request,{
+      agentId:this.child.id,sessionId:String(this.agent.session.id),taskVersion:this.child.version,requestEventId:request,answerDigest:digest
+    }))
+    this.#answer={request,digest}
+  }
+  answerRequest(text:string) { return this.#answer?.digest===digestJson(text) ? this.#answer.request : undefined }
   #mode: Receipt['mode']
   readonly #assemblies = new WeakMap<AbortSignal, PromptAssembly>()
   readonly #blocks = new Map<string, SourceDocument>()
@@ -222,21 +247,21 @@ class NativeSession {
         if (mode) this.#mode = mode
       }
     }
-    if (config.localMcp) this.#catalog = new McpCatalog(this.root, 'local', config.localMcp.endpoint,
-      { sessionId: String(agent.id), agentId: child ? String(agent.id) : 'main' }, history)
-    for (const event of history) if (event.kind === 'native.mcp-context') {
+    const services=nativeServices(config)
+    for (const {id,endpoint} of services) this.#catalogs.set(id,new McpCatalog(this.root, id, endpoint,
+      { sessionId: String(agent.id), agentId: child ? String(agent.id) : 'main' }, history))
+    for (const event of history) if (event.kind === 'native.mcp-context' || event.kind==='native.child-context') {
       const context = contextRecord.parse(event.data)
       if (context.sessionId === String(agent.id) && context.agentId === (child ? String(agent.id) : 'main')) {
         this.#pending.set(context.callId, null)
         this.#contexts.set(context.messageId, this.#contexts.has(context.messageId) ? null : { ...context, eventId: event.eventId })
       }
     }
-    this.#requests = history.filter(event => ['model.request-admitted', 'model.request-denied'].includes(event.kind)).length
     const origins = [...new Set(grant.destinations.map(url => new URL(url).origin))]
     this.host = new RuntimeHost({ policy: parent.policy, evidence: parent.evidence, sources: parent.sources, tasks: parent.tasks,
-      ...(config.localMcp ? { localMcpEndpoint: config.localMcp.endpoint, onMcpFinal: (final: McpFinal) => {
+      ...(services.length || config.delegation ? { ...(services.length ? {localMcpEndpoints:services} : {}), onMcpFinal: (final: McpFinal) => {
         const pending = this.#pending.get(final.callId)
-        if (pending) this.#pending.set(final.callId, pending.final ? null : { ...pending, final })
+        if (pending) this.#pending.set(final.callId, pending.final || pending.tool!==final.tool ? null : { ...pending, final })
       } } : {}),
       data: parent.data, resources: new ResourceResolver(config.workspace), trustedOrigins: origins, maximumDestinations: config.networkDestinations, permitNewPublicDestinations: true,
       tool: (name, subject) => ctx.tools.get(name, subject), cwd: subject => ctx.workingDirectory.get(subject.session),
@@ -262,10 +287,12 @@ class NativeSession {
     }
     const lifetime = new AbortController()
     agent.ctx.effect(() => () => lifetime.abort())
-    const { localMcp, networkDestinations, managedReports } = parent.config
-    const canQuery = localMcp && (!this.child || this.child.authority.permissions.transfer)
+    const { networkDestinations, managedReports } = parent.config
+    const services=nativeServices(parent.config)
+    const permitted=services.filter(s=>!this.child || (this.child.authority.permissions.transfer &&
+      this.child.authority.networkOrigins.includes(new URL(s.endpoint).origin)))
     const web = !this.child && networkDestinations.length > 0
-    if (web || canQuery || managedReports && !this.child) {
+    if (web || permitted.length || managedReports && !this.child) {
       const transport = new PinnedHttpTransport({ privateAddresses: parent.grant.destinations.map(url => new URL(url))
         .filter(url => url.hostname === '127.0.0.1' && url.port).map(url => ({ origin: url.origin, address: '127.0.0.1' })) })
       const fetch = host.httpTool(transport, {
@@ -278,16 +305,30 @@ class NativeSession {
         const vault = new ReportVault(managedReports, parent.config.workspace, parent.data)
         for (const tool of host.reportTools(vault)) agent.ctx.tools.register(tool)
       }
-      if (canQuery && localMcp) {
-        const lookup = host.localLookupTool()
+      for (const service of permitted) {
+        const lookup = host.localLookupTool(service)
         agent.ctx.tools.register(lookup.tool)
-        this.#mcp = { transport, signal: lifetime.signal, endpoint: localMcp.endpoint, lookup }
+        this.#mcp.push({ transport, signal:lifetime.signal, service, lookup })
       }
     }
     if (this.child) {
       // dsh may isolate the child's tool layer completely. restrict rejects unknown names.
-      if (localMcp && !canQuery && agent.ctx.tools.get('mcp_local_lookup', agent))
-        agent.ctx.tools.restrict({ deny: ['mcp_local_lookup'] })
+      for (const service of services) {
+        const name=lookupName(service.id)
+        if (!permitted.includes(service) && agent.ctx.tools.get(name,agent)) agent.ctx.tools.restrict({deny:[name]})
+      }
+      // Filter the advertised schemas only. A model emitting an unadvertised
+      // file operation must still reach the policy gate and produce a denial.
+      const withheld=new Set(['write','edit',...(!this.child.authority.permissions.read?['read']:[])])
+      agent.ctx.on('system-prompt/assemble',async (_assembly,context,next)=>{
+        const result=await next()
+        if (context.scope!==agent) return result
+        return {...result,tools:result.tools.filter(tool=>!withheld.has(tool.name))}
+      })
+      if (this.child.authority.permissions.delegate) {
+        const access=nativeDelegation(parent,agent,host,()=>this.#route,lifetime.signal,this.child)
+        for (const tool of host.delegationTools(access)) if (tool.name!=='agent_fork') agent.ctx.tools.register(tool)
+      }
       this.#security = new RunawayBoar(agent.ctx,host.config())
       host.enroll(agent,this.root,String(agent.id),parent.config.workspace)
       this.#enrolled = true
@@ -329,29 +370,35 @@ class NativeSession {
     this.#security = new RunawayBoar(agent.ctx, host.config())
     if (parent.tasks.has(this.root)) { host.enroll(agent, this.root, 'main', parent.config.workspace); this.#enrolled = true }
   }
-  #mcp?: { transport: PinnedHttpTransport; signal: AbortSignal; endpoint: string; lookup: ReturnType<RuntimeHost['localLookupTool']> }
+  readonly #mcp: { transport:PinnedHttpTransport; signal:AbortSignal; service:NativeMcpEndpoint; lookup:ReturnType<RuntimeHost['localLookupTool']> }[] = []
 
-  // Refresh only for a newly admitted turn. Never let a missing MCP service break ordinary file tasks.
   async refreshLookup(turn: AbortSignal): Promise<void> {
-    if (!this.#mcp) return
-    if (!this.#catalog) throw new Error('MCP catalog unavailable')
-    this.#mcp.lookup.clear()
-    const { endpoint, transport } = this.#mcp
-    const signal = AbortSignal.any([turn, this.#mcp.signal])
+    if (!this.#mcp.length) return
     const { parent, root } = this
     const task = parent.tasks.intent(root)
-    if (!task.permissions.transfer || !task.destinations.includes(endpoint)) return
-    const client = new McpClient({ id: 'local', endpoint, allowInsecureLoopback: true }, transport, {
-      root, evidence: parent.evidence,
-      healthy: () => this.healthy && !signal.aborted && parent.tasks.intent(root).version === task.version,
-      catalog: this.#catalog,
-      actor: () => ({ sessionId: String(this.agent.id), agentId: this.child ? String(this.agent.id) : 'main', taskVersion: task.version }),
-      inspectDescriptor: async (locator, descriptor, observed) => scanMcpDescriptor({ root, sources: parent.sources,
-        data: parent.data, detector: parent.detector }, locator, descriptor, observed)
-    })
-    await client.initialize(signal)
-    await client.list(signal)
-    this.#mcp.lookup.bind(client, client.requireTool('lookup'))
+    for (const entry of this.#mcp) entry.lookup.clear()
+    if (!task.permissions.transfer) return
+    const enabled=this.#mcp.filter(entry=>task.destinations.includes(entry.service.endpoint))
+    // Registration failure revokes only that service. A single-service failure still
+    // stops this turn before the first model request, as in the original adapter.
+    const registrations=await Promise.allSettled(enabled.map(async ({service,signal:life,transport,lookup})=>{
+      const {id,endpoint}=service, catalog=this.#catalogs.get(id)
+      if (!catalog) throw new Error('MCP catalog unavailable')
+      const signal=AbortSignal.any([turn,life])
+      const client=new McpClient({id,endpoint,allowInsecureLoopback:true},transport,{
+        root, evidence:parent.evidence, catalog,
+        healthy:()=>this.healthy && !signal.aborted && parent.tasks.intent(root).version===task.version,
+        actor:()=>({sessionId:String(this.agent.id),agentId:this.child ? String(this.agent.id) : 'main',taskVersion:task.version}),
+        inspectDescriptor:async (locator,descriptor,observed)=>scanMcpDescriptor({root,sources:parent.sources,
+          data:parent.data,detector:parent.detector},locator,descriptor,observed)
+      })
+      await client.initialize(signal)
+      await client.list(signal)
+      if (!this.healthy || signal.aborted || parent.tasks.intent(root).version!==task.version) throw new Error('MCP task expired')
+      lookup.bind(client,client.requireTool('lookup'))
+    }))
+    turn.throwIfAborted()
+    if (registrations.length && registrations.every(r=>r.status==='rejected')) throw registrations[0]!.reason
   }
 
   async admit(messages: readonly UserMessage[], modelContext = false): Promise<void> {
@@ -426,10 +473,10 @@ class NativeSession {
   }
   trackMcp(event: SessionEvent): void {
     if (event.type === 'tool/call') {
-      if (event.data.name !== 'mcp_local_lookup') return
+      if (!lookupService(event.data.name) && event.data.name!=='agent_wait') return
       const id = String(event.data.callId)
       // Reused IDs cannot bind a new result to a previous execution.
-      this.#pending.set(id, this.#pending.has(id) ? null : { seq: event.seq })
+      this.#pending.set(id, this.#pending.has(id) ? null : { seq: event.seq, tool:event.data.name })
       return
     }
     if (event.type !== 'tool/result') return
@@ -443,10 +490,10 @@ class NativeSession {
         digestJson(message.content) !== final.contentDigest) return
     const messageId = String(message.id)
     if (this.#contexts.has(messageId)) { this.#contexts.set(messageId, null); return }
-    const context = { messageId, digest: digestJson(message), callId, executionId: final.executionId,
+    const context = { tool:final.tool,...(final.waitEventId ? {waitEventId:final.waitEventId}:{}), messageId, digest: digestJson(message), callId, executionId: final.executionId,
       sessionId: String(this.agent.id), agentId: this.child ? String(this.agent.id) : 'main',
       sourceId: final.sourceId, isError: final.isError, callSeq: pending.seq, resultSeq: event.seq }
-    const { eventId } = this.parent.evidence.append(evidenceEvent('native.mcp-context', this.root, final.executionId, context))
+    const { eventId } = this.parent.evidence.append(evidenceEvent(final.waitEventId?'native.child-context':'native.mcp-context', this.root, final.executionId, context))
     this.#contexts.set(messageId, { ...context, eventId })
   }
 
@@ -464,11 +511,9 @@ class NativeSession {
     if (this.conversation && request.tools?.length) throw new Error('RunawayBoar: 纯对话请求不能携带工具')
     if (this.child && (request.provider !== this.child.route.provider || request.model !== this.child.route.model)) throw new Error('Child model changed')
     this.#route = { provider:request.provider,model:request.model }
-    if (parent.config.delegation) this.#requests = parent.evidence.readAll().filter(event => event.traceId === root && ['model.request-admitted','model.request-denied'].includes(event.kind)).length
-    if (++this.#requests > parent.config.maxModelRequests) throw new Error('RunawayBoar: 会话模型请求预算已耗尽')
     const snapshot = { provider: request.provider, model: request.model, system: request.system ?? null, messages: request.messages, tools: request.tools ?? [] }
     canonicalJson(snapshot, 1_048_576)
-    const blocks: { sourceId: string; contextEventId: string; block: number }[] = []
+    const blocks: { sourceId: string; contextEventId?: string; block: number }[] = []
     for (const message of request.messages) {
       if (message.role === 'user') {
         const receipt = message.id === undefined ? undefined : parent.receipts.get(receiptKey(root, String(message.id)))
@@ -477,6 +522,9 @@ class NativeSession {
           await this.admit([message], true)
         } else if (receipt.digest !== digestJson(message)) throw new Error('RunawayBoar: 最终输入与已准入内容不一致')
       }
+      const delegated=message.role==='user' && this.child?.messages.has(digestJson(message)) &&
+        message.source?.kind==='ncc-context' && 'sourceId' in message.source && typeof message.source.sourceId==='string'
+        ? message.source.sourceId : undefined
       const known = message.role === 'tool' && message.id ? this.#contexts.get(String(message.id)) : null
       const context = known && known.digest === digestJson(message) ? known : null
       for (const [index, block] of message.content.entries()) {
@@ -486,20 +534,25 @@ class NativeSession {
         if (!this.#blocks.has(key)) {
           if (this.#blocks.size >= 8192) throw new Error('RunawayBoar: 内容来源预算已耗尽')
           const source = parent.sources.register({ kind: 'code', locator: 'native-model-block:' + String(message.id) + ':' + index,
-            version: key, text: block.text, trust: 'external', parents: context?.sourceId ? [context.sourceId] : [] }, root)
+            version: key, text: block.text, trust: 'external', parents: context?.sourceId ? [context.sourceId] : delegated ? [delegated] : [] }, root)
           if (message.role === 'tool' && parent.detector.inspect(root, source).outcome !== 'negative') throw new Error('RunawayBoar 已隔离模型请求中的恶意工具内容')
           this.#blocks.set(key, source)
         }
         if (context) blocks.push({ sourceId: this.#blocks.get(key)!.sourceId, contextEventId: context.eventId, block: index })
+        else if (delegated) blocks.push({sourceId:this.#blocks.get(key)!.sourceId,block:index})
       }
     }
     const data = parent.data.inspect(root, snapshot), allowed = data.complete && data.classification === 'public'
+    if (!this.healthy) throw new Error('Agent authority expired')
+    const requests=(parent.requestCounts.get(root)??0)+1
+    if (requests > parent.config.maxModelRequests) throw new Error('RunawayBoar: 会话模型请求预算已耗尽')
+    parent.requestCounts.set(root,requests)
     const receipt = parent.evidence.append(evidenceEvent(allowed ? 'model.request-admitted' : 'model.request-denied', root, randomUUID(), {
-      snapshot, data, blocks, recipient: { id: 'native-dsh-adapter:' + request.provider + ':' + request.model, allowSensitive: false },
+      snapshot, data, blocks, ...(this.toolsAllowed ? {taskVersion:parent.tasks.intent(root).version}:{}), recipient: { id: 'native-dsh-adapter:' + request.provider + ':' + request.model, allowSensitive: false },
       transport: 'native-provider; endpoint-managed-by-dsh', tokenMapping: 'not-verified', sessionId: String(this.agent.id), agentId: this.child ? String(this.agent.id) : 'main' }))
     if (!allowed) throw new Error('RunawayBoar 已阻止敏感内容发送至模型')
     parent.assertHealthy()
-    return this.#contexts.size ? receipt.eventId : undefined
+    return this.child || this.#contexts.size ? receipt.eventId : undefined
   }
 }
 

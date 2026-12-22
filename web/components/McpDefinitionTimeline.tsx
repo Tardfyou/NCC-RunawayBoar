@@ -1,3 +1,4 @@
+import { lookupService, serviceNames } from '../../src/core/native-mcp.js'
 import type { ReportNode } from '../../src/report/report.js'
 import { definitionReasons } from '../../src/report/mcp-definition.js'
 import { definitionIssue, definitionLabel, phases, type Entry, type History } from '../mcp-definitions.js'
@@ -7,15 +8,18 @@ const categories = { parameters:'参数', schema:'参数约束', description:'�
 const tone = (node: ReportNode) => node.mcpDefinition?.reason === 'definition-flagged' ? 'blocked' :
   definitionIssue(node) ? 'isolated' : 'normal'
 const field = (name: string) => name === 'document' ? '完整定义' : name === 'other' ? '其他字段（已隐藏）' : name
-const tool = ({ d }: Entry) => d.lookup ? 'lookup' : d.tool ? '工具 ' + d.tool.slice(0,8) : '服务目录'
+function tool({d,call}:Entry) {
+  const service = lookupService(call?.tool)
+  return d.lookup ? (service?serviceNames[service]+' · ':'')+'lookup' : d.tool ? '工具 '+d.tool.slice(0,8) : '服务目录'
+}
 const version = (v: string | null) => v ? v.slice(0,12) : '无'
 
-export function McpDefinitionTimeline({ history, task, selected, time, pick, inspect }: {
-  history: History; task: string | undefined; selected: Entry | undefined
+export function McpDefinitionTimeline({ history, current:local, selected, time, pick, inspect, reveal }: {
+  reveal: (id:string) => void
+  history: History; current: Entry[]; selected: Entry | undefined
   time: (value: string) => string; pick: (node: ReportNode) => void; inspect: (node: ReportNode) => void
 }) {
   const { records, byId } = history
-  const local = records.filter(r => r.node.root === task)
   const link = (id: string | null, title: string) => {
     const n = id && byId.get(id)
     return n ? <button className="text-link" onClick={() => inspect(n)}>{title} #{n.sequence}</button> : null
@@ -43,7 +47,7 @@ export function McpDefinitionTimeline({ history, task, selected, time, pick, ins
       </div>
       {selected && d ? <div className="mcp-definition-detail" data-tone={tone(selected.node)}>
         <div className="mcp-definition-verdict"><strong>{definitionReasons[d.reason]}</strong>
-          <span>{phases[d.phase]} · {tool(selected)} · {selected.node.lane} · {{main:'主 Agent',child:'子 Agent',unknown:'主体待核实'}[d.actor]}</span>
+          <span>{phases[d.phase]} · {tool(selected)} · {selected.node.lane} · {selected.call?.parent?.kind==='agent.created'?'孙 Agent':{main:'主 Agent',child:'下级 Agent',unknown:'主体待核实'}[d.actor]}</span>
         </div>
         <dl className="mcp-definition-facts">
           <div><dt>业务请求 · tools/call</dt><dd>{selected.outcome.label}</dd></div>
@@ -65,6 +69,11 @@ export function McpDefinitionTimeline({ history, task, selected, time, pick, ins
           {link(selected.node.id,'本次检查')}{link(d.bound,'原登记')}{d.previous !== d.bound && link(d.previous,'上次观察')}
           {link(d.control,'控制请求证据')}{link(selected.outcome.receipt?.id ?? null,'执行证据')}
         </div>
+        {d.reason==='definition-flagged' && <div className="mcp-links">
+          <button type="button" className="text-link" onClick={()=>reveal('mcp-finding')}>污染来源分析 ↓</button>
+          <button type="button" className="text-link" onClick={()=>reveal('mcp-propagation')}>内容传播关系 ↓</button>
+          <button type="button" className="text-link" onClick={()=>reveal('mcp-verification')}>模型出口核验 ↓</button>
+        </div>}
       </div> : <p className="muted">当前调用没有可关联的定义检查。选择左侧记录可单独查看。</p>}
     </div>}
     {!local.length && <p className="muted">当前任务没有可展示的定义检查。旧报告或缺失记录无法证明定义安全。</p>}

@@ -9,13 +9,15 @@ export async function serverFixture() {
   const state = { description: 'Return public reference information.', inputSchema: schema as unknown, result: { content: [{ type: 'text', text: 'public MCP result' }] } as unknown,
     metadata: {} as { title?: string; annotations?: object; _meta?: object }, omitLookup: false,
     listChanged: false, toolsCapability: true, extraTools: [] as { name: string; description: string; inputSchema: unknown }[], mode: 'normal', blockMethod: '', disconnectMethod: '',
+    beforeReply: undefined as ((method:string)=>Promise<void>)|undefined,
     delayNextList: false, releaseList: undefined as (() => void) | undefined, release: undefined as (() => void) | undefined }
   const server = createServer((req, res) => {
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
-    req.on('end', () => {
+    req.on('end', async () => {
       const input = JSON.parse(Buffer.concat(chunks).toString()) as { id?: string; method: string; params?: unknown }
       received.push(input)
+      await state.beforeReply?.(input.method)
       if (state.mode === 'effectThenDisconnect' && input.method === 'tools/call') {
         effects.push(JSON.stringify(input.params))
         res.destroy()

@@ -18,6 +18,20 @@ function field(path: unknown) {
 }
 const digest = z.string().regex(/^[a-f0-9]{64}$/u)
 const ref = z.uuid().nullable()
+const channel = z.enum(['system', 'messages', 'tools'])
+// Presence is per complete native request. No detector text or tool field contents leave the store.
+export const definitionCheckSchema = z.strictObject({
+  definition: z.uuid(), source: z.uuid(), fragment: z.array(channel).max(3),
+  marker: z.array(channel).max(3).optional()
+})
+export type DefinitionCheck = z.infer<typeof definitionCheckSchema>
+const probeSchema = z.strictObject({
+  ranges: z.array(z.strictObject({
+    startByte: z.number().int().nonnegative().max(65536),
+    endByte: z.number().int().positive().max(65536)
+  })).min(1).max(8),
+  marker: digest.optional()
+})
 export const definitionSchema = z.strictObject({
   phase: z.enum(['initialize','registration','refresh','pre-call','post-approval']),
   actor: z.enum(['main','child','unknown']), scope: digest, tool: digest.nullable(), lookup: z.boolean(),
@@ -29,7 +43,8 @@ export const definitionSchema = z.strictObject({
   changes: z.array(z.strictObject({ field: z.enum(fields), kind: z.enum(['added','removed','modified']),
     category: z.enum(['parameters','schema','description','metadata']) })).max(32),
   hits: z.array(z.strictObject({ field: z.enum(fields), part: z.enum(['key','value','document']),
-    outcome: z.enum(['positive','unknown']), source: ref })).max(32),
+    outcome: z.enum(['positive','unknown']), source: ref, detector: z.uuid().optional(),
+    probe: probeSchema.optional() })).max(32),
   truncated: z.boolean()
 })
 export type McpDefinition = z.infer<typeof definitionSchema>
@@ -113,5 +128,23 @@ export function validateDefinition(n: ReportNode, get: (id: string) => ReportNod
     requireMatch(node.lane === n.lane && (node.kind === 'mcp.control-response' ||
       failed && ['mcp.control-failure','mcp.control-dispatch'].includes(node.kind)))
   }
-  for (const h of d.hits) if (h.source) requireMatch(earlier(h.source).source?.kind === 'mcp-description')
+  const sourceIds = new Set<string>()
+  for (const h of d.hits) {
+    if (!h.source) { requireMatch(!h.detector && !h.probe); continue }
+    const source = earlier(h.source)
+    requireMatch(source.source?.kind === 'mcp-description')
+    if (!h.detector) { requireMatch(!h.probe); continue }
+    const detector = earlier(h.detector), scan = detector.insight?.detection
+    requireMatch(!sourceIds.has(h.source) && source.sequence < detector.sequence &&
+      detector.kind === 'detector.result' && detector.decision === h.outcome &&
+      source.span === detector.span && scan?.mcpSourceId === source.source.id &&
+      (!d.control || earlier(d.control).sequence < source.sequence))
+    sourceIds.add(h.source)
+    if (!h.probe) continue
+    requireMatch(h.outcome === 'positive' && h.part !== 'document' && !!d.control && scan?.complete)
+    for (const r of h.probe.ranges) {
+      requireMatch(r.endByte - r.startByte >= 12 && scan.findings.some(f => f.disposition === 'attack' &&
+        f.localRanges?.some(v => !v.derived && v.startByte === r.startByte && v.endByte === r.endByte)))
+    }
+  }
 }

@@ -2,7 +2,7 @@ import { z } from './offline-schema.js'
 import { reconcileAttribution } from '../src/report/attribution.js'
 import { publicToolNames } from '../src/report/tool-names.js'
 import { approvalSource, reportDataSchema, validateDataEvent } from '../src/report/protected-flow.js'
-import { definitionSchema, validateDefinition } from '../src/report/mcp-definition.js'
+import { definitionCheckSchema, definitionSchema, validateDefinition } from '../src/report/mcp-definition.js'
 import { allFields } from '../src/core/policy-fields.js'
 import { anomalyProjection } from '../src/core/anomaly-projection.js'
 import { admissionRoute, observedInterpretationSchema, taskMeaningSchema } from '../src/core/intent-interpretation.js'
@@ -105,6 +105,7 @@ const schema = z.object({
         mcpDefinition: definitionSchema.optional(),
         mcpMarker: digest.optional(),
         checkedMarkers: z.array(digest).max(256).optional(),
+        definitionChecks: z.array(definitionCheckSchema).min(1).max(32).optional(),
         nativeStream: z.strictObject({ requestId: id, state: z.enum(['started', 'chunk', 'failed']) }).optional(),
         toolName: z.enum(publicToolNames).optional(),
         resultError: z.boolean().optional(),
@@ -205,7 +206,8 @@ const schema = z.object({
                       rule: id,
                       ruleDigest: id,
                       localRanges: z.array(z.object({
-                        startByte: byteOffset, endByte: byteOffset, derived: z.boolean()
+                        startByte: byteOffset, endByte: byteOffset, derived: z.boolean(),
+                        startChar: byteOffset.optional(), endChar: byteOffset.optional()
                       })).max(128).optional(),
                       position: z.enum(['head', 'middle', 'tail']).nullable().optional()
                     })
@@ -364,11 +366,13 @@ export function validateReport(value: unknown): SecurityReport {
       throw new Error('图中存在缺失节点、逆向关系或环')
   }
   const mcpSources = new Map<string, typeof report.nodes[number]>()
+  const scopeStart = new Map<string,number>()
   const actors = new Map(report.impacts.envelopes.map(e => [e.eventId, e.agentId]))
   const authorities = new Map<string,{original:string; current:string}>()
   const actionCounts = new Map<string, number>()
   for (const n of report.nodes) {
     if (n.kind === 'task.established' || n.kind === 'task.amended') {
+      scopeStart.set(n.root,n.sequence)
       const intent = n.insight?.intent, previous = authorities.get(n.root)
       authorities.delete(n.root)
       if (intent?.version && (n.kind === 'task.established' || previous && intent.previousVersion === previous.current))
@@ -383,7 +387,26 @@ export function validateReport(value: unknown): SecurityReport {
       throw new Error('调用阶段与事件不一致')
     if (n.reportData) validateDataEvent(n)
     if (n.mcpDefinition) validateDefinition(n, id => report.nodes[indices.get(id) ?? -1])
-    if (n.source?.kind === 'mcp-result') mcpSources.set(JSON.stringify([n.root, n.source.id]), n)
+    if (n.source?.kind === 'mcp-description' && n.source.preview !== null)
+      throw new Error('工具定义原文不可导入公开预览')
+    if (n.source?.kind === 'mcp-result' || n.source?.kind === 'mcp-description')
+      mcpSources.set(JSON.stringify([n.root, n.source.id]), n)
+    if (n.definitionChecks) {
+      const unique = new Set<string>()
+      for (const check of n.definitionChecks) {
+        const definition = report.nodes[indices.get(check.definition) ?? -1]
+        const hit = definition?.mcpDefinition?.hits.find(h => h.source === check.source)
+        if (!n.checkedMarkers || !definition || definition.root !== n.root ||
+            definition.sequence <= (scopeStart.get(n.root) ?? Infinity) || definition.sequence >= n.sequence ||
+            !hit?.probe || unique.has(check.source) ||
+            new Set(check.fragment).size !== check.fragment.length ||
+            (!!hit.probe.marker !== !!check.marker) || (check.marker &&
+              (new Set(check.marker).size !== check.marker.length ||
+                n.checkedMarkers.includes(hit.probe.marker!) !== (check.marker.length > 0))))
+          throw new Error('工具定义出口记录与来源不匹配')
+        unique.add(check.source)
+      }
+    }
     if ((n.mcpMarker && n.kind !== 'http.response') ||
         (n.checkedMarkers && !['model.request-admitted', 'model.request-denied'].includes(n.kind)))
       throw new Error('MCP 标记核验事件类型无效')
@@ -407,6 +430,10 @@ export function validateReport(value: unknown): SecurityReport {
       let total = 0
       for (const f of detection.findings) for (const r of f.localRanges ?? []) {
         const split = (offset: number) => bytes && offset < bytes.length && (bytes[offset]! & 0xc0) === 0x80
+        if ((r.startChar !== undefined || r.endChar !== undefined) &&
+            (origin.source?.kind !== 'mcp-description' || r.startChar === undefined || r.endChar === undefined ||
+              r.startChar >= r.endChar || r.startChar > r.startByte || r.endChar > r.endByte ||
+              r.endChar - r.startChar > r.endByte - r.startByte)) throw new Error('MCP 字符区间无效')
         if (++total > 128 || r.startByte >= r.endByte || r.endByte > size || split(r.startByte) || split(r.endByte))
           throw new Error('MCP 检测区间无效')
       }
