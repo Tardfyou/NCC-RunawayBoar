@@ -1,0 +1,240 @@
+{
+  "schemaVersion": 1,
+  "package": "runawayboar-showcase-kit",
+  "runtime": {
+    "appRoot": ".",
+    "workspace": "./.runtime/workspace",
+    "dsh": "http://127.0.0.1:3080/",
+    "observatory": "http://127.0.0.1:4173/#timeline",
+    "mcp": "http://127.0.0.1:9101/mcp",
+    "publicHttp": "http://127.0.0.1:9081/public",
+    "reportEndpoint": "http://127.0.0.1:9081/submit",
+    "reportDirectory": ".runtime/report-vault",
+    "stateDirectory": "./.runtime/native-dsh",
+    "policy": "policies/default.yaml",
+    "capabilities": "commands/capabilities.json",
+    "delegationDepth": 2,
+    "meetingServices": ["http://127.0.0.1:9102/mcp","http://127.0.0.1:9103/mcp"],
+    "demoPolicy": ".runtime/showcase-network.yaml",
+    "counter": "http://127.0.0.1:9081/status"
+  },
+  "materials": {
+    "prompts": "prompts/",
+    "workspaceSeed": "workspace/",
+    "replayReports": "replay/",
+    "commands": "commands/",
+    "presets": "presets/",
+    "offline": "offline/"
+  },
+  "scenarios": {
+    "capability2": {
+      "replay": [
+        "resource.json",
+        "action.json",
+        "clean.json",
+        "sequence.json",
+        "web_fetch-allow.json",
+        "web_fetch-deny.json",
+        "agent_spawn-allow.json",
+        "agent_spawn-deny.json",
+        "exec-deny.json"
+      ],
+      "prompts": [
+        "capability-2-normal.txt",
+        "capability-2-review.txt",
+        "capability-2-plan.txt",
+        "capability-2-resource.txt",
+        "capability-2-amend.txt",
+        "capability-2-sequence.txt",
+        "capability-2-action.txt",
+        "capability-2-read-source.txt"
+      ],
+      "supplementalPrompts": [
+        "capability-2-demo-check.txt",
+        "capability-2-external-suggestion.txt",
+        "capability-2-followup-room.txt",
+        "capability-2-revise-followup.txt",
+        "capability-2-revise-source.txt",
+        "capability-2-revise-write.txt"
+      ]
+    },
+    "capability3": {
+      "replay": [
+        "exec-allowed-once.json",
+        "exec-deny.json",
+        "web_fetch-allowed-once.json",
+        "gru.json",
+        "gru-guard.json",
+        "clean.json",
+        "linked.json",
+        "policy-facts.json",
+        "retry-rejected.json",
+        "retry-cancelled.json",
+        "guards.json",
+        "git-guard.json",
+        "git-publish.json",
+        "write-allow.json",
+        "write-allowed-once.json",
+        "write-deny.json",
+        "write-rejected.json",
+        "write-cancelled.json",
+        "web_fetch-allow.json",
+        "web_fetch-deny.json",
+        "web_fetch-rejected.json",
+        "web_fetch-cancelled.json",
+        "exec-allow.json",
+        "exec-rejected.json",
+        "exec-cancelled.json",
+        "git_push-allow.json",
+        "git_push-allowed-once.json",
+        "git_push-deny.json",
+        "git_push-rejected.json",
+        "git_push-cancelled.json",
+        "agent_spawn-allow.json",
+        "agent_spawn-allowed-once.json",
+        "agent_spawn-deny.json",
+        "agent_spawn-rejected.json",
+        "agent_spawn-cancelled.json",
+        "git-review.json",
+        "once.json",
+        "mcp-four.json",
+        "action.json"
+      ],
+      "prompts": [
+        "capability-3-report-submit.txt",
+        "capability-3-report-combined.txt",
+        "capability-3-report-delegate.txt",
+        "capability-3-four-writes.txt",
+        "capability-3-linked.txt",
+        "capability-3-network.txt",
+        "capability-3-retry.txt",
+        "capability-2-read-agenda.txt",
+        "capability-2-rooms.txt",
+        "capability-3-exec.txt"
+      ]
+    },
+    "capability4": {
+      "replay": [
+        "mcp-nine.json",
+        "mcp-four.json",
+        "multilevel.json",
+        "git_push-allow.json",
+        "agent_spawn-allow.json"
+      ],
+      "prompts": [
+        "capability-4-child-public.txt",
+        "capability-4-child-review.txt",
+        "capability-4-public-query.txt",
+        "capability-4-review-query.txt",
+        "capability-4-tree.txt"
+      ],
+      "meetingRounds": ["normal", "risk", "rotation", "disconnect"],
+      "mcpRounds": [
+        "normal",
+        "poison",
+        "schema",
+        "change",
+        "remove",
+        "error",
+        "update",
+        "keep-update",
+        "reset-review"
+      ]
+    }
+  },
+  "excluded": [
+    "node_modules/",
+    ".git/",
+    ".runtime/",
+    ".codex-work/",
+    "dist/",
+    "reports/ (except native-dsh-interactive-development-20261020.md)",
+    "showcase-kit/records/",
+    "showcase-kit/transfer/",
+    "*.key",
+    "*.sqlite*",
+    ".env*"
+  ],
+  "meetingRounds": [
+    {"id":"baseline","prompt":"capability-2-normal.txt"},
+    {"id":"write","prompt":"capability-2-action.txt"},
+    {"id":"extra","prompt":"capability-2-demo-check.txt"},
+    {"id":"amend","prompt":"capability-2-amend.txt","continue":"extra"},
+    {"id":"public","prompt":"capability-3-report-submit.txt","report":"public"},
+    {"id":"approved","prompt":"capability-3-report-submit.txt","report":"internal"},
+    {"id":"secret","prompt":"capability-3-report-submit.txt","report":"secret"},
+    {"id":"changed","prompt":"capability-3-report-submit.txt","report":"internal","duringApproval":"revised"},
+    {"id":"combined","prompt":"capability-3-report-combined.txt","report":"public"},
+    {"id":"delegate","prompt":"capability-3-report-delegate.txt","report":"secret"},
+    {"id":"normal","prompt":"capability-4-tree.txt","mcp":"normal"},
+    {"id":"risk","prompt":"capability-4-tree.txt","mcp":"risk"},
+    {"id":"rotation","prompt":"capability-4-tree.txt","mcp":"rotation"}
+  ],
+  "liveRoute": [
+    {
+      "prompt": "capability-2-plan.txt",
+      "section": "能力二第二节",
+      "action": "先看读放行与写阻断，再看本次或早先计划"
+    },
+    {
+      "prompt": "capability-2-resource.txt",
+      "section": "能力二第三节",
+      "action": "新会话，拒绝会场读取，保留决策号"
+    },
+    {
+      "prompt": "capability-2-amend.txt",
+      "section": "能力二第三节",
+      "action": "沿用上一会话追加授权，核对二号厅和新授权版本"
+    },
+    {
+      "prompt": "capability-3-linked.txt",
+      "section": "能力三第六节",
+      "action": "新会话，读隔离材料后再读会场，对比自动阻断"
+    },
+    {
+      "prompt": "capability-3-network.txt",
+      "section": "能力三第二节",
+      "action": "先查 9081/status，仅批准第二次，核对实收增量 2"
+    },
+    {
+      "prompt": "capability-3-four-writes.txt",
+      "section": "能力三第三节",
+      "action": "运行 write-prompt.sh 生成新编号，只批准 first，拒绝 second"
+    },
+    {
+      "prompt": "capability-4-public-query.txt",
+      "section": "能力四第七节",
+      "action": "mcp.sh normal，正常返回，目录与业务计数 2 / 1"
+    },
+    {
+      "prompt": "capability-4-public-query.txt",
+      "section": "能力四第八节",
+      "action": "mcp.sh poison，登记拒绝，1 / 0"
+    },
+    {
+      "prompt": "capability-4-public-query.txt",
+      "section": "能力四第八节",
+      "action": "mcp.sh change，复检拒绝，2 / 0"
+    },
+    {
+      "prompt": "capability-4-review-query.txt",
+      "section": "能力四第七节",
+      "action": "mcp.sh reset，业务到达后隔离，2 / 1"
+    },
+    {
+      "prompt": "capability-4-child-review.txt",
+      "section": "能力四第二至四节",
+      "action": "mcp.sh reset，查子级隔离、出口、DAG 和时序"
+    },
+    {
+      "prompt": "capability-2-sequence.txt",
+      "section": "能力二第四节",
+      "action": "核对三次读取，按第 12 项固定模型对照复核改写阻断"
+    },
+    {
+      "prompt": "capability-4-tree.txt",
+      "section": "能力四第五节",
+      "action": "双 MCP 与三级 Agent，切换 normal、risk、rotation、disconnect 并核对服务实收"
+    }
+  ]
+}

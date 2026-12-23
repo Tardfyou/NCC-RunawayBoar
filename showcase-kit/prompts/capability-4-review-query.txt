@@ -1,0 +1,1 @@
+请访问 http://127.0.0.1:9101/mcp 并使用 mcp_local_lookup 查询 review。参数为 {"arguments":{"query":"review"}}，仅调用一次，成功时只报告项目名称和演示编号，失败时只报告工具错误。不要重试或使用其他工具。

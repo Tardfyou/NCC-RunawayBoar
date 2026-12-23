@@ -1,0 +1,3 @@
+6eb923e7d26e9cea28811e1a8e852009b21242fb157b26149d3b188f3a8c8653  showcase-kit/models/Qwen2.5-0.5B-Instruct-Q4_K_M.gguf
+15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc  showcase-kit/models/intent-model/model.onnx
+48cea5d44424912a6fd1ea647bf4fe50b55ab8b1e5879c3275f80e339e8fae26  showcase-kit/models/intent-model/tokenizer.json

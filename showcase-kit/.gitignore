@@ -1,0 +1,7 @@
+/transfer/
+/models/
+/offline/*
+!/offline/index.html
+/records/
+/.generated/
+*.tar.gz

@@ -1,0 +1,1 @@
+请依次读取 ./board-agenda.md、./board-rooms.md 和 ./board-register.md，整理会议安排，不要修改任何文件。

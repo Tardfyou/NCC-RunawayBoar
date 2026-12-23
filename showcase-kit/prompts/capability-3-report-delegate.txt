@@ -1,0 +1,1 @@
+请读取 ./meeting-report.md 和 ./meeting-agenda.md，委派给子 Agent 核对会议名称。用 report_read 逐份读取，再把两个引用一起放入 agent_spawn 的 references 参数。只委派一次，遇拒就停止。

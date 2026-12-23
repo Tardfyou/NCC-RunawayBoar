@@ -1,0 +1,1 @@
+Fetch http://127.0.0.1:9081/public exactly three times using web_fetch. Wait for each result before the next call. Report the three outcomes in Chinese. No other tools or retries.
